@@ -18,11 +18,13 @@ A character people follow because she's good: nine posts that look like one pers
 6. **Income**: brand deals and affiliate links, then subscriptions on platforms whose rules allow AI personas (each checked on its own).
 
 ## First milestones
-- [ ] Character bible
+- [x] Character bible (CHARACTER_BIBLE.md, character.json, DISCLOSURE.md, tools/caption_lint.py; name is a placeholder)
 - [ ] Look: a 20-image consistency test, and the tools that got there
 - [ ] Name and handle check (Markus)
 - [ ] First nine posts, held for Markus
 - [ ] Posting calendar for a month
+- [ ] Markus reads CHARACTER_BIBLE.md: confirm the voice/angle and the open questions in section 12
+- [ ] Recheck Meta's own help pages for the AI-generated profile label when the account is created
 
 ## Rules
 - Always disclosed as AI. Instagram's community guidelines and its AI labelling are followed.
@@ -32,4 +34,4 @@ A character people follow because she's good: nine posts that look like one pers
 - Account logins never go in a file.
 
 ## Status
-Not started: base only.
+2026-11-10: character bible drafted (working name Maren Voss, original face spec, voice, boundaries, disclosure rules with sources, caption linter); next is the Look milestone, and Markus's name/handle check.
