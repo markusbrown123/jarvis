@@ -34,5 +34,8 @@ One paying agent. Before that: three test listings, and a delivery time of under
 ## Status
 2026-11-10 — Shot durations are now whole seconds: a 30 s listing costs $1.50 Runway / $3.36 Kling / $7.26 Seedance (was $1.75 / $3.92 / $9.68); Seedance gets seven longer shots, the demo drops dining, second bedroom and bathroom for it. Paid-model trial still waits on a key and real photos.
 
+2026-11-10 (later) — Capped Runway trial NOT run. Blockers: (1) no Runway key in the Keychain or environment under `RUNWAYML_API_SECRET` (or RUNWAY_API_KEY / RUNWAY_API_SECRET / RUNWAYML_API_KEY); (2) Zillow serves a captcha to scripted fetches for zpid 39365240, so the 117 Ridge Rd photos could not be fetched. Nothing spent, nothing sent.
+
 ## From Markus
+- 2026-11-10: Nov 10: Markus supplied a test listing: 117 Ridge Rd, Rumson NJ 07760 (Zillow zpid 39365240; off market, 5 bd, 7 ba, 6,048 sqft, built 2006, 2.06 acres, 38 photos, source MoreMLS). Use its photos for INTERNAL comparison tests only, kept in a client folder outside git; not for outreach or posting, since the photos belong to the listing agent/photographer. Facts for any voiceover come from the listing only.
 - 2026-11-10: Nov 10: Markus wants the Higgsfield video walkthrough implementation finished and deliverable to real estate clients. Build the full walkthrough pipeline (folder of photos in, MP4 out) as far as possible without paid keys; flag precisely what keys or photos are needed from him.
