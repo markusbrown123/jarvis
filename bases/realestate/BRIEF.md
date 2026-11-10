@@ -16,9 +16,9 @@ One paying agent. Before that: three test listings, and a delivery time of under
 
 ## First milestones
 - [x] 10 photos of one property → a 30-second clip, from two or three models, compared — harness built and run; the free control clip is rendered, the three paid models are costed but need a key (see `MODELS.md`, `out/demo-001/scorecard.md`)
-- [ ] Re-run `compare.py` with `FAL_KEY` / `RUNWAYML_API_SECRET` set, on real photos, and fill in the quality half of the scorecard — everything short of the paid calls is ready (`preflight.py`, `--shots`/`--max-spend` trial, `review.py` strips); waiting on a key and on photos Markus has the right to use (waiting on Markus)
-- [ ] Snap shot durations to whole seconds — ten 3s shots bill 30s not 35s: Kling $3.92 → $3.36, Runway $1.75 → $1.50 (Seedance's 4s minimum means fewer, longer shots instead)
-- [ ] Run the three-shot capped trial (`preflight.py` prints the command; about $0.60 Runway, $1.34 Kling, $2.90 Seedance) — also the first proof the paid requests are accepted
+- [ ] Re-run `compare.py` with `FAL_KEY` / `RUNWAYML_API_SECRET` set, on real photos, and fill in the quality half of the scorecard — everything short of the paid calls is ready (`preflight.py`, `--shots`/`--max-spend` trial, `review.py` strips); waiting on a key and on photos Markus has the right to use
+- [x] Snap shot durations to whole seconds — ten 3s shots bill 30s not 35s: Kling $3.92 → $3.36, Runway $1.75 → $1.50 (Seedance's 4s minimum means fewer, longer shots instead) — done: `shotplan.py` plans whole seconds, and Seedance gets a seven-shot plan ($7.26, was $9.68)
+- [ ] Run the three-shot capped trial (`preflight.py` prints the command; about $0.45 Runway, $1.01 Kling, $3.39 Seedance) — also the first proof the paid requests are accepted
 - [ ] Render the 9:16 cut with its own camera move instead of centre-cropping the 16:9 one (`motion.py --portrait` already does this; `edit.py` doesn't use it yet)
 - [ ] `walkthrough` script: a folder of photos in, an MP4 out
 - [ ] A sample reel for outreach, from photos Markus has the right to use
@@ -32,4 +32,7 @@ One paying agent. Before that: three test listings, and a delivery time of under
 - Nothing is sent to an agent or posted without Markus.
 
 ## Status
-2026-10-25 — Still waiting on keys and real photos for the paid-model quality half; prep done: vendor schemas checked (fixed wrong Seedance endpoint, Kling field name and clip lengths, so a 30 s listing is $1.75 / $3.92 / $9.68 not $2.50 / $5.60 / $8.47), trial/cap/resume/Keychain support and an eyes-on review sheet added.
+2026-11-10 — Shot durations are now whole seconds: a 30 s listing costs $1.50 Runway / $3.36 Kling / $7.26 Seedance (was $1.75 / $3.92 / $9.68); Seedance gets seven longer shots, the demo drops dining, second bedroom and bathroom for it. Paid-model trial still waits on a key and real photos.
+
+## From Markus
+- 2026-11-10: Nov 10: Markus wants the Higgsfield video walkthrough implementation finished and deliverable to real estate clients. Build the full walkthrough pipeline (folder of photos in, MP4 out) as far as possible without paid keys; flag precisely what keys or photos are needed from him.

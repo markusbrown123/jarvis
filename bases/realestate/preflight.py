@@ -69,15 +69,21 @@ def main() -> int:
     heroes = [s["index"] for s in plan["shots"] if s.get("hero")][:3]
     trial = args.trial_shots or heroes or [s["index"] for s in plan["shots"]][:3]
 
-    print("\ncost (whole seconds billed, audio off)")
+    print("\ncost (whole-second shots, audio off)")
     print(f"  {'':<24}{'trial ' + str(trial):<22}full walkthrough")
     for b, m in motion.MODELS.items():
         if m["provider"] == "local":
             continue
-        def total(idx=None):
+        floor = int((m.get("durations") or {}).get("min", 0))
+        mplan = (shotplan.build(listing, folder, floor)
+                 if floor > shotplan.MIN_SHOT_S else plan)
+        def total(idx=None, mplan=mplan, m=m):
             return sum(motion.billable_seconds(m, s["duration_s"]) * m["price_per_s"]
-                       for s in plan["shots"] if idx is None or s["index"] in idx)
-        print(f"  {m['label']:<24}${total(trial):<21.2f}${total():.2f}")
+                       for s in mplan["shots"] if idx is None or s["index"] in idx)
+        note = (f"  ({mplan['shot_count']} shots of {floor}s+, "
+                f"{len(mplan['skipped'])} photo(s) left out)"
+                if mplan is not plan else "")
+        print(f"  {m['label']:<24}${total(trial):<21.2f}${total():.2f}{note}")
 
     shots = " ".join(map(str, trial))
     print(f"""

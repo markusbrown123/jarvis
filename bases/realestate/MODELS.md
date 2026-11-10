@@ -16,7 +16,7 @@ fourth is the control.
 | `kenburns` | ffmpeg `zoompan` | 0.00 | any | The control. Pan and zoom on the real photo. Cannot invent anything, costs nothing, runs offline. |
 | `runway:gen4-turbo` | Runway Gen-4 Turbo | 0.05 | 2–10s | Cheapest per second and the shortest minimum clip. |
 | `fal:kling-3-pro` | Kling 3.0 Pro (1080p) | 0.112 | 3–15s | Cheap, 1080p, start/end-frame control. $0.168/s with audio on, which is the API default, so the request switches it off. |
-| `fal:seedance-2-fast` | Seedance 2.0 Fast (720p) | 0.2419 | 4–15s | The one generally recommended for animating a *given* photo without restyling it. Most expensive, and its 4s minimum pushes a ten-shot plan to 40s. |
+| `fal:seedance-2-fast` | Seedance 2.0 Fast (720p) | 0.2419 | 4–15s | The one generally recommended for animating a *given* photo without restyling it. Most expensive, and its 4s minimum means a 30s plan has room for only seven shots. |
 
 Also looked at and left out for now:
 
@@ -40,21 +40,29 @@ string enum). So the "two thirds of the spend is thrown away" finding was
 wrong. The remaining waste is rounding up to whole seconds and Seedance's
 4s floor.
 
-A 30-second plan of ten shots (2.7-3.3s each, rounded up), at today's
-prices (`compare.py` / `preflight.py` compute this for any plan):
+*Done 2026-11-10.* `shotplan.py` now plans in whole seconds (it used to
+plan 2.67s / 3.33s shots, which every vendor rounds up to 3s / 4s). A
+30-second plan of ten shots is ten 3s shots, billed at today's prices
+(`compare.py` / `preflight.py` compute this for any plan):
 
-| Backend | Billed | Wasted | Cost per listing |
-|---|---:|---:|---:|
-| ffmpeg Ken Burns | 30s | — | $0.00 |
-| Runway Gen-4 Turbo | 35s | 5s | $1.75 |
-| Kling 3.0 Pro | 35s | 5s | $3.92 |
-| Seedance 2.0 Fast | 40s | 10s | $9.68 |
+| Backend | Billed | Wasted | Cost per listing | Before |
+|---|---:|---:|---:|---:|
+| ffmpeg Ken Burns | 30s | — | $0.00 | $0.00 |
+| Runway Gen-4 Turbo | 30s | 0s | $1.50 | $1.75 |
+| Kling 3.0 Pro | 30s | 0s | $3.36 | $3.92 |
+| Seedance 2.0 Fast | 30s | 0s | $7.26 | $9.68 |
+
+Seedance cannot go under 4s a shot, so for it `compare.py` / `preflight.py`
+build a separate plan with fewer, longer shots: seven shots (five 4s, two
+5s) instead of ten. Heroes are kept first, then the other photos in listing
+order; the rest are listed as left out (`shotplan.py --min-shot 4` shows the
+same). The three left out on the demo listing are dining, second bedroom and
+bathroom — which photos a real listing drops is worth a look, since a
+seven-shot reel shows less of the house.
 
 What follows:
 
-1. **Snap shots to whole seconds** (a milestone). Ten 3s shots bill 30s on
-   Runway and Kling: $1.50 and $3.36. Seedance cannot go under 4s a shot,
-   so for it the lever is fewer, longer shots: six 5s shots is 30s, $7.26.
+1. **Whole-second shots are done** (above).
 2. **The shot plan is still the real pricing lever**, and whether a
    six-shot walkthrough sells a house as well as a ten-shot one is a
    question for the test listings, not a spreadsheet.

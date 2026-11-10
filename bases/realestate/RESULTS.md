@@ -4,18 +4,18 @@
 
 Listing `demo-001` · 10 photos · target 30s · plan totals 30.00s.
 
-Every backend was given the identical shot plan: same photos, same order, same camera move per photo, same per-shot length, same prompt. `kenburns` is the control — ffmpeg pan-and-zoom on the real photograph, no generated pixels, no cost. A model has to be visibly better than it to be worth paying for.
+Whole-second shots (re-costed 2026-11-10; the quality numbers below are from the earlier run). Runway and Kling get the identical ten-shot plan: same photos, same order, same camera move, same prompt. Seedance's 4s minimum gets it a seven-shot plan. `kenburns` is the control — ffmpeg pan-and-zoom on the real photograph, no generated pixels, no cost. A model has to be visibly better than it to be worth paying for.
 
 ## Cost
 
 | Backend | $/s | Clip lengths | Billed for a 30s walkthrough | Cost | vs control |
 |---|---:|---|---:|---:|---|
 | ffmpeg Ken Burns (control) | 0.0000 | any | 30s | $0.00 | — |
-| Seedance 2.0 Fast | 0.2419 | 4–15s | 40s (10s of it thrown away) | $9.68 | +$9.68 |
-| Kling 3.0 Pro | 0.1120 | 3–15s | 35s (5s of it thrown away) | $3.92 | +$3.92 |
-| Runway Gen-4 Turbo | 0.0500 | 2–10s | 35s (5s of it thrown away) | $1.75 | +$1.75 |
+| Seedance 2.0 Fast | 0.2419 | 4–15s | 30s (seven 4–5s shots, three photos left out) | $7.26 | +$7.26 |
+| Kling 3.0 Pro | 0.1120 | 3–15s | 30s | $3.36 | +$3.36 |
+| Runway Gen-4 Turbo | 0.0500 | 2–10s | 30s | $1.50 | +$1.50 |
 
-Each model has a shortest clip it will generate (Seedance 4s, Kling 3s, Runway 2s) and bills whole seconds, so a plan with shots shorter than that pays for footage the edit trims off. Shot lengths that land on whole seconds at or above the minimum cost nothing extra.
+Each model has a shortest clip it will generate (Seedance 4s, Kling 3s, Runway 2s) and bills whole seconds. Shots are planned in whole seconds, and a model whose minimum is longer gets fewer, longer shots, so nothing billed is trimmed off.
 
 ## Quality
 

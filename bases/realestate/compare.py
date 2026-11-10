@@ -108,9 +108,9 @@ def scorecard(plan: dict, entries: list[dict], outdir: pathlib.Path,
           f"${m['cost_usd']:.2f} | {delta} |")
     A("")
     A("Each model has a shortest clip it will generate (Seedance 4s, Kling "
-      "3s, Runway 2s) and bills whole seconds, so a plan with shots shorter "
-      "than that pays for footage the edit trims off. Shot lengths that "
-      "land on whole seconds at or above the minimum cost nothing extra.")
+      "3s, Runway 2s) and bills whole seconds. Shots are planned in whole "
+      "seconds, and a model whose minimum is longer gets fewer, longer "
+      "shots, so nothing billed is trimmed off.")
     if plan.get("subset"):
         A("")
         A(f"*Trial run: shots {plan['subset']} only, not the full "
@@ -204,14 +204,18 @@ def main() -> int:
     outdir = pathlib.Path(args.out or f"out/{listing['listing_id']}")
     outdir.mkdir(parents=True, exist_ok=True)
 
+    def subset(pl: dict) -> dict:
+        if not args.shots:
+            return pl
+        pl = dict(pl)
+        pl["shots"] = [s for s in pl["shots"] if s["index"] in args.shots]
+        pl["shot_count"] = len(pl["shots"])
+        pl["planned_duration_s"] = sum(s["duration_s"] for s in pl["shots"])
+        pl["subset"] = sorted(args.shots)
+        return pl
+
     print("shot plan")
-    plan = shotplan.build(listing, pathlib.Path(args.photos))
-    if args.shots:
-        plan["shots"] = [s for s in plan["shots"] if s["index"] in args.shots]
-        plan["shot_count"] = len(plan["shots"])
-        plan["planned_duration_s"] = round(
-            sum(s["duration_s"] for s in plan["shots"]), 2)
-        plan["subset"] = sorted(args.shots)
+    plan = subset(shotplan.build(listing, pathlib.Path(args.photos)))
     (outdir / "shotplan.json").write_text(json.dumps(plan, indent=2) + "\n")
     print(f"  {plan['shot_count']} shots, {plan['planned_duration_s']}s\n")
 
@@ -220,14 +224,23 @@ def main() -> int:
         mdl = motion.MODELS[backend]
         print(f"{mdl['label']}  [{backend}]")
         shot_dir = outdir / f"shots-{slug(backend)}"
-        manifest = motion.run(plan, backend, shot_dir, args.dry_run,
+        # A model with a longer shortest clip gets fewer, longer shots, so it
+        # bills the same 30s instead of paying for footage the edit trims off.
+        floor = int((mdl.get("durations") or {}).get("min", 0)) or None
+        bplan = plan
+        if floor and floor > shotplan.MIN_SHOT_S:
+            full = shotplan.build(listing, pathlib.Path(args.photos), floor)
+            print(f"  {full['shot_count']} shots of {floor}s+ (left out: "
+                  f"{', '.join(full['skipped']) or 'none'})")
+            bplan = subset(full)
+        manifest = motion.run(bplan, backend, shot_dir, args.dry_run,
                               max_spend=args.max_spend)
 
         entry = {"backend": backend, "label": mdl["label"],
                  "shot_dir": str(shot_dir), "manifest": manifest}
         if not manifest["simulated"]:
-            entry["edit"] = edit.build(plan, shot_dir, outdir / slug(backend))
-            entry["qc"] = qc.run(plan, shot_dir)
+            entry["edit"] = edit.build(bplan, shot_dir, outdir / slug(backend))
+            entry["qc"] = qc.run(bplan, shot_dir)
             if entry["edit"].get("ok") or entry["qc"]["measured"]:
                 review.strips(plan, entries + [entry], outdir)
         else:

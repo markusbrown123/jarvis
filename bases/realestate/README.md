@@ -16,7 +16,7 @@ Everything lands in `out/<listing_id>/`, which is git-ignored. So are
 | Script | In | Out |
 |---|---|---|
 | `make_test_photos.py` | `fixtures/listing-demo.json` | 10 synthetic 3:2 frames. Not photographs — stand-ins so the pipeline runs with no client material. |
-| `shotplan.py` | listing JSON + photo folder | `shotplan.json`: camera move, duration and model prompt per photo, summing exactly to the target length. |
+| `shotplan.py` | listing JSON + photo folder | `shotplan.json`: camera move, duration and model prompt per photo, whole seconds (vendors bill whole seconds), summing exactly to the target length. `--min-shot 4` plans fewer, longer shots for Seedance. |
 | `motion.py` | shot plan | one clip per shot + `manifest.json` with billed seconds and cost. `--backend kenburns` is free and offline. |
 | `edit.py` | shot plan + clips | `walkthrough-16x9.mp4`, `walkthrough-9x16.mp4`, `thumbnail.jpg`. Trims model clips back to planned length. |
 | `qc.py` | shot plan + clips | `qc.json`: opening SSIM vs the source photo, drift, motion-spike ratio. |
