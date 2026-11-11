@@ -31,12 +31,17 @@ BANNED = [  # BRAND.md "Words" plus the filler that makes a channel read as temp
     "let's dive in", "let's jump in", "buckle up",
 ]
 BEAT_ORDER = ["HOOK", "PROMISE", "STEP", "THE BREAK", "PAYOFF", "NEXT"]
-SERIES = {"build-log", "redesign"}
+SERIES = {"build-log", "redesign", "explainer"}
 SYNTH = {"none", "voice", "footage", "voice+footage"}
 FOOTER = (
     "Built by a pipeline that researches, writes, voices, edits and thumbnails each video;\n"
     "every build in it is real and the code is mine. Narration is a synthetic voice."
 )
+FOOTER_EXPLAINER = (
+    "Researched and written with a pipeline that also voices, edits and thumbnails each video.\n"
+    "Every claim is sourced below. Narration is a synthetic voice."
+)
+BREAK_LABEL = {"explainer": "What the story misses"}
 TAG = re.compile(r"\[(S\d+)\]")
 
 
@@ -49,6 +54,7 @@ class Shot:
     on_screen: str = ""
     dur: float = 0.0
     has_screen: bool = True
+    cards: list[str] = field(default_factory=list)
 
     @property
     def vo_text(self) -> str:
@@ -144,7 +150,7 @@ def parse(text: str, rep: Report):
         if cur_beat is None:
             rep.err(ln, "text before the first '## ' beat")
             continue
-        m = re.match(r"^(SCREEN|VO|ON-SCREEN|DUR|NOTE):\s*(.*)$", s)
+        m = re.match(r"^(SCREEN|VO|ON-SCREEN|DUR|CARD|NOTE):\s*(.*)$", s)
         if m:
             key, val = m.group(1), m.group(2)
             if key == "NOTE":
@@ -164,6 +170,9 @@ def parse(text: str, rep: Report):
             elif key == "ON-SCREEN":
                 cur_shot.on_screen = val
                 last_field = "on"
+            elif key == "CARD":
+                cur_shot.cards.append(val)
+                last_field = None
             elif key == "DUR":
                 try:
                     cur_shot.dur = float(val.rstrip("s "))
@@ -177,7 +186,7 @@ def parse(text: str, rep: Report):
         elif cur_shot is not None and last_field == "screen":
             cur_shot.screen += " " + s
         else:
-            rep.err(ln, f"line is not SCREEN:, VO:, ON-SCREEN:, DUR: or NOTE: -> {s[:60]}")
+            rep.err(ln, f"line is not SCREEN:, VO:, ON-SCREEN:, DUR:, CARD: or NOTE: -> {s[:60]}")
     return meta, beats, sources
 
 
@@ -249,8 +258,9 @@ def check(meta, beats, sources, rep: Report, text: str):
             rep.err(s.line, "empty SCREEN:")
         if not s.vo_text and s.dur <= 0:
             rep.err(s.line, "shot has no VO and no DUR; it has no length")
-        if s.words() > 28:
-            rep.warn(s.line, f"{s.words()} words (~{s.words() / wpm * 60:.0f} s) on one picture; change the picture about every 10 s")
+        per_picture = s.words() / max(1, len(s.cards))
+        if per_picture > 28:
+            rep.warn(s.line, f"{per_picture:.0f} words (~{per_picture / wpm * 60:.0f} s) on one picture; change the picture about every 10 s")
 
     # --- timing
     t = 0.0
@@ -271,7 +281,7 @@ def check(meta, beats, sources, rep: Report, text: str):
         lo, hi = target * 60 * 0.8, target * 60 * 1.2
         if not lo <= total <= hi:
             rep.warn(None, f"estimated runtime {fmt(total)} is outside +/-20% of the {target:g}-minute target")
-    if total and vo_total / total > 0.95:
+    if total and vo_total / total > 0.95 and meta.get("series") != "explainer":
         rep.warn(None, "narration fills almost the whole runtime; leave room for work shown without commentary (DUR: shots)")
 
     hook = next((b for b in beats if b.name == "HOOK"), None)
@@ -371,6 +381,7 @@ def emit(slug: str, meta, beats, sources, shots, total):
                 "id": n, "beat": b.name, "beat_title": b.title, "screen": s.screen.strip(),
                 "on_screen": s.on_screen or None, "vo": TAG.sub("", s.vo_text).replace("  ", " ").strip(),
                 "sources": sorted(set(TAG.findall(s.vo_text))), "lower_third": lt,
+                "cards": list(s.cards),
                 "est_start": round(s.start, 1), "est_length": round(s.length, 1),
             })
     (out / "shots.json").write_text(json.dumps(
@@ -386,7 +397,8 @@ def emit(slug: str, meta, beats, sources, shots, total):
         if b.name == "STEP":
             chapters.append(f"{fmt(first_step_start[b.title])} {b.title.split(':', 1)[1].strip()}")
         elif b.name in ("THE BREAK", "PAYOFF"):
-            chapters.append(f"{fmt(first_step_start[b.title])} {'What broke' if b.name == 'THE BREAK' else 'The result'}")
+            brk = BREAK_LABEL.get(meta.get("series", ""), "What broke")
+            chapters.append(f"{fmt(first_step_start[b.title])} {brk if b.name == 'THE BREAK' else 'The result'}")
     src_lines = []
     for k, (_, v) in sorted(sources.items(), key=lambda kv: int(kv[0][1:])):
         parts = [p.strip() for p in v.split("|")]
@@ -398,7 +410,8 @@ def emit(slug: str, meta, beats, sources, shots, total):
     disclosure = {"none": "", "voice": "Narration is a synthetic voice.",
                   "footage": "Some footage is AI-generated.",
                   "voice+footage": "Narration is a synthetic voice and some footage is AI-generated."}[synth]
-    footer = FOOTER if synth != "none" else FOOTER.split("\n")[0].replace(" Narration is a synthetic voice.", "")
+    base = FOOTER_EXPLAINER if meta.get("series") == "explainer" else FOOTER
+    footer = base if synth != "none" else base.split("\n")[0].replace(" Narration is a synthetic voice.", "")
     desc = [
         f"{meta.get('title', '')}", "",
         "SUMMARY: (two sentences, written after the edit; no claim not in the video)", "",

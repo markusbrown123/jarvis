@@ -1,0 +1,40 @@
+{
+  "recommended": "a",
+  "options": [
+    {
+      "id": "a",
+      "layout": "bignum",
+      "number": "1854",
+      "headline": "THE EARLIEST \"BRAIN ROT\"",
+      "tag": "NOT ABOUT PHONES",
+      "scheme": "yellow"
+    },
+    {
+      "id": "b",
+      "layout": "quote",
+      "quote": "...cure the **brain-rot**, which prevails so much more widely and fatally?",
+      "headline": "WHAT HE MEANT",
+      "tag": "THOREAU, 1854",
+      "scheme": "ink"
+    },
+    {
+      "id": "c",
+      "layout": "versus",
+      "left": [
+        "1854",
+        "DULL MINDS"
+      ],
+      "right": [
+        "2024",
+        "TRIVIAL CONTENT"
+      ],
+      "headline": "SAME WORD",
+      "scheme": "ink"
+    }
+  ],
+  "titles": [
+    "The earliest \"brain rot\" on record: 1854, and not about phones",
+    "Brain rot: Thoreau, 1854, and what he actually meant",
+    "Where \"brain rot\" came from (1854 to 2024)"
+  ]
+}

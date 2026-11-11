@@ -1,0 +1,16 @@
+{
+  "_comment": "Look of the explainer videos (pilot, 2026-11-10). Provisional: no channel name is shown anywhere. Fonts are macOS system fonts, fine for a local draft; swap for open-licence fonts (e.g. Anton, Source Serif) before the channel is public.",
+  "size": [1920, 1080],
+  "fps": 30,
+  "palette": {
+    "ink": "#0E0E14", "paper": "#F4EFE3", "yellow": "#FFD93B", "hot": "#FF3D6E",
+    "blue": "#3D8BFF", "mint": "#2EE6A6", "muted": "#8A8A99", "black": "#000000", "white": "#FFFFFF"
+  },
+  "fonts": {
+    "display": "/System/Library/Fonts/Supplemental/Impact.ttf",
+    "serif": "/System/Library/Fonts/Supplemental/Georgia.ttf",
+    "serif_italic": "/System/Library/Fonts/Supplemental/Georgia Italic.ttf",
+    "sans_bold": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "sans": "/System/Library/Fonts/Supplemental/Arial.ttf"
+  }
+}

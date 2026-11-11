@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("slug", help="folder name, lowercase letters, digits and dashes")
-    ap.add_argument("--series", choices=["build-log", "redesign"], default="build-log")
+    ap.add_argument("--series", choices=["build-log", "redesign", "explainer"], default="build-log")
     ap.add_argument("--number", default="TODO")
     ap.add_argument("--title", default=None)
     ap.add_argument("--minutes", default="6")
@@ -28,7 +28,8 @@ def main() -> int:
     if dest.exists():
         print(f"{dest} already exists; not overwriting", file=sys.stderr)
         return 1
-    text = (ROOT / "templates" / "script.md").read_text()
+    tpl = "explainer.md" if a.series == "explainer" else "script.md"
+    text = (ROOT / "templates" / tpl).read_text()
     text = text.replace("series: build-log          # build-log | redesign",
                         f"series: {a.series}          # build-log | redesign")
     text = text.replace("number: TODO ", f"number: {a.number} ", 1)
