@@ -57,14 +57,21 @@ def frame(src: pathlib.Path, dst: pathlib.Path, when: str) -> bool:
     return dst.exists() and dst.stat().st_size > 0
 
 
+def size(path: pathlib.Path) -> tuple[int, int]:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height", "-of", "csv=p=0",
+         str(path)], capture_output=True, text=True).stdout.strip()
+    w, h = out.split(",")[:2]
+    return int(w), int(h)
+
+
 def ssim(a: pathlib.Path, b: pathlib.Path) -> float | None:
-    """SSIM of two images, b resized and centre-cropped to match a."""
+    """SSIM of two images, b scaled to cover a's frame and centre-cropped."""
+    w, h = size(a)
     out = ff(["-i", str(a), "-i", str(b), "-lavfi",
-              # b (the reference photo, any size) is scaled to fill a's frame
-              # and centre-cropped, so SSIM compares like with like.
-              "[0:v]setsar=1[r];[1:v]setsar=1[d];"
-              "[d][r]scale2ref=w=iw:h=ih:force_original_aspect_ratio=increase"
-              "[ds][rs];[ds]crop=w=iw:h=ih[dc];[rs][dc]ssim",
+              f"[1:v]scale={w}:{h}:force_original_aspect_ratio=increase,"
+              f"crop={w}:{h},setsar=1[r];[0:v]setsar=1[d];[d][r]ssim",
               "-f", "null", "-"])
     m = re.search(r"All:\s*([0-9.]+)", out)
     return float(m.group(1)) if m else None

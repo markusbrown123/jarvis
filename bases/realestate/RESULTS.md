@@ -21,12 +21,17 @@ Each model has a shortest clip it will generate (Seedance 4s, Kling 3s, Runway 2
 
 | Backend | Opening SSIM vs photo | Drift first→last | Worst jump | Flagged | Status |
 |---|---:|---:|---:|---:|---|
-| ffmpeg Ken Burns (control) | 0.920 | 0.907 | 2.2x | 0 | measured |
+| ffmpeg Ken Burns (control), synthetic demo frames | 0.955 | 0.906 | 1.9x | 0 | measured (re-scored 2026-11-11) |
+| ffmpeg Ken Burns (control), **real photos** (Penfield House test set) | 0.989 | 0.346 | 2.5x | 0 | measured 2026-11-11 |
 | Seedance 2.0 Fast | — | — | — | — | simulated — no key |
 | Kling 3.0 Pro | — | — | — | — | simulated — no key |
 | Runway Gen-4 Turbo | — | — | — | — | simulated — no key |
 
 What the numbers mean, and their limits, is in `qc.py`. In short: **opening SSIM** is how closely the first generated frame still matches the photograph that was handed in — the clearest sign of a model repainting a room rather than filming it. **Drift** falls as the camera moves, so it is only readable against the control on the same shot. **Jump** is the worst single-frame change relative to the typical one; a gimbal move is flat, a morph spikes.
+
+**Correction, 2026-11-11.** The first scorecard's opening-SSIM numbers came from a bug in `qc.py` (the photo was compared at the wrong size). Smooth synthetic frames hid it; on a real photo the control scored 0.3-0.8 instead of ~0.99 and was wrongly flagged. Fixed and re-scored. Also: drift on real photos is far lower than on the synthetic frames (control 0.35 vs 0.91, because real detail moves a lot under a 1.18x push), so drift is only comparable model-vs-control on the same shot, never against a fixed number.
+
+**Real test set.** Ten landscape photos of the Louis Penfield House (Wikimedia Commons, one photographer, CC BY-SA 4.0), local only in `photos/penfield/` with credits in `ATTRIBUTION.md`; run with `listings/penfield-test.json`. It has no kitchen or bathroom, and the photos are snapshot quality with wide-angle distortion — a harder test than agent photos, not an easier one. Internal comparison only; any reel shown outside needs the credit and share-alike.
 
 The control does not score 1.000 on opening SSIM because a push-in starts already slightly inside the frame. That is the floor the models are measured against, not a defect.
 

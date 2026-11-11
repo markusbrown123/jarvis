@@ -47,3 +47,7 @@ python3 compare.py --listing ~/listings/elm-road.json --photos ~/listings/elm-ro
 
 Nothing is uploaded or sent anywhere except to the model API of a backend
 you have given a key for. Output is local, for Markus to look at.
+
+**Careful: with a key present, `compare.py` pays.** The Runway key is now in the Keychain, so a bare `compare.py` (no `--backends`) would run Runway for real (about $1.50 for 30 s). Free runs: `--backends kenburns` or `--dry-run`. The capped trial is `--shots 1 3 4 --max-spend 4` (Runway only: add `--backends kenburns runway:gen4-turbo`; check slug names in `motion.py`).
+
+A real-photo test set that is free to use is in `photos/penfield/` (local, not in git; see `RESULTS.md`): `python3 compare.py --listing listings/penfield-test.json --photos photos/penfield --backends kenburns`.
