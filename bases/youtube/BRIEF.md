@@ -20,9 +20,11 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - [x] Niche shortlist of five, with the reasoning — `NICHES.md` (2026-10-25); Markus picks
 - [x] Channel name and look — `BRAND.md` + `brand/brand.json` + `tools/make_brand.py` (2026-10-25); Markus picks the name from the five
 - [x] Script template — `SCRIPT.md` + `templates/script.md` + `tools/new_script.py` / `script_lint.py` (2026-10-26); the lint output feeds the voice and visuals stages
-- [ ] One pilot video, end to end
+- [x] One pilot video, end to end — `scripts/brain-rot-origin/` (script, `FACTCHECK.md`), rendered to `out/pilot/brain-rot-origin/` (3:44 video, 3 thumbnails, captions, description with sources, `UPLOAD_CHECKLIST.md`); private upload left for Markus (2026-11-11)
 - [x] Brainrot-style faceless channel research: 15 comparables, 3 niches scored, 10 names checked, channel brief — `CHANNEL_BRIEF.md` + `/Users/markus/research/youtube-niche-report.md` (2026-11-10); Markus decides direction, niche and name
-- [ ] Read YouTube's own Help pages on AI disclosure and inauthentic content, and confirm `SCRIPT.md`'s Disclosure section. The pages now open with `curl` and were read on 2026-11-10 (AI-generated music must be disclosed; own-voice cloning and clearly animated content need not be); `SCRIPT.md` still has to be corrected to match
+- [x] Read YouTube's own Help pages on AI disclosure and inauthentic content and corrected `SCRIPT.md`'s Disclosure section (2026-11-11; pages 14328491 and 1311392)
+- [ ] Markus watches the pilot with sound and decides: explainer direction, name, topic, voice, and whether to upload it private (waiting on Markus)
+- [ ] Pilot 2: "Twenty years of Oxford Word of the Year" (the NEXT card), or a proper 1854-to-2007 etymology search to fill the pilot's gap, once Markus approves the direction
 - [ ] A weekly check of the numbers
 - [ ] Check the handle is free and re-render the look under the chosen name (one field in `brand/brand.json`)
 - [ ] Channel trailer: 45 seconds, the same look, what the channel is and what turns up weekly
@@ -36,6 +38,4 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - Channel logins never go in a file.
 
 ## Status
-Script template done (2026-10-26): `SCRIPT.md` defines the six-beat shape, `tools/script_lint.py` checks a script and emits `voice.txt`, `shots.json` and `description.txt`, with a self-test. Still waiting on Markus for the niche and the channel name; nothing built or uploaded. Next: the pilot video.
-
-Update 2026-11-10: research for a faceless, fast-edit "brainrot-style" channel is done and written up in `CHANNEL_BRIEF.md`. Proposed pick: internet culture, decoded (sourced origin stories of memes, slang and trends); top names Feed Fossils, Screenshot Dept, Viral Taxidermy (none contain "rot"; handles looked free on YouTube but must be confirmed by hand). Pilot proposal: "Where brain rot came from, 1854 to 2024". Waiting on Markus's decisions (list in the research report, section 7), above all whether this replaces, joins or is dropped in favour of the build-log direction above. The script linter will need an explainer series before it can check these scripts. Nothing built or uploaded.
+Pilot done end to end (2026-11-11): script linted clean, every claim re-checked against the four sources (`FACTCHECK.md`), 3:44 video with synthetic narration, burned-in captions and a quiet synthesised music bed, three thumbnails and an upload pack are in `out/pilot/brain-rot-origin/`; nothing uploaded. Disclosure and monetisation notes in `SCRIPT.md` now follow YouTube's own Help pages. Waiting on Markus to watch it and decide direction, name and whether to upload.

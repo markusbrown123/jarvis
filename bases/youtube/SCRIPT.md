@@ -109,19 +109,28 @@ The template makes this a decision in the front matter:
 
 - `synthetic: voice | footage | voice+footage | none` sets the disclosure line in the
   description. The standing footer already says the narration is a synthetic voice.
-- `studio_ai_toggle: yes | no` is whether YouTube's "altered or synthetic content" setting must be
-  ticked at upload. Per the brief it is ticked for any realistic generated content. Third-party
-  summaries of YouTube's rule say the setting targets realistic content a viewer could mistake
-  for real (a realistic synthetic person, a cloned voice, a fabricated real event), and does not
-  cover script help, thumbnails, or clearly animated or unrealistic material. When unsure, say
-  `yes`: over-disclosing costs nothing. The linter prints a reminder when it is `yes`.
-- **Not confirmed:** I could not open YouTube's own Help page (`support.google.com/youtube/answer/14328491`
-  appeared in search results, but this machine's fetches of Google help pages have been blocked
-  before). The summaries are from [Air.io](https://air.io/en/youtube-glossary/what-is-youtubes-ai-content-disclosure-policy),
-  [PPC Land](https://ppc.land/youtube-introduces-mandatory-disclosure-for-ai-content/) and
-  [Hooklab](https://hooklab.co.uk/blog/youtube-disclosure-rules-for-ai-generated-likeness-and-synthetic-media).
-  One of them mentions an on-player label for photorealistic AI content from May 2026; I did not
-  verify that. Read the Help Center page before the pilot upload.
+- `studio_ai_toggle: yes | no` is whether YouTube's "AI use" setting (Studio > Attributes) must be
+  ticked at upload. Source: YouTube Help, "Disclosing use of GenAI content"
+  (support.google.com/youtube/answer/14328491), read 2026-11-11. The setting is required for
+  AI-generated or altered content that seems realistic: a real person made to say or do something
+  they didn't, altered footage of a real event or place, a realistic scene that didn't occur, and
+  AI-generated music (listed among the "need to disclose" examples; "music that's the main focus"
+  among the disclosure triggers). Not required: clearly unrealistic or animated content, minor
+  edits, and production help such as AI-written outlines, scripts, titles, thumbnails, infographics
+  and captions, audio repair, and cloning your own voice for voice-overs.
+- A stock synthetic narrator (not a real person's voice) is not on either list. By the page it does
+  not need the toggle; `yes` is harmless (disclosure alone doesn't limit audience or monetisation),
+  so when unsure, say `yes`. The linter prints a reminder when it is `yes`.
+- Music made by an AI music tool must be disclosed. Music synthesised by our own script (sine
+  waves, no model, no samples) is not AI music. Footage, images and music stay original, licensed
+  or generated.
+- Monetisation is separate: YouTube's channel monetization policies (support.google.com/youtube/answer/1311392,
+  read 2026-11-11; renamed "repetitious" to "inauthentic content" on 15 July 2025) expect content that is
+  an original creation and not "mass-produced, generic, repetitive, or manipulative"; content that
+  "looks like it's made with a template" or feels repetitive after several videos in a row is the
+  risk. Similar patterns are allowed if the substance of each video differs. So each video needs its
+  own research, source and point of view, and the look may repeat but the content may not.
+- The rules move. Re-read the pages if the last read is more than a few months old.
 
 ## What the template does not do
 

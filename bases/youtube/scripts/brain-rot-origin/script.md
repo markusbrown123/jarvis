@@ -121,5 +121,5 @@ CARD: big | NEXT | Twenty years of Oxford Word of the Year
 ## SOURCES
 S1: https://corp.oup.com/news/brain-rot-named-oxford-word-of-the-year-2024/ | 'Brain rot' named Oxford Word of the Year 2024 (Oxford University Press, 2 December 2024) | accessed 2026-11-10
 S2: https://www.gutenberg.org/ebooks/205 | Walden, and On The Duty Of Civil Disobedience, by Henry David Thoreau (Project Gutenberg eBook 205, Conclusion chapter) | accessed 2026-11-10
-S3: https://www.britannica.com/event/Great-Famine-Irish-history | Great Famine (Britannica, Joel Mokyr; updated 22 September 2025) | accessed 2026-11-10
+S3: https://www.britannica.com/event/Great-Famine-Irish-history | Great Famine (Britannica, Joel Mokyr) | accessed 2026-11-10
 S4: https://www.sbs.com.au/news/article/what-is-brain-rot-do-you-have-it/39fexbr4u | What is 'brain rot'? Do you have it? (SBS News, 8 February 2024) | accessed 2026-11-10
