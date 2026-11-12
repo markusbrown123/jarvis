@@ -102,7 +102,7 @@ This is written from imagination as an original face: no real person or celebrit
 See `DISCLOSURE.md` for the platform and legal basis, with sources.
 
 ## 11. Name candidates (Markus's choice: milestone "Name and handle check")
-Working: **Maren Voss**. Alternates: Isla Reyne, Juno Calder, Noa Aldrin, Tess Halloran. I did not check handle availability on Instagram or trademark conflicts: that check is yours (and a lookalike-name check against real public figures is worth doing). Handle ideas to try: `maren.voss.ai`, `marenvoss.studio`, `maren.renders`.
+Working: **Maren Voss**. Alternates: Isla Reyne, Juno Calder, Noa Aldrin, Tess Halloran. Handle and lookalike check done 2026-11-12, see NAMES.md (Maren Voss is taken/crowded; Noa Aldrin recommended). Trademark check is still yours (and a lookalike-name check against real public figures is worth doing). Handle ideas to try: `maren.voss.ai`, `marenvoss.studio`, `maren.renders`.
 
 ## 12. Open questions for Markus
 - Name: keep Maren Voss or pick another?
