@@ -40,4 +40,4 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - Channel logins never go in a file.
 
 ## Status
-Decision sheet `DECISIONS.md` written 2026-12-06 (watch notes, eight decisions with recommendations, what each unlocks); everything else needs Markus's answers, nothing uploaded. Video 02, pilot 3, trailer and the name/handle check all wait on D1–D8.
+Decision sheet `DECISIONS.md` is ready and the pilot files are in place (checked 2026-12-06); nothing moves until Markus watches `out/pilot/brain-rot-origin/video.mp4` and ticks D1–D8. Video 02, pilot 3, trailer and the name/handle check all wait on his answers; nothing uploaded.
