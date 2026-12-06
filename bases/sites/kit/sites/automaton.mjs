@@ -15,6 +15,11 @@ export default {
   suggestions: ['What do I get for $299?', 'How fast is it live?', 'Can it book calls for me?'],
   booking: { label: 'Book a 15-minute call' },
   contact: { phone: '(862) 325-3923', email: 'support@automaton.llc' },
+  reminder: {
+    call: 'discovery call',
+    covers: "We'll talk through what your business needs from its website and what Premium would look like for you, then I'll tell you what comes next.",
+    bring: "It helps to have your current website (if you have one) and your Google Business Profile to hand.",
+  },
   thanks: "Thanks — we've got your details and will be in touch within one business day.",
   facts: `Automaton (automaton.llc) is a small team, based at the University of Pennsylvania, building custom websites for local service businesses: plumbers, electricians, HVAC technicians, roofers, painters, landscapers, pest control, cleaning companies, contractors, locksmiths, restoration companies and more.
 

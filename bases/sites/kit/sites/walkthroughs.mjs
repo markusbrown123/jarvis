@@ -15,6 +15,11 @@ export default {
   suggestions: ['What do I need to send?', 'How long does it take?', 'Is anything AI-generated?'],
   booking: { label: 'Book a 15-minute demo' },
   contact: { phone: '(862) 325-3923', email: 'support@automaton.llc' },
+  reminder: {
+    call: 'walkthrough demo',
+    covers: "I'll show you a finished listing walkthrough and what we'd need from you to make one for your listing.",
+    bring: "If you have a listing in mind, its photos and address are all we'd need to start.",
+  },
   thanks: "Thanks — we'll be in touch within one business day.",
   facts: `Listing Walkthroughs turns a listing's photos into a smooth video walkthrough for real estate agents — for the listing page, YouTube, Instagram and TikTok.
 

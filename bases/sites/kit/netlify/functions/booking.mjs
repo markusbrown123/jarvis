@@ -63,6 +63,7 @@ export default async (req) => {
     name: clean(attendee.name, 100),
     email: clean(attendee.email, 254).toLowerCase(),
     timeZone: clean(attendee.timeZone, 60),
+    joinUrl: [p.metadata?.videoCallUrl, p.videoCallData?.url, p.location].map((u) => clean(u, 500)).find((u) => /^https:\/\/\S+$/.test(u)) ?? '',
     answers,
     at: prev?.at ?? Date.now(),
     updatedAt: Date.now(),

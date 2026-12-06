@@ -131,6 +131,8 @@ const calHook = (event, uid = 'bk_1', start = '2026-11-02T15:00:00Z') =>
       startTime: start,
       endTime: '2026-11-02T15:15:00Z',
       attendees: [{ name: 'Sam Rivera', email: 'Sam@Roofs.com', timeZone: 'America/New_York' }],
+      location: 'integrations:daily',
+      metadata: { videoCallUrl: 'https://app.cal.com/video/abc' },
       responses: { name: { label: 'Name', value: 'Sam' }, notes: { label: 'What do you need?', value: 'A site with booking' } },
     },
   })
@@ -144,6 +146,7 @@ test('booking: signed Cal.com webhooks are kept once; unsigned or forged ones ar
   const b = JSON.parse(globalThis.__kitMemory.bookings.get('bk_1'))
   assert.equal(b.email, 'sam@roofs.com')
   assert.equal(b.site, 'automaton')
+  assert.equal(b.joinUrl, 'https://app.cal.com/video/abc') // the "integrations:daily" location is not a link
   assert.equal(b.answers['What do you need?'], 'A site with booking')
 
   assert.equal((await booking(hook(raw, sign(raw, 'wrong')))).status, 401)

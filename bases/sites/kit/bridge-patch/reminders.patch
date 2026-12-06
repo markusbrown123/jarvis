@@ -1,0 +1,155 @@
+--- a/bridge/hub/sitekit.mjs
++++ b/bridge/hub/sitekit.mjs
+@@ -7,6 +7,11 @@
+  * Needs — a lead as P1, so it reaches his phone — and a background job drafts
+  * the reply, which lands on the same item to copy and send himself. Nothing
+  * is sent from here, and a lead's details stay in JARVIS's own data folder.
++ *
++ * Each booked call is also remembered, and from 09:00 (his time) the day
++ * before it a "Send a reminder" item appears with the note drafted (the
++ * wording is bases/sites/kit/lib/reminders.mjs). A call that is moved or
++ * cancelled withdraws the old reminder.
+  */
+ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+ import { join } from 'node:path'
+@@ -14,6 +19,8 @@
+ import { secret } from './phone.mjs'
+ import { baseDir } from './streams.mjs'
+ import * as closing from './closing.mjs'
++import { getSite } from '../../bases/sites/kit/lib/sites.mjs'
++import { ownerZone, reminderId, reminderItem, reminderState } from '../../bases/sites/kit/lib/reminders.mjs'
+ 
+ const FILE = join(hub.DATA_DIR, 'sitekit.json')
+ const EVERY = 3 * 60000
+@@ -29,7 +36,7 @@
+     return {}
+   }
+ }
+-let saved = { cursor: 0, drafted: [], ...read() }
++let saved = { cursor: 0, drafted: [], bookings: {}, reminded: {}, ...read() }
+ const save = () => writeFileSync(FILE, JSON.stringify(saved, null, 2))
+ let status = { ok: false, detail: 'not checked yet' }
+ export const kitStatus = () => status
+@@ -76,6 +83,50 @@
+   }
+ }
+ 
++/** A booked call, kept so its reminder can be drafted the day before. */
++function remember(e, r) {
++  const prev = saved.bookings[r.uid]
++  saved.bookings[r.uid] = { ...r, site: e.site }
++  if (prev && (prev.start !== r.start || r.status === 'cancelled')) {
++    const id = reminderId(prev)
++    if (hub.getItem(id)?.state === 'open') hub.upsertItem({ id, state: 'canceled' }, { fromSource: false })
++    delete saved.reminded[id]
++  }
++  save()
++}
++
++/** Reminders now due, onto Needs, each once. Nothing is sent. */
++export function remind(now = Date.now()) {
++  const tz = ownerZone()
++  for (const [uid, b] of Object.entries(saved.bookings)) {
++    if (Date.parse(b.start) < now - 2 * 86400_000) {
++      delete saved.bookings[uid]
++      delete saved.reminded[reminderId(b)]
++      continue
++    }
++    const id = reminderId(b)
++    if (saved.reminded[id] || reminderState(b, now, tz).state !== 'due') continue
++    const it = reminderItem(b, getSite(b.site), { tz })
++    hub.upsertItem({
++      id,
++      source: 'jarvis',
++      project: PROJECT[b.site] ?? 'automaton',
++      title: it.title,
++      why: it.why,
++      instructions: it.instructions,
++      priority: 'P2',
++      state: 'open',
++      actions: [
++        { kind: 'copy', label: 'Copy the reminder', value: it.body },
++        { kind: 'copy', label: 'Copy the subject', value: it.subject },
++        b.email && { kind: 'copy', label: 'Copy their email', value: b.email },
++      ].filter(Boolean),
++    })
++    saved.reminded[id] = now
++  }
++  save()
++}
++
+ /** One event from the feed onto Needs. */
+ export function take(e, runner) {
+   const r = e.record
+@@ -114,6 +165,7 @@
+     return
+   }
+   if (e.type.startsWith('booking')) {
++    if (r.uid) remember(e, r)
+     const cancelled = e.type === 'booking_cancelled'
+     const answers = Object.entries(r.answers ?? {})
+       .map(([k, v]) => `${k}: ${v}`)
+@@ -168,6 +220,11 @@
+   } finally {
+     busy = false
+   }
++  try {
++    remind()
++  } catch (err) {
++    console.warn('[hub] sitekit reminders:', err.message)
++  }
+ }
+ 
+ export function start({ runner }) {
+--- /dev/null
++++ b/bridge/test/sitekit-reminders.test.mjs
+@@ -0,0 +1,49 @@
++// node --test bridge/test/sitekit-reminders.test.mjs — a booked call gets a reminder item the day before; a moved or cancelled one withdraws it.
++import assert from 'node:assert/strict'
++import { mkdtempSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import test from 'node:test'
++
++process.env.JARVIS_DATA_DIR = mkdtempSync(join(tmpdir(), 'jarvis-rem-'))
++process.env.KIT_OWNER_TZ = 'America/New_York'
++const hub = await import('../hub/store.mjs')
++const sitekit = await import('../hub/sitekit.mjs')
++
++const rec = (over = {}) => ({ uid: 'bk_9', status: 'booked', title: 'Discovery call', start: '2026-12-10T19:00:00Z', end: '2026-12-10T19:15:00Z', name: 'Sam Rivera', email: 'sam@roofs.com', timeZone: 'America/Chicago', answers: {}, joinUrl: '', ...over })
++const ev = (type, r) => ({ type, site: 'automaton', ref: r.uid, record: r })
++const at = (iso) => Date.parse(iso)
++const ID = (start) => `sites:reminder:bk_9:${start}`
++
++test('nothing before the day before; then one item with the draft, once; moved or cancelled withdraws it', () => {
++  sitekit.take(ev('booking', rec()), null)
++  sitekit.remind(at('2026-12-09T13:59:00Z')) // 08:59 in New York
++  assert.equal(hub.getItem(ID('2026-12-10T19:00:00Z')), null)
++
++  sitekit.remind(at('2026-12-09T14:00:00Z')) // 09:00
++  const item = hub.getItem(ID('2026-12-10T19:00:00Z'))
++  assert.equal(item.state, 'open')
++  assert.match(item.title, /Send a reminder: Sam Rivera, Thursday, December 10 at 2:00 PM EST/)
++  assert.match(item.instructions, /^To: sam@roofs\.com\nSubject: Reminder: our discovery call/)
++  assert.equal(item.actions.find((a) => a.label === 'Copy the reminder').kind, 'copy')
++
++  hub.upsertItem({ id: item.id, state: 'resolved' }, { fromSource: false }) // Markus sent it
++  sitekit.remind(at('2026-12-09T15:00:00Z'))
++  assert.equal(hub.getItem(item.id).state, 'resolved') // not drafted again
++
++  // moved: the new time gets its own reminder
++  sitekit.take(ev('booking_rescheduled', rec({ status: 'rescheduled', start: '2026-12-11T19:00:00Z', end: '2026-12-11T19:15:00Z' })), null)
++  sitekit.remind(at('2026-12-10T14:00:00Z'))
++  assert.equal(hub.getItem(ID('2026-12-11T19:00:00Z')).state, 'open')
++
++  // cancelled: the open reminder is withdrawn
++  sitekit.take(ev('booking_cancelled', rec({ status: 'cancelled', start: '2026-12-11T19:00:00Z' })), null)
++  sitekit.remind(at('2026-12-10T15:00:00Z'))
++  assert.equal(hub.getItem(ID('2026-12-11T19:00:00Z')).state, 'canceled')
++})
++
++test('a call under two hours away gets no reminder', () => {
++  sitekit.take(ev('booking', rec({ uid: 'bk_10', start: '2026-12-20T19:00:00Z' })), null)
++  sitekit.remind(at('2026-12-20T18:00:00Z'))
++  assert.equal(hub.getItem('sites:reminder:bk_10:2026-12-20T19:00:00Z'), null)
++})
