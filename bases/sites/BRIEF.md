@@ -18,7 +18,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - [x] Lead bot: a chat assistant for automaton.llc that answers from a written FAQ (services, price ranges, timelines), qualifies the lead and offers a call — the site kit (`kit/`): assistant, widget and lead capture, the facts in `kit/sites/automaton.mjs`, the key only in the server function
 - [x] Follow-up automation: when a lead comes in or books, a reply drafted onto Markus's Needs list — JARVIS reads the kit's feed (`bridge/hub/sitekit.mjs`) and drafts it; nothing sent
 - [x] A reminder drafted the day before each booked call, for Markus to send
-- [ ] Test the reminder with one real Cal.com booking: check the join link (`metadata.videoCallUrl`) and the attendee's time zone arrive as the kit expects (live once Markus makes the Cal.com account) — prepared: shape confirmed from Cal.com's source, `kit/tools/check-booking.mjs` and the steps in `MEETINGS.md` ready; only the booking itself is left
+- [ ] Test the reminder with one real Cal.com booking: check the join link (`metadata.videoCallUrl`) and the attendee's time zone arrive as the kit expects (live once Markus makes the Cal.com account) — prepared: shape confirmed from Cal.com's source, `kit/tools/check-booking.mjs` and the steps in `MEETINGS.md` ready; only the booking itself is left (waiting on Markus)
 - [x] Premium site playbook: the `website-standards` loop as a checklist, and one showcase rebuild of a real client site from `premium-client-redesigns` to that bar, rendered at phone, tablet and desktop
 - [x] Premium property explorer: a template (scroll hero, floor hover cards, isometric cutaway with hotspots, level switcher, ft/m, room views, booking and bot wired in, one JSON data file, per-client theme and voice, image-slot spec and a no-key placeholder pipeline) and a labelled concept demo (Calder Tower, fictional) — `kit/public/explorer/`, `EXPLORER.md`; the three-tier ladder is written up in `TIERS.md`
 - [ ] Review and merge the A-1 showcase branch `jarvis/a1-showcase` (in `~/jarvis-worktrees/premium-client-redesigns-a1-showcase`, local only) into `premium-client-redesigns`, then wire the kit's bot and booking into the A-1 site
@@ -35,7 +35,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
-2026-12-06 — Premium site playbook done: `PLAYBOOK.md` (the loop as a checklist plus Markus's bar), `playbook/render.mjs` (3-width render with checks) and an A-1 Sealcoating showcase rebuild with a cure-window interactive, verified at phone, tablet and desktop (branch `jarvis/a1-showcase`, local). Next: the packages and proposal, then bot and booking in the site template.
+2026-12-06 — Reminder test is ready and the kit is live (https://automaton-kit-markus.netlify.app answers; the feed check runs against it and says only "no booking yet"); the one thing left is a test booking on the Cal.com Discovery call from a second email and another time zone, which only Markus can make. Next: packages and proposal, then bot and booking in the site template.
 
 ## From Markus
 - 2026-12-06: Markus Dec 6: keep building continuously. Only text him when a Terminal command, a sign-in or an API key is unavoidable, with exact steps (link or command, where it goes). Cal.com account and event types Discovery call and Walkthrough demo are made (username markus-brown-tg4mc0); next is the kit live on Netlify, then the two Cal webhooks and a test booking.
