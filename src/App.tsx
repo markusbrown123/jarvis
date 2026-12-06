@@ -6,6 +6,7 @@ import { useStation, type DeskTab } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
 import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
+import { startAttention, attentionBusy, attentionPulse } from './hub/attention'
 import * as sfx from './lib/sfx'
 import * as music from './lib/music'
 import * as hands from './lib/hands'
@@ -92,6 +93,7 @@ export default function App() {
   const history = useRef<Msg[]>([])
   const speaker = useRef<ReturnType<typeof createSpeaker> | null>(null)
   const announcer = useRef<(() => void) | null>(null)
+  const chimer = useRef<(() => void) | null>(null)
   const voice = useRef<Voice | null>(null)
 
   /**
@@ -921,9 +923,12 @@ export default function App() {
       const offStation = useStation.subscribe(go)
     }
 
-    // Important things, said out loud as they land — only while he's idle.
+    // The chime that says he needs you: waits out his sentences, even with the mic muted.
+    chimer.current ??= startAttention({ speaking: () => store.getState().phase === 'speaking' || Boolean(speakingNow()) })
+
+    // Important things, said out loud as they land — only while he's idle, and after the chime.
     announcer.current ??= startAnnouncer({
-      idle: () => store.getState().phase === 'dormant' && !store.getState().soundLocked && !speakingNow(),
+      idle: () => store.getState().phase === 'dormant' && !store.getState().soundLocked && !speakingNow() && !attentionBusy(),
       say: (text) => {
         const line = createSpeaker()
         speaker.current = line
@@ -1001,7 +1006,7 @@ export default function App() {
         st.phase === 'speaking' && speaker.current
           ? speaker.current.level()
           : micLevel()
-      st.setLevel(lvl)
+      st.setLevel(Math.max(lvl, attentionPulse()))
       raf = requestAnimationFrame(pump)
     }
     pump()

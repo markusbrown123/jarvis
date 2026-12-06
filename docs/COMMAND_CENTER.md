@@ -393,6 +393,18 @@ says whether it's held.
   it). What was already there when he started is in the briefing, not
   repeated. Settings → *Say important things out loud* turns it off.
 
+- **A chime says he needs you** (`src/hub/attention.ts`, `sfx.chime`): a short
+  synthesised sci-fi chime (Web Audio, no files) and one pulse of the reactor
+  when a new Needs item appears, a job finishes or fails, or a job or Claude
+  Code session is waiting on an answer. It is output only, so it plays with the
+  mic muted; it never starts while he is mid-sentence (it waits for the end),
+  rings at most once every 30 seconds, and merges events that land together.
+  Typing and keystrokes never cut it or his speech. His spoken announcements
+  wait for it to finish. What was already there at start is silent. Settings →
+  Appearance → *Attention chime* and its volume slider (on, 60% by default).
+  Nothing in the hub says "a restart is needed" yet; `requestAttention()` is the
+  hook for that and for the planned speak-first feature.
+
 - Speech starts as soon as a text block ends (no wait for the turn's result).
 - Resuming speech extends a held endpoint; continuing while he prepares an
   answer is joined to the request (never after a tool has run).

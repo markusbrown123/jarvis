@@ -205,6 +205,14 @@ export function Settings() {
             Say important things out loud when they land — a new P1 for you, a job you gave him finishing or failing (not mid-conversation, not in quiet hours)
           </label>
           <label className="check">
+            <input type="checkbox" checked={prefs.attentionChime} onChange={(e) => setPrefs({ attentionChime: e.target.checked })} />
+            Attention chime — a short chime and one pulse of the reactor when something needs you (a new Needs item, a job finishing or failing, a question waiting). Plays even with the mic muted, never over his voice, at most every 30 seconds
+          </label>
+          <label className="field">
+            <span>Chime volume · {Math.round(prefs.chimeVolume * 100)}%</span>
+            <input type="range" min={0} max={1} step={0.05} value={prefs.chimeVolume} disabled={!prefs.attentionChime} onChange={(e) => setPrefs({ chimeVolume: Number(e.target.value) })} />
+          </label>
+          <label className="check">
             <input type="checkbox" checked={prefs.reducedMotion} onChange={(e) => setPrefs({ reducedMotion: e.target.checked })} />
             Reduced motion
           </label>

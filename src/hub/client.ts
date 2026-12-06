@@ -32,6 +32,10 @@ type Prefs = {
   autoStart: boolean
   /** Say important things out loud when they land (hub/announce.ts). */
   announce: boolean
+  /** A short chime (and one reactor pulse) when something needs Markus (hub/attention.ts). */
+  attentionChime: boolean
+  /** How loud that chime is, 0..1. */
+  chimeVolume: number
   /** The living backdrop behind the dashboard pages (backdrop/Backdrop.tsx). */
   backdrop: boolean
   /** What the voice view shows: the burst (scene/BurstView.tsx) or the crystal core. */
@@ -58,6 +62,8 @@ const DEFAULT_PREFS: Prefs = {
   graphics: TOUCH ? 'low' : 'ultra',
   autoStart: true,
   announce: true,
+  attentionChime: true,
+  chimeVolume: 0.6,
   // A full-screen shader behind the pages: not on a phone's GPU.
   backdrop: !TOUCH,
   voiceVisual: 'burst',

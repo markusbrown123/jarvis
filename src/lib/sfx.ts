@@ -245,6 +245,28 @@ export function play(cue: Cue) {
   synth[cue]()
 }
 
+/** How long the attention chime rings, tail included. */
+export const CHIME_MS = 1300
+
+/**
+ * The attention chime: a soft rising pair with a glassy octave shimmer and a
+ * touch of air. Output only, always synthesised, never from a file. `vol` is
+ * the Settings slider (0..1) on top of the master. Returns false when the
+ * browser hasn't allowed sound yet, so the caller can say it stayed silent.
+ */
+export function chime(vol: number): boolean {
+  if (!ctx || ctx.state !== 'running') return false
+  const g = Math.max(0, Math.min(1, vol))
+  if (g === 0) return true
+  blip(784, { dur: 0.5, gain: 0.2 * g })
+  blip(1568, { dur: 0.3, gain: 0.05 * g })
+  blip(1175, { at: 0.13, dur: 0.95, gain: 0.22 * g })
+  blip(2349, { at: 0.13, dur: 0.6, gain: 0.05 * g })
+  blip(1179, { at: 0.13, dur: 0.95, gain: 0.08 * g })
+  noise({ at: 0.1, dur: 0.5, gain: 0.025 * g, from: 2500, to: 8000 })
+  return true
+}
+
 // ---------------------------------------------------------------------------
 // Ambient bed
 // ---------------------------------------------------------------------------
