@@ -168,3 +168,58 @@ Tested against a stand-in server speaking the same protocol: upload,
 generate, poll, download, the cap, the unpriced refusal, a wrong key, and a
 re-run that doesn't re-pay finished shots.
 
+
+## Higgsfield through its CLI (added 2026-12-06)
+
+Markus's Higgsfield is a logged-in CLI (`~/.npm-global/bin/higgsfield`, Plus
+plan, 554.8 credits, Private workspace), not an API key. `motion.py` has
+`hf:<job_type>` backends that drive it: `generate cost` (free) before the
+call, `generate create --json`, then `generate wait`. The job id is written to
+`pending.json` and `spend.jsonl` the moment it exists, so an interrupted run
+resumes the same job and never pays twice. Tested against a stand-in CLI
+(`tests/fake_higgsfield.py`): create, cached re-run, resume from a saved id.
+Real create/wait output has not been seen, so its JSON is parsed defensively
+and the first paid call is also the proof of that.
+
+Credits per clip, from `higgsfield generate cost` on 2026-12-06 (free query):
+
+| Backend | 3s | 4s | 5s | 6s | 10s | per second | 30 s walkthrough |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `hf:grok_video_v15_lite` | 3 | 4 | 5 | 6 | 10 | 1.0 | 30 |
+| `hf:kling3_0_turbo` (720p) | 4.5 | 6 | 7.5 | 9 | 15 | 1.5 | 45 |
+| `hf:wan2_7` | 4.5 | 6 | 7.5 | 9 | 15 | 1.5 | 45 |
+| `hf:kling3_0` | 5.25 | 7 | 8.75 | 10.5 | 17.5 | 1.75 | 52.5 |
+| `hf:realtor_studio_video_lite` (1080p, "Property Studio", made for listings) | — | 10 | 12.5 | 15 | 25 | 2.5 | 75 (7 shots of 4s+) |
+| `hf:seedance_2_0` | — | 18 | 22.5 | 27 | 45 | 4.5 | 135 (7 shots of 4s+) |
+
+Also in the catalogue and not yet wired: `realtor_studio_video` (full
+Property Studio model, up to 4k, modes incl. video_extension), `veo3_1_lite`
+(4/6/8 s only; 6/9/12 credits), `minimax_hailuo` (6 or 10 s), `kling4_0`,
+`video_upscale`, `bytedance_video_upscale`, `topaz_video` (the 4K route).
+The credits list above is what Higgsfield itself quotes, so it is a real
+figure; it can move.
+
+**Dollars.** A credit's dollar price depends on how the credits were bought;
+set `HF_USD_PER_CREDIT` and the harness prices (and caps) in dollars, unset it
+and nothing Higgsfield is sent. Third-party write-ups (unconfirmed against
+Markus's own billing page) put Plus at $59/month for 1,200 credits ($0.049 a
+credit; $45/month billed yearly = $0.0375) and top-up packs at about $0.056 a
+credit (500 for $29.41; 1,000 for $55.56), expiring after 90 days; subscription
+credits do not roll over. At $0.049 a credit: a 30 s walkthrough is about
+$1.47 on Grok Lite, $2.21 on Kling 3.0 Turbo or Wan 2.7, $3.68 on Property
+Studio lite, against $1.50 on Runway Gen-4 Turbo. So per second Runway is no
+dearer than Higgsfield; **the case for Higgsfield is the 554.8 credits already
+paid for** (about 12 full 30 s walkthroughs on Kling Turbo, or 18 on Grok
+Lite): spend those first, because unused subscription credits are lost.
+Sources: [heygen.com](https://www.heygen.com/blog/higgsfield-pricing),
+[imagine.art](https://www.imagine.art/insights/higgsfield-ai-pricing),
+[higgsfield.ai](https://higgsfield.ai/blog/higgsfield-pricing-explained).
+
+## Spend ledger
+
+Every paid call appends a line to `spend.jsonl` (date, vendor, model, shot,
+estimated dollars, credits, job id, status); `python3 ledger.py` prints it and
+the totals. Backfilled: Runway Penfield trial $0.45 (three kept clips) plus
+$0.30 for two clips an interrupted run billed and never saved = $0.75 against
+$0.45 planned. After any Higgsfield run, record the real balance change with
+`higgsfield account status`.

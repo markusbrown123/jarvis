@@ -106,6 +106,8 @@ def scorecard(plan: dict, entries: list[dict], outdir: pathlib.Path,
             rate = f"{m['price_per_s_usd']:.4f}"
         elif m.get("price_per_clip_usd") is not None:
             rate = f"${m['price_per_clip_usd']:.2f}/clip"
+        elif m.get("credits_per_s") is not None:
+            rate = f"{m['credits_per_s']} cr/s"
         else:
             rate = "per clip, not set"
         cost = "?" if m["cost_usd"] is None else f"${m['cost_usd']:.2f}"

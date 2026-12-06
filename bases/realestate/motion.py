@@ -5,7 +5,8 @@ Backends:
   kenburns   ffmpeg zoompan. No API, no cost, runs anywhere. The control.
   fal:<slug> an image-to-video model through fal.run (Seedance, Kling, Veo…).
   runway     Runway Gen-4 / Gen-4.5 through the Runway developer API.
-  higgsfield:<model>  Higgsfield's own image-to-video (DoP) through its API.
+  higgsfield:<model>  Higgsfield's DoP through an API key (not needed on the CLI route).
+  hf:<job_type>       Higgsfield models through the logged-in `higgsfield` CLI.
 
 Every backend writes shot-NN.mp4 plus a manifest.json with what it cost and
 how long it took, so the comparison is like-for-like.
@@ -25,11 +26,14 @@ import json
 import mimetypes
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
+
+import ledger
 
 FPS = 30
 MASTER_W, MASTER_H = 1920, 1080
@@ -123,15 +127,109 @@ MODELS = {
         "resolution": "model default",
         "notes": "DoP's best-quality tier; slower and dearer than Turbo.",
     },
+    # Higgsfield through its logged-in CLI (`higgsfield`, no API key): credits
+    # per clip come from `higgsfield generate cost` before every call; the
+    # per-second table below is only the fallback when the CLI is missing
+    # (measured 2026-12-06 with `generate cost`, Plus plan). Dollars =
+    # credits x HF_USD_PER_CREDIT; unset means the price is unknown and
+    # nothing is sent.
+    "hf:kling3_0_turbo": {
+        "label": "Higgsfield Kling 3.0 Turbo", "provider": "hfcli",
+        "job_type": "kling3_0_turbo", "credits_per_s": 1.5,
+        "durations": {"min": 3, "max": 15, "step": 1}, "resolution": "720p",
+        "extra": {"resolution": "720p", "aspect_ratio": "16:9"},
+        "notes": "Cheapest Kling on Higgsfield; 1.5 credits/s.",
+    },
+    "hf:kling3_0": {
+        "label": "Higgsfield Kling 3.0", "provider": "hfcli",
+        "job_type": "kling3_0", "credits_per_s": 1.75,
+        "durations": {"min": 3, "max": 15, "step": 1}, "resolution": "model default",
+        "extra": {"aspect_ratio": "16:9"},
+        "notes": "Kling 3.0 standard; 1.75 credits/s.",
+    },
+    "hf:wan2_7": {
+        "label": "Higgsfield Wan 2.7", "provider": "hfcli",
+        "job_type": "wan2_7", "credits_per_s": 1.5,
+        "durations": {"min": 2, "max": 15, "step": 1}, "resolution": "model default",
+        "extra": {"aspect_ratio": "16:9"},
+        "notes": "1.5 credits/s, 2s minimum.",
+    },
+    "hf:grok_video_v15_lite": {
+        "label": "Higgsfield Grok Video 1.5 Lite", "provider": "hfcli",
+        "job_type": "grok_video_v15_lite", "credits_per_s": 1.0,
+        "durations": {"min": 2, "max": 10, "step": 1}, "resolution": "model default",
+        "extra": {"aspect_ratio": "16:9"},
+        "notes": "Cheapest per second on Higgsfield (1 credit/s); quality untested on rooms.",
+    },
+    "hf:seedance_2_0": {
+        "label": "Higgsfield Seedance 2.0", "provider": "hfcli",
+        "job_type": "seedance_2_0", "credits_per_s": 4.5,
+        "durations": {"min": 4, "max": 15, "step": 1}, "resolution": "model default",
+        "extra": {"aspect_ratio": "16:9"},
+        "notes": "4.5 credits/s, 4s minimum; the dear one.",
+    },
+    "hf:realtor_studio_video_lite": {
+        "label": "Higgsfield Property Studio video (lite)", "provider": "hfcli",
+        "job_type": "realtor_studio_video_lite", "credits_per_s": 2.5,
+        "durations": {"min": 4, "max": 15, "step": 1}, "resolution": "1080p",
+        "extra": {"aspect_ratio": "16:9", "generate_audio": "false"},
+        "notes": "Higgsfield's own real-estate video model, 1080p only, 2.5 credits/s, 4s minimum.",
+    },
 }
 
 ENV_KEYS = {"fal": "FAL_KEY", "runway": "RUNWAYML_API_SECRET",
-            "higgsfield": "HF_KEY", "local": None}
+            "higgsfield": "HF_KEY", "hfcli": None, "local": None}
 HF_BASE = os.environ.get("HF_BASE_URL", "https://api.higgsfield.ai")
+
+
+HF_CLI = shutil.which("higgsfield") or str(pathlib.Path.home() / ".npm-global/bin/higgsfield")
+_cli_ok: bool | None = None
+_credit_cache: dict = {}
+
+
+def hf_cli_ready() -> bool:
+    """The logged-in `higgsfield` CLI answers `account status`."""
+    global _cli_ok
+    if _cli_ok is None:
+        try:
+            r = subprocess.run([HF_CLI, "account", "status"], capture_output=True,
+                               text=True, timeout=30)
+            _cli_ok = r.returncode == 0 and "credits" in r.stdout
+        except (OSError, subprocess.TimeoutExpired):
+            _cli_ok = False
+    return _cli_ok
+
+
+def hf_args(model: dict, shot: dict, billed: float) -> list[str]:
+    a = ["--prompt", shot["prompt"], "--duration", str(int(billed))]
+    for k, v in model.get("extra", {}).items():
+        a += [f"--{k}", v]
+    if shot.get("path"):
+        a += ["--start-image", str(shot["path"])]
+    return a
+
+
+def hf_credits(model: dict, shot: dict, billed: float) -> float | None:
+    """Credits for one clip, asked of Higgsfield itself (free), else the table."""
+    if hf_cli_ready():
+        key = (model["job_type"], int(billed))
+        if key not in _credit_cache:
+            try:
+                r = subprocess.run([HF_CLI, "generate", "cost", model["job_type"],
+                                    *hf_args(model, {**shot, "path": None}, billed),
+                                    "--json"], capture_output=True, text=True, timeout=60)
+                _credit_cache[key] = float(json.loads(r.stdout)["credits"])
+            except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+                _credit_cache[key] = None
+        if _credit_cache[key] is not None:
+            return _credit_cache[key]
+    return round(billed * model["credits_per_s"], 4)
 
 
 def get_key(provider: str) -> str:
     """Environment first, then the macOS Keychain (service = the env name)."""
+    if provider == "hfcli":
+        return "cli" if hf_cli_ready() else ""
     name = ENV_KEYS.get(provider)
     if not name:
         return ""
@@ -149,8 +247,14 @@ def get_key(provider: str) -> str:
         return ""
 
 
-def shot_price(model: dict, billed: float) -> float | None:
+def shot_price(model: dict, billed: float, shot: dict | None = None) -> float | None:
     """Dollars for one shot, or None when the price isn't known."""
+    if model["provider"] == "hfcli":
+        try:
+            usd = float(os.environ["HF_USD_PER_CREDIT"])
+        except (KeyError, ValueError):
+            return None
+        return round(hf_credits(model, shot or {"prompt": "x"}, billed) * usd, 4)
     env = model.get("price_per_clip_env")
     if env:
         try:
@@ -269,7 +373,27 @@ def build_request(key: str, model: dict, shot: dict, billed: float) -> dict:
             "input_images": [{"type": "image_url",
                               "image_url": "<uploaded copy of " + shot["file"] + ">"}],
         }
+    if model["provider"] == "hfcli":
+        return {"job_type": model["job_type"], "args": hf_args(
+            model, {**shot, "path": "<" + shot["file"] + ">"}, billed)}
     raise ValueError(model["provider"])
+
+
+def pending_get(dst: pathlib.Path) -> str | None:
+    f = dst.parent / "pending.json"
+    return json.loads(f.read_text()).get(dst.name) if f.exists() else None
+
+
+def pending_set(dst: pathlib.Path, job_id: str | None) -> None:
+    """Remember a paid job's id the moment it exists, so an interrupted run
+    resumes it instead of paying again."""
+    f = dst.parent / "pending.json"
+    d = json.loads(f.read_text()) if f.exists() else {}
+    if job_id:
+        d[dst.name] = job_id
+    else:
+        d.pop(dst.name, None)
+    f.write_text(json.dumps(d, indent=2) + "\n")
 
 
 def post_json(url: str, body: dict, headers: dict, timeout: int = 900) -> dict:
@@ -312,12 +436,50 @@ def hosted_shot(key: str, model: dict, shot: dict, dst: pathlib.Path,
     if not api_key:
         raise RuntimeError(f"{ENV_KEYS[provider]} is not set")
 
+    meta = {"vendor": provider, "model": model.get("model_id") or model.get("job_type")
+            or key, "shot": shot["index"], "est": shot.get("_est_usd"),
+            "listing": shot.get("_listing")}
+
+    if provider == "hfcli":
+        job = pending_get(dst)
+        if not job:
+            r = subprocess.run([HF_CLI, "generate", "create", model["job_type"],
+                                *hf_args(model, shot, billed), "--json"],
+                               capture_output=True, text=True, timeout=300)
+            if r.returncode != 0:
+                raise RuntimeError("higgsfield create failed: " + (r.stderr or r.stdout)[-300:])
+            created = json.loads(r.stdout)
+            first = created[0] if isinstance(created, list) else created
+            job = first.get("id") or first.get("job_id") or (first.get("job") or {}).get("id")
+            if not job:
+                raise RuntimeError("no job id in higgsfield response: " + r.stdout[:200])
+            pending_set(dst, job)
+            ledger.log("higgsfield", meta["model"], shot["index"], meta["est"],
+                       credits=hf_credits(model, shot, billed), job_id=job,
+                       listing=meta["listing"])
+        w = subprocess.run([HF_CLI, "generate", "wait", job, "--timeout", "20m",
+                            "--quiet", "--json"], capture_output=True, text=True,
+                           timeout=1300)
+        try:
+            done = json.loads(w.stdout)
+            done = done[0] if isinstance(done, list) else done
+        except ValueError:
+            raise RuntimeError(f"higgsfield job {job} not finished; rerun resumes it")
+        url = done.get("result_url")
+        if done.get("status") != "completed" or not url:
+            raise RuntimeError(f"higgsfield job {job}: {done.get('status')}")
+        download(url, dst)
+        pending_set(dst, None)
+        return {"job_id": job}
+
     body = build_request(key, model, shot, billed)
     img = data_uri(pathlib.Path(shot["path"]))
     if provider == "fal":
         body[model["image_field"]] = img
         headers = {"Authorization": f"Key {api_key}"}
         res = post_json(model["endpoint"], body, headers)
+        ledger.log("fal", key, shot["index"], meta["est"], status="created",
+                   job_id=res.get("request_id"), listing=meta["listing"])
         url = (res.get("video") or {}).get("url") or res.get("video_url")
         if not url:
             raise RuntimeError(f"no video in fal response: {list(res)}")
@@ -349,14 +511,21 @@ def hosted_shot(key: str, model: dict, shot: dict, dst: pathlib.Path,
     body["promptImage"] = img
     headers = {"Authorization": f"Bearer {api_key}",
                "X-Runway-Version": "2024-11-06"}
-    task = post_json(model["endpoint"], body, headers)
-    task_id = task["id"]
+    task_id = pending_get(dst)
+    if not task_id:
+        task = post_json(model["endpoint"], body, headers)
+        task_id = task["id"]
+        pending_set(dst, task_id)
+        ledger.log("runway", model["model_id"], shot["index"], meta["est"],
+                   credits=round(billed * 5, 1), job_id=task_id,
+                   listing=meta["listing"])
     status_url = f"https://api.dev.runwayml.com/v1/tasks/{task_id}"
     for _ in range(240):
         time.sleep(5)
         st = get_json(status_url, headers)
         if st.get("status") == "SUCCEEDED":
             download(st["output"][0], dst)
+            pending_set(dst, None)
             return {"task_id": task_id}
         if st.get("status") in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"runway task {task_id}: {st.get('failure')}")
@@ -381,7 +550,7 @@ def run(plan: dict, backend: str, outdir: pathlib.Path, dry_run: bool,
     for shot in plan["shots"]:
         dst = outdir / f"shot-{shot['index']:02d}.mp4"
         billed = billable_seconds(model, shot["duration_s"])
-        shot_cost = shot_price(model, billed)
+        shot_cost = shot_price(model, billed, shot)
         if shot_cost is None:
             unpriced += 1
         else:
@@ -405,8 +574,8 @@ def run(plan: dict, backend: str, outdir: pathlib.Path, dry_run: bool,
             entry["status"] = "cached"          # already paid for; never twice
         elif shot_cost is None:
             entry["status"] = "unpriced"        # never send what isn't costed
-            entry["error"] = (f"set {model['price_per_clip_env']} to the dollar "
-                              "price of one clip on your plan")
+            entry["error"] = (f"set {model.get('price_per_clip_env') or 'HF_USD_PER_CREDIT'}"
+                              " to the dollar price of one clip/credit on your plan")
             entry["output"] = None
         elif max_spend is not None and spent + shot_cost > max_spend + 1e-9:
             entry["status"] = "over-cap"
@@ -414,6 +583,8 @@ def run(plan: dict, backend: str, outdir: pathlib.Path, dry_run: bool,
         else:
             try:
                 spent += shot_cost
+                shot["_est_usd"] = shot_cost
+                shot["_listing"] = plan.get("listing_id") or plan.get("listing")
                 entry.update(hosted_shot(backend, model, shot, dst, billed))
                 entry["status"] = "ok"
             except Exception as e:                       # keep the run going
@@ -433,9 +604,10 @@ def run(plan: dict, backend: str, outdir: pathlib.Path, dry_run: bool,
         "label": model["label"],
         "provider": model["provider"],
         "resolution": model["resolution"],
-        "price_per_s_usd": model["price_per_s"],
+        "price_per_s_usd": model.get("price_per_s"),
         "price_per_clip_usd": (shot_price(model, 0)
                                if model.get("price_per_clip_env") else None),
+        "credits_per_s": model.get("credits_per_s"),
         "simulated": simulate,
         "key_present": have_key,
         "portrait": portrait,

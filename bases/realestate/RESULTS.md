@@ -23,6 +23,7 @@ Each model has a shortest clip it will generate (Seedance 4s, Kling 3s, Runway 2
 |---|---:|---:|---:|---:|---|
 | ffmpeg Ken Burns (control), synthetic demo frames | 0.955 | 0.906 | 1.9x | 0 | measured (re-scored 2026-11-11) |
 | ffmpeg Ken Burns (control), **real photos** (Penfield House test set) | 0.989 | 0.346 | 2.5x | 0 | measured 2026-11-11 |
+| Runway Gen-4 Turbo, **real photos** (Penfield, shots 1/3/4 only) | 0.886 (0.862-0.924) | 0.231 (control, same 3 shots: 0.186) | 1.3x | 0 | measured 2026-12-06, $0.75 actually spent |
 | Seedance 2.0 Fast | — | — | — | — | simulated — no key |
 | Kling 3.0 Pro | — | — | — | — | simulated — no key |
 | Runway Gen-4 Turbo | — | — | — | — | simulated — no key |
@@ -48,3 +49,17 @@ The control does not score 1.000 on opening SSIM because a push-in starts alread
 
 Prices are from the October 2026 public round-ups cited in `MODELS.md` and have not been confirmed against each vendor's own documentation from this machine. Confirm before quoting an agent.
 
+
+## Real-photo trial, Runway Gen-4 Turbo (2026-12-06)
+
+Three Penfield shots (exterior west, terrace, living room), 3 s each, 720p.
+Marks below are JARVIS's from the 6-frame strips (`out/penfield-test/review/`),
+which are small: **provisional until Markus watches the clips**
+(`out/penfield-test/runway-gen4-turbo/walkthrough-16x9.mp4`).
+
+- Exterior and terrace: same building, trees, furniture and chairs across the clip; nothing added or lost that is visible at strip size; light steady; straight edges hold.
+- Living room: same room, same furniture, but the right-hand glass panes look softer and smeared from 25% on, and it has the highest opening SSIM (0.92), and the model's camera moves less than the control's (drift 0.231 against the control's 0.186 on the same three shots; higher means less movement). Worth a closer look before it goes in front of an agent.
+- Opening SSIM 0.86-0.92 against 0.99 for the control: the model re-renders the frame rather than filming the original pixels. Not a failure by itself (nothing flagged), but this is the number to compare Higgsfield and Kling against.
+- Cost: 9 s billed = $0.45; real spend $0.75 because an interrupted run paid for two clips it never saved. The ledger and pending-job file now stop that.
+
+Still missing for a verdict: a second model's clips on the same three shots. The cheapest way is Higgsfield, using credits already paid for: `hf:kling3_0_turbo` 13.5 credits and `hf:grok_video_v15_lite` 9 credits for the trial set (see `MODELS.md`).
