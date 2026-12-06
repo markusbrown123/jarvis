@@ -34,6 +34,8 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
+2026-12-06 — Premium explorer built: `kit/public/explorer/` (data file `property.json`, page, theming, `tools/explorer.mjs` check/slots/placeholders), the Calder Tower concept demo at `/explorer/` on the kit's dev server, 11 new tests; checked in Chromium at phone, tablet and desktop widths. Its images are drawn placeholders (the page says so), not AI renders yet; Higgsfield credit cost and a live Cal.com link are untested. `TIERS.md` has the three tiers, what each includes, how it is made and what it costs us.
+
 2026-12-06 — Reminder test prepared: Cal.com's source confirms the join link (`payload.metadata.videoCallUrl`), the guest's zone (`attendees[].timeZone`) and the hex signature; `kit/tools/check-booking.mjs` checks a real booking in one command, and a join link on an unfamiliar host is now kept out of reminder drafts. The real booking waits on the Cal.com account. Next: the premium site playbook and a showcase rebuild.
 
 ## From Markus
