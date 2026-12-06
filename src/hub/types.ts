@@ -51,6 +51,7 @@ export type ItemAction =
   | { kind: 'copy'; label: string; value: string }
   | { kind: 'open'; label: string; url: string }
   | { kind: 'check'; label: string }
+  | { kind: 'ask'; label: string; value: string }
 
 export type Item = {
   id: string
@@ -64,6 +65,7 @@ export type Item = {
   estimate?: string | null
   verify?: { kind: string; note?: string }
   resumes?: string | null
+  after?: string
   priority: 'P1' | 'P2' | 'P3'
   state: ItemState
   createdAt: number

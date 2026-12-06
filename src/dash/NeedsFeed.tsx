@@ -45,8 +45,10 @@ export type Card = {
   group: Group
   title: string
   action: string
+  why: string
   snippets: { label?: string; value: string }[]
   links: { label: string; url: string }[]
+  doIt: { label: string; request: string } | null
   canCheck: boolean
   project: string
   priority: Item['priority']
@@ -55,31 +57,58 @@ export type Card = {
   lastCheck?: Item['lastCheck']
 }
 
-const firstSentence = (s: string) => (s.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? s).trim()
+/** What he has to do, in at most two sentences (a dot inside a link or file name doesn't end one). */
+const twoSentences = (s: string) => (s.match(/^[\s\S]+?[.!?](?=\s|$)(?:\s+[\s\S]+?[.!?](?=\s|$))?/)?.[0] ?? s).trim()
 
-/** Things he has to paste: copy actions, `backticked` text and bare links in the item's own words. */
+/** A file or folder path: never something to copy or paste (the same test as bridge/hub/needline.mjs). */
+const isFilePath = (v: string) => {
+  v = v.trim()
+  if (!v || /\s/.test(v) || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return false
+  return (
+    /^(~|\.{1,2})?\/\S+$/.test(v) ||
+    /^[\w.@-]+(\/[\w.@<>{}-]+)+\/?$/.test(v) ||
+    /^[\w.@-]+\.(md|mjs|cjs|js|ts|tsx|json|txt|py|html|css|sh|ya?ml|csv|pdf|toml)$/i.test(v)
+  )
+}
+
+/** The legacy "why" every run-written need carried; it says nothing. */
+const BOILERPLATE_WHY = /^JARVIS is building .* without you\.$/
+
+const urlsIn = (text: string) => [...text.matchAll(/https?:\/\/[^\s)`'"<>]+/g)].map((m) => m[0].replace(/[.,;:!?]+$/, ''))
+
+/** Things he has to paste: copy actions and `backticked` commands or values; never a file path, and a link gets an Open button instead. */
 function snippetsOf(i: Item) {
   const out: { label?: string; value: string }[] = []
   const add = (value: string, label?: string) => {
     value = value.trim()
-    if (value.length >= 3 && value.length <= 400 && !out.some((o) => o.value === value)) out.push({ label, value })
+    if (value.length >= 3 && value.length <= 400 && !isFilePath(value) && !/^https?:\/\//.test(value) && !out.some((o) => o.value === value)) out.push({ label, value })
   }
   for (const a of i.actions ?? []) if (a.kind === 'copy') add(a.value, a.label)
-  const prose = [i.instructions, i.why, i.prepared].filter(Boolean).join('\n')
-  for (const m of prose.matchAll(/`([^`\n]+)`/g)) add(m[1])
-  for (const m of prose.matchAll(/https?:\/\/[^\s)`'"<>]+/g)) add(m[0].replace(/[.,;:]+$/, ''))
+  for (const m of (i.instructions ?? '').matchAll(/`([^`\n]+)`/g)) add(m[1])
+  return out
+}
+
+/** Open buttons: the item's own, then any link written in what he has to do. */
+function linksOf(i: Item) {
+  const out: { label: string; url: string }[] = []
+  const add = (label: string, url: string) => out.some((o) => o.url === url) || out.push({ label, url })
+  for (const a of i.actions ?? []) if (a.kind === 'open') add(a.label, a.url)
+  for (const url of urlsIn(i.instructions ?? '')) add(`Open ${new URL(url).host}`, url)
   return out
 }
 
 function cardOf(i: Item): Card {
+  const ask = (i.actions ?? []).find((a) => a.kind === 'ask')
   return {
     key: i.id,
     ids: [i.id],
     group: groupOf(i),
     title: i.title,
-    action: firstSentence(i.instructions || i.why || ''),
+    action: twoSentences(i.instructions || i.why || ''),
+    why: i.why && !BOILERPLATE_WHY.test(i.why) && i.why !== i.instructions ? i.why : '',
     snippets: snippetsOf(i),
-    links: (i.actions ?? []).flatMap((a) => (a.kind === 'open' ? [{ label: a.label, url: a.url }] : [])),
+    links: linksOf(i),
+    doIt: ask?.kind === 'ask' ? { label: ask.label, request: ask.value } : null,
     canCheck: (i.actions ?? []).some((a) => a.kind === 'check'),
     project: i.project,
     priority: i.priority,
@@ -101,8 +130,10 @@ function mergeVideoKeys(cards: Card[], items: Item[]): Card[] {
     ids: keys.flatMap((k) => k.ids),
     title: 'Add a video-generation key (Higgsfield, fal or Runway)',
     action: first.action,
+    why: first.why,
     snippets: keys.flatMap((k) => k.snippets).filter((s, n, all) => all.findIndex((o) => o.value === s.value) === n),
     links: keys.flatMap((k) => k.links).filter((l, n, all) => all.findIndex((o) => o.url === l.url) === n),
+    doIt: keys.find((k) => k.doIt)?.doIt ?? null,
     canCheck: keys.some((k) => k.canCheck),
     createdAt: Math.min(...keys.map((k) => k.createdAt)),
   }
@@ -189,9 +220,23 @@ function CodeBlock({ value, label }: { value: string; label?: string }) {
   )
 }
 
+/** "Do it for me": the card's request goes to JARVIS as if Markus had said it. */
+export function useDoIt() {
+  const send = useStore((s) => s.controls.sendText)
+  const offline = useStore((s) => s.phase) === 'offline'
+  return {
+    offline,
+    doIt: (request: string) => {
+      send(request)
+      useHub.getState().say('Sent to JARVIS')
+    },
+  }
+}
+
 function NeedCard({ card, onAsk, asking, canSkip }: { card: Card; onAsk: (c: Card) => void; asking: boolean; canSkip: boolean }) {
   const [busy, setBusy] = useState(false)
   const say = useHub.getState().say
+  const { offline, doIt } = useDoIt()
   const done = async () => {
     setBusy(true)
     try {
@@ -224,13 +269,11 @@ function NeedCard({ card, onAsk, asking, canSkip }: { card: Card; onAsk: (c: Car
       setBusy(false)
     }
   }
-  const g = GROUP[card.group]
   return (
     <article className={`nf-card nf-${card.group}`} tabIndex={0} data-nf-card aria-label={card.title}>
       <div className="nf-meta">
-        <span className="nf-tag">{g.label}</span>
-        <span>
-          {card.priority} · {card.project} · {ago(card.createdAt)}
+        <span className="nf-tag">
+          {card.project}
           {card.state !== 'open' && ` · ${card.state.replace('_', ' ')}`}
         </span>
       </div>
@@ -240,6 +283,7 @@ function NeedCard({ card, onAsk, asking, canSkip }: { card: Card; onAsk: (c: Car
           <Prose text={card.action} />
         </p>
       )}
+      {card.why && <p className="nf-why">{card.why}</p>}
       {card.snippets.map((s) => (
         <CodeBlock key={s.value} value={s.value} label={s.label} />
       ))}
@@ -258,6 +302,11 @@ function NeedCard({ card, onAsk, asking, canSkip }: { card: Card; onAsk: (c: Car
         {canSkip && (
           <button type="button" className="nf-btn" disabled={busy} onClick={skip}>
             Skip
+          </button>
+        )}
+        {card.doIt && (
+          <button type="button" className="nf-btn nf-doit" disabled={busy || offline} onClick={() => doIt(card.doIt!.request)} title={offline ? 'Start JARVIS first' : undefined}>
+            {card.doIt.label}
           </button>
         )}
         {card.links.map((l) => (

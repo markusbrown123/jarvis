@@ -27,6 +27,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as hub from './store.mjs'
 import { BUILT, STREAMS, WAITING, baseDir, milestones } from './streams.mjs'
+import { parseNeeds } from './needline.mjs'
 
 const FILE = join(hub.DATA_DIR, 'autopilot.json')
 const GAP = Math.max(1, Number(process.env.JARVIS_AUTOPILOT_GAP_MIN) || 120) * 60000
@@ -103,7 +104,7 @@ When you've finished or gone as far as you can:
 1. In BRIEF.md tick the milestone if it's done ("- [x]"). If it can't go further without Markus, leave it unticked and end its line with "${WAITING}" — the next run takes the next milestone instead of coming back to it until he's answered. Add any next steps you now see as unticked "- [ ]" items under First milestones, and replace the line under "## Status" with one line on where it stands, dated ${today()}.
 2. Save it — with the folder's full path, since a \`cd\` in one command carries into the next: \`git -C "${dir}" add .\`, then \`git -C "${dir}" commit -m "${s.id}: <what you did>" -- .\` (the \`-- .\` keeps the commit to this folder). Then, unless \`git -C "${dir}" rev-parse --abbrev-ref HEAD\` says main, \`git -C "${dir}" push\`. Don't pull, never push to main, never force-push. If the push is refused (GitHub has newer work), leave the commit here and say so: \`jarvis update\` brings the two together.
 3. End with a short plain summary for Markus: what you did, and what's next.
-4. Then, for each thing only Markus can do, one line exactly: "NEED: <short title> :: <what he needs to do, and why>".
+4. Then, for each thing only Markus can do, one line exactly: "NEED: <the single action, as a short imperative> :: <one or two plain sentences saying exactly what to do, with the exact link, \`command\` or "words to say" inline> :: <why it matters, under 20 words>". If JARVIS can do or start any of it himself (open a signup page in Chrome, start a login, run a command), add ":: DO: <the request, as Markus would say it to JARVIS>", so JARVIS does it and asks only for the click that is truly Markus's (a login, a consent screen, a payment). Never point at a file or doc instead ("see kit/README.md"): a NEED that only does so is thrown away, so write the step itself.
 5. If none of the milestones left can move without him — this one or any later one — a last line: "BLOCKED".
 
 Never post, publish, upload, send messages or email, sign up for anything or pay. Keep to the brief's rules.`
@@ -116,17 +117,22 @@ function takeResult(project, output, startedAt) {
   saved.blocked[project] = /^\s*BLOCKED\s*$/m.test(output) && !answered
   if (answered) clearWaiting(project)
   save()
-  for (const [, title, what] of output.matchAll(/^\s*NEED:\s*(.+?)\s*::\s*(.+)$/gm)) {
+  const { needs, rejected } = parseNeeds(output, `${s.name} can't move further without it.`)
+  for (const n of needs) {
     hub.upsertItem({
-      id: `${project}:need:${slug(title)}`,
+      id: `${project}:need:${slug(n.title)}`,
       source: 'jarvis',
       project,
-      title: `${s.name}: ${title}`.slice(0, 140),
-      why: `JARVIS is building ${s.name} and can't go further on this without you.`,
-      instructions: what,
+      title: n.title,
+      why: n.why,
+      instructions: n.what,
       priority: 'P2',
       resumes: 'He carries on with the project at its next run. Tell him your answer ("Jarvis, for the YouTube channel …") or mark this Done.',
+      ...(n.doIt && { actions: [{ kind: 'ask', label: 'Do it for me', value: n.doIt }] }),
     })
+  }
+  for (const r of rejected) {
+    hub.activity({ source: 'jarvis', project, level: 'warn', title: `${s.name}: a run asked for something without saying what to do`, detail: `${r.reason}: ${r.line}` })
   }
 }
 
@@ -193,7 +199,62 @@ export function status() {
   )
 }
 
+const CAL = 'automaton:need:cal-com-account-and-a-test-booking'
+const KIT = 'automaton:need:put-the-kit-live'
+
+/** Once: the Cal.com and "put the kit live" needs, as two steps in order with the exact action in each. */
+function rewriteSitesNeeds() {
+  if (saved.needsFormat) return
+  if (!hub.getItem(CAL) && !hub.getItem(KIT)) {
+    saved.needsFormat = 1
+    return save()
+  }
+  const resumes = 'He carries on with the project at its next run.'
+  hub.upsertItem({
+    id: CAL,
+    source: 'jarvis',
+    project: 'automaton',
+    title: 'Sign up for Cal.com with Google',
+    instructions:
+      'Open https://app.cal.com/signup, continue with Google, and allow calendar access (that consent screen is the only click that is yours). Then tell JARVIS "Cal done" and he creates the Discovery call and Walkthrough demo event types and the webhook.',
+    why: "Bookings from the sites can't reach your calendar until Cal.com exists.",
+    resumes,
+    actions: [
+      { kind: 'open', label: 'Open Cal.com signup', url: 'https://app.cal.com/signup' },
+      {
+        kind: 'ask',
+        label: 'Do it for me',
+        value:
+          'Start the Cal.com signup for me: open https://app.cal.com/signup in my Chrome and stop at the Google sign-in and calendar consent screen, which is mine to click. When I say "Cal done", create the Discovery call and Walkthrough demo event types (15 minutes, Cal Video) and the booking webhook to the kit\'s /api/booking, then check the join link and time zone with one test booking.',
+      },
+    ],
+  })
+  hub.upsertItem({
+    id: KIT,
+    source: 'jarvis',
+    project: 'automaton',
+    title: 'Authorize the Netlify login so JARVIS can put the kit live',
+    instructions:
+      'Say "go" and JARVIS runs `npx netlify-cli login`, which opens a browser tab where you click Authorize (the only click that is yours). He then does init, the environment variables and the deploy, and asks for your yes before the production deploy.',
+    why: "The bot and booking can't reach any site until the kit is live.",
+    resumes,
+    after: CAL,
+    actions: [
+      {
+        kind: 'ask',
+        label: 'Do it for me',
+        value:
+          "Put the Automaton site kit live for me: in bases/sites/kit run `npx netlify-cli login` (I'll click Authorize in the browser tab), then init the site (build command none, publish public, functions netlify/functions), set the environment variables from the kit README (generate the random ones with openssl, take ANTHROPIC_API_KEY from the Keychain and ask me only if it's missing), and deploy a draft. Ask me for a yes before `npx netlify-cli deploy --prod`.",
+      },
+    ],
+  })
+  hub.upsertItem({ id: 'automaton:need:cal-com-account-test-booking', state: 'canceled' }, { fromSource: false })
+  saved.needsFormat = 1
+  save()
+}
+
 export function start({ runner, writes = true }) {
+  rewriteSitesNeeds()
   // Read-only (jarvis --safe), a run could plan but not save anything: not worth an allowance on its own.
   if (process.env.JARVIS_NO_AUTOPILOT || !writes) return
   const tick = () => {

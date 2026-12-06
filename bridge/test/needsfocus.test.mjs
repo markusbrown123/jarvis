@@ -43,3 +43,11 @@ test('snoozed and resolved items never show; nothing waiting gives no next', () 
   assert.equal(none.next, null)
   assert.deepEqual(none.held, { calls: 0, keys: 0 })
 })
+
+test('a later step of a sequence waits until the step before it is done', () => {
+  const items = list(item('kit', 'Put the kit live', { after: 'cal' }), item('cal', 'Sign up for Cal.com', { priority: 'P3' }))
+  assert.deepEqual(rank(items).queue.map((i) => i.id), ['cal'])
+  assert.deepEqual(rank(items, { skipped: { cal: NOW - 1000 } }).queue.map((i) => i.id), ['cal'])
+  assert.deepEqual(rank(list(items.kit)).queue.map((i) => i.id), ['kit'])
+  assert.deepEqual(rank(list(items.kit, { ...items.cal, state: 'resolved' })).queue.map((i) => i.id), ['kit'])
+})

@@ -7,7 +7,9 @@
  * then everything else. Keys and payments only count when a run is actually
  * blocked on them; until then they're held back. Calling businesses ("Call
  * ...", lead batch calls) always comes last and stays hidden until Markus
- * says testing is finished. Pure: the store feeds it items and his choices.
+ * says testing is finished. An item with `after: <id>` is a later step of a
+ * sequence: it stays out of the way until that item is done. Pure: the store
+ * feeds it items and his choices.
  */
 
 const OPEN = new Set(['open', 'in_progress', 'verifying'])
@@ -31,7 +33,9 @@ const isSites = (i) => i.project === 'automaton' || SITES.test(`${i.title ?? ''}
  * Returns { queue (best first), next, held: { calls, keys } }.
  */
 export function rankNeeds(items, { testingFinished = false, skipped = {}, blocked = [] } = {}, now = Date.now()) {
-  const open = Object.values(items ?? {}).filter((i) => OPEN.has(i.state))
+  const all = items ?? {}
+  const waitingOn = (i) => Boolean(i.after) && Boolean(all[i.after]) && !['resolved', 'canceled'].includes(all[i.after].state)
+  const open = Object.values(all).filter((i) => OPEN.has(i.state) && !waitingOn(i))
   const queue = []
   const held = { calls: 0, keys: 0 }
   for (const i of open) {

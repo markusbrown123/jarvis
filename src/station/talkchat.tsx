@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { hubActions, useHub } from '../hub/client'
 import { ago } from '../hub/format'
 import { bridgeLink } from '../config'
-import { GROUP, TestingToggle, heldNote, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
+import { TestingToggle, heldNote, useDoIt, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
 import { typing } from './shared'
 import './talkchat.css'
 
@@ -196,6 +196,7 @@ export function Markdown({ text }: { text: string }) {
 function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
   const [busy, setBusy] = useState(false)
   const say = useHub.getState().say
+  const { offline, doIt } = useDoIt()
   const done = async () => {
     setBusy(true)
     try {
@@ -228,13 +229,11 @@ function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
       setBusy(false)
     }
   }
-  const g = GROUP[card.group]
   return (
     <article className={`tc-bubble tc-need tc-g-${card.group}`} aria-label={card.title}>
       <div className="tc-need-meta">
-        <span className="tc-need-tag">{g.label}</span>
         <span>
-          {card.priority} · {card.project} · {ago(card.createdAt)}
+          {card.project}
           {card.state !== 'open' && ` · ${card.state.replace('_', ' ')}`}
         </span>
       </div>
@@ -246,6 +245,7 @@ function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
           <Inline text={card.action} />
         </p>
       )}
+      {card.why && <p className="tc-check">{card.why}</p>}
       {card.snippets.map((s) => (
         <CopyCode key={s.value} value={s.value} label={s.label} />
       ))}
@@ -264,6 +264,11 @@ function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
         {canSkip && (
           <button type="button" className="tc-btn" disabled={busy} onClick={skip}>
             Skip
+          </button>
+        )}
+        {card.doIt && (
+          <button type="button" className="tc-btn" disabled={busy || offline} onClick={() => doIt(card.doIt!.request)} title={offline ? 'Start JARVIS first' : undefined}>
+            {card.doIt.label}
           </button>
         )}
         {card.links.map((l) => (
