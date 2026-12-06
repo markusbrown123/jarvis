@@ -399,6 +399,11 @@ says whether it's held.
 - "stop", "stop listening", "cancel that", "cancel that task" are handled
   locally. `M` / "stop listening" closes the microphone (light goes out).
 - Talk modes: Auto, Hold (Space), Tap (Space). Enter finishes a thought.
+- He finishes every sentence. While he talks, only his name ("Hey Jarvis"),
+  the Stop button or `Esc` cuts him off. Keystrokes (Space, V, T and the rest),
+  typing in the text box, keyboard or room noise, loud audio on the mic and the
+  echo of his own voice never do. A message typed while he talks is sent when
+  he stops. `M` still mutes the mic, and typing works while muted.
 - The built-in Mac microphone is preferred over an iPhone or AirPods.
 - Settings → Voice shows median/p95 from this browser's own turns.
 

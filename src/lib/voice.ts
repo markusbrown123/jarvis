@@ -1,6 +1,6 @@
 import { BRIDGE_HTTP_URL } from '../config'
 import { getMic, micLevel, releaseMic, startAnalyser } from './audio'
-import { speakingNow, speakingSince } from './tts'
+import { speakingNow } from './tts'
 import { SILENCE_MS, startVad, type Vad, type VadHandlers } from './vad'
 import { caps } from './capabilities'
 
@@ -142,26 +142,29 @@ const CONTINUES =
 const TRAILS = /[,;:–—-]$/
 
 /**
- * A barge-in this soon after he starts a sentence is him, not you.
+ * While he talks, nothing but his name cuts him off.
  *
- * Echo cancellation and the raised guard threshold stop most of his playback
- * reaching the detector, but the attack of the very first syllable is the
- * loudest, least-cancelled thing in the whole answer — it arrives before the
- * canceller has adapted to it. Without this, a long answer could interrupt
- * itself on its own first word, which reads as JARVIS refusing to speak.
- *
- * Kept short deliberately. This is the one window where a genuine interruption
- * is also least likely: the user has not yet heard enough to want to stop him.
+ * Loudness is not a person: a keyboard, a cough, a door, a passing voice or his
+ * own playback all cross an energy threshold, and cutting him off for any of
+ * them meant he could never finish a sentence while Markus typed. So energy no
+ * longer interrupts at all. The detector still records anything loud enough to
+ * clear the raised guard threshold, but the segment is only transcribed and
+ * checked for the wake phrase ("Hey Jarvis"); everything else said or heard
+ * over him is dropped, and he carries on. Stop and Escape are the other ways
+ * out, and neither goes through the microphone.
  */
-const SELF_GUARD_MS = 350
 
 /**
- * Energy alone is not a person. A cough, a jingle, a door or a passing voice
- * crosses the threshold for a moment, and cutting him off for it made him stop
- * mid-sentence at every noise. A real interruption keeps going, so the cut
- * waits until the signal has held this long.
+ * Does the wake word in `said` come from his own mouth? He may say "Jarvis" in
+ * an answer, and it comes back through the microphone as exactly the phrase
+ * that is allowed to cut him off.
  */
-const BARGE_SUSTAIN_MS = 900
+function nameIsHisOwn(said: string, spoken: string): boolean {
+  const m = WAKE.exec(said)
+  if (!m || !spoken) return false
+  const word = norm(m[0]).split(' ').pop() ?? ''
+  return norm(spoken).split(' ').includes(word)
+}
 
 /**
  * Transcribers label non-speech in brackets — [background noise], (coughing),
@@ -411,7 +414,8 @@ export const diag = {
   holding: '',
   /** How long the assembler decided to wait before sending, in ms. */
   waitedMs: 0,
-  /** Barge-ins suppressed because he had only just started the sentence. */
+  /** Things heard while he was talking that were not his name, and so left
+   *  him talking. */
   selfGuarded: 0,
   /** Transcription failures (network, or the bridge speech proxy). */
   restarts: 0,
@@ -624,6 +628,19 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       emptyStreak = 0
       clearWarn()
 
+      // Heard while he was talking. Only his name counts; the keyboard, the
+      // room, his own playback and anything else said over him are dropped and
+      // he finishes his sentence. The name cuts him off here, then the words
+      // that came with it carry on as the next turn.
+      if (startedIn === 'guard') {
+        if (!WAKE.test(said) || nameIsHisOwn(said, speakingNow())) {
+          diag.selfGuarded++
+          drop('heard while he was talking, and not his name')
+          return
+        }
+        if (h.mode() === 'guard') h.onSpeechStart()
+      }
+
       // Push-to-talk: the mic only counts while he is silent, so there is no
       // echo to filter, and nothing is decided until the key says so.
       if (mode === 'dictate') {
@@ -687,7 +704,6 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     return draining
   }
 
-  let bargeTimer: ReturnType<typeof setTimeout> | null = null
   let recovering = false
 
   const vadHandlers: VadHandlers = {
@@ -702,31 +718,11 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       if (mode === 'wake') assemble.cancel()
       // Talking again after a pause: the held words are not the whole thought.
       if (mode === 'command') assemble.extend()
-      // The barge-in. In guard mode the user has started talking over him, and
-      // because the guard threshold is high this is a real interruption rather
-      // than leaked playback — so cut him off now, do not wait for the words.
-      if (mode === 'guard') {
-        const since = speakingSince()
-        if (since && Date.now() - since < SELF_GUARD_MS) {
-          diag.selfGuarded++
-          return
-        }
-        // Wait out a short noise: cut only if he is still speaking after the
-        // sustain window, and the mode has not changed in the meantime.
-        if (bargeTimer) clearTimeout(bargeTimer)
-        bargeTimer = setTimeout(() => {
-          bargeTimer = null
-          if (h.mode() === 'guard' && vad?.meter().speaking) h.onSpeechStart()
-          else diag.selfGuarded++
-        }, BARGE_SUSTAIN_MS)
-      }
+      // In guard mode (he is talking) this only records. Loudness never cuts
+      // him off; the words are checked for his name once transcribed.
     },
     onEnd: (blob) => {
       if (ended) return
-      if (bargeTimer) {
-        clearTimeout(bargeTimer)
-        bargeTimer = null
-      }
       // The segment closes after SILENCE_MS of quiet, so speech ended then.
       diag.lastSpeechAt = Date.now() - SILENCE_MS
       pendingAudio.push({ blob, mode: segMode })
@@ -792,8 +788,6 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
           if (attempt) await new Promise((r) => setTimeout(r, RECONNECT_BACKOFF_MS[Math.min(attempt - 1, RECONNECT_BACKOFF_MS.length - 1)]))
           if (ended) return
           try {
-            if (bargeTimer) clearTimeout(bargeTimer)
-            bargeTimer = null
             const trackGone = vad?.health().track !== 'live'
             vad?.stop()
             if (trackGone || attempt > 0) releaseMic()
@@ -870,8 +864,6 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     stop: () => {
       ended = true
       pendingAudio.length = 0
-      if (bargeTimer) clearTimeout(bargeTimer)
-      bargeTimer = null
       clearInterval(guardPoll)
       clearInterval(healthPoll)
       if (warnTimer) clearTimeout(warnTimer)
@@ -923,7 +915,6 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
   let running = false
   let rec: any = null
   let started = false
-  let barged = false
   let lastWake = 0
   let lastAlive = Date.now()
   let silenceTimer: ReturnType<typeof setTimeout> | null = null
@@ -985,7 +976,6 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     if (listening(mode) && !listening(lastMode)) {
       consume()
       started = false
-      barged = false
     }
     lastMode = mode
   }
@@ -1016,7 +1006,6 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     const text = pending()
     consume()
     started = false
-    barged = false
     const mode = h.mode()
     if (!text || mode === 'deaf' || mode === 'wake') return
     if (mode !== 'dictate' && isEcho(text, speakingNow())) {
@@ -1090,38 +1079,30 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       return
     }
 
-    if (isEcho(heard, speakingNow())) {
-      consume()
-      return
-    }
-    diag.lastSpeechAt = Date.now()
-
-    if (mode === 'command') assemble.extend()
-    if (!started || (mode === 'guard' && !barged)) {
-      const words = wordsOf(heard).length
-      if (mode === 'guard') {
-        // An override word cuts through everything below it — "stop" has to
-        // work on the first syllable or it is not a stop button.
-        if (!OVERRIDE.test(heard)) {
-          // His own first syllable, same as the premium path. This engine has
-          // no energy gate, so without the clock the only defence is the word
-          // count below, and a single clear word is exactly what leaks first.
-          const since = speakingSince()
-          if (since && Date.now() - since < SELF_GUARD_MS) {
-            diag.selfGuarded++
-            return
-          }
-          // Two words before this engine believes an interruption. The energy
-          // path can be instant because it triggers on loudness the canceller
-          // has already had a pass at; here the evidence is a transcript of
-          // audio that includes his own playback, and one word of that is not
-          // evidence of anything.
-          if (words < 2) return
-        }
+    if (mode === 'guard') {
+      // He is talking. Only his name cuts in; anything else heard is his own
+      // playback or the room, and he finishes his sentence.
+      if (WAKE.test(heard) && !nameIsHisOwn(heard, speakingNow())) {
+        diag.lastSpeechAt = Date.now()
+        started = true
+        h.onSpeechStart()
+      } else {
+        if (results[results.length - 1]?.isFinal) diag.selfGuarded++
+        consume()
+        return
       }
-      started = true
-      if (mode === 'guard') barged = true
-      h.onSpeechStart()
+    } else {
+      if (isEcho(heard, speakingNow())) {
+        consume()
+        return
+      }
+      diag.lastSpeechAt = Date.now()
+
+      if (mode === 'command') assemble.extend()
+      if (!started) {
+        started = true
+        h.onSpeechStart()
+      }
     }
     diag.dropped = ''
     // Show the whole thought, not just the fragment being spoken now — there
@@ -1234,7 +1215,6 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       const text = pending()
       consume()
       started = false
-      barged = false
       if (text) {
         diag.heard = text
         diag.heardAt = Date.now()

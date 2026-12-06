@@ -164,8 +164,9 @@ The loop is designed so that nothing silently dies and barge-in feels natural.
 
 - **Detection is local.** An energy-based voice-activity detector
   (`src/lib/vad.ts`) decides when you are speaking. It is instant, cannot quietly
-  fail, and is what makes **barge-in** work — speak while JARVIS is talking and he
-  stops.
+  fail. While JARVIS talks, loudness never interrupts him: the mic's bar is
+  raised, and only a recording that transcribes as his name ("Hey Jarvis") cuts
+  him off, along with Stop and Esc. Keys, typing and noise never do.
 - **Transcription has two tiers, chosen automatically at boot.** The browser asks
   the bridge `/health` and picks the best available:
   - **ElevenLabs key present** → ElevenLabs Scribe, via the bridge `/stt` endpoint.
@@ -249,7 +250,7 @@ chose.
 |---|---|
 | **"Hey Jarvis"** | Wake him |
 | **Space** | Talk without the wake word |
-| Just speak | Interrupt him mid-sentence (barge-in) |
+| "Hey Jarvis" (or Stop / Esc) | Interrupt him mid-sentence; nothing else does |
 | **V** | Cycle the browser voice |
 | **Escape** | Stand down |
 | **D** | Live diagnostics panel |

@@ -28,7 +28,8 @@ import { getMic } from './audio'
  */
 
 export type VadHandlers = {
-  /** The signal crossed into speech. Instant; this is the barge-in trigger. */
+  /** The signal crossed into speech. Instant. While he is talking this does not
+   *  cut him off; the words are checked for his name once transcribed. */
   onStart: () => void
   /** Speech ended. The blob is one complete, decodable audio file. */
   onEnd: (audio: Blob, ms: number) => void
@@ -89,8 +90,9 @@ const DEAD_VAD: Vad = {
 /** How far above the noise floor the signal must rise to count as speech.
  *  The floor tracks the room, so this is a ratio, not an absolute level. */
 const TRIGGER_OVER_FLOOR = 2.6
-/** While he is speaking, demand this much more, so residual echo is ignored. */
-const GUARD_BOOST = 2.4
+/** While he is speaking, demand this much more, so echo, keys and room noise
+ *  are not even recorded. Only a clearly raised voice ("Hey Jarvis") gets in. */
+const GUARD_BOOST = 4
 /** Falling back below trigger×this ends the segment. Hysteresis stops a single
  *  dip mid-word from cutting a sentence in half. */
 const RELEASE_RATIO = 0.6

@@ -4,7 +4,7 @@ import { useHub, hubActions, markPresent, TOUCH, type View } from './hub/client'
 import { useStore } from './store'
 import { useStation, type DeskTab } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
-import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow } from './lib/tts'
+import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
 import * as sfx from './lib/sfx'
 import * as music from './lib/music'
@@ -111,6 +111,8 @@ export default function App() {
   const voicePoll = useRef<ReturnType<typeof setInterval> | null>(null)
   /** Push-to-talk is closing a turn: the last words are being transcribed. */
   const finishing = useRef(false)
+  /** Something typed while he was still talking. He finishes first. */
+  const typedNext = useRef<string | null>(null)
 
   // -- helpers --------------------------------------------------------------
 
@@ -122,6 +124,19 @@ export default function App() {
   const silence = () => {
     speaker.current?.cancel()
     speaker.current = null
+  }
+
+  /** Sound is coming out now, or he is in the middle of an answer. Only his
+   *  name, the Stop button and Escape may cut this off; keys and noise never. */
+  const talking = () => store.getState().phase === 'speaking' || speakingSince() !== 0
+
+  /** Send what was typed while he was talking, now that he has stopped. */
+  const sendTyped = () => {
+    const next = typedNext.current
+    typedNext.current = null
+    if (!next) return false
+    void respond(next, 'typed')
+    return true
   }
 
   const goDormant = () => {
@@ -289,8 +304,10 @@ export default function App() {
         // Stay open. Having to say his name again to add one more sentence is
         // the difference between a conversation and a vending machine. Turns
         // started by hand end by hand, so those go back to standby.
-        if (store.getState().talkMode === 'auto' && store.getState().micArmed) listen(FOLLOW_UP_MS)
-        else goDormant()
+        if (!sendTyped()) {
+          if (store.getState().talkMode === 'auto' && store.getState().micArmed) listen(FOLLOW_UP_MS)
+          else goDormant()
+        }
       }
     }
   }
@@ -375,6 +392,7 @@ export default function App() {
     }
 
     silence()
+    typedNext.current = null
     if (wasBusy) {
       // Abandon the answer in flight. The turn counter moves in respond()'s
       // replacement; bumping it here covers the case where nothing replaces it.
@@ -462,6 +480,7 @@ export default function App() {
   const cancelReply = () => {
     carry.current = null
     abandonReply()
+    if (sendTyped()) return
     if (store.getState().talkMode === 'auto') listen(FOLLOW_UP_MS)
     else goDormant()
   }
@@ -565,6 +584,11 @@ export default function App() {
     const said = text.trim()
     if (!said) return
     carry.current = null
+    // Typing never cuts him off: he finishes his sentence, then this goes.
+    if (talking()) {
+      typedNext.current = said
+      return
+    }
     abandonReply()
     void respond(said, 'typed')
   }
@@ -992,6 +1016,7 @@ export default function App() {
       // Bare V only — ⌘V and ⌃V are paste, and swallowing those was rude.
       if (
         e.key === 'v' &&
+        !talking() &&
         !e.repeat &&
         !e.metaKey &&
         !e.ctrlKey &&
@@ -1021,7 +1046,7 @@ export default function App() {
       // model entirely. When "I can't hear him" is the report, this is the one
       // keypress that separates a broken voice engine from a broken voice loop
       // — and it prints the verdict rather than making you infer it.
-      if (e.key === 't' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === 't' && !talking() && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault()
         silence()
         const t = createSpeaker()
@@ -1057,7 +1082,10 @@ export default function App() {
       // no key for at all.
       if (e.key === 'Escape') {
         e.preventDefault()
-        if (store.getState().phase !== 'offline') goDormant()
+        if (store.getState().phase !== 'offline') {
+          goDormant()
+          sendTyped()
+        }
         return
       }
 
@@ -1065,6 +1093,8 @@ export default function App() {
       // a missed wake word doesn't cost a take.
       if (e.code !== 'Space' || e.repeat) return
       e.preventDefault()
+      // A key never cuts him off while he is talking; Escape and Stop do.
+      if (talking()) return
 
       const phase = store.getState().phase
       const talkMode = store.getState().talkMode
