@@ -20,7 +20,7 @@ A character people follow because she's good: nine posts that look like one pers
 ## First milestones
 - [x] Character bible (CHARACTER_BIBLE.md, character.json, DISCLOSURE.md, tools/caption_lint.py; name is a placeholder)
 - [x] Look: a 20-image consistency test, and the tools that got there (tools built and tested free: tools/look_shots.py, look_gen.py, look_review.py, LOOK.md; no real image yet)
-- [ ] Name and handle check (Markus): done on JARVIS's side, see NAMES.md (recommend Noa Aldrin / `noaaldrin`); Markus picks the name and tries the handle in Instagram signup (waiting on Markus; rechecked 2026-12-06, Noa Aldrin and Isla Reyne results unchanged)
+- [ ] Name and handle check (Markus): done on JARVIS's side, see NAMES.md (recommend Noa Aldrin / `noaaldrin`); Markus picks the name and tries the handle in Instagram signup (waiting on Markus; rechecked 2026-12-06, Noa Aldrin unchanged, web search found no person or brand of that name; 3-minute test steps added to NAMES.md)
 - [ ] Look, run it: fix the Runway key (Keychain `RUNWAYML_API_SECRET` is 128 chars, needs 132) and OK ~$2.50 (cap $3), then `look_gen.py anchor --go` -> pick -> `sheet --go` -> `test --go` -> `look_review.py pages/score` (see LOOK.md) (waiting on Markus: rechecked 2026-11-12, key still 128 chars, Runway still rejects it; no spend OK yet)
 - [ ] Reverse-image-search the chosen anchor face (Google Lens / TinEye) so it does not resemble a real person (Markus or JARVIS)
 - [ ] First nine posts, held for Markus
@@ -35,4 +35,4 @@ A character people follow because she's good: nine posts that look like one pers
 - JARVIS never posts, comments or messages from the account; Markus owns it and does that.
 - Account logins never go in a file.
 
-P26-12-06: Name check rechecked, unchanged (noaaldrin still looks free, noa.renders taken); waiting on Markus to pick the name and try the handle in Instagram signup. Look run still waits on the Runway key and his OK on ~$2.50. Next runnable milestone: posting calendar.
+2026-12-06: Name check rechecked again, unchanged (noaaldrin free?, no namesake found); waiting on Markus's name pick and signup test. Look run waits on Runway key and spend OK. Next runnable milestone: posting calendar.

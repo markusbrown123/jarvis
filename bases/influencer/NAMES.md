@@ -30,3 +30,12 @@ Putting ".ai" in the handle (e.g. `noaaldrin.ai`) is optional. The AI label and 
 
 ## Not covered
 TikTok, YouTube, X handles; trademark databases; a full lookalike check of the face (separate milestone: reverse-image search the anchor).
+
+## Recheck 2026-12-06
+Handle script rerun for Noa Aldrin: every plain/dotted/underscore/`.ai`/`.studio` variant still "free?", `noa.renders` taken, `noaaldrin.com` and `.ai` still unregistered (RDAP). A web search for "Noa Aldrin" with trademark/influencer/instagram found no person, brand or trademark by that name (only unrelated "Noa" accounts such as @noaismay, @this.is.noa). Trademark databases themselves are not searchable by JARVIS; the check is the two links below.
+
+## Markus's 3-minute test (nothing here costs money)
+1. Open https://www.instagram.com/accounts/emailsignup/ in a private window, enter any email, then type `noaaldrin` in the username box. Green tick = free. A red cross = taken or reserved; try `noa.aldrin`.
+2. Stop before confirming the account if you are not ready to create it. Create it only when you are, with AI disclosure in the bio (DISCLOSURE.md).
+3. Optional trademark glance: https://tmsearch.uspto.gov (search "Noa Aldrin") and https://www.tmdn.org (EU).
+4. Tell JARVIS "name is Noa Aldrin" (or another pick) and the next run swaps it into character.json and the bible.
