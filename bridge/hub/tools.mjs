@@ -65,11 +65,6 @@ function until(ts) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
 }
 
-const openItems = (s) =>
-  Object.values(s.items)
-    .filter((i) => ['open', 'in_progress', 'verifying'].includes(i.state))
-    .sort((a, b) => a.priority.localeCompare(b.priority))
-
 function allowance(s) {
   const out = []
   for (const [name, label] of [['five_hour', '5-hour'], ['seven_day', 'weekly']]) {
@@ -81,18 +76,26 @@ function allowance(s) {
   return out.join('; ')
 }
 
+/** The whole Needs list in a few words, naming only the one step to do next. */
+function needsLine({ queue, next, held }) {
+  const hold = [held.calls && `${held.calls} calls`, held.keys && `${held.keys} keys or payments`].filter(Boolean)
+  const held_ = hold.length ? ` Held back: ${hold.join(', ')}.` : ''
+  if (!next) return `NEEDS MARKUS: nothing to do now.${held_}`
+  return `NEEDS MARKUS: ${queue.length} ${queue.length === 1 ? 'step' : 'steps'}, next: "${next.title}" [${next.priority}].${held_}`
+}
+
 function overview() {
   const s = hub.snapshot()
   const jobs = Object.values(s.jobs)
   const running = jobs.filter((j) => j.state === 'running')
-  const needs = openItems(s)
+  const need = hub.nextNeed()
   const recent = [...s.activity].reverse().slice(0, 6)
   const rb = s.projects.roblox
   const am = s.projects.automaton
   const fi = s.projects.finance
   const lines = [
     `RUNNING (${running.length}): ${running.map((j) => `${j.taskId ?? j.id} "${j.title}" on ${j.worker ?? '?'}${j.stale ? ' (no heartbeat — may be stuck)' : ''}`).join('; ') || 'nothing'}`,
-    `NEEDS MARKUS (${needs.length}): ${needs.map((i) => `[${i.priority}] ${i.title}`).join('; ') || 'nothing'}`,
+    needsLine(need),
     `RECENT: ${recent.map((a) => `${ago(a.ts)} ${a.title}`).join('; ')}`,
     `ALLOWANCE: ${allowance(s)}`,
     `ROBLOX: ${rb?.games ? `${rb.games.length} games, active ${rb.activeGame}, next ${rb.nextGame}; studio repo at ${rb.source?.commit.short} pushed ${ago(rb.source?.commit.committedAt)}` : rb?.error ? `cannot read: ${rb.error}` : 'not read yet'}`,
@@ -245,6 +248,23 @@ export function hubServer({ emit, runner, phone, sources, code }) {
           const item = hub.dismissItem(title)
           return ok(item ? `Marked done: ${item.title}.` : `No single open item matches "${title}". Check hub_overview for the exact title.`)
         },
+      ),
+      tool(
+        'needs_skip',
+        'Skip the step Markus is looking at on his Needs list: it moves behind the others for a while and the next most important one shows. Use when he says skip, not now, or next. Then say only the new top step from hub_overview.',
+        {},
+        async () => {
+          const item = hub.skipItem()
+          if (!item) return ok('Nothing to skip: no step is waiting on him.')
+          const { next } = hub.nextNeed()
+          return ok(`Skipped: ${item.title}. ${next ? `Next: ${next.title}.` : 'Nothing else is waiting.'}`)
+        },
+      ),
+      tool(
+        'needs_testing_finished',
+        'Record that Markus has finished testing the sites and demos, which lets the "Call ..." items (businesses to phone) show on his Needs list, last. ONLY when he says testing is finished; finished=false hides them again. Never decide this yourself.',
+        { finished: z.boolean() },
+        async ({ finished }) => ok(hub.setTestingFinished(finished) ? 'Noted: calls to businesses now show on his list, last.' : 'Noted: calls to businesses are hidden again until he says testing is done.'),
       ),
       tool(
         'job_start',

@@ -211,8 +211,8 @@ export function startPhone({ makeChat, transcribe, speak }) {
   function quickAnswer(cmd) {
     const s = hub.snapshot()
     if (cmd === '/needs') {
-      const items = Object.values(s.items).filter((i) => ['open', 'in_progress'].includes(i.state))
-      return items.length ? items.map((i) => `• [${i.priority}] ${i.title}`).join('\n') : 'Nothing needs you.'
+      const { next, queue } = hub.nextNeed()
+      return next ? `${queue.length} waiting. Next: [${next.priority}] ${next.title}` : 'Nothing needs you.'
     }
     if (cmd === '/jobs') {
       const jobs = Object.values(s.jobs).filter((j) => ['running', 'needs_markus', 'cancel_requested'].includes(j.state))

@@ -26,12 +26,14 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
+import { rankNeeds } from './needsfocus.mjs'
 
 export const DATA_DIR = process.env.JARVIS_DATA_DIR ?? join(homedir(), '.jarvis')
 const STATE_FILE = join(DATA_DIR, 'state.json')
 const EVENTS_FILE = join(DATA_DIR, 'events.jsonl')
 const TOKEN_FILE = join(DATA_DIR, 'token')
 const DISMISSED_FILE = join(DATA_DIR, 'dismissed.json')
+const FOCUS_FILE = join(DATA_DIR, 'needs-focus.json')
 
 /** Explicit job states. Background work never borrows the voice loop's. */
 export const JOB_STATES = new Set([
@@ -154,6 +156,60 @@ export function isDismissed(item) {
 }
 
 for (const [id, item] of Object.entries(state.items)) if (isDismissed(item)) delete state.items[id]
+
+/**
+ * How Needs Markus is narrowed to one step (needsfocus.mjs): whether he has
+ * said testing is finished (which lets calls show), what he skipped, and the
+ * projects whose autopilot run is stuck waiting on him (autopilot.mjs).
+ */
+const focus = (() => {
+  try {
+    const f = JSON.parse(readFileSync(FOCUS_FILE, 'utf8'))
+    return { testingFinished: Boolean(f.testingFinished), skipped: f.skipped && typeof f.skipped === 'object' ? f.skipped : {} }
+  } catch {
+    return { testingFinished: false, skipped: {} }
+  }
+})()
+let blockedProjects = []
+
+function saveFocus() {
+  try {
+    const tmp = `${FOCUS_FILE}.tmp`
+    writeFileSync(tmp, JSON.stringify(focus))
+    renameSync(tmp, FOCUS_FILE)
+  } catch (err) {
+    console.error('[hub] could not save needs focus:', err.message)
+  }
+}
+
+/** The one step to show now, and what is held back. */
+export function nextNeed() {
+  return rankNeeds(state.items, { ...focus, blocked: blockedProjects })
+}
+
+export function setBlockedProjects(list) {
+  if (JSON.stringify(list) === JSON.stringify(blockedProjects)) return
+  blockedProjects = list
+  changed()
+}
+
+/** Skip: the item goes behind the others for a while, and the next one shows. */
+export function skipItem(ref) {
+  const item = ref ? state.items[ref] : nextNeed().next
+  if (!item) return null
+  focus.skipped[item.id] = Date.now()
+  saveFocus()
+  changed()
+  return item
+}
+
+/** Only on his word: testing is finished, so the calls to businesses can show (or hide again). */
+export function setTestingFinished(finished) {
+  focus.testingFinished = Boolean(finished)
+  saveFocus()
+  changed()
+  return focus.testingFinished
+}
 const listeners = new Set()
 
 let saveTimer = null
@@ -234,7 +290,14 @@ export function snapshot() {
   const { seen: _seen, ...rest } = state
   // What he marked Done, newest first, so the Needs page can bring one back.
   const done = dismissed.map(({ key, title, at }) => ({ key, title, at })).sort((a, b) => b.at - a.at)
-  return { ...rest, jobs, dismissed: done, serverTime: now }
+  const { next, queue, held } = nextNeed()
+  return {
+    ...rest,
+    jobs,
+    dismissed: done,
+    need: { id: next?.id ?? null, waiting: queue.length, held, testingFinished: focus.testingFinished },
+    serverTime: now,
+  }
 }
 
 function logEvent(ev) {

@@ -1,0 +1,373 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { hubActions, useHub } from '../hub/client'
+import { ago } from '../hub/format'
+import { bridgeLink } from '../config'
+import { GROUP, TestingToggle, heldNote, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
+import { typing } from './shared'
+import './talkchat.css'
+
+/* ------------------------------------------------------------ inline text */
+
+const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s)`<>]+)/g
+
+/** **bold**, `code` and bare links; everything else is plain text. */
+export function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(INLINE).map((p, n) => {
+        if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <strong key={n}>{p.slice(2, -2)}</strong>
+        if (p.startsWith('`') && p.endsWith('`') && p.length > 2) return <code key={n}>{p.slice(1, -1)}</code>
+        if (/^https?:\/\//.test(p)) {
+          const url = p.replace(/[.,;:!?]+$/, '')
+          return (
+            <span key={n}>
+              <a href={url} target="_blank" rel="noreferrer">
+                {url}
+              </a>
+              {p.slice(url.length)}
+            </span>
+          )
+        }
+        return p
+      })}
+    </>
+  )
+}
+
+/* ------------------------------------------------------------- code block */
+
+const TIP_MS = 1800
+
+function ShellLine({ line }: { line: string }) {
+  if (/^\s*#/.test(line)) return <span className="tc-c-note">{line}</span>
+  const m = /^(\s*)(\S+)(.*)$/.exec(line)
+  if (!m) return <>{line}</>
+  return (
+    <>
+      {m[1]}
+      <span className="tc-c-cmd">{m[2]}</span>
+      <span className="tc-c-arg">{m[3]}</span>
+    </>
+  )
+}
+
+/** A rounded code block with a real copy button; the tooltip flips from "Copy code" to "Copied". */
+export function CopyCode({ value, label }: { value: string; label?: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const copy = async () => {
+    try {
+      await writeClipboard(value)
+      setState('copied')
+    } catch {
+      setState('failed')
+    }
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setState('idle'), TIP_MS)
+  }
+  const lines = value.split('\n')
+  return (
+    <div className="tc-codewrap">
+      {label && <div className="tc-codelabel">{label}</div>}
+      <div className="tc-code">
+        <pre tabIndex={0}>
+          <code>
+            {lines.map((l, n) => (
+              <span key={n}>
+                <ShellLine line={l} />
+                {n < lines.length - 1 ? '\n' : ''}
+              </span>
+            ))}
+          </code>
+        </pre>
+        <button type="button" className={`tc-copy ${state}`} onClick={copy} aria-label={state === 'copied' ? 'Copied' : 'Copy code'}>
+          {state === 'copied' ? (
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <rect x="9" y="9" width="11" height="11" rx="2.5" />
+              <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" />
+            </svg>
+          )}
+          <span className="tc-tip" role="status">
+            {state === 'copied' ? 'Copied' : state === 'failed' ? 'Select it' : 'Copy code'}
+          </span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* --------------------------------------------------------------- markdown */
+
+type ListItem = { text: string; code: string[] }
+type Block = { t: 'p'; text: string } | { t: 'code'; text: string } | { t: 'list'; ordered: boolean; start: number; items: ListItem[] }
+
+const FENCE = /^(\s*)```[\w-]*\s*$/
+const NUMBERED = /^\s*(\d+)[.)]\s+(.*)$/
+const BULLET = /^\s*[-*•]\s+(.*)$/
+
+/** Paragraphs, numbered and bulleted lists, and fenced code (inside a list item too, as in the Claude app). */
+export function parseChat(text: string): Block[] {
+  const lines = text.replace(/\r/g, '').split('\n')
+  const out: Block[] = []
+  let para: string[] = []
+  const flush = () => {
+    if (para.length) out.push({ t: 'p', text: para.join('\n') })
+    para = []
+  }
+  const last = () => out[out.length - 1]
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const fence = FENCE.exec(line)
+    if (fence) {
+      flush()
+      const body: string[] = []
+      for (i++; i < lines.length && !FENCE.test(lines[i]); i++) body.push(lines[i].startsWith(fence[1]) ? lines[i].slice(fence[1].length) : lines[i])
+      const code = body.join('\n').replace(/\s+$/, '')
+      const tail = last()
+      if (tail?.t === 'list' && fence[1].length > 0) tail.items[tail.items.length - 1].code.push(code)
+      else out.push({ t: 'code', text: code })
+      continue
+    }
+    const num = NUMBERED.exec(line)
+    const bul = num ? null : BULLET.exec(line)
+    if (num || bul) {
+      flush()
+      const ordered = Boolean(num)
+      const tail = last()
+      const item = { text: (num ? num[2] : bul![1]).trim(), code: [] as string[] }
+      if (tail?.t === 'list' && tail.ordered === ordered) tail.items.push(item)
+      else out.push({ t: 'list', ordered, start: num ? Number(num[1]) : 1, items: [item] })
+      continue
+    }
+    if (!line.trim()) {
+      flush()
+      continue
+    }
+    const tail = last()
+    if (!para.length && tail?.t === 'list' && /^\s+\S/.test(line)) tail.items[tail.items.length - 1].text += ` ${line.trim()}`
+    else para.push(line)
+  }
+  flush()
+  return out
+}
+
+export function Markdown({ text }: { text: string }) {
+  const blocks = useMemo(() => parseChat(text), [text])
+  return (
+    <>
+      {blocks.map((b, n) => {
+        if (b.t === 'p')
+          return (
+            <p key={n}>
+              {b.text.split('\n').map((l, k) => (
+                <span key={k}>
+                  {k > 0 && <br />}
+                  <Inline text={l} />
+                </span>
+              ))}
+            </p>
+          )
+        if (b.t === 'code') return <CopyCode key={n} value={b.text} />
+        const List = b.ordered ? 'ol' : 'ul'
+        return (
+          <List key={n} start={b.ordered ? b.start : undefined}>
+            {b.items.map((it, k) => (
+              <li key={k}>
+                <Inline text={it.text} />
+                {it.code.map((c, j) => (
+                  <CopyCode key={j} value={c} />
+                ))}
+              </li>
+            ))}
+          </List>
+        )
+      })}
+    </>
+  )
+}
+
+/* ------------------------------------------------------------- needs cards */
+
+function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
+  const [busy, setBusy] = useState(false)
+  const say = useHub.getState().say
+  const done = async () => {
+    setBusy(true)
+    try {
+      for (const id of card.ids) await hubActions.doneItem(id)
+      say('Marked done')
+    } catch (err) {
+      say((err as Error).message)
+      setBusy(false)
+    }
+  }
+  const check = async () => {
+    setBusy(true)
+    try {
+      const r = (await hubActions.checkItem(card.ids[0])) as { result?: { detail?: string } }
+      say(r?.result?.detail ?? 'Checked')
+    } catch (err) {
+      say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const skip = async () => {
+    setBusy(true)
+    try {
+      await hubActions.skipItem(card.ids[0])
+      say('Skipped')
+    } catch (err) {
+      say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const g = GROUP[card.group]
+  return (
+    <article className={`tc-bubble tc-need tc-g-${card.group}`} aria-label={card.title}>
+      <div className="tc-need-meta">
+        <span className="tc-need-tag">{g.label}</span>
+        <span>
+          {card.priority} · {card.project} · {ago(card.createdAt)}
+          {card.state !== 'open' && ` · ${card.state.replace('_', ' ')}`}
+        </span>
+      </div>
+      <p className="tc-lead">
+        <strong>{card.title}</strong>
+      </p>
+      {card.action && card.action !== card.title && (
+        <p>
+          <Inline text={card.action} />
+        </p>
+      )}
+      {card.snippets.map((s) => (
+        <CopyCode key={s.value} value={s.value} label={s.label} />
+      ))}
+      {card.lastCheck && (
+        <p className={`tc-check ${card.lastCheck.ok ? 'ok' : ''}`}>
+          Checked {ago(card.lastCheck.at)}: {card.lastCheck.detail}
+        </p>
+      )}
+      <div className="tc-need-buttons">
+        <button type="button" className="tc-done" disabled={busy} onClick={done}>
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+          Done
+        </button>
+        {canSkip && (
+          <button type="button" className="tc-btn" disabled={busy} onClick={skip}>
+            Skip
+          </button>
+        )}
+        {card.links.map((l) => (
+          <a key={l.url} className="tc-btn" href={bridgeLink(l.url)} target="_blank" rel="noreferrer">
+            {l.label} ↗
+          </a>
+        ))}
+        {card.canCheck && (
+          <button type="button" className="tc-btn" disabled={busy} onClick={check}>
+            Check now
+          </button>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/** The one next step on Markus's list as a chat message, with Done and Skip. Null when nothing is waiting or held. */
+export function NeedsMessages() {
+  const { card, waiting, held, testingFinished } = useNextCard()
+  const note = heldNote(held)
+  if (!card && !note && !testingFinished) return null
+  return (
+    <div className="tc-msg him tc-needs" data-tc-needs>
+      {card ? (
+        <>
+          <div className="tc-bubble">
+            <p>
+              <strong>{waiting === 1 ? 'One step needs you' : `Your next step · ${waiting} waiting`}</strong>
+            </p>
+          </div>
+          <NeedBubble key={card.key} card={card} canSkip={waiting > 1} />
+        </>
+      ) : (
+        <div className="tc-bubble">
+          <p>Nothing else needs you right now.</p>
+        </div>
+      )}
+      {(note || testingFinished) && (
+        <p className="tc-needs-note">
+          {note || 'Calls are showing, last.'} <TestingToggle finished={testingFinished} className="tc-btn" />
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Whether a JARVIS turn is where the needs list belongs: it read the list, or talked about it. */
+export const mentionsNeeds = (t: { text: string; tools?: string[] }) =>
+  (t.tools ?? []).some((x) => /hub_overview|needs_done/.test(x)) || /\bneeds? (you|markus)\b|\bwaiting on you\b|\bneeds you\b/i.test(t.text)
+
+/* --------------------------------------------------------------- composer */
+
+export function Composer({ onSend, offline }: { onSend: (t: string) => void; offline: boolean }): ReactNode {
+  const [text, setText] = useState('')
+  const area = useRef<HTMLTextAreaElement>(null)
+  const submit = () => {
+    const t = text.trim()
+    if (!t || offline) return
+    onSend(t)
+    setText('')
+  }
+  useEffect(() => {
+    const el = area.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 168)}px`
+  }, [text])
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      submit()
+    }
+  }
+  return (
+    <form
+      className="tc-composer"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submit()
+      }}
+    >
+      <div className="tc-pill">
+        <textarea
+          ref={area}
+          rows={1}
+          value={text}
+          onChange={(e) => {
+            typing.at = performance.now()
+            setText(e.target.value)
+          }}
+          onKeyDown={onKey}
+          placeholder={offline ? 'Start JARVIS first' : 'Message JARVIS'}
+          aria-label="Message JARVIS"
+          spellCheck={false}
+          disabled={offline}
+          enterKeyHint="send"
+        />
+        <button type="submit" className="tc-send" disabled={!text.trim() || offline} aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" />
+          </svg>
+        </button>
+      </div>
+    </form>
+  )
+}

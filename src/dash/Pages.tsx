@@ -13,24 +13,15 @@ import { MemoryPanel } from './Memory'
 
 export function Needs() {
   const s = useHub((x) => x.state)
-  const [all, setAll] = useState(false)
   return (
     <div className="view view-needs">
       <header className="view-head">
         <div>
           <h1>Needs Markus</h1>
-          <p className="muted">Only things JARVIS can’t do for you, most pressing first.</p>
-        </div>
-        <div className="tabs">
-          <button className={`tab ${!all ? 'on' : ''}`} onClick={() => setAll(false)}>
-            Open
-          </button>
-          <button className={`tab ${all ? 'on' : ''}`} onClick={() => setAll(true)}>
-            All
-          </button>
+          <p className="muted">The one thing JARVIS can’t do for you that matters most right now.</p>
         </div>
       </header>
-      <NeedsFeed all={all} />
+      <NeedsFeed />
       {s?.dismissed && s.dismissed.length > 0 && (
         <details className="needs-done">
           <summary>Marked done ({s.dismissed.length}) — they stay off the list</summary>

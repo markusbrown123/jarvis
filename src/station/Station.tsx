@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
 import { useStore } from '../store'
 import { ago, clock, elapsed, JOB_LABEL, tone, until } from '../hub/format'
@@ -7,13 +7,13 @@ import { VoiceWave } from '../dash/VoiceWave'
 import { openItems, useTick } from '../dash/state'
 import { StationScene } from './StationScene'
 import { useStation, type Mode } from './stationStore'
-import { typing } from './shared'
 import { useStationModel } from './model'
 import { useLiveEvents } from './events'
 import { ZONE, ZONES, type View as Focus, type ZoneId } from './layout'
 import { describe, termMatch } from './describe'
 import { Detail } from './Detail'
 import { DeskCode, DeskIdeas } from './desk'
+import { Composer, Markdown, NeedsMessages, mentionsNeeds } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
@@ -75,9 +75,10 @@ function Holo({ title, badge, onOpen, children }: { title: string; badge?: React
 function NeedsHolo({ go, rows }: { go: (v: View) => void; rows: number }) {
   const s = useHub((x) => x.state)
   const select = useStation((x) => x.select)
-  const items = openItems(s?.items).slice(0, rows)
+  const top = s?.need?.id ? s.items[s.need.id] : undefined
+  const items = top && rows > 0 ? [top] : []
   return (
-    <Holo title="Needs Markus" badge={<span className={`holo-count ${items.length ? 'need' : ''}`}>{openItems(s?.items).length}</span>} onOpen={() => go('needs')}>
+    <Holo title="Needs Markus" badge={<span className={`holo-count ${items.length ? 'need' : ''}`}>{s?.need?.waiting ?? 0}</span>} onOpen={() => go('needs')}>
       {items.length ? (
         items.map((i) => (
           <button key={i.id} className={`holo-row pri-${i.priority}`} onClick={() => select({ kind: 'item', id: i.id, zone: 'needs' })} title="Show in the room, with its actions">
@@ -367,19 +368,21 @@ function TalkPanel() {
   const caption = useStore((s) => s.caption)
   const tool = useStore((s) => s.activeTool)
   const c = useStore((s) => s.controls)
-  const [text, setText] = useState('')
   const body = useRef<HTMLDivElement>(null)
+  const needCount = useHub((s) => openItems(s.state?.items).length)
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
-  }, [turns, live, caption])
+  }, [turns, live, caption, needCount])
   const shown = turns.slice(-14)
+  // The needs list sits right after the latest JARVIS turn that read or mentioned it, else at the end.
+  const needsAt = [...shown].reverse().find((t) => t.role === 'jarvis' && mentionsNeeds(t))?.id ?? null
   const tab = useStation((s) => s.desk.tab)
   const setDesk = useStation((s) => s.setDesk)
   const codeState = useHub((s) => (s.code.sessions.some((x) => x.state === 'approval') ? 'ask' : s.code.sessions.some((x) => x.state === 'working') ? 'busy' : null))
   const fresh = useHub((s) => s.ideas.filter((i) => i.state === 'new').length)
   return (
-    <section className={`st-talk${tab === 'talk' ? '' : ' wide'}`} aria-label="The desk">
+    <section className={`st-talk${tab === 'talk' ? ' chat' : ' wide'}`} aria-label="The desk">
       <header className="st-talk-head">
         <nav className="st-desk-tabs" role="tablist" aria-label="At the desk">
           <button role="tab" aria-selected={tab === 'talk'} className={tab === 'talk' ? 'on' : ''} onClick={() => setDesk({ tab: 'talk' })}>
@@ -404,18 +407,22 @@ function TalkPanel() {
         <>
           <div className="st-talk-body" ref={body}>
             {shown.map((t) => (
-              <div key={t.id} className={`st-turn ${t.role === 'user' ? 'you' : 'him'}`}>
-                <span className="st-turn-who">{t.role === 'user' ? 'You' : 'JARVIS'}</span>
-                <p>{t.text}</p>
-                {t.role === 'jarvis' && t.tools && t.tools.length > 0 && <span className="st-turn-tools">used {[...new Set(t.tools)].map((x) => x.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')).join(' · ')}</span>}
-              </div>
+              <Fragment key={t.id}>
+                <div className={`tc-msg ${t.role === 'user' ? 'you' : 'him'}`}>
+                  <span className="tc-who">{t.role === 'user' ? 'You' : 'JARVIS'}</span>
+                  <div className="tc-bubble">{t.role === 'user' ? t.text : <Markdown text={t.text} />}</div>
+                  {t.role === 'jarvis' && t.tools && t.tools.length > 0 && <span className="tc-tools">used {[...new Set(t.tools)].map((x) => x.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')).join(' · ')}</span>}
+                </div>
+                {t.id === needsAt && <NeedsMessages />}
+              </Fragment>
             ))}
             {live && (
-              <div className="st-turn you live">
-                <span className="st-turn-who">You</span>
-                <p>{caption}</p>
+              <div className="tc-msg you live">
+                <span className="tc-who">You</span>
+                <div className="tc-bubble">{caption}</div>
               </div>
             )}
+            {needsAt === null && <NeedsMessages />}
             {!shown.length && !live && (
               <p className="st-talk-empty">
                 {TOUCH ? (
@@ -430,30 +437,7 @@ function TalkPanel() {
               </p>
             )}
           </div>
-          <form
-            className="st-talk-input"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const t = text.trim()
-              if (!t) return
-              c.sendText(t)
-              setText('')
-            }}
-          >
-            <input
-              value={text}
-              onChange={(e) => {
-                typing.at = performance.now()
-                setText(e.target.value)
-              }}
-              placeholder="Talk to JARVIS…"
-              aria-label="Type to JARVIS"
-              spellCheck={false}
-            />
-            <button type="submit" disabled={!text.trim()}>
-              Send
-            </button>
-          </form>
+          <Composer onSend={(t) => c.sendText(t)} offline={phase === 'offline'} />
         </>
       )}
     </section>
@@ -473,19 +457,6 @@ function WalkHud() {
         <b>W A S D</b> move · <b>Shift</b> run · <b>mouse</b> look · <b>E</b> use · <b>Space</b> talk · <b>F</b> sit back down
       </p>
     </>
-  )
-}
-
-/** Talk mode's one other thing: what's waiting on Markus, if anything. */
-function TalkWaiting() {
-  const items = useStation((s) => s.model?.items)
-  const select = useStation((s) => s.select)
-  if (!items?.length) return null
-  return (
-    <button className="st-waiting" onClick={() => select({ kind: 'item', id: items[0].id, zone: 'needs' })} title="Open it in Command mode">
-      <b>{items.length} waiting on you</b>
-      <span>{items[0].title}</span>
-    </button>
   )
 }
 
@@ -541,10 +512,7 @@ export function Station() {
         </>
       )}
       {mode === 'talk' && (
-        <>
-          <TalkPanel />
-          <TalkWaiting />
-        </>
+        <TalkPanel />
       )}
       {mode === 'cinematic' && <CineStrip />}
       {mode === 'walk' && <WalkHud />}

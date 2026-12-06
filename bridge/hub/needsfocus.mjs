@@ -1,0 +1,59 @@
+/**
+ * Needs Markus, one step at a time. The list can run to a dozen items, but
+ * Markus is shown only the single next step that matters most right now
+ * (Done or Skip moves on), and the voice tools name just that one.
+ *
+ * Order: whatever unblocks building and testing the sites and demos first,
+ * then everything else. Keys and payments only count when a run is actually
+ * blocked on them; until then they're held back. Calling businesses ("Call
+ * ...", lead batch calls) always comes last and stays hidden until Markus
+ * says testing is finished. Pure: the store feeds it items and his choices.
+ */
+
+const OPEN = new Set(['open', 'in_progress', 'verifying'])
+const PRIORITY = { P1: 0, P2: 1, P3: 2 }
+/** A skipped item goes behind the rest for this long, then competes on its merits again. */
+export const SKIP_MS = 12 * 3600000
+
+const CALL_TITLE = /^\s*calls?\b|\b(lead|call) batch\b|\bbatch\b.*\bcalls?\b/i
+const CALL_ID = /^leads:call(back)?:/
+const KEY = /\b(api[_ ]?keys?|keys?|keychain|tokens?|secrets?|credentials?)\b/i
+const PAYMENT = /\b(pay(ments?)?|billing|invoice|stripe|subscription|top[- ]?up|credits?)\b/i
+const SITES = /\b(sites?|demos?|previews?|cal\.com|bookings?|netlify|go[- ]live|deploy|domain|dns|merge|pull request|worktree)\b/i
+
+export const isCall = (i) => CALL_ID.test(i.id ?? '') || CALL_TITLE.test(i.title ?? '')
+export const isKeyOrPayment = (i) => KEY.test(i.title ?? '') || PAYMENT.test(i.title ?? '')
+const isSites = (i) => i.project === 'automaton' || SITES.test(`${i.title ?? ''} ${i.id ?? ''}`)
+
+/**
+ * items: the hub's items. focus: { testingFinished, skipped: {id: at} }.
+ * blocked: project ids whose autopilot run is stuck waiting on Markus.
+ * Returns { queue (best first), next, held: { calls, keys } }.
+ */
+export function rankNeeds(items, { testingFinished = false, skipped = {}, blocked = [] } = {}, now = Date.now()) {
+  const open = Object.values(items ?? {}).filter((i) => OPEN.has(i.state))
+  const queue = []
+  const held = { calls: 0, keys: 0 }
+  for (const i of open) {
+    if (isCall(i)) {
+      if (testingFinished) queue.push({ i, rank: 2 })
+      else held.calls++
+    } else if (isKeyOrPayment(i) && !blocked.includes(i.project)) {
+      held.keys++
+    } else {
+      queue.push({ i, rank: isSites(i) ? 0 : 1 })
+    }
+  }
+  const skippedAt = (i) => (now - (skipped[i.id] ?? 0) < SKIP_MS ? skipped[i.id] : 0)
+  queue.sort(
+    (a, b) =>
+      (a.rank === 2) - (b.rank === 2) ||
+      skippedAt(a.i) - skippedAt(b.i) ||
+      a.rank - b.rank ||
+      (PRIORITY[a.i.priority] ?? 1) - (PRIORITY[b.i.priority] ?? 1) ||
+      (a.i.createdAt ?? 0) - (b.i.createdAt ?? 0) ||
+      a.i.id.localeCompare(b.i.id),
+  )
+  const ordered = queue.map((x) => x.i)
+  return { queue: ordered, next: ordered[0] ?? null, held }
+}

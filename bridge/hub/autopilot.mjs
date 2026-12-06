@@ -41,7 +41,12 @@ const read = () => {
   }
 }
 let saved = { paused: {}, lastAt: {}, blocked: {}, ...read() }
-const save = () => writeFileSync(FILE, JSON.stringify(saved, null, 2))
+const publishBlocked = () => hub.setBlockedProjects(BUILT.filter((p) => saved.blocked[p]))
+const save = () => {
+  writeFileSync(FILE, JSON.stringify(saved, null, 2))
+  publishBlocked()
+}
+publishBlocked()
 
 const streamOf = (project) => STREAMS.find((s) => s.project === project)
 const jobsOf = (project) => Object.values(hub.snapshot().jobs).filter((j) => j.project === project && j.autopilot)

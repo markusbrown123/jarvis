@@ -326,12 +326,22 @@ export function startHub({ runner, phone, code } = {}) {
         return json(res, cors, ok ? 200 : 404, ok ? { ok: true } : { error: 'Not on the done list.' })
       }
 
-      let m = path.match(/^\/api\/items\/([^/]+)\/(check|snooze|start|cancel|reopen|done)$/)
+      // Needs shows one step at a time: Skip moves to the next; calls stay hidden until he says testing is finished.
+      if (req.method === 'POST' && path === '/api/needs/testing') {
+        const body = JSON.parse((await readBody(req)) || '{}')
+        return json(res, cors, 200, { ok: true, testingFinished: hub.setTestingFinished(body.finished !== false) })
+      }
+
+      let m = path.match(/^\/api\/items\/([^/]+)\/(check|snooze|start|cancel|reopen|done|skip)$/)
       if (req.method === 'POST' && m) {
         const id = decodeURIComponent(m[1])
         const item = hub.getItem(id)
         if (!item) return json(res, cors, 404, { error: 'no such item' })
         const action = m[2]
+        if (action === 'skip') {
+          hub.skipItem(id)
+          return json(res, cors, 200, { ok: true, skipped: id })
+        }
         if (action === 'done') {
           hub.dismissItem(id)
           return json(res, cors, 200, { ok: true, dismissed: id })

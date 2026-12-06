@@ -4,12 +4,11 @@ import { ago } from '../hub/format'
 import type { Item } from '../hub/types'
 import { useStore } from '../store'
 import { bridgeLink } from '../config'
-import { openItems } from './state'
 import './needsfeed.css'
 
-type Group = 'calls' | 'bookings' | 'saving' | 'golive' | 'keys' | 'photos' | 'other' | 'paused'
+export type Group = 'calls' | 'bookings' | 'saving' | 'golive' | 'keys' | 'photos' | 'other' | 'paused'
 
-const GROUP: Record<Group, { rank: number; label: string }> = {
+export const GROUP: Record<Group, { rank: number; label: string }> = {
   calls: { rank: 0, label: 'Call due' },
   bookings: { rank: 1, label: 'Blocks bookings' },
   saving: { rank: 2, label: 'Blocks saving' },
@@ -40,7 +39,7 @@ function groupOf(i: Item): Group {
 
 const VIDEO_KEY = /higgsfield|\bfal\b|runway/i
 
-type Card = {
+export type Card = {
   key: string
   ids: string[]
   group: Group
@@ -116,7 +115,7 @@ function mergeVideoKeys(cards: Card[], items: Item[]): Card[] {
   return out
 }
 
-function cardsOf(items: Item[]): Card[] {
+export function cardsOf(items: Item[]): Card[] {
   const cards = mergeVideoKeys(items.map(cardOf), items)
   const prio = { P1: 0, P2: 1, P3: 2 }
   return cards
@@ -134,7 +133,7 @@ function Prose({ text }: { text: string }) {
   )
 }
 
-async function writeClipboard(text: string) {
+export async function writeClipboard(text: string) {
   try {
     await navigator.clipboard.writeText(text)
     return
@@ -190,7 +189,7 @@ function CodeBlock({ value, label }: { value: string; label?: string }) {
   )
 }
 
-function NeedCard({ card, onAsk, asking }: { card: Card; onAsk: (c: Card) => void; asking: boolean }) {
+function NeedCard({ card, onAsk, asking, canSkip }: { card: Card; onAsk: (c: Card) => void; asking: boolean; canSkip: boolean }) {
   const [busy, setBusy] = useState(false)
   const say = useHub.getState().say
   const done = async () => {
@@ -208,6 +207,17 @@ function NeedCard({ card, onAsk, asking }: { card: Card; onAsk: (c: Card) => voi
     try {
       const r = (await hubActions.checkItem(card.ids[0])) as { result?: { detail?: string } }
       say(r?.result?.detail ?? 'Checked')
+    } catch (err) {
+      say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const skip = async () => {
+    setBusy(true)
+    try {
+      await hubActions.skipItem(card.ids[0])
+      say('Skipped')
     } catch (err) {
       say((err as Error).message)
     } finally {
@@ -245,6 +255,11 @@ function NeedCard({ card, onAsk, asking }: { card: Card; onAsk: (c: Card) => voi
           </svg>
           Done
         </button>
+        {canSkip && (
+          <button type="button" className="nf-btn" disabled={busy} onClick={skip}>
+            Skip
+          </button>
+        )}
         {card.links.map((l) => (
           <a key={l.url} className="nf-btn" href={bridgeLink(l.url)} target="_blank" rel="noreferrer">
             {l.label} ↗
@@ -317,42 +332,75 @@ function Composer({ about, clear, inputRef }: { about: Card | null; clear: () =>
   )
 }
 
-/** Every open need as one scrolling, chat-style feed, most pressing first. */
-export function NeedsFeed({ all = false, footer, className = '' }: { all?: boolean; footer?: ReactNode; className?: string }) {
-  const s = useHub((x) => x.state)
-  const items = useMemo(() => openItems(s?.items, all), [s?.items, all])
-  const cards = useMemo(() => cardsOf(items), [items])
+/** What is held back, in a few words: calls until testing is finished, keys and payments until a run is blocked on them. */
+export function heldNote(held: { calls: number; keys: number }): string {
+  const parts = [
+    held.calls ? `${held.calls} ${held.calls === 1 ? 'call' : 'calls'} held until testing is finished` : '',
+    held.keys ? `${held.keys} ${held.keys === 1 ? 'key or payment' : 'keys or payments'} held until a run needs ${held.keys === 1 ? 'it' : 'them'}` : '',
+  ].filter(Boolean)
+  return parts.join(' · ')
+}
+
+/** The one next step, from the bridge's ranking (needsfocus.mjs). Null when nothing is waiting. */
+export function useNextCard(): { card: Card | null; waiting: number; held: { calls: number; keys: number }; testingFinished: boolean } {
+  const items = useHub((x) => x.state?.items)
+  const need = useHub((x) => x.state?.need)
+  const item = need?.id ? items?.[need.id] : undefined
+  const card = useMemo(() => (item ? cardsOf([item])[0] : null), [item])
+  return { card, waiting: need?.waiting ?? 0, held: need?.held ?? { calls: 0, keys: 0 }, testingFinished: need?.testingFinished ?? false }
+}
+
+/** Calls to businesses stay hidden until he says testing is finished; this is that word, and taking it back. */
+export function TestingToggle({ finished, className }: { finished: boolean; className: string }) {
+  const [busy, setBusy] = useState(false)
+  const toggle = async () => {
+    setBusy(true)
+    try {
+      await hubActions.testingFinished(!finished)
+    } catch (err) {
+      useHub.getState().say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button type="button" className={className} disabled={busy} onClick={toggle}>
+      {finished ? 'Hide calls again' : 'Testing is finished'}
+    </button>
+  )
+}
+
+/** Needs Markus, one step at a time: the single next step, with Done and Skip. */
+export function NeedsFeed({ footer, className = '' }: { footer?: ReactNode; className?: string }) {
+  const { card, waiting, held, testingFinished } = useNextCard()
   const [about, setAbout] = useState<Card | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const feed = useRef<HTMLDivElement>(null)
   const ask = (c: Card) => {
     setAbout((cur) => (cur?.key === c.key ? null : c))
     input.current?.focus()
   }
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!(e.target as HTMLElement).hasAttribute('data-nf-card')) return
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-    const list = Array.from(feed.current?.querySelectorAll<HTMLElement>('[data-nf-card]') ?? [])
-    const at = list.indexOf(e.target as HTMLElement)
-    const next = list[at + (e.key === 'ArrowDown' ? 1 : -1)]
-    if (next) {
-      e.preventDefault()
-      next.focus()
-      next.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    }
-  }
+  const note = heldNote(held)
   return (
     <section className={`nf ${className}`} aria-label="Needs Markus">
-      <div className="nf-feed" ref={feed} onKeyDown={onKey}>
-        {cards.length === 0 && (
+      <div className="nf-feed">
+        {!card && (
           <div className="nf-card nf-empty">
             <h3 className="nf-title">Nothing needs you right now</h3>
             <p className="nf-action">When JARVIS gets stuck on something only you can do, it shows up here.</p>
           </div>
         )}
-        {cards.map((c) => (
-          <NeedCard key={c.key} card={c} onAsk={ask} asking={about?.key === c.key} />
-        ))}
+        {card && (
+          <>
+            <p className="nf-count">{waiting === 1 ? 'Your next step' : `Your next step · ${waiting} waiting`}</p>
+            <NeedCard key={card.key} card={card} onAsk={ask} asking={about?.key === card.key} canSkip={waiting > 1} />
+          </>
+        )}
+        {(note || testingFinished) && (
+          <p className="nf-held">
+            {note || 'Calls are showing, last.'}{' '}
+            <TestingToggle finished={testingFinished} className="nf-btn" />
+          </p>
+        )}
         {footer}
       </div>
       <Composer about={about} clear={() => setAbout(null)} inputRef={input} />
