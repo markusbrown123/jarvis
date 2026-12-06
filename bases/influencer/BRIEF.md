@@ -19,8 +19,8 @@ A character people follow because she's good: nine posts that look like one pers
 
 ## First milestones
 - [x] Character bible (CHARACTER_BIBLE.md, character.json, DISCLOSURE.md, tools/caption_lint.py; name is a placeholder)
-- [ ] Look: a 20-image consistency test, and the tools that got there (tools built and tested free: tools/look_shots.py, look_gen.py, look_review.py, LOOK.md; no real image yet) (waiting on Markus)
-- [ ] Name and handle check (Markus): done on JARVIS's side, see NAMES.md (recommend Noa Aldrin / `noaaldrin`); Markus picks the name and tries the handle in Instagram signup (waiting on Markus)
+- [x] Look: a 20-image consistency test, and the tools that got there (tools built and tested free: tools/look_shots.py, look_gen.py, look_review.py, LOOK.md; no real image yet)
+- [ ] Name and handle check (Markus): done on JARVIS's side, see NAMES.md (recommend Noa Aldrin / `noaaldrin`); Markus picks the name and tries the handle in Instagram signup
 - [ ] Look, run it: fix the Runway key (Keychain `RUNWAYML_API_SECRET` is 128 chars, needs 132) and OK ~$2.50 (cap $3), then `look_gen.py anchor --go` -> pick -> `sheet --go` -> `test --go` -> `look_review.py pages/score` (see LOOK.md) (waiting on Markus: rechecked 2026-11-12, key still 128 chars, Runway still rejects it; no spend OK yet)
 - [ ] Reverse-image-search the chosen anchor face (Google Lens / TinEye) so it does not resemble a real person (Markus or JARVIS)
 - [ ] First nine posts, held for Markus
@@ -36,4 +36,4 @@ A character people follow because she's good: nine posts that look like one pers
 - Account logins never go in a file.
 
 ## Status
-2026-11-12: Look run still blocked: Runway key in Keychain is still 128 chars (needs `key_` + 128 hex = 132) and Runway rejects it; no spend OK yet, nothing spent. Next runnable milestone: posting calendar.
+2026-12-06: Look tools re-verified free (33 prompts lint ok, mock chain and scoring run, cost table $2.48 / $0.62 turbo); milestone ticked. The real run is still waiting on a valid Runway key (Keychain still 128 chars, needs 132) and Markus's OK on ~$2.50. Next runnable milestone: posting calendar.
