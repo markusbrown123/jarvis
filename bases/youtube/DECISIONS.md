@@ -50,7 +50,7 @@ Also still open from the research (not blocking): OK to skip Subway Surfers or o
 |---|---|
 | D1 A or B | Voice and render video 02; pilot 3 research (Oxford Word of the Year 2004–2024); trailer |
 | D2 | Handle check list and the look re-rendered under the name (one field in `brand/brand.json`) |
-| D4 | Re-voice the pilot (about 3,700 characters of ElevenLabs credit; JARVIS shows the count with `voice.py --dry` first) |
+| D4 | Re-voice the pilot (3,142 characters of ElevenLabs credit; JARVIS shows the count with `voice.py --dry` first) |
 | D7 | Visuals stage gets an imagery step; pilot re-rendered |
 | D8 yes | Weekly numbers check begins once there is a video to measure |
 
