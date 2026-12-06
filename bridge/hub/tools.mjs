@@ -21,6 +21,10 @@ import * as builds from './builds.mjs'
 import * as streams from './streams.mjs'
 import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
+import * as leads from './leadengine.mjs'
+import * as closing from './closing.mjs'
+import { OUTCOMES } from '../../bases/sites/engine/lib/batch.mjs'
+import { TRADES } from '../../bases/sites/engine/lib/score.mjs'
 import { loadConfig, saveConfig } from './config.mjs'
 
 const ok = (text) => ({ content: [{ type: 'text', text }] })
@@ -182,6 +186,58 @@ export function hubServer({ emit, runner, phone, sources, code }) {
         },
       ),
       tool(
+        'leads_status',
+        'Automaton\'s lead engine: how many businesses were found, the shortlist, the open call batch (who, whether now is a good time to call them), who is interested, and the Google spend so far. Use for "who do I call", "how are the leads", "what\'s the batch".',
+        {},
+        async () => ok(leads.summary()),
+      ),
+      tool(
+        'leads_outcome',
+        `Record how a call to a business went, when Markus tells you ("Garcia said yes", "no answer at Ace", "they said don't call again"). business: its name or part of it. outcome: ${OUTCOMES.join(' | ')}. note: what they said, and where they agreed to receive the preview link. callback_at: for a callback, the agreed time as an ISO date-time with offset. "Don't call" is final: record do_not_call straight away.`,
+        { business: z.string(), outcome: z.enum(OUTCOMES), note: z.string().optional(), callback_at: z.string().optional() },
+        async ({ business, outcome, note, callback_at }) => {
+          const l = leads.findLead(business)
+          if (!l) return ok(`No business matches "${business}". leads_status lists the open batch.`)
+          try {
+            const after = leads.outcome(l.id, outcome, { note: note ?? '', callbackAt: callback_at ?? null })
+            return ok(`Recorded for ${after.name}: ${outcome.replace(/_/g, ' ')}${after.outcome && after.outcome !== outcome ? ` (now ${after.outcome})` : ''}.`)
+          } catch (e) {
+            return ok(`Couldn't record that: ${e.message}`)
+          }
+        },
+      ),
+      tool(
+        'leads_setup',
+        `Where the lead engine searches: towns (each like "Trenton, NJ") and trades (${Object.keys(TRADES).join(', ')}). Optional max_requests caps each weekly Google search (default 30, about $1). Use when Markus says where or what kind of businesses to look for.`,
+        { towns: z.array(z.string()).min(1), trades: z.array(z.enum(Object.keys(TRADES))).min(1), max_requests: z.number().int().min(1).max(100).optional() },
+        async ({ towns, trades, max_requests }) => {
+          const cfg = leads.setConfig({ areas: towns, trades, ...(max_requests ? { maxRequests: max_requests } : {}) })
+          void leads.tick()
+          return ok(`Searching ${cfg.areas.join('; ')} for ${cfg.trades.join(', ')}, at most ${cfg.maxRequests} Google requests a week.`)
+        },
+      ),
+      tool(
+        'close_prepare',
+        'When an interested business is ready to buy: create their agreement link (plan launch or premium, one-time and monthly price in dollars) in the site kit. They read and agree to it, pay by card, then fill in their details; JARVIS builds the site for Markus to review and publish. Returns the link and the close page for Markus to send himself. Never send it yourself.',
+        { business: z.string(), plan: z.enum(['launch', 'premium']), one_time_usd: z.number().min(0).max(100000), monthly_usd: z.number().min(0).max(10000).optional() },
+        async ({ business, plan, one_time_usd, monthly_usd }) => {
+          const l = leads.findLead(business)
+          if (!l) return ok(`No business matches "${business}".`)
+          try {
+            const after = await closing.prepareAgreement(l.id, { plan, oneTimeUsd: one_time_usd, monthlyUsd: monthly_usd ?? 0 })
+            return ok(`Agreement link for ${after.name} is ready (on Needs, with a copy button): ${after.client.agreementUrl}. Close page: ${closing.closeUrl(l.id)}.`)
+          } catch (e) {
+            return ok(`Couldn't create it: ${e.message}`)
+          }
+        },
+      ),
+      tool(
+        'leads_search_now',
+        'Run the lead engine\'s Google search now instead of waiting for the weekly one (spends Google Places requests, never more than the cap), then score, shortlist, build previews and open a batch. Use when Markus asks to find leads now.',
+        {},
+        async () => ok((await leads.tick({ discover: true })).detail),
+      ),
+      tool(
         'needs_done',
         'Mark an item on Markus\'s Needs Markus list as Done, so it leaves the list for good (it stays gone after restarts, even if the studio queue still lists it). Use when he says something is done or to take it off the list. title: the item\'s title or a distinctive part of it, from hub_overview.',
         { title: z.string() },
@@ -314,8 +370,8 @@ export function hubServer({ emit, runner, phone, sources, code }) {
       ),
       tool(
         'project_work',
-        `Work on one of the projects you build yourself, now: a background job does the next milestone in its brief, in its folder, and it shows on the Projects page. project: ${streams.BASE_PROJECTS.join(' | ')}. Use for "work on the YouTube channel", "build the real estate one", "get going on the projects" (one at a time).`,
-        { project: z.enum(streams.BASE_PROJECTS) },
+        `Work on one of the projects you build yourself, now: a background job does the next milestone in its brief, in its folder, and it shows on the Projects page. project: ${streams.BUILT.join(' | ')}. Use for "work on the YouTube channel", "build the real estate one", "work on the client sites", "get going on the projects" (one call per project).`,
+        { project: z.enum(streams.BUILT) },
         async ({ project }) => {
           const r = autopilot.work(project, { runner })
           return ok(r.started ? `Working on it now: ${r.milestone}. It shows on the Projects page and reaches your phone when it's done.` : r.why)
@@ -323,8 +379,8 @@ export function hubServer({ emit, runner, phone, sources, code }) {
       ),
       tool(
         'project_note',
-        `Put what Markus said about one of these projects into its brief, so the next run builds on it: a choice he made, an answer to something it needed, a change of direction. project: ${streams.BASE_PROJECTS.join(' | ')}. Use his words.`,
-        { project: z.enum(streams.BASE_PROJECTS), note: z.string() },
+        `Put what Markus said about one of these projects into its brief, so the next run builds on it: a choice he made, an answer to something it needed, a change of direction. project: ${streams.BUILT.join(' | ')}. Use his words.`,
+        { project: z.enum(streams.BUILT), note: z.string() },
         async ({ project, note }) => {
           try {
             autopilot.note(project, note)
@@ -336,8 +392,8 @@ export function hubServer({ emit, runner, phone, sources, code }) {
       ),
       tool(
         'project_autopilot',
-        `Pause or resume your own work on one of these projects (you work on them in turn by yourself). project: ${streams.BASE_PROJECTS.join(' | ')}.`,
-        { project: z.enum(streams.BASE_PROJECTS), on: z.boolean() },
+        `Pause or resume your own work on one of these projects (you work on them side by side by yourself). project: ${streams.BUILT.join(' | ')}.`,
+        { project: z.enum(streams.BUILT), on: z.boolean() },
         async ({ project, on }) => {
           autopilot.setPaused(project, !on)
           return ok(on ? 'Back on: I will keep working on it.' : 'Paused: I will leave it until you say.')

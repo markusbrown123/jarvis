@@ -20,7 +20,7 @@ import { query } from '@anthropic-ai/claude-agent-sdk'
 import * as hub from './store.mjs'
 import * as memory from './memory.mjs'
 import { expand, loadConfig } from './config.mjs'
-import { BASE_PROJECTS, baseDir } from './streams.mjs'
+import { BASE_PROJECTS, baseDir, priorities } from './streams.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -68,7 +68,7 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
   }
 
   /** `onDone(output)` is called with the job's final text when it finishes properly. */
-  function start({ title, project = 'other', instructions, notify = null, onDone = null, autopilot = false }) {
+  function start({ title, project = 'other', instructions, notify = null, onDone = null, autopilot = false, cwd: at = null }) {
     const live = [...running.keys()].filter((id) => hub.getJob(id)?.state === 'running').length
     const limit = maxRunning()
     if (live >= limit) {
@@ -81,7 +81,7 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
     }
     recentStarts.push(nowMs)
     const id = `jarvis:${Date.now().toString(36)}`
-    const cwd = cwdFor(project)
+    const cwd = at ?? cwdFor(project)
     const abort = new AbortController()
     const now = Date.now()
     hub.upsertJob({
@@ -129,6 +129,7 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
             'something that worked notably well, a fact about the project you had to dig for — each starting exactly with "LESSON: ". ' +
             'Skip lessons if there are none. ' +
             'Never send messages, emails or calls, never deploy, publish or pay, and never touch live customer data.' +
+            priorities() +
             memory.promptBlock({ conversation: false }),
         },
         canUseTool,

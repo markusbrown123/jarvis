@@ -34,9 +34,13 @@ import { createCode } from './hub/code.mjs'
 import { start as startBuilds } from './hub/builds.mjs'
 import { start as startReview } from './hub/review.mjs'
 import { start as startAutopilot } from './hub/autopilot.mjs'
+import { start as startWalkthroughs } from './hub/walkthroughs.mjs'
+import { start as startSiteKit } from './hub/sitekit.mjs'
+import { start as startLeadEngine } from './hub/leadengine.mjs'
 import { startPhone } from './hub/phone.mjs'
 import * as hub from './hub/store.mjs'
 import * as memory from './hub/memory.mjs'
+import { priorities } from './hub/streams.mjs'
 
 const PORT = Number(process.env.JARVIS_BRIDGE_PORT ?? 8788)
 
@@ -406,10 +410,22 @@ THE STREAMS OF WORK. You are part of six things he's building, each with a base
   hold. New ideas for any of them go on the Ideas board under that project.
   Nothing for any of them is sent, posted, published, deployed or paid without
   him saying so.
-  The three new ones — real estate, YouTube, the influencer — you build
-  yourself: each run does a brief's next milestone in its folder and shows on
-  the Projects page; you run them in turn on your own (project_work starts one
-  now; project_autopilot pauses one). When he tells you something about one of
+  Four you build yourself — real estate and the client websites (his focus:
+  Higgsfield for the walkthroughs; bots, booked meetings and automation for
+  both), YouTube and the influencer: each run does a brief's next milestone in
+  its folder (the client sites' runs work in bases/sites and only read the
+  Automaton repos) and shows on the Projects page; you run them side by side
+  on your own (project_work starts one now; project_autopilot pauses one).
+  Two things run by themselves: listing photos dropped in ~/RealEstate/Inbox
+  become walkthroughs that land on Needs to review, and every lead or booked
+  call from the sites (the site kit) lands on Needs as it comes in, with a
+  reply drafted for him to send. A third: the lead engine finds trade
+  businesses that need a site (Google Places, capped and logged), keeps the
+  best 25 with a preview site each, and gives him 2–3 at a time to call, each
+  a Needs item with its call sheet (leads_status, leads_outcome when he says
+  how a call went, leads_setup for towns and trades, leads_search_now). He
+  makes every call himself: you never call, text or email a business, and
+  "don't call" is recorded at once. Nothing is ever sent for him. When he tells you something about one of
   them (a choice, an answer to what it needed), put it in its brief with
   project_note so the next run has it.
 
@@ -936,7 +952,7 @@ function makePhoneChat() {
     prompt: prompts(),
     options: {
       mcpServers: { ...MCP_SERVERS, jarvis_hub: hubServer({ emit: () => {}, runner, phone: phoneLink(), sources: hubApi.sources, code }) },
-      systemPrompt: PHONE_PROMPT + memory.promptBlock(),
+      systemPrompt: PHONE_PROMPT + priorities() + memory.promptBlock(),
       cwd: homedir(),
       settingSources: [],
       model: MODEL,
@@ -1010,6 +1026,10 @@ const hubApi = startHub({ runner, phone, code })
 startBuilds()
 startReview({ runner })
 startAutopilot({ runner, writes: ALLOW_WRITES })
+// Listings dropped in the walkthrough inbox, rendered on their own; the sites' leads and bookings, onto Needs.
+startWalkthroughs()
+startSiteKit({ runner })
+startLeadEngine()
 
 const handleRequest = async (req, res) => {
   const origin = req.headers.origin
@@ -1600,7 +1620,7 @@ wss.on('connection', (socket) => {
       // keeps answers short enough to speak, and cuts cost per turn.
       // Plus his memory: saved facts and the recent conversation, read fresh
       // for every new session so a restart or reload loses nothing.
-      systemPrompt: SYSTEM_PROMPT + memory.promptBlock(),
+      systemPrompt: SYSTEM_PROMPT + priorities() + memory.promptBlock(),
       // Run from the home directory so project-scoped MCP servers don't shadow
       // the global ones, and so file tools have a sane root.
       cwd: homedir(),
