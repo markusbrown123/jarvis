@@ -1,7 +1,7 @@
 import { BRIDGE_HTTP_URL } from '../config'
-import { getMic } from './audio'
+import { getMic, micLevel, releaseMic, startAnalyser } from './audio'
 import { speakingNow, speakingSince } from './tts'
-import { SILENCE_MS, startVad, type Vad } from './vad'
+import { SILENCE_MS, startVad, type Vad, type VadHandlers } from './vad'
 import { caps } from './capabilities'
 
 /**
@@ -53,6 +53,9 @@ export type VoiceHandlers = {
   onUtterance: (text: string) => void
   /** The recogniser is unusable. Distinct from the user saying nothing. */
   onError: (message: string) => void
+  /** Input was dropped or the mic session had to be restarted. `null` clears
+   *  the warning once words are getting through again. */
+  onWarn?: (message: string | null) => void
 }
 
 export type Voice = {
@@ -62,6 +65,9 @@ export type Voice = {
   finish: () => Promise<void>
   /** True while a recogniser is actually running. */
   live: () => boolean
+  /** Called when a turn completes: checks the mic session is still alive and
+   *  restarts it if it is not. Cheap enough to call every turn. */
+  refresh: () => void
 }
 
 // ---------------------------------------------------------------------------
@@ -411,7 +417,19 @@ export const diag = {
   restarts: 0,
   /** Milliseconds the last transcription round-trip took. */
   idleMs: 0,
+  /** Times the mic session was torn down and rebuilt by the watchdog. */
+  recoveries: 0,
+  /** Why, and when, the last rebuild happened. */
+  lastRecovery: '',
 }
+
+/** How long one transcription may take before it is abandoned. Without a bound
+ *  a single stalled request blocks every segment queued behind it. */
+const STT_TIMEOUT_MS = 15000
+/** A segment this large is real speech (~2s+ of Opus), not a click. */
+const SPEECH_BYTES = 10000
+/** Rebuilding the mic more often than this means rebuilding is not helping. */
+const RECOVER_COOLDOWN_MS = 8000
 
 /** Record why a transcript went nowhere. Silence always has a reason; this is
  *  the difference between debugging it and speculating about it. */
@@ -446,7 +464,7 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice> {
         ? 'Microphone access denied — voice input is unavailable.'
         : 'No microphone available.',
     )
-    return { stop: () => {}, finish: async () => {}, live: () => false }
+    return { stop: () => {}, finish: async () => {}, live: () => false, refresh: () => {} }
   }
   diag.engine = caps().stt ? 'elevenlabs' : 'browser'
   return caps().stt ? startElevenVoice(h) : startBrowserVoice(h)
@@ -456,6 +474,31 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice> {
 async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
   let lastWake = 0
   let vad: Vad | null = null
+  let ended = false
+
+  /** Consecutive transcription failures, and consecutive empty transcripts of
+   *  audio that was plainly speech. Either one growing means input is being
+   *  lost; both reset the moment words come back. */
+  let failStreak = 0
+  let emptyStreak = 0
+  let warnTimer: ReturnType<typeof setTimeout> | null = null
+  let warned = false
+
+  const warn = (message: string, ttl = 0) => {
+    console.warn(`[jarvis] voice: ${message}`)
+    warned = true
+    if (warnTimer) clearTimeout(warnTimer)
+    warnTimer = null
+    h.onWarn?.(message)
+    if (ttl) warnTimer = setTimeout(clearWarn, ttl)
+  }
+  const clearWarn = () => {
+    if (warnTimer) clearTimeout(warnTimer)
+    warnTimer = null
+    if (!warned) return
+    warned = false
+    h.onWarn?.(null)
+  }
 
   /**
    * Segments waiting for the transcriber, oldest first.
@@ -495,6 +538,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       diag.dropped = ''
       diag.accepted++
       diag.holding = ''
+      clearWarn()
       h.onUtterance(text)
     },
     partial: (text) => h.onPartial(text),
@@ -516,27 +560,48 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     const mode: VoiceMode = finishing ? 'dictate' : h.mode()
     if (mode === 'deaf') return
     const t0 = performance.now()
+    const failed = (why: string) => {
+      diag.restarts++
+      drop(why)
+      failStreak++
+      // One failure is a hiccup. Two in a row means what he is saying is not
+      // arriving, and he should be told rather than left talking to a wall.
+      if (failStreak >= 2) warn(`Voice input dropped — ${why}. Say it again.`)
+      if (failStreak >= 3) recover('transcription failing')
+    }
     try {
       const res = await fetch(`${BRIDGE_HTTP_URL}/stt`, {
         method: 'POST',
         headers: { 'content-type': blob.type || 'audio/webm' },
         body: blob,
+        signal: AbortSignal.timeout(STT_TIMEOUT_MS),
       })
       diag.idleMs = Math.round(performance.now() - t0)
       if (!res.ok) {
-        diag.restarts++
         diag.lastError = `stt ${res.status}`
-        drop(`transcription failed (${res.status})`)
+        failed(`transcription failed (${res.status})`)
         return
       }
       const { text } = (await res.json()) as { text?: string }
       const said = stripNoiseTags((text ?? '').trim())
       diag.lastError = ''
+      failStreak = 0
 
       if (!said) {
         drop('nothing intelligible in the segment')
+        // Plainly real speech that transcribes to nothing, again and again, is
+        // a capture that has gone bad rather than a quiet room.
+        if (blob.size > SPEECH_BYTES && (mode === 'command' || mode === 'dictate')) {
+          emptyStreak++
+          if (emptyStreak >= 3) {
+            warn('Voice input dropped — I am hearing you but getting no words.')
+            recover('empty transcripts')
+          }
+        }
         return
       }
+      emptyStreak = 0
+      clearWarn()
 
       // Push-to-talk: the mic only counts while he is silent, so there is no
       // echo to filter, and nothing is decided until the key says so.
@@ -563,6 +628,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
           diag.wakes++
           diag.dropped = ''
           diag.accepted++
+          clearWarn()
           h.onWake(afterWake(said))
         } else {
           drop(`heard "${said.slice(-40)}" — not his name`)
@@ -574,9 +640,12 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       // is finished, reading the words and whether the room is still noisy.
       assemble.feed(said, vad?.meter().speaking ?? false)
     } catch (err) {
-      diag.restarts++
       diag.lastError = String(err)
-      drop('could not reach the speech service')
+      failed(
+        err instanceof DOMException && err.name === 'TimeoutError'
+          ? 'the speech service timed out'
+          : 'could not reach the speech service',
+      )
     }
   }
 
@@ -599,7 +668,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
 
   let bargeTimer: ReturnType<typeof setTimeout> | null = null
 
-  vad = await startVad({
+  const vadHandlers: VadHandlers = {
     onStart: () => {
       const mode = h.mode()
       segMode = mode
@@ -665,8 +734,74 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       diag.running = false
       h.onError(message)
     },
-  })
+  }
+
+  vad = await startVad(vadHandlers)
   diag.running = vad.live()
+
+  /**
+   * Rebuild the capture session: the detector, its AudioContext and, if the
+   * device itself has gone, the microphone stream. Everything that can wedge
+   * "mic light on, nothing heard" lives in those three, so a fresh set is the
+   * recovery whatever the cause.
+   */
+  let recovering = false
+  let lastRecoverAt = 0
+  function recover(reason: string) {
+    if (ended || recovering) return
+    const now = Date.now()
+    if (now - lastRecoverAt < RECOVER_COOLDOWN_MS) return
+    recovering = true
+    lastRecoverAt = now
+    diag.recoveries++
+    diag.lastRecovery = `${new Date(now).toISOString()} ${reason}`
+    warn(`Voice input stalled (${reason}) — restarting the microphone.`, 6000)
+    void (async () => {
+      try {
+        if (bargeTimer) clearTimeout(bargeTimer)
+        bargeTimer = null
+        const trackGone = vad?.health().track !== 'live'
+        vad?.stop()
+        if (trackGone) releaseMic()
+        await getMic()
+        // Rebuilt after a release; a no-op when the analyser still stands.
+        await startAnalyser().catch(() => {})
+        if (ended) return
+        segMode = 'deaf'
+        vad = await startVad(vadHandlers)
+        diag.running = vad.live()
+        if (!vad.live()) warn('Voice input is down — the microphone could not be restarted.')
+      } catch (err) {
+        diag.running = false
+        diag.lastError = String(err)
+        warn('Voice input is down — the microphone could not be restarted.')
+      } finally {
+        recovering = false
+      }
+    })()
+  }
+
+  let deafSeconds = 0
+  let mutedSeconds = 0
+  const checkHealth = () => {
+    if (ended || recovering || !vad) return
+    const hl = vad.health()
+    if (hl.track === 'ended') return recover('microphone disconnected')
+    if (hl.ctx === 'closed' || hl.notRunningMs > 3000) return recover('audio engine suspended')
+    if (hl.stepAgeMs > 3000) return recover('detector froze')
+    // The page's own level meter is a second, independent reading of the same
+    // stream. Loud there and dead in the detector means the detector is the
+    // thing that is broken, not the room.
+    const loud = micLevel() > 0.15 && vad.meter().energy < 0.0008
+    deafSeconds = loud ? deafSeconds + 1 : 0
+    if (deafSeconds >= 3) {
+      deafSeconds = 0
+      return recover('detector deaf while the mic level shows sound')
+    }
+    mutedSeconds = hl.muted ? mutedSeconds + 1 : 0
+    if (mutedSeconds === 5) warn('The system is muting the microphone — check the input device.', 8000)
+  }
+  const healthPoll = setInterval(checkHealth, 1000)
 
   // Raise the trigger bar exactly while he speaks. The mode is polled rather
   // than pushed because nothing in the app pushes phase changes here, and a
@@ -683,7 +818,10 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
 
   return {
     stop: () => {
+      ended = true
       clearInterval(guardPoll)
+      clearInterval(healthPoll)
+      if (warnTimer) clearTimeout(warnTimer)
       assemble.cancel()
       vad?.stop()
       diag.running = false
@@ -702,6 +840,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       }
     },
     live: () => vad?.live() ?? false,
+    refresh: checkHealth,
   }
 }
 
@@ -724,7 +863,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
   if (!Ctor) {
     h.onError('This browser has no speech recognition — use Chrome or Edge, or add an ElevenLabs key.')
-    return { stop: () => {}, finish: async () => {}, live: () => false }
+    return { stop: () => {}, finish: async () => {}, live: () => false, refresh: () => {} }
   }
 
   let stopped = false
@@ -1050,5 +1189,6 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       assemble.flush()
     },
     live: () => running,
+    refresh: () => {},
   }
 }

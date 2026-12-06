@@ -55,6 +55,31 @@ export type Vad = {
   live: () => boolean
   /** Live internals, for the diagnostics panel. */
   meter: () => { energy: number; floor: number; threshold: number; speaking: boolean }
+  /** Whether the capture graph is actually alive. A detector that is not
+   *  running looks exactly like a quiet room, so this is what tells them apart. */
+  health: () => VadHealth
+}
+
+export type VadHealth = {
+  ctx: AudioContextState | 'none'
+  /** The microphone track: live, ended (device gone), or absent. */
+  track: 'live' | 'ended' | 'none'
+  /** The track is open but the OS is delivering no audio into it. */
+  muted: boolean
+  /** Milliseconds since the detector last took a reading. */
+  stepAgeMs: number
+  /** Milliseconds the AudioContext has been something other than running. */
+  notRunningMs: number
+}
+
+const DEAD_VAD: Vad = {
+  stop: () => {},
+  cut: async () => {},
+  drop: () => {},
+  setGuard: () => {},
+  live: () => false,
+  meter: () => ({ energy: 0, floor: 0, threshold: 0, speaking: false }),
+  health: () => ({ ctx: 'none', track: 'none', muted: false, stepAgeMs: 0, notRunningMs: 0 }),
 }
 
 // ---------------------------------------------------------------------------
@@ -118,12 +143,12 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
         ? 'Microphone access denied — voice input is unavailable.'
         : 'No microphone available.',
     )
-    return { stop: () => {}, cut: async () => {}, drop: () => {}, setGuard: () => {}, live: () => false, meter: () => ({ energy: 0, floor: 0, threshold: 0, speaking: false }) }
+    return DEAD_VAD
   }
 
   if (typeof MediaRecorder === 'undefined') {
     h.onError('This browser cannot record audio — voice input is unavailable.')
-    return { stop: () => {}, cut: async () => {}, drop: () => {}, setGuard: () => {}, live: () => false, meter: () => ({ energy: 0, floor: 0, threshold: 0, speaking: false }) }
+    return DEAD_VAD
   }
 
   const mime = pickMime()
@@ -152,6 +177,9 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
   let speechStartedAt = 0
   let lastLoud = 0
   let raf = 0
+  let lastStep = performance.now()
+  let notRunningSince = 0
+  let lastResume = 0
 
   const rms = (): number => {
     analyser.getFloatTimeDomainData(buf)
@@ -213,9 +241,22 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
     }
   }
 
-  const tick = () => {
-    if (stopped) return
-    raf = requestAnimationFrame(tick)
+  const step = () => {
+    const now = performance.now()
+    lastStep = now
+
+    // Chrome suspends an AudioContext on its own (an output device change, the
+    // tab going to the background) and a suspended analyser reads as silence
+    // for ever — the mic light stays on and nothing is ever heard.
+    if (ctx.state !== 'running') {
+      if (!notRunningSince) notRunningSince = now
+      if (now - lastResume > 1000) {
+        lastResume = now
+        void ctx.resume().catch(() => {})
+      }
+    } else {
+      notRunningSince = 0
+    }
 
     const energy = rms()
     smoothEnergy += (energy - smoothEnergy) * 0.5
@@ -230,7 +271,6 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
 
     threshold = floor * TRIGGER_OVER_FLOOR * (guard ? GUARD_BOOST : 1)
     const release = threshold * RELEASE_RATIO
-    const now = performance.now()
 
     if (!speaking) {
       if (smoothEnergy > threshold) {
@@ -263,12 +303,26 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
     }
   }
 
+  const tick = () => {
+    if (stopped) return
+    raf = requestAnimationFrame(tick)
+    step()
+  }
+
   tick()
+
+  // requestAnimationFrame does not run in a hidden or occluded window, which
+  // would freeze detection while the mic light stays on. A slow timer takes
+  // over whenever the frame loop has gone quiet.
+  const fallback = setInterval(() => {
+    if (!stopped && performance.now() - lastStep > 300) step()
+  }, 250)
 
   return {
     stop: () => {
       stopped = true
       cancelAnimationFrame(raf)
+      clearInterval(fallback)
       discardRecorder()
       try {
         source.disconnect()
@@ -299,5 +353,15 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
     },
     live: () => !stopped,
     meter: () => ({ energy: smoothEnergy, floor, threshold, speaking }),
+    health: () => {
+      const track = stream.getAudioTracks()[0]
+      return {
+        ctx: ctx.state,
+        track: !track ? 'none' : track.readyState === 'live' ? 'live' : 'ended',
+        muted: Boolean(track?.muted),
+        stepAgeMs: performance.now() - lastStep,
+        notRunningMs: notRunningSince ? performance.now() - notRunningSince : 0,
+      }
+    },
   }
 }

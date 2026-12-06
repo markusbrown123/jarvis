@@ -283,6 +283,9 @@ export default function App() {
         music.duck(false)
         store.getState().setActiveTool(null)
         music.working(false)
+        // A turn has just finished: the moment to find out the mic session
+        // died during it, not five turns later.
+        voice.current?.refresh()
         // Stay open. Having to say his name again to add one more sentence is
         // the difference between a conversation and a vending machine. Turns
         // started by hand end by hand, so those go back to standby.
@@ -562,6 +565,22 @@ export default function App() {
     store.getState().setError(message)
   }
 
+  /** Dropped input or a mic restart, shown in the HUD. Clears only its own
+   *  message, never an unrelated error that has landed since. */
+  const voiceWarning = useRef<string | null>(null)
+  const onVoiceWarn = (message: string | null) => {
+    const st = store.getState()
+    if (message) {
+      voiceWarning.current = message
+      st.setError(message)
+    } else if (voiceWarning.current && st.error === voiceWarning.current) {
+      st.setError(null)
+      voiceWarning.current = null
+    } else {
+      voiceWarning.current = null
+    }
+  }
+
   // -- power on -------------------------------------------------------------
 
   const powerOn = async () => {
@@ -804,6 +823,7 @@ export default function App() {
       onPartial,
       onUtterance,
       onError: onVoiceError,
+      onWarn: onVoiceWarn,
     }
     voice.current = await startVoice(handlers.current)
     store.getState().setControls({

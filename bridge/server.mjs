@@ -1324,6 +1324,8 @@ const handleRequest = async (req, res) => {
         method: 'POST',
         headers: { 'xi-api-key': key },
         body: form,
+        // A stalled Scribe call must not hold the page's whole voice queue.
+        signal: AbortSignal.timeout(12000),
       })
       if (!upstream.ok) {
         res.writeHead(upstream.status, cors)
