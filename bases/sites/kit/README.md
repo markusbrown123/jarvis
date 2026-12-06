@@ -23,6 +23,9 @@ Nothing is ever emailed or texted from here.
 | `public/kit/widget.js` | The widget. One script tag on any allowed site. |
 | `public/index.html` | Automaton Premium's page. |
 | `public/walkthroughs/` | The listing walkthrough page for agents (its sample tour is made from illustrations, `tools/rooms.py`). |
+| `public/explorer/` | The premium property explorer: scroll a tower, hover a floor, cutaway plan, room views, all from `property.json`. Demo: Calder Tower (fictional). See `../EXPLORER.md`. |
+| `tools/explorer.mjs`, `tools/explorer-placeholders.mjs` | `check`, `slots`, `placeholders` for an explorer's data and images. No key needed. |
+| `sites/calder.mjs`, `lib/explorer-facts.mjs` | The demo's assistant, its facts written out of the explorer's `property.json`. |
 | `dev.mjs` | Local preview: the pages and the real handlers, leads kept in memory. |
 
 ## Try it locally
@@ -32,7 +35,8 @@ cd bases/sites/kit
 npm install
 KIT_FAKE_MODEL=1 node dev.mjs           # canned answers, no key, no cost → http://localhost:8888
 ANTHROPIC_API_KEY=… node dev.mjs         # the real assistant
-npm test                                 # the API, end to end, against a stand-in model
+npm test                                 # the API, end to end, against a stand-in model; and the explorer
+# the explorer demo: http://localhost:8888/explorer/   ·   node tools/explorer.mjs check|slots|placeholders
 ```
 
 ## Put it live (Markus, at the Mac)

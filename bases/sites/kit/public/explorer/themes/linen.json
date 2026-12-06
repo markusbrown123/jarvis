@@ -1,0 +1,16 @@
+{
+  "theme": {
+    "palette": { "bg": "#f3eee6", "surface": "#e9e2d6", "ink": "#23201b", "muted": "#6d675c", "line": "rgba(35,32,27,.18)", "accent": "#4c6b57", "accentInk": "#f7f4ee" },
+    "fonts": { "display": "\"Avenir Next\", \"Segoe UI\", Inter, sans-serif", "body": "Inter, ui-sans-serif, system-ui, sans-serif" },
+    "shape": "pill",
+    "caps": "none"
+  },
+  "copy": {
+    "heroEyebrow": "New homes, Harborline",
+    "heroSub": "Come and see what thirty floors of harbor feels like.",
+    "exploreHint": "Pick a floor to look inside",
+    "tour": "Visit in person",
+    "book": "Talk to us",
+    "residencesLede": "Choose a home and we will show you around it."
+  }
+}

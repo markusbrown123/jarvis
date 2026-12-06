@@ -1,0 +1,14 @@
+{
+  "theme": {
+    "palette": { "bg": "#0f1216", "surface": "#171c22", "ink": "#e9edf2", "muted": "#8a95a3", "line": "rgba(233,237,242,.16)", "accent": "#e0734b", "accentInk": "#160a05" },
+    "fonts": { "display": "\"Barlow Condensed\", \"Arial Narrow\", Impact, sans-serif", "body": "Inter, ui-sans-serif, system-ui, sans-serif" },
+    "shape": "sharp",
+    "caps": "upper"
+  },
+  "copy": {
+    "heroEyebrow": "Pre-launch",
+    "exploreHint": "Hover a floor",
+    "tour": "Book a viewing",
+    "book": "Call the team"
+  }
+}

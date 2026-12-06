@@ -1,0 +1,697 @@
+// The property explorer: tower to floor to unit to room, all from property.json.
+import { indexProperty, floorSummary, totals, makeFormat, fill, imageryLabel, merge } from './model.mjs'
+
+const DATA = new URL('property.json', import.meta.url)
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const lerp = (a, b, t) => a + (b - a) * t
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const touchy = matchMedia('(hover: none)').matches
+
+const ICON = {
+  up: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg>',
+  down: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>',
+  close: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>',
+  back: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>',
+}
+
+async function loadProperty() {
+  const res = await fetch(DATA)
+  if (!res.ok) throw new Error(`property.json: ${res.status}`)
+  let raw = await res.json()
+  const name = new URLSearchParams(location.search).get('theme')
+  if (name && /^[\w-]+$/.test(name)) {
+    try {
+      const t = await (await fetch(new URL(`themes/${name}.json`, DATA))).json()
+      raw = { ...raw, theme: merge(raw.theme ?? {}, t.theme ?? {}), copy: { ...(raw.copy ?? {}), ...(t.copy ?? {}) } }
+    } catch {}
+  }
+  return raw
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement
+  const pal = theme.palette
+  const set = (k, v) => root.style.setProperty(k, v)
+  set('--bg', pal.bg)
+  set('--surface', pal.surface)
+  set('--ink', pal.ink)
+  set('--muted', pal.muted)
+  set('--line', pal.line)
+  set('--accent', pal.accent)
+  set('--accent-ink', pal.accentInk)
+  set('--scrim', `color-mix(in srgb, ${pal.bg} 72%, transparent)`)
+  set('--display', theme.fonts.display)
+  set('--body', theme.fonts.body)
+  root.dataset.shape = theme.shape
+  root.dataset.caps = theme.caps
+  const m = /^#([0-9a-f]{6})$/i.exec(pal.bg)
+  if (m) {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16))
+    root.style.colorScheme = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? 'light' : 'dark'
+  }
+  const faces = (theme.fonts.files ?? []).map((f) => `@font-face{font-family:${JSON.stringify(f.family)};src:url(${JSON.stringify(new URL(f.src, DATA).href)}) format("woff2");font-weight:${f.weight ?? '400'};font-style:${f.style ?? 'normal'};font-display:swap}`)
+  if (faces.length) document.head.insertAdjacentHTML('beforeend', `<style>${faces.join('')}</style>`)
+  $('meta[name="theme-color"]')?.setAttribute('content', pal.bg)
+}
+
+async function boot() {
+  const raw = await loadProperty()
+  const ix = indexProperty(raw)
+  const { p } = ix
+  const c = p.copy
+  const P = p.property
+  applyTheme(p.theme)
+  if (new URLSearchParams(location.search).has('debug')) document.documentElement.classList.add('debug')
+
+  const asset = (path) => new URL(path, DATA).href
+  const stored = (() => {
+    try {
+      return localStorage.getItem(`explorer:units:${P.id}`)
+    } catch {
+      return null
+    }
+  })()
+  let system = stored === 'm' || stored === 'ft' ? stored : (P.units ?? 'ft')
+  let f = makeFormat(p, system)
+  const tot = totals(ix)
+  const label = imageryLabel(p)
+  const vars = { name: P.name, tagline: P.tagline ?? '', location: P.location ?? '', ...tot, residences: tot.residences }
+  const concept = !!p.disclosure?.concept
+
+  const floorsAsc = ix.floors
+  const n = floorsAsc.length
+  const tower = p.hero.tower
+  const edges = tower.edges ?? Array.from({ length: n + 1 }, (_, i) => tower.y[0] + ((tower.y[1] - tower.y[0]) * i) / n)
+  const zTop = edges[0]
+  const zBot = edges[n]
+  const floorAt = (i) => floorsAsc[n - 1 - i]
+
+  const unitToggle = () => `<div class="seg unit-toggle" role="group" aria-label="Units"><button type="button" data-act="units" data-v="ft" aria-pressed="${system === 'ft'}">${esc(c.ft)}</button><button type="button" data-act="units" data-v="m" aria-pressed="${system === 'm'}">${esc(c.m)}</button></div>`
+
+  const app = $('#app')
+  app.classList.remove('loading')
+  app.innerHTML = `
+<div id="shell">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top">
+  <a class="brand" href="${esc(location.pathname + location.search)}" aria-label="${esc(P.name)}"><b>${esc(P.name)}</b><span>${esc(P.location ?? '')}</span></a>
+  ${concept ? `<span class="tag">${esc(c.conceptTag)}</span>` : ''}
+  <nav aria-label="Sections"><a href="#residences">${esc(c.navResidences)}</a>${p.amenities?.length ? `<a href="#amenities">${esc(c.navAmenities)}</a>` : ''}<a href="#contact">${esc(c.navContact)}</a></nav>
+  ${unitToggle()}
+  <button type="button" class="btn small" data-act="tour">${esc(c.tour)}</button>
+</header>
+<main id="main">
+  <section class="hero" id="hero" aria-label="${esc(P.name)}">
+    <div class="stage" id="stage">
+      <div class="world" id="world">
+        <img src="${esc(asset(p.hero.image))}" alt="${esc(p.hero.alt)}" width="${p.hero.size[0]}" height="${p.hero.size[1]}" fetchpriority="high" decoding="async" draggable="false">
+        <div class="zone" id="zone" tabindex="-1" role="group" aria-label="${esc(`${P.name}: ${c.exploreHint}`)}" style="left:${tower.x[0] * 100}%;top:${zTop * 100}%;width:${(tower.x[1] - tower.x[0]) * 100}%;height:${(zBot - zTop) * 100}%"><div class="band" id="band"></div></div>
+      </div>
+      <div class="shade"></div>
+      <div class="intro"><p class="eyebrow">${esc(fill(c.heroEyebrow, vars))}</p><h1>${esc(fill(c.heroTitle, vars))}</h1><p>${esc(fill(c.heroSub, vars))}</p></div>
+      <div class="facts" aria-hidden="true"><p class="eyebrow">${esc(P.location ?? '')}</p><b>${esc(fill(c.facts, vars))}</b></div>
+      <div class="cue" aria-hidden="true"><i></i><span class="eyebrow">${esc(c.scrollHint)}</span></div>
+      <p class="imagery">${esc(label)}</p>
+      <div class="hint" id="hint">${esc(touchy ? c.exploreHintTouch : c.exploreHint)}</div>
+      <div class="rail" id="rail"><button type="button" class="icon-btn" data-act="up" aria-label="${esc(c.nextFloor)}">${ICON.up}</button><output id="railout" aria-live="off"><small>${esc(c.floor)}</small><span>–</span></output><button type="button" class="icon-btn" data-act="down" aria-label="${esc(c.prevFloor)}">${ICON.down}</button></div>
+      <aside class="card" id="card" hidden aria-live="polite" aria-label="${esc(c.residencesTitle)}"></aside>
+      <div class="leader" id="leader" hidden></div>
+    </div>
+  </section>
+  <section class="block" id="residences" aria-labelledby="res-h">
+    <p class="eyebrow">${esc(P.name)}</p>
+    <h2 id="res-h">${esc(c.residencesTitle)}</h2>
+    <p class="lede">${esc(c.residencesLede)}</p>
+    <div class="types" id="types"></div>
+    <div class="filters" id="filters" role="group" aria-label="${esc(c.tableBeds)}"></div>
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(c.residencesTitle)}"><table id="tbl"></table></div>
+  </section>
+  ${p.amenities?.length ? `<section class="block" id="amenities" aria-labelledby="am-h"><p class="eyebrow">${esc(P.name)}</p><h2 id="am-h">${esc(c.amenitiesTitle)}</h2>${c.amenitiesLede ? `<p class="lede">${esc(c.amenitiesLede)}</p>` : ''}<div class="amen">${p.amenities.map((a) => `<article><p class="eyebrow">${a.level ? esc(`${c.level} ${a.level}`) : ''}</p><h3>${esc(a.name)}</h3><p>${esc(a.blurb ?? '')}</p></article>`).join('')}</div></section>` : ''}
+  <section class="block contact" id="contact" aria-labelledby="ct-h">
+    <h2 id="ct-h">${esc(c.contactTitle)}</h2>
+    <p class="lede">${esc(c.contactLede)}</p>
+    <div class="actions"><button type="button" class="btn" data-act="tour">${esc(c.tour)}</button><button type="button" class="btn ghost" data-act="book">${esc(c.book)}</button></div>
+  </section>
+</main>
+<footer class="foot"><p><b>${esc(label)}</b></p>${p.disclosure?.note ? `<p>${esc(p.disclosure.note)}</p>` : ''}<p>${esc(c.builtBy)}</p></footer>
+</div>
+<div class="view view-plan" id="plan" role="dialog" aria-modal="true" aria-label="${esc(c.rooms)}" hidden></div>
+<div class="view view-room" id="room" role="dialog" aria-modal="true" aria-label="${esc(c.rooms)}" hidden></div>`
+
+  const shell = $('#shell')
+  const top = $('#top')
+  const hero = $('#hero')
+  const stage = $('#stage')
+  const world = $('#world')
+  const zone = $('#zone')
+  const band = $('#band')
+  const card = $('#card')
+  const leader = $('#leader')
+  const railout = $('#railout span')
+  const planEl = $('#plan')
+  const roomEl = $('#room')
+
+  // ---------------------------------------------------------------- the scroll camera
+  const cam = { vw: 0, vh: 0, Ww: 0, Wh: 0 }
+  function layout() {
+    cam.vw = stage.clientWidth
+    cam.vh = stage.clientHeight
+    const ar = p.hero.size[0] / p.hero.size[1]
+    cam.Ww = Math.max(cam.vw, cam.vh * ar)
+    cam.Wh = cam.Ww / ar
+    world.style.width = `${cam.Ww}px`
+    world.style.height = `${cam.Wh}px`
+    const th = (zBot - zTop) * cam.Wh
+    const small = cam.vw < 760
+    cam.small = small
+    cam.s1 = clamp(((small ? 0.7 : 0.78) * cam.vh) / th, 1, 3)
+    cam.s0 = cam.s1 * 1.7
+    cam.cx = ((tower.x[0] + tower.x[1]) / 2) * cam.Ww
+    cam.cy = ((zTop + zBot) / 2) * cam.Wh
+    cam.base = zBot * cam.Wh
+    cam.endX = cam.vw > 1000 ? cam.vw * 0.42 : cam.vw * 0.5
+  }
+
+  let prog = 0
+  let live = false
+  function frame() {
+    raf = 0
+    const r = hero.getBoundingClientRect()
+    const track = Math.max(1, r.height - cam.vh)
+    prog = reduced ? 1 : clamp(-r.top / track, 0, 1)
+    const e = ease(clamp(prog / 0.8, 0, 1))
+    const s = lerp(cam.s0, cam.s1, e)
+    const fx = cam.cx
+    const fy = lerp(cam.base, cam.cy, e)
+    const tx = clamp(lerp(cam.vw / 2, cam.endX, e) - fx * s, cam.vw - cam.Ww * s, 0)
+    const ty = clamp(lerp(cam.vh * 0.74, cam.vh * (cam.small ? 0.55 : 0.52), e) - fy * s, cam.vh - cam.Wh * s, 0)
+    world.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})`
+    const set = (k, v) => stage.style.setProperty(k, v.toFixed(3))
+    set('--i1', reduced ? 0 : 1 - smooth(0.03, 0.24, prog))
+    set('--i2', reduced ? 0 : smooth(0.3, 0.42, prog) * (1 - smooth(0.62, 0.76, prog)))
+    const nowLive = prog > 0.88
+    if (nowLive !== live) {
+      live = nowLive
+      stage.classList.toggle('is-live', live)
+      zone.tabIndex = live ? 0 : -1
+      if (!live) hideCard(true)
+    }
+    set('--hint', live && shown == null ? 1 : 0)
+    top.classList.toggle('solid', r.bottom < cam.vh * 0.6)
+    if (live && r.bottom < 140) hideCard(true)
+    else if (shown != null && live) placeCard()
+  }
+  let raf = 0
+  const queue = () => raf || (raf = requestAnimationFrame(frame))
+  addEventListener('scroll', queue, { passive: true })
+  new ResizeObserver(() => {
+    layout()
+    queue()
+  }).observe(stage)
+
+  // ---------------------------------------------------------------- floors: hover, tap, keys
+  const defaultLevel = ix.levelsWithUnits[Math.floor(ix.levelsWithUnits.length * 0.55)]
+  let shown = null
+  let pinned = null
+  let hideTimer = 0
+  const indexOfLevel = (level) => n - 1 - floorsAsc.findIndex((fl) => fl.level === level)
+
+  function levelAtPoint(clientY) {
+    const r = zone.getBoundingClientRect()
+    const y = zTop + ((clientY - r.top) / r.height) * (zBot - zTop)
+    for (let i = 0; i < n; i++) if (y >= edges[i] && y < edges[i + 1]) return floorAt(i).level
+    return y < edges[0] ? floorAt(0).level : floorAt(n - 1).level
+  }
+
+  function setShown(level) {
+    shown = level
+    if (level == null) {
+      band.classList.remove('on')
+      card.hidden = true
+      leader.hidden = true
+      railout.textContent = pinned ?? '–'
+      queue()
+      return
+    }
+    const i = indexOfLevel(level)
+    band.style.top = `${((edges[i] - zTop) / (zBot - zTop)) * 100}%`
+    band.style.height = `${((edges[i + 1] - edges[i]) / (zBot - zTop)) * 100}%`
+    band.classList.add('on')
+    railout.textContent = level
+    renderCard()
+    card.hidden = false
+    placeCard()
+    queue()
+  }
+  function hideCard(force) {
+    clearTimeout(hideTimer)
+    if (force) pinned = null
+    setShown(pinned)
+  }
+  function placeCard() {
+    if (card.hidden || shown == null) return
+    const br = band.getBoundingClientRect()
+    const zr = zone.getBoundingClientRect()
+    const cw = card.offsetWidth
+    const ch = card.offsetHeight
+    let left = zr.right + 40
+    let side = 'right'
+    if (left + cw > innerWidth - 90) {
+      left = zr.left - 40 - cw
+      side = 'left'
+    }
+    const small = innerWidth <= 900 || left < 16
+    card.classList.toggle('sheet', small)
+    leader.hidden = small
+    if (small) {
+      card.style.left = ''
+      card.style.top = ''
+      return
+    }
+    const y = br.top + br.height / 2
+    const topPx = clamp(y - 56, 76, innerHeight - ch - 16)
+    card.style.left = `${left}px`
+    card.style.top = `${topPx}px`
+    const from = side === 'right' ? zr.right - zr.width * 0.04 : zr.left + zr.width * 0.04
+    const to = side === 'right' ? left : left + cw
+    leader.style.left = `${Math.min(from, to)}px`
+    leader.style.top = `${y}px`
+    leader.style.width = `${Math.abs(to - from)}px`
+  }
+
+  function unitRow(u) {
+    const gone = u.status !== 'available'
+    return `<li><button type="button" class="unit-row${gone ? ' gone' : ''}" data-act="unit" data-id="${esc(u.id)}"><span class="n">${esc(u.name)}</span><span class="s">${esc(f.beds(u.beds))} · ${esc(f.baths(u.baths))} · ${esc(f.area(u.area))}</span><span class="p"><small>${esc(gone ? '' : `${f.status(u.status)} · ${c.from}`)}</small>${gone ? esc(f.status(u.status)) : esc(f.priceShort(u.price))}</span></button></li>`
+  }
+  function renderCard() {
+    const fl = ix.byLevel.get(shown)
+    if (!fl) return
+    const us = fl.resolved ?? []
+    const s = floorSummary(fl)
+    let html = `<div class="card-head"><span class="lvl"><small>${esc(c.floor)}</small>${esc(fl.level)}</span>`
+    html += us.length ? `<span class="chip${s.available ? ' ok' : ''}">${esc(s.available ? fill(c.availableCount, { n: s.available }) : c.noneAvailable)}</span>` : `<span class="chip">${esc(c.amenityFloor)}</span>`
+    html += '</div>'
+    if (us.length) html += `<ul>${us.map(unitRow).join('')}</ul>`
+    else html += `<p class="n display" style="font-size:24px">${esc(fl.name ?? '')}</p><p class="blurb">${esc(fl.blurb ?? '')}</p>`
+    card.innerHTML = html
+  }
+
+  zone.addEventListener('pointermove', (e) => {
+    if (!live || e.pointerType === 'touch') return
+    clearTimeout(hideTimer)
+    const level = levelAtPoint(e.clientY)
+    if (level !== shown) setShown(level)
+  })
+  zone.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return
+    hideTimer = setTimeout(() => setShown(pinned), 320)
+  })
+  card.addEventListener('pointerenter', () => clearTimeout(hideTimer))
+  card.addEventListener('pointerleave', () => {
+    hideTimer = setTimeout(() => setShown(pinned), 320)
+  })
+  zone.addEventListener('click', (e) => {
+    if (!live) return
+    pinned = levelAtPoint(e.clientY)
+    setShown(pinned)
+  })
+  stage.addEventListener('click', (e) => {
+    if (!live || e.target.closest('#zone, #card, #rail')) return
+    hideCard(true)
+  })
+  const stepFloor = (d) => {
+    const lv = floorsAsc.map((fl) => fl.level)
+    const cur = pinned ?? shown ?? defaultLevel
+    const i = clamp(lv.indexOf(cur) + (pinned == null && shown == null ? 0 : d), 0, lv.length - 1)
+    pinned = lv[i]
+    setShown(pinned)
+  }
+  zone.addEventListener('keydown', (e) => {
+    const lv = floorsAsc.map((fl) => fl.level)
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      stepFloor(e.key === 'ArrowUp' ? 1 : -1)
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      pinned = e.key === 'Home' ? lv[lv.length - 1] : lv[0]
+      setShown(pinned)
+    } else if ((e.key === 'Enter' || e.key === ' ') && shown != null) {
+      e.preventDefault()
+      const us = ix.byLevel.get(shown).resolved ?? []
+      const u = us.find((x) => x.status === 'available') ?? us[0]
+      if (u) openUnit(u.id, e.currentTarget)
+    }
+  })
+
+  // ---------------------------------------------------------------- the sections under the hero
+  let bedFilter = 'all'
+  const allUnits = [...ix.units.values()]
+  function renderTypes() {
+    $('#types').innerHTML = Object.entries(p.types)
+      .map(([key, ty]) => {
+        const us = allUnits.filter((u) => u.typeKey === key)
+        const open = us.filter((u) => u.status === 'available')
+        const lv = us.map((u) => u.level)
+        const from = open.length ? Math.min(...open.map((u) => u.price)) : null
+        return `<button type="button" class="type" data-act="type" data-key="${esc(key)}"><p class="eyebrow">${lv.length ? esc(`${c.floor} ${Math.min(...lv)}${Math.max(...lv) !== Math.min(...lv) ? `–${Math.max(...lv)}` : ''}`) : ''}</p><h3>${esc(ty.name)}</h3><p class="spec">${esc(f.beds(ty.beds))} · ${esc(f.baths(ty.baths))} · ${esc(f.area(ty.area))}</p><p class="spec">${esc(ty.view ?? '')}</p><p class="price"><small>${esc(open.length ? `${fill(c.availableCount, { n: open.length })} · ${c.from}` : c.noneAvailable)}</small>${from ? esc(f.priceShort(from)) : '–'}</p></button>`
+      })
+      .join('')
+  }
+  function renderTable() {
+    const beds = [...new Set(allUnits.filter((u) => u.status === 'available').map((u) => u.beds))].sort((a, b) => a - b)
+    $('#filters').innerHTML = [`<button type="button" data-act="filter" data-v="all" aria-pressed="${bedFilter === 'all'}">${esc(c.allBeds)}</button>`, ...beds.map((b) => `<button type="button" data-act="filter" data-v="${b}" aria-pressed="${bedFilter === String(b)}">${esc(f.beds(b))}</button>`)].join('')
+    const rows = allUnits
+      .filter((u) => u.status === 'available' && (bedFilter === 'all' || String(u.beds) === bedFilter))
+      .sort((a, b) => b.level - a.level || a.id.localeCompare(b.id))
+    $('#tbl').innerHTML = `<thead><tr><th>${esc(c.tableLevel)}</th><th>${esc(c.tableUnit)}</th><th>${esc(c.tableBeds)}</th><th class="hide-sm">${esc(c.tableBaths)}</th><th class="num">${esc(c.tableSize)}</th><th class="hide-sm">${esc(c.tableView)}</th><th class="num">${esc(c.tablePrice)}</th><th></th></tr></thead><tbody>${rows
+      .map((u) => `<tr><td>${esc(u.level)}</td><td>${esc(u.name)}</td><td>${esc(u.beds)}</td><td class="hide-sm">${esc(u.baths)}</td><td class="num">${esc(f.area(u.area))}</td><td class="hide-sm">${esc(u.view ?? '')}</td><td class="num">${esc(f.price(u.price))}</td><td><button type="button" class="btn small ghost" data-act="unit" data-id="${esc(u.id)}" aria-label="${esc(`${c.exploreResidence}: ${u.name}, ${c.floor} ${u.level}`)}">${esc(c.exploreResidence)}</button></td></tr>`)
+      .join('')}</tbody>`
+  }
+
+  // ---------------------------------------------------------------- views: floor plan and room, with deep links
+  let current = { id: null, room: null }
+  let opener = null
+  let depth = history.state?.depth ?? 0
+  let deepLinked = false
+  let roomFromPlan = false
+  const planOpen = () => !planEl.hidden
+  const roomOpen = () => !roomEl.hidden
+
+  const crumb = (u, extra = '') => `<span class="crumbs">${esc(P.name)} · ${esc(c.floor)} <b>${esc(u.level)}</b> · <b>${esc(u.name)}</b>${extra}</span>`
+
+  function pickOnLevel(level, fromUnit) {
+    const us = ix.byLevel.get(level)?.resolved ?? []
+    return us.find((x) => x.slot === fromUnit?.slot) ?? us.find((x) => x.status === 'available') ?? us[0]
+  }
+
+  let lastPlanImage = ''
+  function renderPlan(u) {
+    const fl = ix.byLevel.get(u.level)
+    const us = fl.resolved
+    const src = asset(u.image)
+    const imgChanged = src !== lastPlanImage
+    const keepScroll = $('.plan-scroll', planEl)?.scrollLeft
+    lastPlanImage = src
+    const polys = us.map((x) => (x.outline ? `<polygon points="${x.outline}" fill="${x.id === u.id ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'color-mix(in srgb, var(--bg) 42%, transparent)'}" stroke="${x.id === u.id ? 'var(--accent)' : 'none'}" stroke-width="3" stroke-linejoin="round"/>` : '')).join('')
+    const pins = us.filter((x) => x.id !== u.id).map((x) => `<button type="button" class="pin${x.status !== 'available' ? ' gone' : ''}" data-act="unit" data-id="${esc(x.id)}" style="left:${x.pin.x}%;top:${x.pin.y}%" aria-label="${esc(`${x.name}, ${f.status(x.status)}`)}"><b>${esc(x.slot)}</b></button>`).join('')
+    const hots = u.rooms.filter((r) => r.hotspot).map((r) => `<button type="button" class="hot" data-act="room" data-room="${esc(r.id)}" style="left:${r.hotspot.x}%;top:${r.hotspot.y}%" aria-label="${esc(`${r.number}. ${r.name}`)}"><b>${r.number}</b><span>${esc(r.label)}</span></button>`).join('')
+    const levels = [...ix.levelsWithUnits].reverse().map((lv) => `<button type="button" class="lv${floorSummary(ix.byLevel.get(lv)).available ? ' open' : ''}" data-act="level" data-level="${lv}" ${lv === u.level ? 'aria-current="true"' : ''} aria-label="${esc(`${c.floor} ${lv}`)}">${lv}</button>`).join('')
+    planEl.innerHTML = `
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u)}${unitToggle()}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbody">
+  <div class="plan-col">
+    <div class="plan-scroll"><div class="canvas">
+      <img${imgChanged ? ' class="enter"' : ''} src="${esc(src)}" alt="${esc(u.alt ?? '')}" decoding="async">
+      <svg viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">${polys}</svg>
+      ${pins}${hots}
+    </div></div>
+    <nav class="levels" aria-label="${esc(c.levels)}"><span class="cap">${esc(c.levels)}</span>${levels}</nav>
+  </div>
+  <aside class="panel" aria-label="${esc(u.name)}">
+    <div class="top-row"><p class="eyebrow">${esc(c.floor)} ${esc(u.level)} · ${esc(u.id)}</p><span class="chip${u.status === 'available' ? ' ok' : ''}">${esc(f.status(u.status))}</span></div>
+    <h2>${esc(u.name)}</h2>
+    ${us.length > 1 ? `<div class="unit-tabs" role="group" aria-label="${esc(c.tableUnit)}">${us.map((x) => `<button type="button" data-act="unit" data-id="${esc(x.id)}" aria-pressed="${x.id === u.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+    <dl class="specs"><div><dt>${esc(c.tableBeds)}</dt><dd>${esc(u.beds)}</dd></div><div><dt>${esc(c.tableBaths)}</dt><dd>${esc(u.baths)}</dd></div><div><dt>${esc(c.tableSize)}</dt><dd>${esc(f.area(u.area))}</dd></div></dl>
+    <div class="price-row"><span class="eyebrow">${esc(u.status === 'available' ? c.from : f.status(u.status))}</span>${u.status === 'available' ? `<b>${esc(f.price(u.price))}</b>` : ''}</div>
+    <p class="blurb">${esc(u.blurb ?? '')}</p>
+    ${u.view ? `<p class="kv"><span>${esc(c.view)}</span>${esc(u.view)}</p>` : ''}
+    <div class="cta"><button type="button" class="btn" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn ghost" data-act="book-unit">${esc(c.book)}</button></div>
+    <h3>${esc(c.rooms)}</h3>
+    <ol class="rooms" style="list-style:none;padding:0;margin:0">${u.rooms
+      .filter((r) => r.hotspot)
+      .map((r) => `<li><button type="button" data-act="room" data-room="${esc(r.id)}"><b>${r.number}</b><span>${esc(r.name)}</span><span class="dim">${esc(f.dims(r.size))}</span></button></li>`)
+      .join('')}</ol>
+    <p class="imagery-note">${esc(label)}</p>
+  </aside>
+</div>`
+    if (keepScroll != null) {
+      const sc = $('.plan-scroll', planEl)
+      if (sc) sc.scrollLeft = keepScroll
+    }
+    const sc = $('.plan-scroll', planEl)
+    if (sc && sc.scrollWidth > sc.clientWidth && (keepScroll == null || imgChanged)) sc.scrollLeft = (u.rooms.find((r) => r.hotspot)?.hotspot.x ?? 50) / 100 * sc.scrollWidth - sc.clientWidth / 2
+  }
+  function centerLevel() {
+    const lv = $('.lv[aria-current="true"]', planEl)
+    const box = lv?.parentElement
+    if (!box) return
+    box.scrollLeft = lv.offsetLeft - box.clientWidth / 2 + lv.offsetWidth / 2
+    box.scrollTop = lv.offsetTop - box.clientHeight / 2 + lv.offsetHeight / 2
+  }
+
+  let roomToken = 0
+  async function renderRoom(u, room, first) {
+    const token = ++roomToken
+    const tabs = u.rooms.filter((r) => r.image)
+    const src = asset(room.image)
+    if (first || !$('.room-img', roomEl)) {
+      roomEl.innerHTML = `
+<img class="room-img" src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
+<div class="shade2"></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}${unitToggle()}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><p class="size" data-r="size"></p><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><p class="room-imagery">${esc(label)}</p></div>`
+    } else {
+      const img = $('.room-img', roomEl)
+      img.classList.add('swap')
+      const next = new Image()
+      next.src = src
+      await Promise.all([next.decode().catch(() => {}), sleep(reduced ? 0 : 200)])
+      if (token !== roomToken) return
+      img.src = src
+      img.alt = room.alt ?? room.name
+      img.classList.remove('swap')
+    }
+    $('[data-r="eyebrow"]', roomEl).textContent = `${c.floor} ${u.level} · ${u.name}`
+    $('[data-r="title"]', roomEl).textContent = room.name
+    $('[data-r="blurb"]', roomEl).textContent = room.blurb ?? ''
+    $('[data-r="size"]', roomEl).textContent = `${c.roomSize}: ${f.dims(room.size)}`
+    $('.room-tabs', roomEl).innerHTML = tabs.map((r) => `<button type="button" data-act="room" data-room="${esc(r.id)}" aria-pressed="${r.id === room.id}">${esc(r.label)}</button>`).join('')
+    $('.crumbs', roomEl).outerHTML = crumb(u, ` · ${esc(room.name)}`)
+  }
+
+  const focusables = (root) => $$('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])', root).filter((el) => el.offsetParent !== null || el === document.activeElement)
+
+  function lock(on) {
+    document.documentElement.classList.toggle('locked', on)
+    shell.inert = on
+  }
+
+  function showPlan(u) {
+    const was = planOpen()
+    current.id = u.id
+    renderPlan(u)
+    planEl.hidden = false
+    centerLevel()
+    lock(true)
+    for (const r of u.rooms) if (r.image) new Image().src = asset(r.image)
+    if (!was) {
+      opener ??= document.activeElement
+      requestAnimationFrame(() => $('.back', planEl)?.focus())
+    }
+  }
+  function hidePlan() {
+    if (!planOpen()) return
+    planEl.hidden = true
+    planEl.innerHTML = ''
+    lastPlanImage = ''
+    lock(false)
+    ;(opener && document.contains(opener) ? opener : null)?.focus?.()
+    opener = null
+  }
+  async function showRoom(u, room) {
+    const first = !roomOpen()
+    current.room = room.id
+    planEl.inert = true
+    roomEl.hidden = false
+    await renderRoom(u, room, first)
+    if (first) requestAnimationFrame(() => $('.back', roomEl)?.focus())
+  }
+  function hideRoom() {
+    if (!roomOpen()) return
+    roomEl.hidden = true
+    roomEl.innerHTML = ''
+    current.room = null
+    planEl.inert = false
+    requestAnimationFrame(() => (planOpen() ? $('.hot, .back', planEl) : null)?.focus?.())
+  }
+
+  function route() {
+    const m = location.hash.match(/^#\/u\/([\w-]+)(?:\/([\w-]+))?$/)
+    const u = m && ix.units.get(m[1])
+    if (!u) {
+      hideRoom()
+      hidePlan()
+      return
+    }
+    const room = m[2] ? u.rooms.find((r) => r.id === m[2] && r.image) : null
+    showPlan(u)
+    if (room) showRoom(u, room)
+    else hideRoom()
+  }
+  function nav(hash, mode = 'push') {
+    const url = hash ? `#${hash}` : location.pathname + location.search
+    if (mode === 'push') {
+      depth += 1
+      history.pushState({ depth }, '', url)
+    } else history.replaceState({ depth }, '', url)
+    route()
+  }
+  addEventListener('popstate', (e) => {
+    depth = e.state?.depth ?? 0
+    route()
+  })
+  function openUnit(id, from) {
+    if (from) opener = from
+    const u = ix.units.get(id)
+    if (!u) return
+    if (planOpen() && !roomOpen()) nav(`/u/${id}`, 'replace')
+    else nav(`/u/${id}`, 'push')
+  }
+  function closeAll() {
+    if (!deepLinked && depth > 0) history.go(-depth)
+    else {
+      depth = 0
+      nav('', 'replace')
+    }
+  }
+  function backToPlan() {
+    if (roomFromPlan && depth > 0) history.back()
+    else nav(`/u/${current.id}`, 'replace')
+  }
+  function openRoom(id) {
+    const u = ix.units.get(current.id)
+    const room = u?.rooms.find((r) => r.id === id)
+    if (!room) return
+    if (roomOpen()) nav(`/u/${u.id}/${id}`, 'replace')
+    else {
+      roomFromPlan = true
+      nav(`/u/${u.id}/${id}`, 'push')
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest?.('[data-ui="automaton-kit"]')) return
+    const open = roomOpen() ? roomEl : planOpen() ? planEl : null
+    if (e.key === 'Escape') {
+      if (roomOpen()) backToPlan()
+      else if (planOpen()) closeAll()
+      else if (pinned != null) hideCard(true)
+      return
+    }
+    if (open && e.key === 'Tab') {
+      const els = focusables(open)
+      if (!els.length) return
+      const first = els[0]
+      const last = els[els.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (document.activeElement === last || !open.contains(document.activeElement))) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    if (roomOpen() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input')) {
+      const u = ix.units.get(current.id)
+      const tabs = u.rooms.filter((r) => r.image)
+      const i = tabs.findIndex((r) => r.id === current.room)
+      openRoom(tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length].id)
+    }
+  })
+
+  // ---------------------------------------------------------------- the kit: booking and the lead assistant
+  const kit = { base: (raw.booking.kit ?? '').replace(/\/$/, ''), cfg: null }
+  const siteId = raw.booking.site
+  fetch(`${kit.base}/api/site?site=${encodeURIComponent(siteId)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((cfg) => (kit.cfg = cfg))
+    .catch(() => {})
+  const widget = document.createElement('script')
+  widget.src = `${kit.base}/kit/widget.js`
+  widget.dataset.site = siteId
+  widget.defer = true
+  document.body.append(widget)
+
+  const ctx = (u) => (u ? { ...vars, residence: u.name, level: u.level, unit: u.id } : vars)
+  function tour(u) {
+    const q = fill(u ? c.tourQuestion : c.tourQuestionGeneral, ctx(u))
+    if (window.AutomatonKit) return window.AutomatonKit.open(q)
+    const mail = P.contact?.email
+    if (mail) location.href = `mailto:${mail}?subject=${encodeURIComponent(`${c.tour}: ${P.name}`)}&body=${encodeURIComponent(q)}`
+  }
+  function book(u) {
+    const url = kit.cfg?.booking?.url
+    if (!url) return tour(u)
+    const target = new URL(url)
+    target.searchParams.set('notes', fill(u ? c.bookNote : c.bookNoteGeneral, ctx(u)))
+    window.open(target, '_blank', 'noopener')
+  }
+
+  // ---------------------------------------------------------------- clicks
+  function setSystem(v) {
+    system = v
+    f = makeFormat(p, v)
+    try {
+      localStorage.setItem(`explorer:units:${P.id}`, v)
+    } catch {}
+    $$('.unit-toggle button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)))
+    renderTypes()
+    renderTable()
+    if (shown != null) renderCard()
+    if (planOpen()) renderPlan(ix.units.get(current.id))
+    if (roomOpen()) renderRoom(ix.units.get(current.id), ix.units.get(current.id).rooms.find((r) => r.id === current.room), false)
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-act]')
+    if (!t) return
+    const act = t.dataset.act
+    const u = current.id ? ix.units.get(current.id) : null
+    if (act === 'units') setSystem(t.dataset.v)
+    else if (act === 'tour') tour(null)
+    else if (act === 'book') book(null)
+    else if (act === 'tour-unit') tour(u)
+    else if (act === 'book-unit') book(u)
+    else if (act === 'unit') openUnit(t.dataset.id, t)
+    else if (act === 'room') openRoom(t.dataset.room)
+    else if (act === 'back-plan') backToPlan()
+    else if (act === 'close') closeAll()
+    else if (act === 'level') {
+      const next = pickOnLevel(Number(t.dataset.level), u)
+      if (next && next.id !== u.id) nav(`/u/${next.id}`, 'replace')
+    } else if (act === 'up' || act === 'down') stepFloor(act === 'up' ? 1 : -1)
+    else if (act === 'filter') {
+      bedFilter = t.dataset.v
+      renderTable()
+      $(`#filters [data-v="${bedFilter}"]`)?.focus()
+    } else if (act === 'type') {
+      const us = allUnits.filter((x) => x.typeKey === t.dataset.key)
+      const open = us.filter((x) => x.status === 'available').sort((a, b) => a.price - b.price)
+      const pick = open[0] ?? us[us.length - 1]
+      if (pick) openUnit(pick.id, t)
+    }
+  })
+
+  // ---------------------------------------------------------------- go
+  renderTypes()
+  renderTable()
+  layout()
+  frame()
+  deepLinked = /^#\/u\//.test(location.hash)
+  route()
+}
+
+boot().catch((err) => {
+  console.error(err)
+  const app = $('#app')
+  app.classList.remove('loading')
+  app.innerHTML = '<p style="padding:2rem">This page could not load its property data.</p>'
+})

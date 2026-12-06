@@ -1,0 +1,623 @@
+{
+  "schema": 1,
+  "property": {
+    "id": "calder",
+    "name": "Calder Tower",
+    "tagline": "Thirty floors above the harbor.",
+    "location": "Harborline District",
+    "developer": "Calder & Rowe Development (fictional)",
+    "currency": "USD",
+    "locale": "en-US"
+  },
+  "disclosure": {
+    "imagery": "placeholder",
+    "concept": true,
+    "note": "Calder Tower is a fictional building, made by Automaton as a concept demo. The floors, prices, availability and every detail on this page are invented to show how the explorer works."
+  },
+  "booking": {
+    "site": "calder"
+  },
+  "theme": {
+    "palette": {
+      "bg": "#0a1110",
+      "surface": "#111b19",
+      "ink": "#eef1ea",
+      "muted": "#93a39d",
+      "line": "rgba(238,241,234,.16)",
+      "accent": "#c9a66b",
+      "accentInk": "#14110a"
+    },
+    "fonts": {
+      "display": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, serif",
+      "body": "Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "files": [
+        {
+          "family": "Inter",
+          "src": "fonts/inter-latin-wght-normal.woff2",
+          "weight": "100 900"
+        }
+      ]
+    },
+    "shape": "sharp",
+    "caps": "upper",
+    "placeholder": {
+      "sky": [
+        "#0b1a24",
+        "#d9935f"
+      ],
+      "glass": "#7fa6b8",
+      "glow": "#ffd89a"
+    }
+  },
+  "copy": {
+    "heroEyebrow": "Harborline District",
+    "heroSub": "Thirty floors above the harbor.",
+    "exploreHint": "Hover a floor to explore",
+    "amenitiesLede": "Three levels at the foot of the tower and a lounge at its crown, for residents.",
+    "contactLede": "Arrange a private tour of any residence, or a call with the sales team."
+  },
+  "hero": {
+    "image": "img/hero.svg",
+    "alt": "Calder Tower at dusk: a slender glass tower rising from the harbor, its windows warm against a copper sky",
+    "size": [2880, 1620],
+    "tower": {
+      "x": [0.435, 0.565],
+      "y": [0.105, 0.8]
+    }
+  },
+  "types": {
+    "A": {
+      "name": "Residence A",
+      "beds": 2,
+      "baths": 2,
+      "area": 1450,
+      "footprint": [33, 44],
+      "view": "Harbor and skyline",
+      "blurb": "A harbor-facing two-bedroom with a full wall of glass, an open kitchen with an island, and a primary suite on the far side of the living room.",
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Living & Kitchen",
+          "kind": "living",
+          "rect": [0, 0, 21, 26],
+          "image": "img/rooms/A-living.svg",
+          "alt": "Living room and open kitchen of Residence A, looking out over the harbor",
+          "blurb": "Glass from floor to ceiling across the harbor side, an open kitchen with an island, and space for a dining table that seats six."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [21, 0, 12, 16],
+          "image": "img/rooms/A-primary.svg",
+          "alt": "Primary bedroom of Residence A with a view of the water",
+          "blurb": "A quiet corner of glass with the bed set against the view and a wall of storage behind."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [21, 16, 12, 10],
+          "image": "img/rooms/A-bath.svg",
+          "alt": "Primary bath of Residence A in stone and brushed brass",
+          "blurb": "Stone floors and walls, a soaking tub and a double vanity."
+        },
+        {
+          "id": "bed2",
+          "name": "Second Bedroom",
+          "kind": "bed",
+          "rect": [0, 26, 13, 18]
+        },
+        {
+          "id": "bath2",
+          "name": "Second Bath",
+          "kind": "bath",
+          "rect": [13, 26, 8, 9]
+        },
+        {
+          "id": "laundry",
+          "name": "Laundry",
+          "kind": "laundry",
+          "rect": [13, 35, 8, 9]
+        },
+        {
+          "id": "entry",
+          "name": "Entry",
+          "kind": "other",
+          "rect": [21, 26, 12, 18]
+        }
+      ]
+    },
+    "B": {
+      "name": "Residence B",
+      "beds": 1,
+      "baths": 1,
+      "area": 970,
+      "footprint": [22, 44],
+      "view": "Harbor",
+      "blurb": "A one-bedroom that keeps the best of the glass for the living room, with the bedroom set back for quiet.",
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Living & Kitchen",
+          "kind": "living",
+          "rect": [0, 0, 22, 22],
+          "image": "img/rooms/B-living.svg",
+          "alt": "Living room and kitchen of Residence B with harbor light",
+          "blurb": "One long room along the glass, with the kitchen and a dining counter at its back."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [0, 22, 14, 22],
+          "image": "img/rooms/B-primary.svg",
+          "alt": "Primary bedroom of Residence B",
+          "blurb": "A calm room set back from the living space, with room for a king bed and a desk."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [14, 22, 8, 12],
+          "image": "img/rooms/B-bath.svg",
+          "alt": "Bath of Residence B",
+          "blurb": "A walk-in shower and a floating vanity in warm stone."
+        },
+        {
+          "id": "entry",
+          "name": "Entry",
+          "kind": "other",
+          "rect": [14, 34, 8, 10]
+        }
+      ]
+    },
+    "C": {
+      "name": "Residence C",
+      "beds": 3,
+      "baths": 2,
+      "area": 2150,
+      "footprint": [49, 44],
+      "view": "Harbor and city",
+      "blurb": "A corner three-bedroom with glass on two sides, a large living and dining room and a primary suite with its own bath.",
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Living & Kitchen",
+          "kind": "living",
+          "rect": [0, 0, 27, 26],
+          "image": "img/rooms/C-living.svg",
+          "alt": "Corner living room and kitchen of Residence C",
+          "blurb": "The widest living room in the tower, glazed on two sides, with a kitchen built for entertaining."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [27, 0, 22, 18],
+          "image": "img/rooms/C-primary.svg",
+          "alt": "Primary bedroom of Residence C",
+          "blurb": "A corner suite with windows on two sides and a sitting area."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [27, 18, 22, 10],
+          "image": "img/rooms/C-bath.svg",
+          "alt": "Primary bath of Residence C",
+          "blurb": "A freestanding tub, a walk-in shower and two vanities."
+        },
+        {
+          "id": "bed2",
+          "name": "Second Bedroom",
+          "kind": "bed",
+          "rect": [0, 26, 13, 18]
+        },
+        {
+          "id": "bed3",
+          "name": "Third Bedroom",
+          "kind": "bed",
+          "rect": [13, 26, 14, 18]
+        },
+        {
+          "id": "bath2",
+          "name": "Guest Bath",
+          "kind": "bath",
+          "rect": [27, 28, 10, 16]
+        },
+        {
+          "id": "laundry",
+          "name": "Laundry",
+          "kind": "laundry",
+          "rect": [37, 28, 12, 16]
+        }
+      ]
+    },
+    "P": {
+      "name": "Sky Penthouse",
+      "beds": 3,
+      "baths": 3,
+      "area": 5100,
+      "footprint": [116, 44],
+      "view": "Harbor, city and open sky",
+      "blurb": "The whole floor: a long living room across the harbor side, a primary suite at the corner and two further bedrooms.",
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Living & Kitchen",
+          "kind": "living",
+          "rect": [0, 0, 52, 28],
+          "image": "img/rooms/P-living.svg",
+          "alt": "Living room and kitchen of the Sky Penthouse",
+          "blurb": "A room the length of the building, with a kitchen at one end and the harbor along the other side."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [52, 0, 36, 22],
+          "image": "img/rooms/P-primary.svg",
+          "alt": "Primary bedroom of the Sky Penthouse",
+          "blurb": "A suite with a long window wall and a dressing room behind the bed."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [88, 0, 28, 22],
+          "image": "img/rooms/P-bath.svg",
+          "alt": "Primary bath of the Sky Penthouse",
+          "blurb": "Stone from floor to ceiling, a freestanding tub and a steam shower."
+        },
+        {
+          "id": "bed2",
+          "name": "Second Bedroom",
+          "kind": "bed",
+          "rect": [0, 28, 20, 16]
+        },
+        {
+          "id": "bed3",
+          "name": "Third Bedroom",
+          "kind": "bed",
+          "rect": [20, 28, 20, 16]
+        },
+        {
+          "id": "bath2",
+          "name": "Guest Bath",
+          "kind": "bath",
+          "rect": [40, 28, 12, 16]
+        },
+        {
+          "id": "gallery",
+          "name": "Gallery",
+          "kind": "other",
+          "rect": [52, 22, 36, 22]
+        },
+        {
+          "id": "laundry",
+          "name": "Laundry",
+          "kind": "laundry",
+          "rect": [88, 22, 14, 22]
+        },
+        {
+          "id": "bath3",
+          "name": "Bath",
+          "kind": "bath",
+          "rect": [102, 22, 14, 22]
+        }
+      ]
+    }
+  },
+  "plates": {
+    "typical": {
+      "image": "img/plates/typical.svg",
+      "alt": "Isometric cutaway of a typical floor: Residences A, B and C around the central core",
+      "footprint": [116, 44],
+      "slots": {
+        "A": {
+          "type": "A",
+          "origin": [0, 0]
+        },
+        "B": {
+          "type": "B",
+          "origin": [45, 0]
+        },
+        "C": {
+          "type": "C",
+          "origin": [67, 0]
+        }
+      }
+    },
+    "penthouse": {
+      "image": "img/plates/penthouse.svg",
+      "alt": "Isometric cutaway of a penthouse floor: the Sky Penthouse takes the whole floor",
+      "footprint": [116, 44],
+      "slots": {
+        "P": {
+          "type": "P",
+          "origin": [0, 0]
+        }
+      }
+    }
+  },
+  "floors": [
+    {
+      "level": 1,
+      "name": "Lobby & Arrival",
+      "blurb": "A double-height lobby with a concierge desk and a private motor court."
+    },
+    {
+      "level": 2,
+      "name": "Wellness & Residents’ Lounge",
+      "blurb": "A fitness studio, a spa suite and a lounge with a private dining room."
+    },
+    {
+      "level": 3,
+      "name": "Harbor Pool Terrace",
+      "blurb": "A heated pool, cabanas and a terrace at harbor level."
+    },
+    {
+      "level": 4,
+      "plate": "typical",
+      "units": [
+        { "id": "4A", "slot": "A", "status": "sold" },
+        { "id": "4B", "slot": "B", "status": "sold" },
+        { "id": "4C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 5,
+      "plate": "typical",
+      "units": [
+        { "id": "5A", "slot": "A", "status": "sold" },
+        { "id": "5B", "slot": "B", "status": "sold" },
+        { "id": "5C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 6,
+      "plate": "typical",
+      "units": [
+        { "id": "6A", "slot": "A", "status": "sold" },
+        { "id": "6B", "slot": "B", "status": "sold" },
+        { "id": "6C", "slot": "C", "status": "reserved" }
+      ]
+    },
+    {
+      "level": 7,
+      "plate": "typical",
+      "units": [
+        { "id": "7A", "slot": "A", "status": "available", "price": 1350000 },
+        { "id": "7B", "slot": "B", "status": "sold" },
+        { "id": "7C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 8,
+      "plate": "typical",
+      "units": [
+        { "id": "8A", "slot": "A", "status": "available", "price": 1365000 },
+        { "id": "8B", "slot": "B", "status": "sold" },
+        { "id": "8C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 9,
+      "plate": "typical",
+      "units": [
+        { "id": "9A", "slot": "A", "status": "sold" },
+        { "id": "9B", "slot": "B", "status": "sold" },
+        { "id": "9C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 10,
+      "plate": "typical",
+      "units": [
+        { "id": "10A", "slot": "A", "status": "sold" },
+        { "id": "10B", "slot": "B", "status": "available", "price": 995000 },
+        { "id": "10C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 11,
+      "plate": "typical",
+      "units": [
+        { "id": "11A", "slot": "A", "status": "available", "price": 1405000 },
+        { "id": "11B", "slot": "B", "status": "sold" },
+        { "id": "11C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 12,
+      "plate": "typical",
+      "units": [
+        { "id": "12A", "slot": "A", "status": "sold" },
+        { "id": "12B", "slot": "B", "status": "sold" },
+        { "id": "12C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 13,
+      "plate": "typical",
+      "units": [
+        { "id": "13A", "slot": "A", "status": "available", "price": 1435000 },
+        { "id": "13B", "slot": "B", "status": "sold" },
+        { "id": "13C", "slot": "C", "status": "available", "price": 2210000 }
+      ]
+    },
+    {
+      "level": 14,
+      "plate": "typical",
+      "units": [
+        { "id": "14A", "slot": "A", "status": "available", "price": 1450000 },
+        { "id": "14B", "slot": "B", "status": "available", "price": 1040000 },
+        { "id": "14C", "slot": "C", "status": "available", "price": 2235000 }
+      ]
+    },
+    {
+      "level": 15,
+      "plate": "typical",
+      "units": [
+        { "id": "15A", "slot": "A", "status": "available", "price": 1465000 },
+        { "id": "15B", "slot": "B", "status": "available", "price": 1050000 },
+        { "id": "15C", "slot": "C", "status": "available", "price": 2260000 }
+      ]
+    },
+    {
+      "level": 16,
+      "plate": "typical",
+      "units": [
+        { "id": "16A", "slot": "A", "status": "available", "price": 1480000 },
+        { "id": "16B", "slot": "B", "status": "sold" },
+        { "id": "16C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 17,
+      "plate": "typical",
+      "units": [
+        { "id": "17A", "slot": "A", "status": "reserved" },
+        { "id": "17B", "slot": "B", "status": "reserved" },
+        { "id": "17C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 18,
+      "plate": "typical",
+      "units": [
+        { "id": "18A", "slot": "A", "status": "sold" },
+        { "id": "18B", "slot": "B", "status": "available", "price": 1080000 },
+        { "id": "18C", "slot": "C", "status": "reserved" }
+      ]
+    },
+    {
+      "level": 19,
+      "plate": "typical",
+      "units": [
+        { "id": "19A", "slot": "A", "status": "reserved" },
+        { "id": "19B", "slot": "B", "status": "available", "price": 1090000 },
+        { "id": "19C", "slot": "C", "status": "available", "price": 2355000 }
+      ]
+    },
+    {
+      "level": 20,
+      "plate": "typical",
+      "units": [
+        { "id": "20A", "slot": "A", "status": "available", "price": 1535000 },
+        { "id": "20B", "slot": "B", "status": "available", "price": 1100000 },
+        { "id": "20C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 21,
+      "plate": "typical",
+      "units": [
+        { "id": "21A", "slot": "A", "status": "available", "price": 1550000 },
+        { "id": "21B", "slot": "B", "status": "available", "price": 1115000 },
+        { "id": "21C", "slot": "C", "status": "available", "price": 2400000 }
+      ]
+    },
+    {
+      "level": 22,
+      "plate": "typical",
+      "units": [
+        { "id": "22A", "slot": "A", "status": "available", "price": 1565000 },
+        { "id": "22B", "slot": "B", "status": "available", "price": 1125000 },
+        { "id": "22C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 23,
+      "plate": "typical",
+      "units": [
+        { "id": "23A", "slot": "A", "status": "available", "price": 1580000 },
+        { "id": "23B", "slot": "B", "status": "available", "price": 1135000 },
+        { "id": "23C", "slot": "C", "status": "sold" }
+      ]
+    },
+    {
+      "level": 24,
+      "plate": "typical",
+      "units": [
+        { "id": "24A", "slot": "A", "status": "available", "price": 1595000 },
+        { "id": "24B", "slot": "B", "status": "available", "price": 1145000 },
+        { "id": "24C", "slot": "C", "status": "available", "price": 2475000 }
+      ]
+    },
+    {
+      "level": 25,
+      "plate": "typical",
+      "units": [
+        { "id": "25A", "slot": "A", "status": "available", "price": 1610000 },
+        { "id": "25B", "slot": "B", "status": "available", "price": 1155000 },
+        { "id": "25C", "slot": "C", "status": "available", "price": 2495000 }
+      ]
+    },
+    {
+      "level": 26,
+      "plate": "typical",
+      "units": [
+        { "id": "26A", "slot": "A", "status": "sold" },
+        { "id": "26B", "slot": "B", "status": "available", "price": 1165000 },
+        { "id": "26C", "slot": "C", "status": "available", "price": 2520000 }
+      ]
+    },
+    {
+      "level": 27,
+      "plate": "typical",
+      "units": [
+        { "id": "27A", "slot": "A", "status": "available", "price": 1640000 },
+        { "id": "27B", "slot": "B", "status": "available", "price": 1175000 },
+        { "id": "27C", "slot": "C", "status": "available", "price": 2545000 }
+      ]
+    },
+    {
+      "level": 28,
+      "plate": "penthouse",
+      "units": [
+        { "id": "28P", "slot": "P", "status": "available", "price": 7950000 }
+      ]
+    },
+    {
+      "level": 29,
+      "plate": "penthouse",
+      "units": [
+        { "id": "29P", "slot": "P", "status": "reserved" }
+      ]
+    },
+    {
+      "level": 30,
+      "name": "Sky Lounge",
+      "blurb": "A roof-level lounge with a fireplace, a bar and a terrace around the crown."
+    }
+  ],
+  "amenities": [
+    {
+      "name": "Harbor Pool Terrace",
+      "level": 3,
+      "blurb": "A heated pool, cabanas and a terrace at harbor level."
+    },
+    {
+      "name": "Wellness",
+      "level": 2,
+      "blurb": "A fitness studio and a spa suite with a plunge pool."
+    },
+    {
+      "name": "Private Dining",
+      "level": 2,
+      "blurb": "A dining room with a full kitchen, for residents’ dinners."
+    },
+    {
+      "name": "Concierge",
+      "level": 1,
+      "blurb": "A staffed lobby and a private motor court."
+    },
+    {
+      "name": "Sky Lounge",
+      "level": 30,
+      "blurb": "A lounge with a fireplace and a terrace at the crown of the tower."
+    }
+  ]
+}
