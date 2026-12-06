@@ -63,3 +63,16 @@ which are small: **provisional until Markus watches the clips**
 - Cost: 9 s billed = $0.45; real spend $0.75 because an interrupted run paid for two clips it never saved. The ledger and pending-job file now stop that.
 
 Still missing for a verdict: a second model's clips on the same three shots. The cheapest way is Higgsfield, using credits already paid for: `hf:kling3_0_turbo` 13.5 credits and `hf:grok_video_v15_lite` 9 credits for the trial set (see `MODELS.md`).
+
+## Transitions instead of zooms (2026-12-06, free work; no credits spent)
+
+Markus's correction: single-photo motion (every row above) is not a walkthrough. The product path is start-frame to end-frame clips between neighbouring stills (`WALKTHROUGH_METHOD.md`), so the second-model trial should be that, not another single-image run. Built today, all free:
+
+- `transitions.py plan` pairs neighbouring photos in listing order (a shot with `"cut_before": true` gets a hard cut) and asks Higgsfield for the credit price of each clip, without creating anything.
+- `qc.py` gained `closing_ssim` (does the clip's last frame land on photo N+1?), flagged under 0.85, next to the existing opening SSIM.
+- `transitions.py control` renders a free ffmpeg crossfade between each pair and scores it with the same QC: opening 0.984-0.986, closing 0.977-0.983 (the floor to beat). Its jump ratio (6-10x, one 162x) is not meaningful: the fade holds still then moves, so the median is near zero. Judge model transitions by closing SSIM and by eye, not by that jump number.
+- `transitions.py run` is the paid step. It refuses without `--go` and `--max-credits`, saves each job id to `pending.json` and `spend.jsonl` before waiting, and resumes on rerun.
+
+Quote for the Penfield set, `kling_o3_flf`, 5 s (from `higgsfield generate cost`, matches the method doc): std 5, pro 6.25, 4k 30 credits per clip. Eight transitions (one hard cut before the bedrooms) at pro: 50 credits = $2.45 at $0.049/credit, of the 554.8 on the account. A three-clip trial is 18.75 credits, about $0.92. Compare Runway single-image: $0.15 per 3 s clip with no end frame.
+
+Still missing for a verdict: the paid trial (needs Markus's yes), then his eyes on whether the moves read as one walk.

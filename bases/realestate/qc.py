@@ -38,6 +38,7 @@ import tempfile
 # they do not decide anything.
 OPENING_SSIM_FLOOR = 0.85
 JUMP_RATIO_CEILING = 3.0
+CLOSING_SSIM_FLOOR = 0.85
 
 
 def ff(args: list[str]) -> str:
@@ -116,6 +117,22 @@ def check_shot(clip: pathlib.Path, photo: pathlib.Path, tmp: pathlib.Path,
     for k in ("opening_ssim", "drift_ssim"):
         if r.get(k) is not None:
             r[k] = round(r[k], 4)
+    return r
+
+
+def check_transition(clip: pathlib.Path, start: pathlib.Path, end: pathlib.Path,
+                     tmp: pathlib.Path, index: int) -> dict:
+    """A start-frame to end-frame clip must open on photo N and land on N+1.
+    closing_ssim is the new number: low means the model never arrived."""
+    r = check_shot(clip, start, tmp, index)
+    if r["status"] != "ok":
+        return r
+    last = tmp / f"{index:02d}-last.png"
+    r["closing_ssim"] = ssim(last, end)
+    if r["closing_ssim"] is not None:
+        r["closing_ssim"] = round(r["closing_ssim"], 4)
+        if r["closing_ssim"] < CLOSING_SSIM_FLOOR:
+            r["flags"].append(f"ends off-photo (SSIM {r['closing_ssim']:.3f})")
     return r
 
 
