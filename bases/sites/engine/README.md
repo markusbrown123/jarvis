@@ -67,3 +67,17 @@ built from their own answers (`../sitegen`, live mode) for Markus to review and 
 its form goes to the kit, which forwards enquiries to the owner. Each outward step is a button he
 presses.
 
+
+## Live call assistant (on the sheet when JARVIS serves it)
+
+"Live call assistant" on the sheet opens a full-screen page: the browser's speech recognition turns
+the microphone into a chat-style transcript (left), and 1 to 3 suggested replies appear on the right
+for Markus to read aloud. Instant canned replies come from keywords (`lib/responder.mjs`, `TOPICS`),
+then a Claude Haiku reply streamed through the bridge (`POST …/suggest`) replaces them. The outcome
+buttons, including a one-tap Do not call, stay visible and post to the same outcome endpoint.
+Nothing is recorded or stored (no audio, no transcript on disk; the page keeps the words in memory
+only). Chrome sends the audio to Google for the text, and the conversation text goes to Anthropic:
+the page says so, and reminds Markus to tell the owner if their state needs disclosure.
+Needs `ANTHROPIC_API_KEY` (environment or Keychain); without it the instant replies still work.
+Optional `bookingUrl` (https Cal.com link) in `engine.config.json`, or `CAL_BOOKING_URL`.
+The page never dials, texts or emails. Test: `node --test bridge/test/responder.test.mjs`.

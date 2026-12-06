@@ -18,6 +18,7 @@ import { extname, join, resolve, sep } from 'node:path'
 import { open, openBatch, recordOutcome, run } from '../../bases/sites/engine/engine.mjs'
 import { callWindow, FINAL, OUTCOMES } from '../../bases/sites/engine/lib/batch.mjs'
 import { sheet } from '../../bases/sites/engine/lib/brief.mjs'
+import { clientScript, context as liveContext, streamReplies } from '../../bases/sites/engine/lib/responder.mjs'
 import { TRADES } from '../../bases/sites/engine/lib/score.mjs'
 import { rebase } from '../../bases/sites/sitegen/sitegen.mjs'
 import { closeUrl } from './closing.mjs'
@@ -241,23 +242,43 @@ const SAFE = {
   'x-frame-options': 'SAMEORIGIN',
   'cache-control': 'private, no-store',
 }
-const CSP_SHEET = "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"
+const CSP_SHEET = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"
 const CSP_PREVIEW = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'self'; base-uri 'self'"
+
+// The live call assistant: the booking link is not a secret (engine.config.json bookingUrl, or CAL_BOOKING_URL);
+// the Anthropic key is, so it comes from the environment or the Keychain, like the other keys (Keychain lookups cached a minute).
+const bookingUrl = () => config().bookingUrl ?? process.env.CAL_BOOKING_URL ?? null
+let keyCache = { at: 0, v: null }
+function anthropicKey() {
+  if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY
+  if (Date.now() - keyCache.at > 60_000) keyCache = { at: Date.now(), v: secret('ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY') }
+  return keyCache.v
+}
+let suggestWindow = []
+const tooBusy = () => {
+  const now = Date.now()
+  suggestWindow = suggestWindow.filter((t) => now - t < 60_000)
+  if (suggestWindow.length >= 60) return true
+  suggestWindow.push(now)
+  return false
+}
+const jsonOut = (res, code, obj) => (res.writeHead(code, { 'content-type': 'application/json', ...SAFE }), res.end(JSON.stringify(obj)), true)
 
 const notFound = (res) => (res.writeHead(404, { 'content-type': 'text/plain', ...SAFE }), res.end('not found'), true)
 
-async function readForm(req, limit = 8000) {
+async function readRaw(req, limit = 8000) {
   let body = ''
   for await (const chunk of req) {
     body += chunk
     if (body.length > limit) throw new Error('too large')
   }
-  return Object.fromEntries(new URLSearchParams(body))
+  return body
 }
+const readForm = async (req, limit) => Object.fromEntries(new URLSearchParams(await readRaw(req, limit)))
 
 /** True if it handled the request. */
 export async function serve(req, res, path) {
-  const m = path.match(/^\/api\/leads\/([0-9a-f]{32})\/([^/]+)\/(sheet|outcome|preview)(\/.*)?$/)
+  const m = path.match(/^\/api\/leads\/([0-9a-f]{32})\/([^/]+)\/(sheet|outcome|preview|suggest|responder\.js)(\/.*)?$/)
   if (!m) return false
   const [, sig, rawId, what, rest = '/'] = m
   let id = ''
@@ -272,10 +293,51 @@ export async function serve(req, res, path) {
 
   if (what === 'sheet' && req.method === 'GET') {
     const batch = st.batches().find((b) => b.id === lead.batchId)
-    const html = sheet(lead, { batch, embed: true, previewUrl: lead.preview ? previewUrl(id) : null, outcomeUrl: `/api/leads/${sig}/${encodeURIComponent(id)}/outcome` })
+    const html = sheet(lead, { batch, embed: true, live: true, previewUrl: lead.preview ? previewUrl(id) : null, outcomeUrl: `/api/leads/${sig}/${encodeURIComponent(id)}/outcome` })
     const saved = new URL(req.url, 'http://x').searchParams.get('saved')
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP_SHEET, ...SAFE })
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP_SHEET, 'permissions-policy': 'microphone=(self)', ...SAFE })
     res.end(saved ? html.replace('<main>', `<main><p style="padding:.6rem .9rem;border-radius:.4rem;background:#e7f6ec;color:#0f5a2c">Saved: ${String(saved).replace(/[^a-z_]/g, '').replace(/_/g, ' ')}.</p>`) : html)
+    return true
+  }
+  if (what === 'responder.js' && req.method === 'GET') {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', ...SAFE })
+    res.end(clientScript(lead, { bookingUrl: bookingUrl() }))
+    return true
+  }
+  if (what === 'suggest' && req.method === 'POST') {
+    const key = anthropicKey()
+    if (!key) return jsonOut(res, 503, { error: 'no_key' })
+    if (tooBusy()) return jsonOut(res, 429, { error: 'slow_down' })
+    let body
+    try {
+      body = JSON.parse(await readRaw(req, 16000))
+    } catch {
+      return jsonOut(res, 400, { error: 'bad_request' })
+    }
+    const turns = (Array.isArray(body.turns) ? body.turns : []).slice(-12).map((t) => ({ who: t?.who === 'me' ? 'me' : 'owner', text: String(t?.text ?? '').slice(0, 400) }))
+    const last = String(body.last ?? '').slice(0, 400)
+    if (!last.trim()) return jsonOut(res, 400, { error: 'nothing_said' })
+    const ac = new AbortController()
+    res.on('close', () => ac.abort())
+    let started = false
+    try {
+      await streamReplies({
+        key,
+        ctx: liveContext(lead, { bookingUrl: bookingUrl() }),
+        turns,
+        last,
+        topic: typeof body.topic === 'string' ? body.topic.slice(0, 20) : null,
+        signal: ac.signal,
+        onText: (t) => {
+          if (!started) (started = true), res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'x-accel-buffering': 'no', ...SAFE })
+          res.write(t)
+        },
+      })
+    } catch (e) {
+      if (!started) return jsonOut(res, 502, { error: 'upstream', status: e.status ?? 0 })
+    }
+    if (!started) res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', ...SAFE })
+    res.end()
     return true
   }
   if (what === 'outcome' && req.method === 'POST') {
@@ -304,6 +366,7 @@ export async function serve(req, res, path) {
       callbackAt = t.toISOString()
     }
     outcome(id, form.outcome, { note: form.note ?? '', callbackAt })
+    if (String(req.headers.accept ?? '').includes('application/json')) return jsonOut(res, 200, { ok: true, outcome: form.outcome })
     res.writeHead(303, { location: `/api/leads/${sig}/${encodeURIComponent(id)}/sheet?saved=${form.outcome}`, ...SAFE })
     res.end()
     return true

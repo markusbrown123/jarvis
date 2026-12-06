@@ -1,6 +1,7 @@
 /**
  * The call sheet: one page per business in a batch, for Markus to read before dialling and
- * to record how it went. Plain HTML and forms, no scripts and nothing loaded from elsewhere.
+ * to record how it went. Plain HTML and forms, nothing loaded from elsewhere; the only script is the
+ * live call assistant, and only when the bridge serves the sheet (`live`).
  *
  * The script is honest by construction: say who you are and why you're calling in the first
  * sentence, ask before sending anything, take "don't call" as final, and never claim to be
@@ -60,8 +61,9 @@ export function script(lead) {
  * The sheet as HTML. `previewUrl` is where Markus can open the preview himself; `outcomeUrl`
  * (optional) is where the outcome form posts. Without it the sheet shows the CLI command.
  * `embed` (only where the sheet is served beside the preview) also shows the preview in a frame.
+ * `live` (only where the bridge serves it) adds the live call assistant: `responder.js` beside the sheet.
  */
-export function sheet(lead, { batch, previewUrl, outcomeUrl, embed = false, now = new Date() } = {}) {
+export function sheet(lead, { batch, previewUrl, outcomeUrl, embed = false, live = false, now = new Date() } = {}) {
   const s = script(lead)
   const w = callWindow(lead, now)
   const reasons = (lead.score?.reasons ?? []).filter((r) => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 4)
@@ -102,7 +104,7 @@ form label{display:block;margin:.6rem 0}textarea,input{width:100%;font:inherit;p
 <p class="meta">${batch ? `Batch ${esc(batch.n)} · ` : ''}${esc(TRADES[lead.trade]?.label ?? lead.category ?? '')}${lead.city ? ` · ${esc(lead.city)}, ${esc(lead.state ?? '')}` : ''} · score ${esc(lead.score?.total ?? '–')}</p>
 <h1>${esc(lead.name)}</h1>
 <p class="when">${w.open ? `Good time to call: it's ${esc(w.theirTime)} there.` : `Not now: it's ${esc(w.theirTime)} there. Next window ${esc(w.next ?? 'Monday')}.`}</p>
-${tel}
+${tel}${live ? '<button type="button" class="live-open">Live call assistant</button>' : ''}
 <p class="meta">${esc(w.tip)}</p>
 
 <h2>Why them</h2>
@@ -133,5 +135,5 @@ ${previewUrl ? `<p><a href="${esc(previewUrl)}" target="_blank" rel="noreferrer"
 
 <h2>How it went</h2>
 ${form}
-</main></body></html>`
+</main>${live ? '<script src="responder.js"></script>' : ''}</body></html>`
 }
