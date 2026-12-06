@@ -25,7 +25,7 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - [x] Read YouTube's own Help pages on AI disclosure and inauthentic content and corrected `SCRIPT.md`'s Disclosure section (2026-11-11; pages 14328491 and 1311392)
 - [ ] Markus watches the pilot with sound and decides: explainer direction, name, topic, voice, and whether to upload it private — answer sheet ready in `DECISIONS.md` (eight tick-box decisions with recommendations) (waiting on Markus)
 - [x] Pilot 2, etymology half: the 1854-to-2007 search that fills the pilot's gap — `scripts/brain-rot-before-the-internet/` (`ETYMOLOGY_SEARCH.md`, `tools/etym_search.py`, script linted with 0 errors, `FACTCHECK.md`; 937 Archive pages read down to 14 finds, earliest 1898); not yet voiced or rendered (2026-11-12)
-- [ ] Voice and render video 02 (`brain-rot-before-the-internet`) with the pilot pipeline, once Markus approves the explainer direction
+- [ ] Voice and render video 02 (`brain-rot-before-the-internet`) with the pilot pipeline, once Markus approves the explainer direction — everything free is staged (script lints with 0 errors, `shots.json` emitted, `voice.py --dry` counts 20 shots / 3,811 characters of ElevenLabs credit); the paid voice step and render run the moment D1 and D4 in `DECISIONS.md` are answered: `python3 tools/voice.py brain-rot-before-the-internet --max-chars 4000 && python3 tools/render.py brain-rot-before-the-internet` (waiting on Markus)
 - [ ] Pilot 3: "Twenty years of Oxford Word of the Year" (the NEXT card) — research the 2004-2024 winners from Oxford's own pages (waiting on Markus' direction)
 - [ ] A weekly check of the numbers
 - [ ] Check the handle is free and re-render the look under the chosen name (one field in `brand/brand.json`)
@@ -40,4 +40,4 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - Channel logins never go in a file.
 
 ## Status
-Decision sheet `DECISIONS.md` is ready and the pilot files are in place (checked 2026-12-06); nothing moves until Markus watches `out/pilot/brain-rot-origin/video.mp4` and ticks D1–D8. Video 02, pilot 3, trailer and the name/handle check all wait on his answers; nothing uploaded.
+Video 02 is staged but not voiced (script linted clean, shots emitted, 3,811 characters to voice); it, pilot 3, the trailer and the name check all wait on Markus ticking D1 and D4 in `DECISIONS.md` after watching `out/pilot/brain-rot-origin/video.mp4`; nothing uploaded (2026-12-06).
