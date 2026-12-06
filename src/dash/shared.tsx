@@ -3,6 +3,7 @@ import { useHub, hubActions } from '../hub/client'
 import type { Item } from '../hub/types'
 import { ago, until } from '../hub/format'
 import { copy } from './state'
+import { bridgeLink } from '../config'
 
 export function Chip({ tone, children, title }: { tone?: string; children: ReactNode; title?: string }) {
   return (
@@ -95,7 +96,7 @@ export function ItemCard({ item, full = false }: { item: Item; full?: boolean })
               {a.label}
             </button>
           ) : a.kind === 'open' ? (
-            <a key={i} className="btn" href={a.url} target="_blank" rel="noreferrer">
+            <a key={i} className="btn" href={bridgeLink(a.url)} target="_blank" rel="noreferrer">
               {a.label} ↗
             </a>
           ) : (

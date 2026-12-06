@@ -79,6 +79,14 @@ export const BRIDGE_WS_URL = str(import.meta.env.VITE_BRIDGE_URL) ?? (onTailnet 
 export const BRIDGE_HTTP_URL = BRIDGE_WS_URL.replace(/^ws/, 'http')
 
 /**
+ * Links the bridge hands out for its own pages (call sheets, previews, close pages) are paths
+ * like /api/leads/<sig>/<id>/sheet. Opened as-is they resolve against whichever origin the
+ * dashboard is on (Vite on :5173, a dist build, the tailnet name), and Vite answers any path
+ * with the app's index.html. Point them at the bridge instead. tel:, mailto: and full URLs pass.
+ */
+export const bridgeLink = (url: string): string => (url.startsWith('/api/') ? BRIDGE_HTTP_URL + url : url)
+
+/**
  * Speech output engine.
  *
  * false (default) — the browser's own speechSynthesis. Runs on-device, so

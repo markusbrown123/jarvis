@@ -133,3 +133,21 @@ test('publish: deployed with their domain; the kit takes forms from it and sends
   const mail = outside.find((o) => String(o.url).includes('resend.com'))
   assert.deepEqual(JSON.parse(mail.opts.body).to, ['office@garcia.example'])
 })
+
+test('the close page says what is missing when there is no Netlify token, instead of a button that fails', async (t) => {
+  const saved = process.env.NETLIFY_AUTH_TOKEN
+  delete process.env.NETLIFY_AUTH_TOKEN
+  try {
+    // A token in this Mac's Keychain would count as connected; then there is nothing to show.
+    if ((await import('../hub/phone.mjs')).secret('NETLIFY_AUTH_TOKEN', 'NETLIFY_AUTH_TOKEN')) return t.skip('a Netlify token is in the Keychain')
+    // A business with no shared preview yet: no button, and the Keychain command to connect it.
+    const st = le.engineStore()
+    st.putLead({ id: 'pl_N', name: 'No Token Roofing', trade: 'roofing', phone: '+16095550199', stage: 'interested', preview: { dir: le.engineStore().lead('pl_G').preview.dir } })
+    st.save()
+    const html = await (await fetch(base + closing.closeUrl('pl_N'))).text()
+    assert.doesNotMatch(html, /Publish the preview link/)
+    assert.match(html, /NETLIFY_AUTH_TOKEN/)
+  } finally {
+    process.env.NETLIFY_AUTH_TOKEN = saved
+  }
+})

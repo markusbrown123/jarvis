@@ -12,8 +12,9 @@ export function store(name) {
   return getStore({ name, consistency: 'strong' })
 }
 
-/** A sortable, unique key: the time first, so a listing comes back in order. */
-export const timeKey = (at = Date.now()) => `${String(at).padStart(13, '0')}-${Math.random().toString(36).slice(2, 8)}`
+/** A sortable, unique key: the time first, then a counter so two in one millisecond keep their order. */
+let seq = 0
+export const timeKey = (at = Date.now()) => `${String(at).padStart(13, '0')}-${String(seq++ % 1e6).padStart(6, '0')}${Math.random().toString(36).slice(2, 6)}`
 
 /** Something new for JARVIS: the feed lists these in order. */
 export async function addEvent(type, site, ref, at = Date.now()) {

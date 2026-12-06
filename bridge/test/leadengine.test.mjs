@@ -102,3 +102,41 @@ test('by voice: findLead matches part of a name; summary names the open batch', 
   assert.equal(le.findLead('test 2 roof').id, 'pl_T2')
   assert.match(le.summary(), /Open batch 1: /)
 })
+
+test('signed pages skip the Origin check (their forms post Origin: null); nothing else does', () => {
+  const sig = '0123456789abcdef0123456789abcdef'
+  assert.ok(le.isSignedPage(`/api/leads/${sig}/pl_T1/outcome`))
+  assert.ok(le.isSignedPage(`/api/close/${sig}/pl_T1`))
+  assert.ok(le.isSignedPage(le.sheetUrl('pl_T1') + '?saved=voicemail'))
+  for (const u of ['/api/state', '/api/leads/', '/api/leads/short/pl_T1/sheet', `/api/walkthroughs/${sig}/x`, `/x/api/leads/${sig}/a`, undefined])
+    assert.ok(!le.isSignedPage(u), String(u))
+})
+
+test('the sheet and its preview may be framed by their own origin only, and the sheet shows the preview in a sandboxed frame', async () => {
+  const sheet = await fetch(base + le.sheetUrl('pl_T3'))
+  const html = await sheet.text()
+  assert.equal(sheet.headers.get('x-frame-options'), 'SAMEORIGIN')
+  assert.match(sheet.headers.get('content-security-policy'), /frame-ancestors 'self'/)
+  assert.match(sheet.headers.get('content-security-policy'), /frame-src 'self'/)
+  assert.match(html, new RegExp(`<iframe class="pv" src="${le.previewUrl('pl_T3').replace(/\//g, '\\/')}" sandbox="allow-scripts"`))
+  const prev = await fetch(base + le.previewUrl('pl_T3'))
+  assert.equal(prev.headers.get('x-frame-options'), 'SAMEORIGIN')
+  assert.match(prev.headers.get('content-security-policy'), /frame-ancestors 'self'/)
+  assert.doesNotMatch(prev.headers.get('content-security-policy'), /frame-ancestors \*|frame-ancestors http/)
+})
+
+test('a preview\'s sub-pages, stylesheet, script and favicon are served, and every link stays under the signed path', async () => {
+  const root = le.previewUrl('pl_T3')
+  for (const p of ['services/', 'about/', 'contact/', 'privacy/', 'assets/site.css', 'assets/site.js', 'favicon.svg']) {
+    const r = await fetch(base + root + p)
+    assert.equal(r.status, 200, p)
+  }
+  const home = await (await fetch(base + root)).text()
+  const hrefs = [...home.matchAll(/\b(?:href|src|action)="(\/[^"]*)"/g)].map((m) => m[1])
+  assert.ok(hrefs.length > 5)
+  for (const h of hrefs) assert.ok(h.startsWith(root), `${h} escapes the preview`)
+  // The contact form is switched off in a preview, so nothing can be posted anywhere.
+  const contact = await (await fetch(base + root + 'contact/')).text()
+  assert.match(contact, /<input id="f-name"[^>]* disabled/)
+  assert.doesNotMatch(contact, /<form[^>]* action=/)
+})

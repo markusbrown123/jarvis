@@ -59,8 +59,9 @@ export function script(lead) {
 /**
  * The sheet as HTML. `previewUrl` is where Markus can open the preview himself; `outcomeUrl`
  * (optional) is where the outcome form posts. Without it the sheet shows the CLI command.
+ * `embed` (only where the sheet is served beside the preview) also shows the preview in a frame.
  */
-export function sheet(lead, { batch, previewUrl, outcomeUrl, now = new Date() } = {}) {
+export function sheet(lead, { batch, previewUrl, outcomeUrl, embed = false, now = new Date() } = {}) {
   const s = script(lead)
   const w = callWindow(lead, now)
   const reasons = (lead.score?.reasons ?? []).filter((r) => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 4)
@@ -96,7 +97,7 @@ a{color:var(--accent)}blockquote{margin:.4rem 0;padding:.6rem .9rem;border-left:
 li{margin:.25rem 0}dt{font-weight:600;margin-top:.5rem}dd{margin:0 0 .3rem}
 form label{display:block;margin:.6rem 0}textarea,input{width:100%;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit}
 .outcomes{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}.outcomes button{font:inherit;padding:.55rem .9rem;border-radius:.45rem;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;min-height:44px}
-.outcomes .dnc{border-color:#c0392b;color:#c0392b}.mono{font-family:ui-monospace,monospace;font-size:.85rem;word-break:break-all}
+.pv{display:block;width:100%;height:30rem;border:1px solid var(--line);border-radius:.5rem;background:#fff}.outcomes .dnc{border-color:#c0392b;color:#c0392b}.mono{font-family:ui-monospace,monospace;font-size:.85rem;word-break:break-all}
 </style></head><body><main>
 <p class="meta">${batch ? `Batch ${esc(batch.n)} · ` : ''}${esc(TRADES[lead.trade]?.label ?? lead.category ?? '')}${lead.city ? ` · ${esc(lead.city)}, ${esc(lead.state ?? '')}` : ''} · score ${esc(lead.score?.total ?? '–')}</p>
 <h1>${esc(lead.name)}</h1>
@@ -117,7 +118,7 @@ ${lead.hours?.length ? `<dt>Hours</dt><dd>${lead.hours.map(esc).join('<br>')}</d
 </dl>
 
 <h2>The preview we made</h2>
-${previewUrl ? `<p><a href="${esc(previewUrl)}" target="_blank" rel="noreferrer">Open the preview</a>: look through it before you call, so you can describe it.</p>` : '<p>Not built yet.</p>'}
+${previewUrl ? `<p><a href="${esc(previewUrl)}" target="_blank" rel="noreferrer">Open the preview</a>: look through it before you call, so you can describe it.</p>${embed ? `<iframe class="pv" src="${esc(previewUrl)}" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" title="Preview of ${esc(lead.name)}'s site"></iframe>` : ''}` : '<p>Not built yet.</p>'}
 
 <h2>Opening (first 15 seconds)</h2>
 <blockquote>${esc(s.opener)}</blockquote>

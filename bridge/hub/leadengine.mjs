@@ -51,6 +51,9 @@ const sign = (leadId) => createHmac('sha256', hub.apiToken()).update(`lead:${lea
 export const sheetUrl = (id) => `/api/leads/${sign(id)}/${encodeURIComponent(id)}/sheet`
 export const previewUrl = (id) => `/api/leads/${sign(id)}/${encodeURIComponent(id)}/preview/`
 
+/** A call sheet, preview or close page link: the 32-hex signature in the path is its credential. */
+export const isSignedPage = (url) => /^\/api\/(leads|close)\/[0-9a-f]{32}\//.test(url ?? '')
+
 // ---- Needs items
 const trade = (l) => TRADES[l.trade]?.label ?? l.category ?? 'trade'
 function sync() {
@@ -234,11 +237,12 @@ const SAFE = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'x-robots-tag': 'noindex, nofollow',
-  'x-frame-options': 'DENY',
+  // Same-origin framing only: the sheet shows its own preview in a frame; no other site may.
+  'x-frame-options': 'SAMEORIGIN',
   'cache-control': 'private, no-store',
 }
-const CSP_SHEET = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-const CSP_PREVIEW = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'self'"
+const CSP_SHEET = "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"
+const CSP_PREVIEW = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'self'; base-uri 'self'"
 
 const notFound = (res) => (res.writeHead(404, { 'content-type': 'text/plain', ...SAFE }), res.end('not found'), true)
 
@@ -268,7 +272,7 @@ export async function serve(req, res, path) {
 
   if (what === 'sheet' && req.method === 'GET') {
     const batch = st.batches().find((b) => b.id === lead.batchId)
-    const html = sheet(lead, { batch, previewUrl: lead.preview ? previewUrl(id) : null, outcomeUrl: `/api/leads/${sig}/${encodeURIComponent(id)}/outcome` })
+    const html = sheet(lead, { batch, embed: true, previewUrl: lead.preview ? previewUrl(id) : null, outcomeUrl: `/api/leads/${sig}/${encodeURIComponent(id)}/outcome` })
     const saved = new URL(req.url, 'http://x').searchParams.get('saved')
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP_SHEET, ...SAFE })
     res.end(saved ? html.replace('<main>', `<main><p style="padding:.6rem .9rem;border-radius:.4rem;background:#e7f6ec;color:#0f5a2c">Saved: ${String(saved).replace(/[^a-z_]/g, '').replace(/_/g, ' ')}.</p>`) : html)

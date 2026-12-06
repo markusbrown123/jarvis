@@ -36,7 +36,7 @@ import { start as startReview } from './hub/review.mjs'
 import { start as startAutopilot } from './hub/autopilot.mjs'
 import { start as startWalkthroughs } from './hub/walkthroughs.mjs'
 import { start as startSiteKit } from './hub/sitekit.mjs'
-import { start as startLeadEngine } from './hub/leadengine.mjs'
+import { isSignedPage, start as startLeadEngine } from './hub/leadengine.mjs'
 import { startPhone } from './hub/phone.mjs'
 import * as hub from './hub/store.mjs'
 import * as memory from './hub/memory.mjs'
@@ -1031,9 +1031,13 @@ startWalkthroughs()
 startSiteKit({ runner })
 startLeadEngine()
 
+// Call sheets and close pages are opened by link and post from their own page, which sends
+// `Origin: null` (their no-referrer policy) or this bridge's own non-dev port. The signature in
+// the path is the credential, so Origin is not judged there; from the tailnet the login still is.
 const handleRequest = async (req, res) => {
   const origin = req.headers.origin
-  if ((origin || viaTailnet(req)) && !originAllowed(origin, req)) {
+  const signed = isSignedPage(req.url)
+  if (signed ? viaTailnet(req) && !originAllowed(undefined, req) : (origin || viaTailnet(req)) && !originAllowed(origin, req)) {
     console.warn(`[jarvis] refused http request from origin ${origin}`)
     res.writeHead(403, { vary: 'origin' })
     return res.end('forbidden')
