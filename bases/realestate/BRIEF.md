@@ -41,11 +41,12 @@ One paying agent. Before that: three test listings, and a delivery time of under
 - Nothing is sent to an agent or posted without Markus.
 
 ## Status
-2026-12-06 — Quality scorecard still waits on keys: no Higgsfield or fal key, and the Runway key stored is the wrong length so it would be refused; `preflight.py` now catches that. Nothing spent.
+2026-12-06 — Re-checked with `preflight.py` on the Penfield set: photos fine, ffmpeg fine, still no Higgsfield/fal key and the Runway key is 128 chars (needs 132), so no paid call can succeed yet. Nothing spent; the scorecard's quality half waits on a key and his go.
 
 2026-10-26 — Higgsfield wired in (its official SDKs' protocol, tested against a stand-in), one command from photos to both cuts, and an inbox JARVIS renders on his own; the agents' page and its assistant built in the site kit. Waiting on Markus: the Higgsfield key and per-clip price, photos he has the right to use, and putting the kit live.
 
 ## From Markus
+- 2026-12-06: 2026-12-06 Markus's reference images are in bases/sites/references (IMG_3474-3477): interactive building sites, hover a floor, isometric cutaway floor plans with unit pins, room photo views, Book a Call, made with Higgsfield. A product tier beyond the video walkthrough: an interactive property/building explorer page. Details in the automaton brief.
 - 2026-12-06: 2026-12-06: Markus wants real-estate clients to be able to look through full buildings on a website (interactive property tours), built on the Higgsfield connection he has used in his Holopoint game work (an MCP link), and he will upload reference images he likes. He wants focus on real clients, outreach and lead scanning, not on how JARVIS looks. Nothing sent without his yes.
 - 2026-11-10: Nov 10: Markus supplied a test listing: 117 Ridge Rd, Rumson NJ 07760 (Zillow zpid 39365240; off market, 5 bd, 7 ba, 6,048 sqft, built 2006, 2.06 acres, 38 photos, source MoreMLS). Use its photos for INTERNAL comparison tests only, kept in a client folder outside git; not for outreach or posting, since the photos belong to the listing agent/photographer. Facts for any voiceover come from the listing only.
 - 2026-11-10: Nov 10: Markus wants the Higgsfield video walkthrough implementation finished and deliverable to real estate clients. Build the full walkthrough pipeline (folder of photos in, MP4 out) as far as possible without paid keys; flag precisely what keys or photos are needed from him.
