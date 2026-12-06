@@ -23,9 +23,9 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - [x] One pilot video, end to end — `scripts/brain-rot-origin/` (script, `FACTCHECK.md`), rendered to `out/pilot/brain-rot-origin/` (3:44 video, 3 thumbnails, captions, description with sources, `UPLOAD_CHECKLIST.md`); private upload left for Markus (2026-11-11)
 - [x] Brainrot-style faceless channel research: 15 comparables, 3 niches scored, 10 names checked, channel brief — `CHANNEL_BRIEF.md` + `/Users/markus/research/youtube-niche-report.md` (2026-11-10); Markus decides direction, niche and name
 - [x] Read YouTube's own Help pages on AI disclosure and inauthentic content and corrected `SCRIPT.md`'s Disclosure section (2026-11-11; pages 14328491 and 1311392)
-- [ ] Markus watches the pilot with sound and decides: explainer direction, name, topic, voice, and whether to upload it private (waiting on Markus)
+- [ ] Markus watches the pilot with sound and decides: explainer direction, name, topic, voice, and whether to upload it private — answer sheet ready in `DECISIONS.md` (eight tick-box decisions with recommendations) (waiting on Markus)
 - [x] Pilot 2, etymology half: the 1854-to-2007 search that fills the pilot's gap — `scripts/brain-rot-before-the-internet/` (`ETYMOLOGY_SEARCH.md`, `tools/etym_search.py`, script linted with 0 errors, `FACTCHECK.md`; 937 Archive pages read down to 14 finds, earliest 1898); not yet voiced or rendered (2026-11-12)
-- [ ] Voice and render video 02 (`brain-rot-before-the-internet`) with the pilot pipeline, once Markus approves the explainer direction (waiting on Markus)
+- [ ] Voice and render video 02 (`brain-rot-before-the-internet`) with the pilot pipeline, once Markus approves the explainer direction
 - [ ] Pilot 3: "Twenty years of Oxford Word of the Year" (the NEXT card) — research the 2004-2024 winners from Oxford's own pages (waiting on Markus' direction)
 - [ ] A weekly check of the numbers
 - [ ] Check the handle is free and re-render the look under the chosen name (one field in `brand/brand.json`)
@@ -40,4 +40,4 @@ Pick the niche, publish one pilot video made end to end by the pipeline, then a 
 - Channel logins never go in a file.
 
 ## Status
-Pilot 2 (2026-11-12): the 1854-to-2007 search is done and scripted as video 02 (earliest Archive find 1898, then 1900, 1903, 1906, 1913, 1946, three screen-era snippets); fact-checked, linted, not voiced or rendered; nothing uploaded. Still waiting on Markus to watch pilot 1 and choose direction, name and topic.
+Decision sheet `DECISIONS.md` written 2026-12-06 (watch notes, eight decisions with recommendations, what each unlocks); everything else needs Markus's answers, nothing uploaded. Video 02, pilot 3, trailer and the name/handle check all wait on D1–D8.
