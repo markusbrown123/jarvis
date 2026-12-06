@@ -28,7 +28,7 @@ export const TRADES = {
 }
 
 // National chains and franchises: they have a corporate site and a marketing department.
-const CHAINS = /\b(roto-?rooter|mr\.? rooter|benjamin franklin|one hour (heating|air)|mister sparky|ars rescue|service experts|servpro|servicemaster|terminix|orkin|truly nolen|trugreen|lawn doctor|weed man|two men and a truck|college hunks|molly maid|merry maids|the maids|stanley steemer|chem-?dry|sears|home depot|lowe'?s|leaf ?filter|window nation|power home remodeling|bath fitter|re-?bath|mosquito joe|mosquito squad|five star painting|certapro|ace hardware|aire serv|precision (garage|door)|overhead door company of|budget blinds|neighborly|dwyer)\b/i
+export const CHAINS = /\b(roto-?rooter|mr\.? rooter|benjamin franklin|one hour (heating|air)|mister sparky|ars rescue|service experts|servpro|servicemaster|terminix|orkin|truly nolen|trugreen|lawn doctor|weed man|two men and a truck|college hunks|molly maid|merry maids|the maids|stanley steemer|chem-?dry|sears|home depot|lowe'?s|leaf ?filter|window nation|power home remodeling|bath fitter|re-?bath|mosquito joe|mosquito squad|five star painting|certapro|ace hardware|aire serv|precision (garage|door)|overhead door company of|budget blinds|neighborly|dwyer)\b/i
 
 const NEED = { none: 50, social: 46, parked: 46, broken: 44, ok: 6 }
 

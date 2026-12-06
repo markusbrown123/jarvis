@@ -5,5 +5,9 @@ node_modules/
 .env*
 
 # Leads' and clients' details stay out of git (see BRIEF.md rules)
-leads/
+# Only the ranking script, its test and the method note are tracked; ranked.csv (real names and phones) never is.
+leads/*
+!leads/rank.mjs
+!leads/rank.test.mjs
+!leads/PROSPECTS.md
 clients/
