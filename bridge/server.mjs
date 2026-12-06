@@ -38,6 +38,7 @@ import { start as startWalkthroughs } from './hub/walkthroughs.mjs'
 import { start as startSiteKit } from './hub/sitekit.mjs'
 import { isSignedPage, start as startLeadEngine } from './hub/leadengine.mjs'
 import { startPhone } from './hub/phone.mjs'
+import { createRoom, serveRoom } from './room.mjs'
 import * as hub from './hub/store.mjs'
 import * as memory from './hub/memory.mjs'
 import { priorities } from './hub/streams.mjs'
@@ -1441,14 +1442,18 @@ const RESULT_FAILURES = {
   default: 'The turn ended without an answer.',
 }
 
-wss.on('connection', (socket) => {
-  console.log('[jarvis] client connected')
+/**
+ * Every open page — the Mac, the iPhone over Tailscale — shares ONE agent
+ * session (see room.mjs). Nothing here refuses or replaces a connection: a new
+ * one is added beside the others. The session starts with the first page and
+ * ends when the last one leaves, so a reload with nobody else connected still
+ * starts fresh, as it always did.
+ */
+const room = createRoom()
+serveRoom(wss, room, () => startSession(), (line) => console.log(`[jarvis] ${line}`))
 
-  // Answer the HUD straight away rather than making it wait for the agent's
-  // first turn. Refined later by the real init message.
-  socket.send(
-    JSON.stringify({ type: 'ready', servers: Object.keys(MCP_SERVERS) }),
-  )
+function startSession() {
+  let servers = Object.keys(MCP_SERVERS)
 
   /** Resolves the pending user message into the SDK's input generator. */
   let deliver = null
@@ -1471,9 +1476,7 @@ wss.on('connection', (socket) => {
     }
   }
 
-  const send = (msg) => {
-    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg))
-  }
+  const send = (msg) => room.send(msg)
 
   /**
    * Which question the agent is currently answering.
@@ -1485,8 +1488,7 @@ wss.on('connection', (socket) => {
    * the only reliable fix: no amount of waiting on this side changes what a
    * listener over there has already heard.
    */
-  let answering = null
-  const sendTurn = (msg) => send({ ...msg, ask: answering })
+  const sendTurn = (msg) => room.sendTurn(msg)
 
   /**
    * Asking the browser for something and waiting for the answer.
@@ -1503,16 +1505,16 @@ wss.on('connection', (socket) => {
 
   const ask = (kind, args, timeoutMs = 20_000) =>
     new Promise((resolve, reject) => {
-      if (socket.readyState !== socket.OPEN) {
-        return reject(new Error('the interface is not connected'))
-      }
+      // The camera is on the device he is talking to, or failing that any one.
+      const target = room.target()
+      if (!target) return reject(new Error('the interface is not connected'))
       const id = `q${++asks}`
       const timer = setTimeout(() => {
         waiting.delete(id)
         reject(new Error('the interface did not answer in time'))
       }, timeoutMs)
       waiting.set(id, { resolve, timer })
-      send({ type: kind, id, ...args })
+      room.sendTo(target, { type: kind, id, ...args })
     })
 
   /**
@@ -1789,6 +1791,7 @@ wss.on('connection', (socket) => {
             }
             // Whatever was waiting on this turn to finish can go now. This is
             // the only place a turn is genuinely over.
+            room.finished()
             finishTurn?.()
             finishTurn = null
             // One turn's tool ids are never referred to again, and these
@@ -1804,7 +1807,8 @@ wss.on('connection', (socket) => {
               const usable = (msg.mcp_servers ?? [])
                 .filter((s) => s.status !== 'needs-auth' && s.status !== 'failed')
                 .map((s) => s.name)
-              send({ type: 'ready', servers: usable })
+              servers = usable
+              room.broadcast({ type: 'ready', servers })
               console.log(`[jarvis] ${usable.length} MCP servers available`)
             }
             break
@@ -1817,14 +1821,12 @@ wss.on('connection', (socket) => {
       // again. Leaving the socket open would leave the client believing it has
       // a working bridge, and every later question would hang for ever waiting
       // on a pump that has already stopped. Close it so it reconnects.
-      closed = true
-      deliver?.(null)
-      session.close?.()
-      socket.close()
+      close()
+      for (const other of room.all()) other.socket.close()
     }
   })()
 
-  socket.on('message', (raw) => {
+  function onMessage(client, raw) {
     let msg
     try {
       msg = JSON.parse(raw.toString())
@@ -1850,6 +1852,18 @@ wss.on('connection', (socket) => {
       const id = typeof msg.id === 'string' ? msg.id : null
       hub.term('voice', `markus › ${text}`, 'user')
       memory.logTurn({ channel: 'voice', role: 'user', text })
+      // Other pages see the question as it is asked. A turn another page is
+      // still waiting on is superseded the way a barge-in supersedes it: whoever
+      // speaks last has the floor. (Typing on a page waits until he has stopped
+      // talking — that is the page's rule, so this only fires on a spoken name,
+      // Stop or Escape.)
+      const { supersedes } = room.asked(client, id, text)
+      if (supersedes) {
+        const stopped = turnFinished()
+        settling = Promise.resolve(session.interrupt?.())
+          .catch(() => {})
+          .then(() => Promise.race([stopped, new Promise((r) => setTimeout(r, SETTLE_CAP_MS))]))
+      }
       // In order, one at a time: each turn's preparation finishes before the
       // next one starts, so two quick questions can't swap places.
       const after = settling
@@ -1858,7 +1872,7 @@ wss.on('connection', (socket) => {
         .then(() => prepareTurn(session, text, sessionStart, effortNow, 'voice'))
         .catch(() => text)
         .then((content) => {
-          answering = id
+          room.delivered(client, id)
           if (deliver) {
             const resolve = deliver
             deliver = null
@@ -1890,12 +1904,18 @@ wss.on('connection', (socket) => {
           ]),
         )
     }
-  })
+  }
 
-  socket.on('close', () => {
-    console.log('[jarvis] client disconnected')
+  function close() {
+    if (closed) return
     closed = true
     deliver?.(null)
     session.close?.()
-  })
-})
+  }
+
+  return {
+    onMessage,
+    close,
+    servers: () => servers,
+  }
+}

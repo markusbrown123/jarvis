@@ -505,18 +505,24 @@ export function createSpeaker(): Speaker {
       // paused, so it is safe to fire before every utterance.
       speechSynthesis.resume()
 
-      const u = new SpeechSynthesisUtterance(text)
       const voice = pickVoice()
-      if (voice) u.voice = voice
-      u.lang = voice?.lang ?? 'en-GB'
-      // Deliberate, and deliberately invariant — the character's pace does not
-      // change with stakes, and that steadiness is most of the effect. This
-      // lands around 130 wpm, below the median for film dialogue.
-      u.rate = 0.92
-      // Mid-baritone, and *not* pushed lower for gravitas. The voice is
-      // clarity-weighted rather than chest-weighted; dropping it further reads
-      // as a film-trailer voiceover, which is the wrong character entirely.
-      u.pitch = 0.95
+      const utter = () => {
+        const x = new SpeechSynthesisUtterance(text)
+        if (voice) x.voice = voice
+        x.lang = voice?.lang ?? 'en-GB'
+        // Deliberate, and deliberately invariant — the character's pace does not
+        // change with stakes, and that steadiness is most of the effect. This
+        // lands around 130 wpm, below the median for film dialogue.
+        x.rate = 0.92
+        // Mid-baritone, and *not* pushed lower for gravitas. The voice is
+        // clarity-weighted rather than chest-weighted; dropping it further reads
+        // as a film-trailer voiceover, which is the wrong character entirely.
+        x.pitch = 0.95
+        return x
+      }
+      // The utterance whose events count. The un-wedge below replaces it, and
+      // whatever the cancelled one reports afterwards is not about this sentence.
+      let u = utter()
 
       // speechSynthesis exposes no amplitude, so drive the reactor from a
       // synthetic envelope. It only has to look like speech, not match it.
@@ -551,36 +557,42 @@ export function createSpeaker(): Speaker {
         resolve(started)
       }
 
-      u.onstart = () => {
-        started = true
-        if (!firstSoundAt) firstSoundAt = Date.now()
-        diag.started++
-        diag.lastError = ''
-        if (watchdog) clearTimeout(watchdog)
-        // Chrome stops speaking after roughly fifteen seconds unless the engine
-        // is nudged. A pause/resume pair is the standard keepalive and is
-        // inaudible; without it long answers cut off mid-sentence.
-        keepalive = setInterval(() => {
-          if (done) return
-          speechSynthesis.pause()
-          speechSynthesis.resume()
-        }, 5000)
-      }
-      u.onend = finish
-      // Swallowing this was a mistake. When the OS voice fails there is no
-      // other signal at all — no exception, no silence you can detect from
-      // code — so an unlogged onerror turns a broken voice into an unexplained
-      // quiet app, which is exactly the bug that took three attempts to find.
-      u.onerror = (e) => {
-        const code = String((e as SpeechSynthesisErrorEvent).error ?? 'unknown')
-        diag.lastError = code
-        // 'interrupted' and 'canceled' are us, cancelling deliberately on a
-        // barge-in. Everything else means the engine could not speak.
-        if (code !== 'interrupted' && code !== 'canceled') {
-          diag.failures++
-          console.error(`[jarvis] speech failed (${code}) on voice "${u.voice?.name ?? 'default'}"`)
+      const wire = (x: SpeechSynthesisUtterance) => {
+        x.onstart = () => {
+          if (x !== u) return
+          started = true
+          if (!firstSoundAt) firstSoundAt = Date.now()
+          diag.started++
+          diag.lastError = ''
+          if (watchdog) clearTimeout(watchdog)
+          // Chrome stops speaking after roughly fifteen seconds unless the engine
+          // is nudged. A pause/resume pair is the standard keepalive and is
+          // inaudible; without it long answers cut off mid-sentence.
+          keepalive = setInterval(() => {
+            if (done) return
+            speechSynthesis.pause()
+            speechSynthesis.resume()
+          }, 5000)
         }
-        finish()
+        x.onend = () => {
+          if (x === u) finish()
+        }
+        // Swallowing this was a mistake. When the OS voice fails there is no
+        // other signal at all — no exception, no silence you can detect from
+        // code — so an unlogged onerror turns a broken voice into an unexplained
+        // quiet app, which is exactly the bug that took three attempts to find.
+        x.onerror = (e) => {
+          if (x !== u) return
+          const code = String((e as SpeechSynthesisErrorEvent).error ?? 'unknown')
+          diag.lastError = code
+          // 'interrupted' and 'canceled' are us, cancelling deliberately on a
+          // barge-in. Everything else means the engine could not speak.
+          if (code !== 'interrupted' && code !== 'canceled') {
+            diag.failures++
+            console.error(`[jarvis] speech failed (${code}) on voice "${x.voice?.name ?? 'default'}"`)
+          }
+          finish()
+        }
       }
 
       // If `start` never arrives the engine has swallowed the utterance, and
@@ -590,6 +602,11 @@ export function createSpeaker(): Speaker {
       watchdog = setTimeout(() => {
         if (done || started) return
         console.warn('[jarvis] speech did not start — un-wedging the engine')
+        // A new utterance, not the same one again: cancelling the old one
+        // reports 'canceled' on it, and that must not end this sentence (which
+        // would send it to the cloud voice while the retry speaks it too).
+        u = utter()
+        wire(u)
         speechSynthesis.cancel()
         speechSynthesis.resume()
         try {
@@ -603,6 +620,8 @@ export function createSpeaker(): Speaker {
           console.error('[jarvis] speech engine is not responding — switching to the cloud voice')
           diag.failures++
           diag.lastError = diag.lastError || 'no-start'
+          // Nothing of it may turn up later, over the cloud voice's copy.
+          speechSynthesis.cancel()
           finish()
         }, 1500)
       }, 700)
@@ -610,6 +629,7 @@ export function createSpeaker(): Speaker {
       diag.lastText = text.slice(0, 60)
       diag.voice = u.voice?.name ?? 'default'
       nativeInFlight = true
+      wire(u)
       speechSynthesis.speak(u)
     })
 

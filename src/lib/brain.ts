@@ -69,6 +69,17 @@ export function watchUi(fn: (op: string, args: any) => void): void {
   if (usingBridge) bridge.watchUi(fn)
 }
 
+/** The conversation another page is having — see remote.ts. Bridge-only: the
+ *  direct path has one page and nothing to relay. */
+export function watchRemote(fn: (ev: bridge.RemoteEvent) => void): void {
+  if (usingBridge) bridge.watchRemote(fn)
+}
+
+/** What this page missed if it opened mid-conversation. */
+export function watchSync(fn: (c: bridge.Catchup) => void): void {
+  if (usingBridge) bridge.watchSync(fn)
+}
+
 /**
  * The one thing the bridge asks US for.
  *

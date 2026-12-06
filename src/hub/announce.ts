@@ -87,7 +87,8 @@ export function startAnnouncer({ say, idle }: { say: (text: string) => void; idl
       return
     }
     if (document.visibilityState !== 'visible' || !idle()) return
-    say(pending.join(' '))
+    // "Sir," once, on the first line: a burst of three is not three honorifics.
+    say(pending.map((line, i) => (i ? line.replace(/^Sir, (.)/, (_, c: string) => c.toUpperCase()) : line)).join(' '))
     pending = []
   }, 2000)
   return () => {

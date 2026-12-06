@@ -4,7 +4,7 @@ import { useHub, hubActions, markPresent, TOUCH, type View } from './hub/client'
 import { useStore } from './store'
 import { useStation, type DeskTab } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
-import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
+import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
 import { startAttention, attentionBusy, attentionPulse } from './hub/attention'
 import * as sfx from './lib/sfx'
@@ -27,12 +27,15 @@ import {
   watchCapture,
   watchUi,
   watchConnection,
+  watchRemote,
+  watchSync,
   connectedLabels,
   usingBridge,
   type Msg,
 } from './lib/brain'
 import { startAnalyser, micLevel, releaseMic } from './lib/audio'
 import { recordTurn, type TurnTiming } from './lib/metrics'
+import { createRemoteTurns, isTalking } from './lib/remote'
 import { probeCapabilities } from './lib/capabilities'
 import { env } from './config'
 
@@ -130,7 +133,7 @@ export default function App() {
 
   /** Sound is coming out now, or he is in the middle of an answer. Only his
    *  name, the Stop button and Escape may cut this off; keys and noise never. */
-  const talking = () => store.getState().phase === 'speaking' || speakingSince() !== 0
+  const talking = isTalking
 
   /** Send what was typed while he was talking, now that he has stopped. */
   const sendTyped = () => {
@@ -703,6 +706,31 @@ export default function App() {
     watchPanels((panel) => store.getState().pushPanel(panel))
     watchBlades((blade) => store.getState().pushBlade(blade))
 
+    // The same conversation on another device: shown here as it happens, never
+    // spoken here — the device that heard the question is the one that answers.
+    watchRemote(
+      createRemoteTurns({
+        takeOver: () => {
+          clearIdle()
+          silence()
+          return ++turn.current
+        },
+        turn: () => turn.current,
+        settled: () => {
+          if (!sendTyped()) goDormant()
+        },
+      }),
+    )
+    // Opened in the middle of a conversation: catch up on it, once, if this
+    // page has nothing of its own on screen yet.
+    watchSync((c) => {
+      const st = store.getState()
+      if (st.turns.length > 0) return
+      for (const t of c.turns) st.pushTurn({ id: newId(), role: t.role, text: t.text })
+      for (const p of c.panels) st.pushPanel(p)
+      for (const b of c.blades) st.pushBlade(b)
+    })
+
     /**
      * JARVIS asking to see something.
      *
@@ -820,6 +848,8 @@ export default function App() {
         store
           .getState()
           .setError('Bridge reconnected. The previous conversation was not kept.')
+      } else if (state === 'rejoined') {
+        store.getState().setError('Bridge reconnected. The conversation carried on while you were away.')
       }
     })
     const warming = warm().catch((err: Error) => s.setError(err.message))

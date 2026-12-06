@@ -356,6 +356,20 @@ proxy sets) and, when it has an origin, that it's the Mac's own tailnet name.
 `jarvis remote off` turns it off. Until it's set up, a P3 Needs Markus item
 says how.
 
+**Both at once.** The Mac and the iPhone can be open at the same time, and
+neither disconnects the other: a new page joins beside the ones already there
+(`bridge/room.mjs`). They share one conversation — the same question and answer
+as it streams, the same panels and blades, the same interface commands — and
+either can ask. A page opened mid-conversation catches up on the last exchange
+and what is still on screen; one that drops and comes back rejoins the same
+conversation (the bridge only starts a fresh one when the last page leaves). A
+new question from either page takes the floor the way a barge-in does, except
+typing: a message typed on either device while he talks waits until he has
+finished, so the rule above holds across devices. Camera requests go to the
+device you are talking to. Only the device that asked speaks the answer; the
+other shows the transcript and says nothing, so the same words are never coming
+out of two speakers at once.
+
 On the phone the dashboard is one column, laid out for a thumb: a tab bar
 along the bottom — Home, Projects, a big round **Talk** button in the middle,
 Needs (with its count) and More (a sheet with the station, the other pages and

@@ -9,11 +9,11 @@ import { BRIDGE_WS_URL } from '../config'
  * brain is behind it. The difference is what's reachable: this one runs on your
  * machine, so every MCP server in your Claude Code config is in play.
  *
- * The socket is the session. The bridge holds one Claude Agent SDK query per
- * connection and the whole conversation lives inside it, so a dropped socket
- * silently wipes JARVIS's memory of the exchange while the transcript on screen
- * still shows it. That is why the reconnect below is loud rather than
- * invisible: `watchConnection` exists so the HUD can say so.
+ * The bridge holds one Claude Agent SDK query, shared by every page that is
+ * open (the Mac, the phone over Tailscale), and it lives as long as any of
+ * them is connected. When the last one drops the conversation goes with it
+ * while the transcript on screen still shows it, so the reconnect below is
+ * loud rather than invisible: `watchConnection` exists so the HUD can say so.
  */
 
 /** Anything the bridge sends. Deliberately loose — a frame from a future
@@ -35,6 +35,12 @@ type Frame = {
   seconds?: number
   when?: string
   servers?: Array<string | { name?: string }>
+  /** On a frame about a turn: another page asked it. On `ready`: this page joined a session that was already running. */
+  remote?: boolean
+  resumed?: boolean
+  turns?: Array<{ role: 'user' | 'jarvis'; text: string }>
+  panels?: Panel[]
+  blades?: Blade[]
 }
 
 /** Every question gets an id so its answer can be told from anyone else's. */
@@ -104,14 +110,45 @@ export function watchUi(fn: (op: string, args: any) => void) {
  * Connection state, for the UI.
  *
  *   'open'        — first connection of the page.
- *   'lost'        — the socket died. The agent session died with it, so
- *                   everything said so far is gone as far as JARVIS knows.
+ *   'lost'        — the socket died. If it was the only device, the agent
+ *                   session died with it and everything said so far is gone
+ *                   as far as JARVIS knows.
  *   'reconnected' — we're back, on a fresh session with no memory of the above.
+ *   'rejoined'    — we're back on the session another page kept alive.
  */
-export type ConnectionState = 'open' | 'lost' | 'reconnected'
+export type ConnectionState = 'open' | 'lost' | 'reconnected' | 'rejoined'
 let onConnection: ((state: ConnectionState) => void) | null = null
 export function watchConnection(fn: (state: ConnectionState) => void) {
   onConnection = fn
+}
+
+/**
+ * What another page is doing with the one conversation. The question it asked
+ * (`heard`) and the answer as it streams back arrive here, so this page can show
+ * them and — if the user wants — speak them. Ids tell one remote turn from the
+ * next, the same way they do for this page's own.
+ */
+export type RemoteEvent =
+  | { type: 'heard'; ask: string; text: string }
+  | { type: 'text'; ask: string; delta: string }
+  | { type: 'text_end'; ask: string }
+  | { type: 'tool'; ask: string; name: string }
+  | { type: 'done'; ask: string }
+  | { type: 'error'; ask: string }
+let onRemote: ((ev: RemoteEvent) => void) | null = null
+export function watchRemote(fn: (ev: RemoteEvent) => void) {
+  onRemote = fn
+}
+
+/** What this page missed if it joined mid-conversation: the recent exchange and what is on screen. */
+export type Catchup = {
+  turns: Array<{ role: 'user' | 'jarvis'; text: string }>
+  panels: Panel[]
+  blades: Blade[]
+}
+let onSync: ((c: Catchup) => void) | null = null
+export function watchSync(fn: (c: Catchup) => void) {
+  onSync = fn
 }
 
 export function isConnected(): boolean {
@@ -159,7 +196,8 @@ function scheduleReconnect() {
  * reconnect the SYSTEM rail froze for the life of the page, and every extra
  * warmBridge() call leaked another listener onto the same socket.
  */
-function dispatch(ws: WebSocket) {
+function dispatch(ws: WebSocket, first: boolean) {
+  let announced = false
   ws.addEventListener('message', (e: MessageEvent) => {
     let msg: Frame
     try {
@@ -177,6 +215,35 @@ function dispatch(ws: WebSocket) {
         .filter(Boolean)
       onServers?.(servers)
       firstReady.resolve()
+      // Said once per connection, and only now, because whether the session
+      // survived is something the bridge has to tell us.
+      if (!announced) {
+        announced = true
+        onConnection?.(first ? 'open' : msg.resumed ? 'rejoined' : 'reconnected')
+      }
+    } else if (msg.type === 'sync') {
+      onSync?.({ turns: msg.turns ?? [], panels: msg.panels ?? [], blades: msg.blades ?? [] })
+    } else if (msg.remote && msg.ask) {
+      switch (msg.type) {
+        case 'heard':
+          onRemote?.({ type: 'heard', ask: msg.ask, text: msg.text ?? '' })
+          break
+        case 'text':
+          onRemote?.({ type: 'text', ask: msg.ask, delta: msg.delta ?? '' })
+          break
+        case 'text_end':
+          onRemote?.({ type: 'text_end', ask: msg.ask })
+          break
+        case 'tool':
+          if (msg.name) onRemote?.({ type: 'tool', ask: msg.ask, name: prettyToolName(msg.name) })
+          break
+        case 'done':
+          onRemote?.({ type: 'done', ask: msg.ask })
+          break
+        case 'error':
+          onRemote?.({ type: 'error', ask: msg.ask })
+          break
+      }
     } else if (msg.type === 'panel' && msg.panel) {
       onPanel?.(msg.panel)
     } else if (msg.type === 'blade' && msg.blade) {
@@ -244,9 +311,8 @@ function connect(): Promise<WebSocket> {
     ws.onopen = () => {
       socket = ws
       attempt = 0
-      dispatch(ws)
+      dispatch(ws, !everConnected)
       settle(null)
-      onConnection?.(everConnected ? 'reconnected' : 'open')
       everConnected = true
     }
     ws.onerror = () => {
