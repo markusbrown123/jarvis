@@ -4,8 +4,9 @@ import { ago, clock } from '../hub/format'
 import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
 import { timingSummary, type Stat } from '../lib/metrics'
-import { ItemCard, Empty } from './shared'
-import { openItems, useTick } from './state'
+import { Empty } from './shared'
+import { NeedsFeed } from './NeedsFeed'
+import { useTick } from './state'
 import { UsagePanel } from './Usage'
 import { PhonePanel } from './Phone'
 import { MemoryPanel } from './Memory'
@@ -13,13 +14,12 @@ import { MemoryPanel } from './Memory'
 export function Needs() {
   const s = useHub((x) => x.state)
   const [all, setAll] = useState(false)
-  const items = openItems(s?.items, all)
   return (
-    <div className="view">
+    <div className="view view-needs">
       <header className="view-head">
         <div>
           <h1>Needs Markus</h1>
-          <p className="muted">Only things JARVIS can’t do for you. Each one says what, why, where, and how it’s checked.</p>
+          <p className="muted">Only things JARVIS can’t do for you, most pressing first.</p>
         </div>
         <div className="tabs">
           <button className={`tab ${!all ? 'on' : ''}`} onClick={() => setAll(false)}>
@@ -30,9 +30,7 @@ export function Needs() {
           </button>
         </div>
       </header>
-      <div className="needs-list">
-        {items.length ? items.map((i) => <ItemCard key={i.id} item={i} full />) : <Empty title="Nothing needs you right now" />}
-      </div>
+      <NeedsFeed all={all} />
       {s?.dismissed && s.dismissed.length > 0 && (
         <details className="needs-done">
           <summary>Marked done ({s.dismissed.length}) — they stay off the list</summary>

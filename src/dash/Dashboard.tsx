@@ -27,7 +27,7 @@ import { Station } from '../station/Station'
 import { useStation } from '../station/stationStore'
 import { UsageChip } from './Usage'
 import { VoiceWave } from './VoiceWave'
-import { ItemCard } from './shared'
+import { NeedsFeed } from './NeedsFeed'
 import { inputState, openItems, useMedia, useTick } from './state'
 import './dash.css'
 import './phone.css'
@@ -191,7 +191,7 @@ function NeedsPanel() {
     )
   }
   return (
-    <aside className="needs" aria-label="Needs Markus">
+    <aside className="needs needs-chat" aria-label="Needs Markus">
       <header className="needs-head">
         <h2>Needs Markus</h2>
         <span className="badge">{items.length}</span>
@@ -199,22 +199,20 @@ function NeedsPanel() {
           ›
         </button>
       </header>
-      <div className="needs-body">
-        {items.length === 0 && <p className="muted">Nothing needs you.</p>}
-        {items.map((i) => (
-          <ItemCard key={i.id} item={i} />
-        ))}
-        {critical.length > 0 && (
-          <div className="critical">
-            <div className="nav-h">Recent failures</div>
-            {critical.map((a) => (
-              <div key={a.id} className="critical-row">
-                <span className="mono">{ago(a.ts)}</span> {a.title}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <NeedsFeed
+        footer={
+          critical.length > 0 && (
+            <div className="nf-critical">
+              <div className="nf-crit-h">Recent failures</div>
+              {critical.map((a) => (
+                <div key={a.id}>
+                  <span className="mono">{ago(a.ts)}</span> {a.title}
+                </div>
+              ))}
+            </div>
+          )
+        }
+      />
     </aside>
   )
 }
