@@ -19,7 +19,10 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { glyph, scene } from './art.mjs'
 import { accessibility, copyFor, privacyPolicy, STATES, terms } from './copy.mjs'
+import { BODY, look } from './look.mjs'
+import { voice } from './voice.mjs'
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const digits = (p) => String(p ?? '').replace(/\D/g, '')
@@ -101,12 +104,14 @@ function model(b, mode, now) {
   // The legal pages give an email for privacy requests even when the owner doesn't want one in the footer.
   const mail = b.email ?? b.privacyContact
   const contactLine = [mail && `email ${mail}`, `call ${pretty(b.telephone)}`].filter(Boolean).join(' or ')
+  const lk = look({ ...b, accent: /^#[0-9a-f]{6}$/i.test(b.accent ?? '') ? b.accent : undefined })
   return {
     ...b,
     mode,
     preview: mode === 'preview',
     noun: b.noun ?? c.noun,
-    accent: /^#[0-9a-f]{6}$/i.test(b.accent ?? '') ? b.accent : c.accent,
+    look: lk,
+    accent: lk.pal.btn,
     areas,
     city,
     st,
@@ -177,13 +182,16 @@ ${schema(m)}
 
 const links = (path) => NAV.map(([href, label]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')
 
+const darkHeader = (m) => ['field', 'poster'].includes(m.look.hero)
+
 function header(m, path) {
-  return `<body>
+  const mark = esc((m.name.match(/[A-Za-z0-9]/) ?? ['A'])[0].toUpperCase())
+  return `<body class="t-${m.look.type} th-${m.look.pal.theme} hero-${m.look.hero} sv-${m.look.services} pr-${m.look.process}${m.look.flip ? ' flip' : ''}${darkHeader(m) ? ' hdr-dark' : ''}">
 <a class="skip" href="#main">Skip to content</a>
-${m.preview ? `<div class="preview-bar" role="note">Preview made by Automaton for ${esc(m.name)}. Not live, and not yet approved by the owner.</div>` : ''}
+${m.preview ? `<div class="preview-bar" role="note">Preview made by Automaton for ${esc(m.name.replace(/\.+$/, ''))}. Not live, and not yet approved by the owner.</div>` : ''}
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="/">${esc(m.name)}</a>
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">${mark}</span><span class="brand-name">${esc(m.name)}</span></a>
     <nav aria-label="Main">
       <ul class="nav-wide">${links(path)}</ul>
       <details class="menu"><summary>Menu</summary><ul>${links(path)}</ul></details>
@@ -199,7 +207,7 @@ function footer(m) {
 <footer class="foot">
   <div class="wrap foot-in">
     <address>
-      <strong>${esc(m.name)}</strong><br>
+      <strong class="foot-name">${esc(m.name)}</strong><br>
       ${m.showAddress && m.address?.streetAddress ? `${esc(m.address.streetAddress)}<br>${esc(m.address.addressLocality)}, ${esc(m.address.addressRegion)} ${esc(m.address.postalCode ?? '')}<br>` : m.areaText ? `Serving ${esc(m.areaText)}<br>` : ''}
       <a href="tel:${esc(m.tel)}">${esc(m.phone)}</a>${m.email ? `<br><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}${m.license ? `<br>${esc(m.license)}` : ''}
     </address>
@@ -208,7 +216,7 @@ function footer(m) {
       <li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/accessibility/">Accessibility</a></li>
     </ul>
   </div>
-  <p class="wrap small">© ${m.date.slice(0, 4)} ${esc(m.name)}. Website by Automaton.</p>
+  <p class="wrap small">© ${m.date.slice(0, 4)} ${esc(m.name.replace(/\.+$/, ''))}. Website by Automaton.</p>
 </footer>
 <a class="callbar btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>
 </body>
@@ -223,56 +231,76 @@ function hours(m) {
   return ''
 }
 
+/** The facts we really have (Google's rating and reviews, hours, area, phone), as label/value/link. */
+function facts(m) {
+  const g = m.google
+  return [
+    g?.rating && { k: 'Google rating', big: String(g.rating), v: `out of 5 · ${g.reviews} reviews`, href: g.url },
+    m.hoursText?.length && { k: 'Hours', v: hoursSummary(m.hoursText).join(' · ') },
+    m.areaText && { k: 'Area', v: `${m.areaText}${m.areas.length ? ' and nearby' : ''}` },
+    m.license && { k: 'Licensed', v: m.license },
+    m.insured && { k: 'Insured', v: 'Fully insured' },
+  ].filter(Boolean)
+}
+const factHtml = (f) => `<li><span class="fact-k">${esc(f.k)}</span>${f.big ? `<span class="fact-big"><span class="stars" aria-hidden="true">★</span>${esc(f.big)}</span>` : ''}<span class="fact-v">${f.href ? `<a href="${esc(f.href)}" rel="noopener noreferrer">${esc(f.v)}</a>` : esc(f.v)}</span></li>`
+const factList = (m, cls) => {
+  const f = facts(m)
+  return f.length ? `<ul class="${cls}" aria-label="At a glance">${f.map(factHtml).join('')}</ul>` : ''
+}
+const art = (m, tone) => scene(m.look, m.trade, tone ?? (m.look.pal.theme === 'dusk' ? 'dark' : 'light'))
+const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/contact/">Request an estimate</a></div>`
+
 // ---------------------------------------------------------------- pages
+
+function heroHtml(m, v) {
+  const l = m.look
+  const lead = `<p class="lead">${esc(v.lead)}</p>`
+  const h1 = `<h1>${esc(v.head)}</h1>`
+  const name = `<p class="hero-name">${esc(m.name)}</p>`
+  if (l.hero === 'split')
+    return `<section class="hero"><div class="wrap hero-in"><div class="hero-copy">${name}${h1}${lead}${ctas(m)}${factList(m, 'chips')}</div><div class="hero-art">${art(m)}</div></div></section>`
+  if (l.hero === 'field')
+    return `<section class="hero"><div class="wrap hero-in"><div class="hero-copy">${name}${h1}${lead}${ctas(m)}${factList(m, 'bigfacts')}</div><div class="hero-art">${art(m, 'dark')}</div></div></section>`
+  if (l.hero === 'poster') {
+    const stats = factList(m, 'statbar')
+    return `<section class="hero"><div class="wrap">${name}${h1}</div><div class="wrap hero-in"><div class="hero-copy">${lead}${ctas(m)}</div><div class="hero-art">${art(m, 'light')}</div></div>${stats ? `<div class="statbar-wrap"><div class="wrap">${stats}</div></div>` : ''}</section>`
+  }
+  return `<section class="hero"><div class="wrap hero-in"><div class="hero-art">${art(m)}</div><div class="hero-copy">${name}${h1}${lead}${ctas(m)}${factList(m, 'dl-facts')}</div></div></section>`
+}
+
+function servicesBlock(m, v) {
+  const l = m.look
+  const title = `<h2>${esc(v.words.services)}</h2>`
+  const intro = `<p class="sec-lead">${esc(cap(m.noun))} for homes and businesses${m.areaText ? ` in ${esc(m.areaText)}` : ''}.</p>`
+  const item = {
+    cards: (s) => `<li class="card"><h3><a href="/services/#${esc(s.id)}">${esc(s.name)}</a></h3><p>${esc(s.description)}</p></li>`,
+    tiles: (s, i) => `<li class="tile${i % 4 === 0 ? ' tile-field' : ''}">${glyph(l, i)}<h3><a href="/services/#${esc(s.id)}">${esc(s.name)}</a></h3><p>${esc(s.description)}</p></li>`,
+    rows: (s, i) => `<li class="row"><span class="row-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><h3><a href="/services/#${esc(s.id)}">${esc(s.name)}</a></h3><p>${esc(s.description)}</p></li>`,
+    split: (s) => `<li class="srow"><h3><a href="/services/#${esc(s.id)}">${esc(s.name)}</a></h3><p>${esc(s.description)}</p></li>`,
+  }[l.services]
+  const list = `<ul class="svc svc-${l.services}">${m.services.map(item).join('')}</ul>`
+  if (l.services === 'split')
+    return `<section class="band"><div class="wrap split"><div class="split-head">${title}${intro}<p><a class="btn btn-ghost" href="/services/">All services</a></p></div>${list}</div></section>`
+  return `<section class="band${l.services === 'tiles' ? ' alt' : ''}"><div class="wrap">${title}${intro}${list}</div></section>`
+}
+
+function processBlock(m, v) {
+  return `<section class="band${m.look.services === 'tiles' ? '' : ' alt'}"><div class="wrap"><h2>${esc(v.words.process)}</h2><ol class="process">${v.steps.map(([t, d], i) => `<li><span class="p-n" aria-hidden="true">${i + 1}</span><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol></div></section>`
+}
 
 function home(m) {
   const g = m.google
+  const v = voice(m, m.look)
   return `${head(m, { title: `${cap(m.noun)} in ${m.city}${m.st ? `, ${m.st}` : ''}`, description: `${m.name}: ${m.noun} for homes and businesses in ${m.areaText || m.city}. Call ${m.phone}.`, path: '/' })}
 ${header(m, '/')}
-<section class="hero">
-  <div class="wrap hero-in">
-  <div>
-    <p class="hero-name">${esc(m.name)}</p>
-    <h1>${esc(cap(m.noun))} for ${esc(m.city || 'local')} homes and businesses</h1>
-    <p class="lead">${m.tagline ? esc(m.tagline) + ' ' : ''}Call to talk it through, or send a few details and we'll call you back.</p>
-    <div class="ctas">
-      <a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>
-      <a class="btn btn-ghost" href="/contact/">Request an estimate</a>
-    </div>
-  </div>
-  <aside class="hero-card" aria-label="At a glance">
-    <dl>
-      ${g?.rating ? `<dt>Google rating</dt><dd><span class="stars" aria-hidden="true">★</span> <a href="${esc(g.url ?? '#')}" rel="noopener noreferrer">${esc(g.rating)} out of 5, ${esc(g.reviews)} reviews</a></dd>` : ''}
-      ${m.hoursText?.length ? `<dt>Hours</dt><dd>${hoursSummary(m.hoursText).map(esc).join('<br>')}</dd>` : ''}
-      ${m.areaText ? `<dt>Area</dt><dd>${esc(m.areaText)}${m.areas.length ? ' and nearby' : ''}</dd>` : ''}
-      ${m.license ? `<dt>Licensed</dt><dd>${esc(m.license)}</dd>` : ''}
-      ${m.insured ? '<dt>Insured</dt><dd>Fully insured</dd>' : ''}
-      <dt>Phone</dt><dd><a href="tel:${esc(m.tel)}">${esc(m.phone)}</a></dd>
-    </dl>
-  </aside>
-  </div>
-</section>
-<section class="band">
-  <div class="wrap">
-    <h2>What we do</h2>
-    <ul class="cards">${m.services.map((s) => `<li class="card"><h3><a href="/services/#${esc(s.id)}">${esc(s.name)}</a></h3><p>${esc(s.description)}</p></li>`).join('')}</ul>
-  </div>
-</section>
-${m.photos?.length ? `<section class="band alt"><div class="wrap"><h2>Recent work</h2><ul class="photos">${m.photos.map((p) => `<li><img src="${esc(p.src)}" alt="${esc(p.alt)}" width="${esc(p.width ?? 800)}" height="${esc(p.height ?? 600)}" loading="lazy" decoding="async"></li>`).join('')}</ul></div></section>` : m.preview ? `<section class="band alt"><div class="wrap"><h2>Recent work</h2>${gap(m, `${m.name}'s own job photos go here: before and after, the crew, the trucks. Real photos are what make people call.`)}</div></section>` : ''}
-<section class="band">
-  <div class="wrap steps">
-    <h2>How it works</h2>
-    <ol>
-      <li><strong>Call or send a few details.</strong> Tell us what's going on and where.</li>
-      <li><strong>We look at the job and price it.</strong> You know the cost before any work starts.</li>
-      <li><strong>The work gets done.</strong> On the day we agreed, and we clean up after.</li>
-    </ol>
-  </div>
-</section>
-${g?.rating ? `<section class="band alt"><div class="wrap"><h2>What customers say</h2><p class="rating"><span class="stars" aria-hidden="true">★</span> <strong>${esc(g.rating)}</strong> out of 5 from ${esc(g.reviews)} reviews on Google.</p><p><a href="${esc(g.url ?? '#')}" rel="noopener noreferrer">Read the reviews on Google</a></p></div></section>` : ''}
+${heroHtml(m, v)}
+${servicesBlock(m, v)}
+${m.photos?.length ? `<section class="band alt"><div class="wrap"><h2>Recent work</h2><ul class="photos">${m.photos.map((p) => `<li><img src="${esc(p.src)}" alt="${esc(p.alt)}" width="${esc(p.width ?? 800)}" height="${esc(p.height ?? 600)}" loading="lazy" decoding="async"></li>`).join('')}</ul></div></section>` : m.preview ? `<section class="band alt"><div class="wrap"><h2>Recent work</h2><ul class="frames" aria-label="Photo placeholders">${['A finished job', 'Before and after', 'The crew and the trucks'].map((t) => `<li class="frame"><span>${t}</span></li>`).join('')}</ul>${gap(m, `${m.name}'s own job photos go here. Real photos are what make people call.`)}</div></section>` : ''}
+${processBlock(m, v)}
+${g?.rating ? `<section class="band reviews"><div class="wrap rev"><p class="rev-big"><span class="stars" aria-hidden="true">★</span>${esc(g.rating)}</p><div><h2>${esc(v.words.reviews)}</h2><p>${esc(g.rating)} out of 5 from ${esc(g.reviews)} reviews on Google.</p><p><a href="${esc(g.url ?? '#')}" rel="noopener noreferrer">Read the reviews on Google</a></p></div></div></section>` : ''}
 <section class="cta">
-  <div class="wrap">
-    <h2>Need ${esc(m.noun)}${m.city ? ` in ${esc(m.city)}` : ''}?</h2>
+  <div class="wrap cta-in">
+    <h2>${esc(v.close)}</h2>
     <a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>
   </div>
 </section>
@@ -284,8 +312,8 @@ function servicesPage(m) {
 ${header(m, '/services/')}
 <section class="page-head"><div class="wrap"><h1>Services</h1><p class="lead">${esc(cap(m.noun))} for homes and businesses${m.areaText ? ` in ${esc(m.areaText)}` : ''}.</p></div></section>
 <section class="band"><div class="wrap">
-  ${m.services.map((s) => `<article class="service" id="${esc(s.id)}"><h2>${esc(s.name)}</h2><p>${esc(s.description)}</p></article>`).join('\n  ')}
-  <p><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a> <a class="btn btn-ghost" href="/contact/">Request an estimate</a></p>
+  ${m.services.map((s, i) => `<article class="service" id="${esc(s.id)}">${glyph(m.look, i)}<div><h2>${esc(s.name)}</h2><p>${esc(s.description)}</p></div></article>`).join('\n  ')}
+  <p class="svc-cta"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a> <a class="btn btn-ghost" href="/contact/">Request an estimate</a></p>
 </div></section>
 ${footer(m)}`
 }
@@ -294,10 +322,13 @@ function about(m) {
   return `${head(m, { title: 'About', description: `About ${m.name}: ${m.noun} for homes and businesses${m.areaText ? ` in ${m.areaText}` : ''}. Who we are and where we work. Call ${m.phone}.`, path: '/about/' })}
 ${header(m, '/about/')}
 <section class="page-head"><div class="wrap"><h1>About ${esc(m.name)}</h1></div></section>
-<section class="band"><div class="wrap prose">
+<section class="band"><div class="wrap about">
+<div class="prose">
   ${m.about ? m.about.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('\n  ') : gap(m, `${m.name}'s story goes here, in the owner's words: how long they've been doing this, who does the work, what they're proud of. We write it together on a short call.`)}
-  ${m.areaText ? `<h2>Where we work</h2><p>${esc(m.areaText)}${m.areas.length ? ' and nearby' : ''}.</p>` : ''}
+  ${m.areaText ? `<h2>${esc(voice(m, m.look).words.area)}</h2><p>${esc(m.areaText)}${m.areas.length ? ' and nearby' : ''}.</p>` : ''}
   ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
+</div>
+<div class="about-art">${art(m)}</div>
 </div></section>
 ${footer(m)}`
 }
@@ -376,48 +407,127 @@ ${m.preview ? '  X-Robots-Tag: noindex, nofollow\n' : ''}
 `
 }
 
-const css = (m) => `:root{--accent:${m.accent};--ink:#16181d;--soft:#4b5260;--line:#dfe3e8;--bg:#ffffff;--alt:#f4f5f7;--max:68rem}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding-bottom:4.5rem}
-@media(min-width:48rem){body{padding-bottom:0}}
-a{color:var(--accent)}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-h1,h2,h3{line-height:1.15;letter-spacing:-.01em;margin:0 0 .6rem}h1{font-size:clamp(2rem,5.5vw,3.4rem);max-width:20ch}h2{font-size:clamp(1.4rem,3vw,1.9rem)}h3{font-size:1.15rem}
-p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.small{font-size:.9rem;color:var(--soft)}
-.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem 1rem;z-index:10}
-.preview-bar{background:#16181d;color:#fff;font-size:.9rem;padding:.5rem 1.25rem;text-align:center}
-.top{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
-.top-in{display:flex;align-items:center;gap:1rem;min-height:4rem}.brand{font-weight:800;font-size:1.1rem;line-height:1.2;color:var(--ink);text-decoration:none;margin-right:auto;padding:.5rem 0}
-.menu summary{cursor:pointer;list-style:none;padding:.6rem .9rem;border:1px solid var(--line);border-radius:.4rem;min-height:44px;display:flex;align-items:center}.menu summary::-webkit-details-marker{display:none}
-.menu ul{list-style:none;margin:0;padding:.5rem;position:absolute;right:1.25rem;background:#fff;border:1px solid var(--line);border-radius:.5rem;min-width:12rem}
-.menu a,.nav-wide a{display:block;padding:.6rem .8rem;color:var(--ink);text-decoration:none;min-height:44px}.menu a[aria-current],.nav-wide a[aria-current]{font-weight:700;color:var(--accent)}
-.nav-wide{display:none;list-style:none;margin:0;padding:0;gap:.25rem}
-@media(min-width:48rem){.nav-wide{display:flex}.menu{display:none}}
+const RADIUS = { grotesk: '.75rem', editorial: '.15rem', condensed: '.2rem', rounded: '1.4rem', slab: '.4rem' }
 
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1.3rem;border-radius:.45rem;font-weight:700;text-decoration:none;border:2px solid var(--accent);font-size:1rem;cursor:pointer;font-family:inherit}
-.btn-call{background:var(--accent);color:#fff}.top .top-call{display:none}@media(min-width:48rem){.top .top-call{display:inline-flex}}.btn-ghost{background:transparent;color:var(--accent)}.btn[disabled]{opacity:.5;cursor:not-allowed}
-.callbar{position:fixed;left:.75rem;right:.75rem;bottom:.75rem;z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.18)}@media(min-width:48rem){.callbar{display:none}}
-.hero{padding:clamp(2.5rem,7vw,5.5rem) 0;border-bottom:6px solid var(--accent)}.hero-name{font-weight:700;color:var(--accent);margin-bottom:.5rem}
-.lead{font-size:1.15rem;color:var(--soft);max-width:40rem}.ctas{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.5rem 0}
-.hero-in{display:grid;gap:2rem;align-items:center}@media(min-width:60rem){.hero-in{grid-template-columns:minmax(0,1.6fr) minmax(16rem,1fr)}}
-.hero-card{border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:.6rem;padding:1.2rem 1.4rem;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.hero-card dl{margin:0}.hero-card dt{font-size:.8rem;font-weight:700;color:var(--soft);margin-top:.8rem}.hero-card dt:first-child{margin-top:0}.hero-card dd{margin:.15rem 0 0}.hero-card a{display:inline-block;padding:.3rem 0}
-.band{padding:clamp(2.5rem,6vw,4rem) 0}.band.alt{background:var(--alt)}.page-head{padding:2.5rem 0 1rem;border-bottom:1px solid var(--line)}
-.cards{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
-.card{border:1px solid var(--line);border-radius:.6rem;padding:1.2rem}.card h3 a{color:var(--ink);text-decoration:none}.card p{margin:0;color:var(--soft)}
-.steps ol{padding-left:1.2rem;max-width:44rem}.steps li{margin:.6rem 0}
-.rating{font-size:1.2rem}.stars{color:#b7791f}
-.cta{background:var(--ink);color:#fff;padding:2.5rem 0}.cta h2{color:#fff}.cta .btn-call{border-color:#fff}
-.photos{list-style:none;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}.photos img{width:100%;height:auto;border-radius:.5rem}
-.gap{border:2px dashed var(--line);border-radius:.6rem;padding:1rem 1.2rem;color:var(--soft);background:#fff;margin:.5rem 0 1rem}
-.prose{max-width:46rem}.service{border-bottom:1px solid var(--line);padding:1rem 0}.hours{list-style:none;padding:0}
+const css = (m) => {
+  const { pal: p, font: f, type } = m.look
+  const r = RADIUS[type]
+  const pill = type === 'rounded' ? '999px' : r
+  const caps = f.caps ? 'text-transform:uppercase;' : ''
+  return `:root{--bg:${p.bg};--alt:${p.alt};--card:${p.card};--line:${p.line};--ink:${p.ink};--soft:${p.soft};--btn:${p.btn};--on-btn:${p.onBtn};--link:${p.link};--deep:${p.deep};--on-deep:${p.onDeep};--soft-deep:${p.softDeep};--field:${p.field};--on-field:${p.onField};--soft-field:${p.softField};--spark:${p.spark};--on-spark:${p.onSpark};--display:${f.display};--body:${BODY};--r:${r};--pill:${pill};--max:72rem;color-scheme:${p.theme === 'dusk' ? 'dark' : 'light'}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 var(--body);padding-bottom:4.75rem;overflow-x:hidden}
+@media(min-width:48rem){body{padding-bottom:0}}
+a{color:var(--link)}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--spark);outline-offset:3px}
+h1,h2,h3{font-family:var(--display);font-weight:${f.weight};letter-spacing:${f.track};line-height:${f.lh};margin:0 0 .6rem;${caps}text-wrap:balance}
+h1{font-size:clamp(2.15rem,6vw,4.1rem);max-width:18ch}h2{font-size:clamp(1.55rem,3.4vw,2.4rem)}h3{font-size:1.2rem;line-height:1.2}
+${f.caps ? 'h1{font-size:clamp(2.6rem,9vw,6rem);max-width:14ch}h3{font-size:1.35rem}' : ''}
+p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.small{font-size:.9rem;color:var(--soft)}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--card);color:var(--ink);padding:.5rem 1rem;z-index:10}
+.preview-bar{background:var(--deep);color:var(--on-deep);font-size:.9rem;padding:.55rem 1.25rem;text-align:center}
+.stars{color:var(--spark);margin-right:.25em}
+
+/* header */
+.top{background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{display:flex;align-items:center;gap:1rem;min-height:4.25rem}
+.brand{display:flex;align-items:center;gap:.7rem;margin-right:auto;text-decoration:none;color:var(--ink);padding:.4rem 0;min-width:0}
+.brand-name{font-family:var(--display);font-weight:${f.weight};font-size:1.12rem;line-height:1.15;letter-spacing:${f.track};${caps}overflow-wrap:anywhere}
+.mark{flex:none;display:grid;place-items:center;width:2.3rem;height:2.3rem;border-radius:var(--r);background:var(--spark);color:var(--on-spark);font:${f.weight} 1.15rem/1 var(--display)}
+.menu summary{cursor:pointer;list-style:none;padding:.6rem .95rem;border:1px solid var(--line);border-radius:var(--pill);min-height:44px;display:flex;align-items:center;font-weight:600}.menu summary::-webkit-details-marker{display:none}
+.menu ul{list-style:none;margin:0;padding:.5rem;position:absolute;right:1.25rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r);min-width:12rem;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.menu a,.nav-wide a{display:block;padding:.6rem .85rem;color:var(--ink);text-decoration:none;min-height:44px;border-radius:var(--pill)}
+.menu a[aria-current],.nav-wide a[aria-current]{font-weight:700;color:var(--link)}.nav-wide a:hover{background:var(--alt)}
+.nav-wide{display:none;list-style:none;margin:0;padding:0;gap:.2rem}
+@media(min-width:48rem){.nav-wide{display:flex}.menu{display:none}}
+.hdr-dark .top{background:var(--field);border-bottom-color:transparent}.hdr-dark .brand,.hdr-dark .nav-wide a{color:var(--on-field)}
+.hdr-dark .menu ul{background:var(--deep);border-color:var(--field)}.hdr-dark .menu a{color:var(--on-deep)}
+.hdr-dark .nav-wide a:hover{background:rgba(255,255,255,.12)}.hdr-dark .nav-wide a[aria-current]{color:var(--spark)}
+.hdr-dark .menu summary{border-color:var(--soft-field);color:var(--on-field)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1.4rem;border-radius:var(--pill);font-weight:700;text-decoration:none;border:2px solid var(--btn);font-size:1rem;cursor:pointer;font-family:var(--body);transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.btn-call{background:var(--btn);color:var(--on-btn)}.btn-ghost{background:transparent;color:var(--link);border-color:currentColor}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.18)}.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.top .top-call{display:none}@media(min-width:48rem){.top .top-call{display:inline-flex}}
+.hdr-dark .top-call,.hero-field .hero .btn-call,.hero-poster .hero .btn-call,.cta .btn-call{background:var(--spark);color:var(--on-spark);border-color:var(--spark)}
+.hero-field .hero .btn-ghost,.hero-poster .hero .btn-ghost{color:var(--on-field)}
+.callbar{position:fixed;left:.75rem;right:.75rem;bottom:.75rem;z-index:6;box-shadow:0 8px 26px rgba(0,0,0,.28)}@media(min-width:48rem){.callbar{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}.btn:hover{transform:none}}
+
+/* hero */
+.hero{padding:clamp(2.25rem,6vw,5rem) 0 clamp(2.5rem,6vw,5rem)}.hero-name{font-weight:700;color:var(--link);margin-bottom:.8rem;font-size:1rem}
+.hero-in{display:grid;gap:2rem;align-items:center}
+.lead{font-size:clamp(1.05rem,1.8vw,1.25rem);color:var(--soft);max-width:38rem}.ctas{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.6rem 0 1.4rem}
+.hero-art{border-radius:calc(var(--r) * 1.6);overflow:hidden;background:var(--alt);aspect-ratio:4/3;width:100%}.art{display:block;width:100%;height:100%}
+@media(min-width:60rem){.hero-in{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.flip .hero-in{direction:rtl}.flip .hero-in>*{direction:ltr}}
+@media(prefers-reduced-motion:no-preference){.hero-copy>*{animation:rise .7s ease both}.hero-copy>*:nth-child(2){animation-delay:.07s}.hero-copy>*:nth-child(3){animation-delay:.14s}.hero-copy>*:nth-child(4){animation-delay:.21s}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.6rem}.chips li{display:flex;flex-direction:column;gap:.1rem;padding:.65rem 1rem;border:1px solid var(--line);border-radius:var(--r);background:var(--card);max-width:100%}
+.fact-k{font-size:.78rem;font-weight:700;color:var(--soft);letter-spacing:.02em}.fact-v{font-size:.98rem}.fact-v a{color:var(--link)}.fact-big{font:${f.weight} 2rem/1 var(--display)}
+.hero-field .hero{background:var(--field);color:var(--on-field)}
+.th-dusk.hero-split .hero,.th-dusk.hero-editorial .hero{background:var(--field)}.th-dusk .hero-name{color:var(--spark)}
+.hero-field h1{color:var(--on-field)}.hero-field .hero-name{color:var(--spark)}.hero-field .lead{color:var(--soft-field)}
+.hero-field .hero-art{background:var(--deep);aspect-ratio:1/1;max-height:30rem}
+@media(min-width:60rem){.hero-field .hero{padding-bottom:0}.hero-field .hero-in{align-items:end}.hero-field .hero-art{border-radius:calc(var(--r) * 2) calc(var(--r) * 2) 0 0;aspect-ratio:5/4}.hero-field .hero-copy{padding-bottom:2rem}}
+.bigfacts{list-style:none;margin:0;padding:1.2rem 0 0;border-top:1px solid rgba(255,255,255,.22);display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
+.bigfacts .fact-k{color:var(--soft-field)}.bigfacts li{display:flex;flex-direction:column;gap:.15rem}.bigfacts .fact-v a{color:var(--on-field)}.bigfacts .fact-big{color:var(--on-field)}
+
+.hero-poster .hero{background:var(--field);color:var(--on-field);padding-bottom:0}
+.hero-poster h1{color:var(--on-field);max-width:none;margin-bottom:.4rem}.hero-poster .hero-name{color:var(--spark)}.hero-poster .hero-in{padding-top:1rem}
+.hero-poster .lead{color:var(--soft-field)}
+.hero-poster .hero-art{background:var(--spark);aspect-ratio:4/3;max-height:26rem;border-radius:calc(var(--r) * 2) calc(var(--r) * 2) 0 0;align-self:end}.hero-poster .hero-copy{align-self:center;padding-bottom:1.5rem}
+.statbar-wrap{background:var(--deep);color:var(--on-deep)}.statbar{list-style:none;margin:0;padding:1.4rem 0;display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))}
+.statbar li{display:flex;flex-direction:column;gap:.1rem}.statbar .fact-k{color:var(--soft-deep)}.statbar .fact-big{color:var(--spark)}.statbar .fact-v a{color:var(--on-deep)}
+
+.hero-editorial .hero{border-bottom:1px solid var(--line)}.hero-editorial .hero-art{aspect-ratio:3/4;max-height:34rem}
+.hero-editorial h1{max-width:16ch}.hero-editorial .lead{font-style:italic}
+@media(min-width:60rem){.hero-editorial .hero-in{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
+.dl-facts{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}.dl-facts li{display:grid;grid-template-columns:8rem 1fr;gap:.2rem 1rem;padding:.7rem 0;border-bottom:1px solid var(--line);align-items:baseline}.dl-facts .fact-big{grid-column:2}.dl-facts .fact-k{grid-row:1}.dl-facts .fact-v{grid-column:2}
+
+/* sections */
+.band{padding:clamp(2.75rem,6.5vw,5rem) 0}.band.alt{background:var(--alt)}.sec-lead{color:var(--soft);max-width:36rem;margin-bottom:1.6rem}
+.page-head{padding:clamp(2.25rem,5vw,3.5rem) 0 1.2rem;border-bottom:1px solid var(--line)}.page-head .lead{margin-bottom:0}.page-head h1{max-width:20ch}
+.hero-field .page-head,.hero-poster .page-head{background:var(--field);color:var(--on-field);border:0;padding-bottom:2.5rem}.hero-field .page-head .lead,.hero-poster .page-head .lead{color:var(--soft-field)}
+.hero-field .page-head h1,.hero-poster .page-head h1{color:var(--on-field)}.hero-field .page-head a,.hero-poster .page-head a{color:var(--spark)}
+
+.svc{list-style:none;padding:0;margin:0}
+.svc-cards{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--spark);border-radius:var(--r);padding:1.3rem;transition:transform .2s ease,box-shadow .2s ease}.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.1)}
+.card h3 a,.tile h3 a,.row h3 a,.srow h3 a{color:inherit;text-decoration:none}.card p,.tile p,.row p,.srow p{margin:0;color:var(--soft)}
+.svc-tiles{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))}
+.tile{background:var(--card);border-radius:calc(var(--r) * 1.4);padding:1.5rem;display:flex;flex-direction:column;gap:.6rem;min-height:12rem}.glyph{width:3.2rem;height:3.2rem;flex:none}
+.tile-field{background:var(--field);color:var(--on-field)}.tile-field p{color:var(--soft-field)}
+.svc-rows{border-top:2px solid var(--ink)}.row{display:grid;gap:.2rem 1.4rem;grid-template-columns:3.4rem 1fr;padding:1.15rem .2rem;border-bottom:1px solid var(--line);align-items:baseline}
+.row-n{font:${f.weight} 1.9rem/1 var(--display);color:var(--link);grid-row:1/3}.row h3{margin:0}.row p{grid-column:2}
+@media(min-width:56rem){.row{grid-template-columns:4.5rem minmax(0,1fr) minmax(0,1.3fr);align-items:center}.row-n{grid-row:auto;font-size:2.4rem}.row p{grid-column:3}}
+.split{display:grid;gap:2rem}@media(min-width:60rem){.split{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:4rem}.split-head{position:sticky;top:6rem;align-self:start}}
+.svc-split .srow{padding:1.05rem 0;border-bottom:1px solid var(--line)}.svc-split{border-top:1px solid var(--line)}.srow h3{margin-bottom:.15rem}
+
+.process{list-style:none;padding:0;margin:1.6rem 0 0;display:grid;gap:1.3rem}@media(min-width:48rem){.process{grid-template-columns:repeat(3,1fr);gap:2rem}}
+.process li{display:flex;flex-direction:column;gap:.35rem;position:relative}.process strong{font-family:var(--display);font-size:1.2rem;font-weight:${f.weight};${caps}line-height:1.2}.process span:last-child{color:var(--soft)}
+.p-n{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:var(--pill);background:var(--spark);color:var(--on-spark);font:${f.weight} 1.15rem/1 var(--display)}
+.pr-rail .process li:not(:last-child)::after{content:"";position:absolute;left:3.3rem;right:-1rem;top:1.3rem;border-top:2px dashed var(--line);display:none}@media(min-width:48rem){.pr-rail .process li:not(:last-child)::after{display:block}}
+.pr-numerals .p-n{width:auto;height:auto;background:none;color:var(--link);font-size:4.4rem;line-height:.9;border-radius:0;display:block}
+
+.frames{list-style:none;padding:0;margin:0 0 1rem;display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.frame{aspect-ratio:4/3;border:2px dashed var(--line);border-radius:var(--r);display:grid;place-items:center;color:var(--soft);background:var(--card);font-weight:600;padding:1rem;text-align:center}
+.gap{border:2px dashed var(--line);border-radius:var(--r);padding:1rem 1.2rem;color:var(--soft);background:var(--card);margin:.5rem 0 1rem}
+.photos{list-style:none;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}.photos img{width:100%;height:auto;border-radius:var(--r)}
+.rev{display:flex;flex-wrap:wrap;align-items:center;gap:1.2rem 2.4rem}.rev-big{font:${f.weight} clamp(4rem,12vw,7.5rem)/.9 var(--display);margin:0;letter-spacing:${f.track}}.rev h2{margin-bottom:.3rem}.rev p{margin:0 0 .4rem;color:var(--soft)}
+.cta{background:var(--deep);color:var(--on-deep);padding:clamp(2.5rem,6vw,4.2rem) 0;position:relative;overflow:hidden}.cta::before{content:"";position:absolute;right:-5rem;top:-5rem;width:16rem;height:16rem;border-radius:50%;background:var(--spark);opacity:.18}
+.cta-in{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.2rem 2rem}.cta h2{color:var(--on-deep);margin:0;max-width:24ch}
+
+/* inner pages */
+.prose{max-width:46rem}.service{display:grid;grid-template-columns:3.4rem 1fr;gap:0 1.2rem;border-bottom:1px solid var(--line);padding:1.3rem 0}.service h2{font-size:1.5rem}.service p{margin:0;color:var(--soft)}.svc-cta{margin-top:1.8rem}.hours{list-style:none;padding:0}
+.about{display:grid;gap:2.5rem}@media(min-width:56rem){.about{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}}.about-art{border-radius:calc(var(--r) * 1.6);overflow:hidden;background:var(--alt);aspect-ratio:4/3;align-self:start}
 .contact{display:grid;gap:2.5rem}@media(min-width:56rem){.contact{grid-template-columns:3fr 2fr}}
+.form{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) * 1.4);padding:1.4rem}
 .form label{display:block;font-weight:600;margin:.9rem 0 .3rem}.opt{font-weight:400;color:var(--soft)}
-.form input,.form textarea{width:100%;font:inherit;padding:.7rem .8rem;border:1px solid #9aa1ab;border-radius:.4rem;min-height:48px}
-.form button{margin-top:1.2rem}.trap{position:absolute;left:-9999px}.form-status{font-weight:600;margin-top:1rem}.big-tel{font-size:1.6rem;font-weight:800}
-.foot{border-top:1px solid var(--line);padding:2.5rem 0 1.5rem;margin-top:2rem}.foot-in{display:grid;gap:1.5rem}@media(min-width:48rem){.foot-in{grid-template-columns:1fr 1fr}}
+.form input,.form textarea{width:100%;font:inherit;padding:.7rem .8rem;border:1px solid var(--soft);border-radius:var(--r);min-height:48px;background:var(--bg);color:var(--ink)}
+.form button{margin-top:1.2rem}.trap{position:absolute;left:-9999px}.form-status{font-weight:600;margin-top:1rem}.big-tel{font:${f.weight} 1.9rem/1.1 var(--display)}
+.foot{background:var(--alt);border-top:1px solid var(--line);padding:2.6rem 0 1.5rem}.foot-name{font-family:var(--display);font-size:1.2rem}.foot-in{display:grid;gap:1.5rem}@media(min-width:48rem){.foot-in{grid-template-columns:1fr 1fr}}
 .foot address{font-style:normal;line-height:1.9}.foot address a{display:inline-block;padding:.3rem 0;min-height:32px}.foot-links{list-style:none;padding:0;margin:0;columns:2}.foot-links a{display:inline-block;padding:.35rem 0;min-height:32px}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 `
+}
 
 const js = `// Menu closes after a choice; the estimate form posts to the site kit and says plainly what happened.
 document.addEventListener('click', (e) => { const m = document.querySelector('.menu[open]'); if (m && e.target.closest('.menu a')) m.removeAttribute('open') })

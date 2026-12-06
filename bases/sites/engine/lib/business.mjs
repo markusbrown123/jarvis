@@ -6,6 +6,7 @@ import { TRADES } from './score.mjs'
 
 export function fromLead(lead) {
   return {
+    id: lead.id,
     name: lead.name,
     trade: lead.trade,
     type: TRADES[lead.trade]?.schema ?? 'HomeAndConstructionBusiness',
