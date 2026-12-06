@@ -4,7 +4,7 @@ import { useHub, hubActions, markPresent, TOUCH, type View } from './hub/client'
 import { useStore } from './store'
 import { useStation, type DeskTab } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
-import { createSpeaker, cycleVoice, currentVoiceName, speakingNow } from './lib/tts'
+import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
 import * as sfx from './lib/sfx'
 import * as music from './lib/music'
@@ -580,6 +580,24 @@ export default function App() {
       voiceWarning.current = null
     }
   }
+
+  // His voice falling back to the system voice, or coming back, is always
+  // shown: the label names the voice in use and a notice says why it changed.
+  useEffect(
+    () =>
+      onCloudVoice((down) => {
+        const st = store.getState()
+        st.setVoice(currentVoiceName())
+        if (down) {
+          voiceWarning.current = 'ElevenLabs voice unreachable — speaking with the system voice until it is back.'
+          st.setError(voiceWarning.current)
+        } else {
+          onVoiceWarn(null)
+        }
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
 
   // -- power on -------------------------------------------------------------
 

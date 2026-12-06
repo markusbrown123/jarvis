@@ -107,6 +107,32 @@ if (typeof window !== 'undefined') {
  */
 let nativeBroken = false
 
+/**
+ * ElevenLabs could not be reached even after retrying, so sentences are being
+ * spoken by the system voice. Never a silent change of voice: the HUD is told
+ * when this flips either way (see `onCloudVoice`), and every new sentence tries
+ * ElevenLabs again so he goes back to his own voice as soon as it answers.
+ */
+let cloudDown = false
+const cloudWatchers = new Set<(down: boolean) => void>()
+
+/** Subscribe to the cloud voice dropping out or coming back. */
+export function onCloudVoice(cb: (down: boolean) => void): () => void {
+  cloudWatchers.add(cb)
+  return () => cloudWatchers.delete(cb)
+}
+
+function setCloudDown(down: boolean) {
+  if (cloudDown === down) return
+  cloudDown = down
+  diag.engine = down ? 'system' : 'elevenlabs'
+  console.warn(down ? '[jarvis] ElevenLabs unreachable — speaking with the system voice for now' : '[jarvis] ElevenLabs is back — his own voice again')
+  for (const cb of cloudWatchers) cb(down)
+}
+
+/** Waits between retries of the same ElevenLabs request. */
+const CLOUD_RETRY_MS = [350, 900]
+
 let speakingAt = 0
 
 /** When the current sentence started, or 0 if nothing is being spoken. The
@@ -248,7 +274,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
  *  always naming a speechSynthesis voice that a cloud or neural engine has
  *  quietly replaced. */
 export function currentVoiceName(): string {
-  if (USE_ELEVENLABS || caps().tts) return 'ElevenLabs'
+  if (USE_ELEVENLABS || caps().tts) return cloudDown ? 'System voice (ElevenLabs unreachable)' : 'ElevenLabs'
   if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
     return KOKORO_VOICE.replace(/^bm_/, '')
   }
@@ -389,8 +415,8 @@ export function createSpeaker(): Speaker {
       // for a session that had spoken every one of its sentences through
       // ElevenLabs, which makes the one field naming the engine useless
       // exactly when you are trying to work out which engine is at fault.
-      diag.engine = 'elevenlabs'
-      return fetchCloudAudio(text).catch(() => null)
+      diag.engine = cloudDown ? 'system' : 'elevenlabs'
+      return cloudAudio(text, () => cancelled)
     }
     if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
       diag.engine = 'kokoro'
@@ -751,7 +777,34 @@ export function createSpeaker(): Speaker {
 
 /** Only used when USE_ELEVENLABS is on. Bridge proxy first (it already holds
  *  the key), then a direct key, then null to fall back to the native voice. */
+/** HTTP status of the last failed cloud request, or 0 for no response at all. */
+let cloudStatus = 0
+
+/**
+ * The same ElevenLabs request, retried, before anything else is allowed to
+ * speak. The voice id is fixed by the bridge (or the configured key), so a
+ * retry is always the same voice. A refusal that will not change — no key, bad
+ * request — is not retried. While already marked down it tries once per
+ * sentence, so a dead service does not delay every line.
+ */
+async function cloudAudio(text: string, cancelled: () => boolean): Promise<string | null> {
+  const tries = cloudDown ? 1 : CLOUD_RETRY_MS.length + 1
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => setTimeout(r, CLOUD_RETRY_MS[i - 1]))
+    if (cancelled()) return null
+    const url = await fetchCloudAudio(text).catch(() => null)
+    if (url) {
+      setCloudDown(false)
+      return url
+    }
+    if (cloudStatus >= 400 && cloudStatus < 500 && cloudStatus !== 429) break
+  }
+  if (!cancelled()) setCloudDown(true)
+  return null
+}
+
 async function fetchCloudAudio(text: string): Promise<string | null> {
+  cloudStatus = 0
   if (BACKEND === 'bridge') {
     try {
       const res = await fetch(`${BRIDGE_HTTP_URL}/tts`, {
@@ -760,6 +813,7 @@ async function fetchCloudAudio(text: string): Promise<string | null> {
         body: JSON.stringify({ text }),
       })
       if (res.ok) return URL.createObjectURL(await res.blob())
+      cloudStatus = res.status
     } catch {
       /* fall through */
     }
@@ -788,6 +842,7 @@ async function fetchCloudAudio(text: string): Promise<string | null> {
         },
       )
       if (res.ok) return URL.createObjectURL(await res.blob())
+      cloudStatus = res.status
     } catch {
       /* fall through */
     }

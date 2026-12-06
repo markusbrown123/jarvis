@@ -45,6 +45,9 @@ async function localMic(): Promise<MediaDeviceInfo | null> {
 let opening: Promise<MediaStream> | null = null
 
 export function getMic(): Promise<MediaStream> {
+  // A device that was unplugged or taken over leaves a dead stream behind, and
+  // handing that back is what made every "reconnect" reopen nothing.
+  if (stream && stream.getAudioTracks().every((t) => t.readyState === 'ended')) releaseMic()
   if (stream) return Promise.resolve(stream)
   opening ??= openMic().finally(() => {
     opening = null

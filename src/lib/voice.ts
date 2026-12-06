@@ -426,10 +426,14 @@ export const diag = {
 /** How long one transcription may take before it is abandoned. Without a bound
  *  a single stalled request blocks every segment queued behind it. */
 const STT_TIMEOUT_MS = 15000
+/** Pause before the one retry of a transcription lost to a dropped connection. */
+const STT_RETRY_MS = 700
 /** A segment this large is real speech (~2s+ of Opus), not a click. */
 const SPEECH_BYTES = 10000
 /** Rebuilding the mic more often than this means rebuilding is not helping. */
 const RECOVER_COOLDOWN_MS = 8000
+/** Waits between reconnect attempts while the microphone will not come back. */
+const RECONNECT_BACKOFF_MS = [1000, 2500, 5000, 10000]
 
 /** Record why a transcript went nowhere. Silence always has a reason; this is
  *  the difference between debugging it and speculating about it. */
@@ -570,12 +574,25 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       if (failStreak >= 3) recover('transcription failing')
     }
     try {
-      const res = await fetch(`${BRIDGE_HTTP_URL}/stt`, {
-        method: 'POST',
-        headers: { 'content-type': blob.type || 'audio/webm' },
-        body: blob,
-        signal: AbortSignal.timeout(STT_TIMEOUT_MS),
+      const send = () =>
+        fetch(`${BRIDGE_HTTP_URL}/stt`, {
+          method: 'POST',
+          headers: { 'content-type': blob.type || 'audio/webm' },
+          body: blob,
+          signal: AbortSignal.timeout(STT_TIMEOUT_MS),
+        })
+      // The speech service dropping for a moment (bridge restarting, a gateway
+      // error) must not cost the sentence that was just spoken: try once more.
+      // A timeout is not retried — it would hold the whole queue for another
+      // full window.
+      let res = await send().catch((err) => {
+        if (err instanceof DOMException && err.name === 'TimeoutError') throw err
+        return null
       })
+      if (!res || res.status === 502 || res.status === 503 || res.status === 504) {
+        await new Promise((r) => setTimeout(r, STT_RETRY_MS))
+        res = await send()
+      }
       diag.idleMs = Math.round(performance.now() - t0)
       if (!res.ok) {
         diag.lastError = `stt ${res.status}`
@@ -667,6 +684,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
   }
 
   let bargeTimer: ReturnType<typeof setTimeout> | null = null
+  let recovering = false
 
   const vadHandlers: VadHandlers = {
     onStart: () => {
@@ -732,7 +750,9 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     onError: (message) => {
       diag.lastError = 'capture'
       diag.running = false
-      h.onError(message)
+      // A re-open that fails mid-recovery is retried by the recovery loop and
+      // shown as "reconnecting"; a second, final-sounding error would be false.
+      if (!recovering) h.onError(message)
     },
   }
 
@@ -744,8 +764,13 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
    * device itself has gone, the microphone stream. Everything that can wedge
    * "mic light on, nothing heard" lives in those three, so a fresh set is the
    * recovery whatever the cause.
+   *
+   * It keeps going until the detector is live again. It used to try once and
+   * give up, leaving the HUD on "Reconnecting microphone…" for good: a failed
+   * re-open handed back a detector that looked healthy to every check, so
+   * nothing ever tried again. After a failed pass the next one takes a brand
+   * new stream rather than reusing whatever the last one left behind.
    */
-  let recovering = false
   let lastRecoverAt = 0
   function recover(reason: string) {
     if (ended || recovering) return
@@ -755,26 +780,43 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     lastRecoverAt = now
     diag.recoveries++
     diag.lastRecovery = `${new Date(now).toISOString()} ${reason}`
-    warn(`Voice input stalled (${reason}) — restarting the microphone.`, 6000)
+    warn(`Voice input stalled (${reason}) — reconnecting the microphone.`)
     void (async () => {
       try {
-        if (bargeTimer) clearTimeout(bargeTimer)
-        bargeTimer = null
-        const trackGone = vad?.health().track !== 'live'
-        vad?.stop()
-        if (trackGone) releaseMic()
-        await getMic()
-        // Rebuilt after a release; a no-op when the analyser still stands.
-        await startAnalyser().catch(() => {})
-        if (ended) return
-        segMode = 'deaf'
-        vad = await startVad(vadHandlers)
-        diag.running = vad.live()
-        if (!vad.live()) warn('Voice input is down — the microphone could not be restarted.')
-      } catch (err) {
-        diag.running = false
-        diag.lastError = String(err)
-        warn('Voice input is down — the microphone could not be restarted.')
+        for (let attempt = 0; !ended; attempt++) {
+          if (attempt) await new Promise((r) => setTimeout(r, RECONNECT_BACKOFF_MS[Math.min(attempt - 1, RECONNECT_BACKOFF_MS.length - 1)]))
+          if (ended) return
+          try {
+            if (bargeTimer) clearTimeout(bargeTimer)
+            bargeTimer = null
+            const trackGone = vad?.health().track !== 'live'
+            vad?.stop()
+            if (trackGone || attempt > 0) releaseMic()
+            await getMic()
+            // Rebuilt after a release; a no-op when the analyser still stands.
+            await startAnalyser().catch(() => {})
+            if (ended) return
+            segMode = 'deaf'
+            lastMode = 'deaf'
+            vad = await startVad(vadHandlers)
+            if (!vad.live()) throw new Error('the detector did not start')
+            diag.running = true
+            diag.lastError = ''
+            failStreak = 0
+            emptyStreak = 0
+            warn('Microphone reconnected.', 3000)
+            return
+          } catch (err) {
+            diag.running = false
+            if (err instanceof DOMException && err.name === 'NotAllowedError') {
+              diag.lastError = 'mic'
+              h.onError('Microphone access denied — voice input is unavailable.')
+              return
+            }
+            diag.lastError = String(err)
+            console.warn(`[jarvis] voice: microphone reconnect attempt ${attempt + 1} failed — ${String(err)}`)
+          }
+        }
       } finally {
         recovering = false
       }
@@ -785,6 +827,9 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
   let mutedSeconds = 0
   const checkHealth = () => {
     if (ended || recovering || !vad) return
+    // A detector that is stopped, or never started, reads as a quiet room to
+    // every check below, so it has to be caught first.
+    if (!vad.live()) return recover('microphone session lost')
     const hl = vad.health()
     if (hl.track === 'ended') return recover('microphone disconnected')
     if (hl.ctx === 'closed' || hl.notRunningMs > 3000) return recover('audio engine suspended')

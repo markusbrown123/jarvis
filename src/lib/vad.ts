@@ -320,13 +320,14 @@ export async function startVad(h: VadHandlers): Promise<Vad> {
 
   return {
     stop: () => {
+      if (stopped) return
       stopped = true
       cancelAnimationFrame(raf)
       clearInterval(fallback)
       discardRecorder()
       try {
         source.disconnect()
-        void ctx.close()
+        ctx.close().catch(() => {})
       } catch {
         /* noop */
       }
