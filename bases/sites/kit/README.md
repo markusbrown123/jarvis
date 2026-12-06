@@ -16,6 +16,7 @@ Nothing is ever emailed or texted from here.
 | `netlify/functions/stripe.mjs` | `POST /api/stripe` — Stripe's webhook, signature checked; records the payment once. |
 | `netlify/functions/admin.mjs` | `/api/admin/clients` — JARVIS creates and updates clients (`KIT_ADMIN_KEY`). Price can't change once agreed. |
 | `lib/reminders.mjs`, `tools/reminders.mjs` | The day-before reminder for each booked call: when it falls due (09:00 owner time, `KIT_OWNER_TZ`, default America/New_York), and the note drafted from the site's `reminder` block. `node tools/reminders.mjs` prints what's due from the live feed (`KIT_URL`, `KIT_ADMIN_KEY`) or `--file feed.json`. Sends nothing. |
+| `tools/check-booking.mjs` | The test for the first real Cal.com booking: checks the join link and attendee time zone arrive, and shows the reminder it would draft. `--payload body.json`, `--file feed.json`, or the live feed. Steps in `../MEETINGS.md`. |
 | `bridge-patch/reminders.patch` | JARVIS's side: puts each due reminder on the Needs list. Apply once: `git -C ~/jarvis apply bases/sites/kit/bridge-patch/reminders.patch`, then restart the bridge. |
 | `lib/agreement.mjs`, `lib/clients.mjs` | The website services agreement (versioned by hash), and client records in Blobs. |
 | `sites/*.mjs` | One file per site: its facts, greeting, suggestions, allowed origins. The assistant answers only from `facts`. |

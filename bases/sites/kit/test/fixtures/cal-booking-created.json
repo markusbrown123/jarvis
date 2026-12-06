@@ -1,0 +1,32 @@
+{
+  "triggerEvent": "BOOKING_CREATED",
+  "createdAt": "2026-12-08T14:02:11.000Z",
+  "payload": {
+    "type": "discovery-call",
+    "title": "Discovery call between Markus Brown and Sam Rivera",
+    "description": "",
+    "additionalNotes": "A site with booking",
+    "customInputs": {},
+    "startTime": "2026-12-10T19:00:00Z",
+    "endTime": "2026-12-10T19:15:00Z",
+    "organizer": { "id": 1, "name": "Markus Brown", "email": "owner@example.com", "username": "automaton", "timeZone": "America/New_York", "language": { "locale": "en" }, "utcOffset": -300 },
+    "responses": {
+      "name": { "label": "your_name", "value": "Sam Rivera", "isHidden": false },
+      "email": { "label": "email_address", "value": "Sam@Roofs.com", "isHidden": false },
+      "notes": { "label": "What do you need?", "value": "A site with booking", "isHidden": false },
+      "location": { "label": "location", "value": { "optionValue": "", "value": "integrations:daily" }, "isHidden": false }
+    },
+    "userFieldsResponses": {},
+    "attendees": [{ "email": "Sam@Roofs.com", "name": "Sam Rivera", "timeZone": "America/Chicago", "language": { "locale": "en" }, "utcOffset": -360 }],
+    "location": "https://app.cal.com/video/sraSRLXw3RJ7weikKPXuhg",
+    "destinationCalendar": null,
+    "hideCalendarNotes": false,
+    "requiresConfirmation": false,
+    "eventTypeId": 123,
+    "uid": "kJp3x9QmT2vLwRn8dYhB4e",
+    "bookingId": 4567,
+    "status": "ACCEPTED",
+    "metadata": { "videoCallUrl": "https://app.cal.com/video/sraSRLXw3RJ7weikKPXuhg" },
+    "length": 15
+  }
+}

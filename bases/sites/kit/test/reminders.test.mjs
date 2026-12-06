@@ -77,3 +77,37 @@ test('tools/reminders.mjs: reads a saved feed page, uses each booking\'s latest 
   assert.match(run('--now', '2026-12-09T15:00:00Z', '--all'), /Far Future/)
   assert.match(run('--now', '2026-12-08T15:00:00Z'), /No reminders due/)
 })
+
+test('a Cal.com booking body (shape read from Cal.com\'s source): link and attendee zone reach the draft', () => {
+  const fixture = join(import.meta.dirname, 'fixtures', 'cal-booking-created.json')
+  const out = execFileSync('node', [join(import.meta.dirname, '..', 'tools', 'check-booking.mjs'), '--payload', fixture], { encoding: 'utf8' })
+  assert.doesNotMatch(out, /FAIL|WARN/)
+  assert.match(out, /Their time: Thursday, December 10 at 1:00 PM CST/)
+  assert.match(out, /You can join here: https:\/\/app\.cal\.com\/video\//)
+
+  const dir = mkdtempSync(join(tmpdir(), 'kit-'))
+  const bad = JSON.parse(execFileSync('cat', [fixture], { encoding: 'utf8' }))
+  delete bad.payload.metadata
+  bad.payload.location = 'integrations:daily'
+  bad.payload.attendees[0].timeZone = ''
+  const f = join(dir, 'bad.json')
+  writeFileSync(f, JSON.stringify(bad))
+  let failed
+  try {
+    execFileSync('node', [join(import.meta.dirname, '..', 'tools', 'check-booking.mjs'), '--payload', f], { encoding: 'utf8', stdio: 'pipe' })
+  } catch (e) {
+    failed = e
+  }
+  assert.equal(failed?.status, 1)
+  assert.match(failed.stdout, /FAIL  payload\.metadata\.videoCallUrl/)
+  assert.match(failed.stdout, /FAIL  payload\.attendees\[0\]\.timeZone/)
+})
+
+test('a join link on an unfamiliar host is kept out of the draft and flagged to Markus', () => {
+  const odd = b({ joinUrl: 'https://evil.example/join' })
+  assert.doesNotMatch(draftReminder(odd, getSite('automaton')).body, /evil\.example/)
+  assert.match(reminderItem(odd, getSite('automaton')).why, /unfamiliar site/)
+  assert.match(draftReminder(b({ joinUrl: 'https://meet.google.com/abc-defg-hij' }), getSite('automaton')).body, /meet\.google\.com/)
+  assert.doesNotMatch(draftReminder(b({ joinUrl: 'https://notcal.com.evil.example/x' }), getSite('automaton')).body, /join here/)
+  assert.doesNotMatch(reminderItem(b({ joinUrl: 'https://app.cal.com/video/x' }), getSite('automaton')).why, /unfamiliar/)
+})

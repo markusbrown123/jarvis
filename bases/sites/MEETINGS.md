@@ -27,6 +27,40 @@ premium client needs the Cal.com branding removed.
   attendees: [{ name, email, timeZone }], responses: { <field>: { label, value } } } }`.
   *Field names beyond these are unconfirmed; test with a real booking.*
 
+## Checked against Cal.com's source (2026-12-06)
+
+Read from `calcom/cal.com` on GitHub (`packages/features/webhooks/lib/sendPayload.ts`,
+`packages/features/bookings/lib/service/RegularBookingService.ts`, `main`), not from a real booking:
+
+- **Body**: `{ triggerEvent, createdAt, payload }`; the payload is the booking event plus `uid`,
+  `bookingId`, `status`, `metadata`. Confirmed.
+- **Signature**: `X-Cal-Signature-256` is the lowercase **hex** HMAC-SHA256 of the raw body with the
+  webhook secret (`createWebhookSignature`); a webhook with no secret sends the literal
+  `no-secret-provided`, which the kit refuses. A `X-Cal-Webhook-Version` header is sent too. Confirmed.
+- **Attendee zone**: `payload.attendees[].timeZone`, an IANA name, plus `utcOffset` in minutes. Confirmed.
+- **Join link**: `payload.metadata.videoCallUrl`, set when the booking has a video location (Cal Video,
+  Meet, Zoom). For the webhook, `payload.location` is also set to that link when there is one; for Cal Video
+  the form response's location is `integrations:daily` (not a link; the kit skips it). Confirmed.
+- **One thing to know**: Cal.com builds `metadata` as `{ ...videoCallUrl, ...reqBody.metadata }`, so metadata
+  the booker sends can overwrite the link. The kit therefore leaves a join link on an unfamiliar host out of
+  the reminder draft and says so on the Needs item (`knownJoinLink` in `kit/lib/reminders.mjs`).
+- Still unconfirmed until a real booking: that **your** event type's location (Cal Video by default) puts the
+  link in `metadata.videoCallUrl` on `BOOKING_CREATED` itself and not only on a later event.
+
+### The real test (once the Cal.com account exists, ~10 minutes)
+
+1. Do the Cal.com steps in `kit/README.md` (event type "Discovery call", location Cal Video, webhook to
+   `/api/booking?site=automaton`, secret = `CAL_WEBHOOK_SECRET`).
+2. Book it yourself from the live page as a test guest, with a second email address and a time zone
+   different from yours (pick another zone in Cal.com's picker).
+3. `KIT_URL=… KIT_ADMIN_KEY=… node kit/tools/check-booking.mjs` — every line should say PASS, and the drafted
+   reminder should show the call in the guest's zone and yours, with the join link. Rerun after a
+   reschedule and after a cancel (a cancelled call drafts nothing: `node kit/tools/reminders.mjs --all`).
+4. Optional, for the raw body: if Cal.com's webhook page lets you copy a delivery, save it as `body.json` and
+   run `node kit/tools/check-booking.mjs --payload body.json`.
+   `kit/test/fixtures/cal-booking-created.json` is a stand-in built from the source above, not a capture.
+5. Cancel the test booking afterwards so no test guest stays on the calendar.
+
 ## Calendly, for reference
 
 Webhooks on Standard ($10/seat/month yearly) and up, created through the API only
@@ -36,6 +70,9 @@ Webhooks on Standard ($10/seat/month yearly) and up, created through the API onl
 
 ## Sources
 
+- https://github.com/calcom/cal.com/blob/main/packages/features/webhooks/lib/sendPayload.ts
+- https://github.com/calcom/cal.com/blob/main/packages/features/bookings/lib/service/RegularBookingService.ts
+- https://hookdeck.com/webhooks/platforms/guide-to-cal-com-webhooks-features-and-best-practices
 - https://cal.com/pricing · https://cal.com/faq · https://cal.com/help/webhooks
 - https://cal.com/docs/developing/guides/automation/webhooks
 - https://cal.com/docs/api-reference/v2/webhooks/create-a-webhook

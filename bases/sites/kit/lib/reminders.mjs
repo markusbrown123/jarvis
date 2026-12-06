@@ -79,6 +79,19 @@ export function whenIn(startMs, tz) {
 
 const httpsOnly = (u) => (typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u) ? u : '')
 
+// Cal.com merges the booker's own `metadata` over its video link, so a link on another host is only put
+// in the draft once Markus has looked at it (reminderItem says so).
+const KNOWN_CALL_HOSTS = /(^|\.)(cal\.com|daily\.co|meet\.google\.com|zoom\.us|zoom\.com|teams\.microsoft\.com|teams\.live\.com|whereby\.com|webex\.com|gotomeeting\.com)$/i
+export function knownJoinLink(u) {
+  const url = httpsOnly(u)
+  if (!url) return ''
+  try {
+    return KNOWN_CALL_HOSTS.test(new URL(url).hostname) ? url : ''
+  } catch {
+    return ''
+  }
+}
+
 /**
  * The draft: { subject, body, whenForThem, whenForOwner }. The wording of what the call
  * covers and what to bring comes from the site's `reminder` block (kit/sites/*.mjs), so it
@@ -93,7 +106,7 @@ export function draftReminder(b, site, { tz = DEFAULT_TZ, signoff = 'Markus' } =
   const whenForOwner = whenIn(start, tz)
   const minutes = Date.parse(b.end) > start ? Math.round((Date.parse(b.end) - start) / 60000) : 0
   const length = minutes ? `${minutes}-minute ` : ''
-  const join = httpsOnly(b.joinUrl)
+  const join = knownJoinLink(b.joinUrl)
   const lines = [
     `Hi ${firstName(b.name)},`,
     '',
@@ -125,10 +138,11 @@ export function draftReminder(b, site, { tz = DEFAULT_TZ, signoff = 'Markus' } =
 export function reminderItem(b, site, { tz = DEFAULT_TZ } = {}) {
   const d = draftReminder(b, site, { tz })
   const them = d.whenForThem === d.whenForOwner ? '' : ` (${d.whenForThem} for them)`
+  const odd = httpsOnly(b.joinUrl) && !knownJoinLink(b.joinUrl) ? ` The join link (${b.joinUrl}) is on an unfamiliar site, so it is left out of the draft: check it, add it yourself if it is right.` : ''
   return {
     id: reminderId(b),
     title: `Send a reminder: ${b.name || b.email}, ${d.whenForOwner}`.slice(0, 140),
-    why: `${b.name || 'They'} booked a ${site?.reminder?.call ?? 'call'} for ${d.whenForOwner}${them}. Nothing goes out until you send it.`,
+    why: `${b.name || 'They'} booked a ${site?.reminder?.call ?? 'call'} for ${d.whenForOwner}${them}. Nothing goes out until you send it.${odd}`,
     instructions: `To: ${b.email}\nSubject: ${d.subject}\n\n${d.body}`,
     subject: d.subject,
     body: d.body,
