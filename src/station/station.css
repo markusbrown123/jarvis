@@ -1931,3 +1931,13 @@
     display: none;
   }
 }
+
+/* Composer's muted notice (lives here: talkchat.css is shared with other edits) */
+.tc-muted {
+  margin: 0 6px 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--red);
+  border-radius: 14px;
+  color: var(--red);
+  font: 500 12px var(--head);
+}

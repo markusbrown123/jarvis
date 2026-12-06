@@ -289,7 +289,7 @@ export default function App() {
         // Stay open. Having to say his name again to add one more sentence is
         // the difference between a conversation and a vending machine. Turns
         // started by hand end by hand, so those go back to standby.
-        if (store.getState().talkMode === 'auto') listen(FOLLOW_UP_MS)
+        if (store.getState().talkMode === 'auto' && store.getState().micArmed) listen(FOLLOW_UP_MS)
         else goDormant()
       }
     }
@@ -325,7 +325,7 @@ export default function App() {
 
   const onWake = (trailing: string) => {
     const phase = store.getState().phase
-    if (phase === 'offline' || phase === 'boot') return
+    if (phase === 'offline' || phase === 'boot' || !store.getState().micArmed) return
 
     store.getState().setError(null)
     sfx.play('wake')
@@ -357,7 +357,7 @@ export default function App() {
   const onSpeechStart = () => {
     clearIdle()
     const phase = store.getState().phase
-    if (phase === 'offline' || phase === 'boot' || phase === 'dormant') return
+    if (phase === 'offline' || phase === 'boot' || phase === 'dormant' || !store.getState().micArmed) return
 
     const wasBusy =
       phase === 'thinking' || phase === 'tooling' || phase === 'speaking'
@@ -390,7 +390,7 @@ export default function App() {
 
   const onUtterance = (text: string) => {
     const phase = store.getState().phase
-    if (phase === 'offline' || phase === 'boot' || phase === 'dormant') return
+    if (phase === 'offline' || phase === 'boot' || phase === 'dormant' || !store.getState().micArmed) return
 
     // People keep using his name as a vocative once they're already talking to
     // him. Strip it rather than sending "jarvis" to the model as a question.
@@ -533,10 +533,14 @@ export default function App() {
     const st = store.getState()
     if (on === st.micArmed) return
     if (!on) {
+      // Flag first: anything the recogniser still delivers sees a deaf mic.
+      st.setMicArmedFlag(false)
       voice.current?.stop()
       voice.current = null
       releaseMic()
-      st.setMicArmedFlag(false)
+      carry.current = null
+      finishing.current = false
+      st.setCaption('')
       if (st.phase === 'listening' || st.phase === 'waking') goDormant()
       return
     }
@@ -546,7 +550,15 @@ export default function App() {
     } catch {
       /* the reactor just won't pulse with your voice */
     }
-    if (handlers.current) voice.current = await startVoice(handlers.current)
+    if (!handlers.current) return
+    const v = await startVoice(handlers.current)
+    // Muted again while the mic was opening: don't leave a recogniser running.
+    if (!store.getState().micArmed) {
+      v.stop()
+      releaseMic()
+      return
+    }
+    voice.current = v
   }
 
   const sendText = (text: string) => {
@@ -558,6 +570,7 @@ export default function App() {
   }
 
   const onPartial = (text: string) => {
+    if (!store.getState().micArmed) return
     store.getState().setCaption(text)
   }
 
@@ -970,8 +983,9 @@ export default function App() {
     pump()
 
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      const t = e.target as HTMLElement | null
+      const tag = t?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return
 
       // V auditions the next British voice installed on this machine. Which
       // ones exist varies per Mac, so hearing them beats trusting a ranking.
@@ -1025,8 +1039,8 @@ export default function App() {
         return
       }
 
-      // M releases or re-opens the microphone.
-      if (e.key === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // M releases or re-opens the microphone. Caps Lock sends 'M'.
+      if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault()
         void setMicArmed(!store.getState().micArmed)
         return

@@ -561,6 +561,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       drop('recorded while the mic was not listening')
       return
     }
+    if (ended) return
     const mode: VoiceMode = finishing ? 'dictate' : h.mode()
     if (mode === 'deaf') return
     const t0 = performance.now()
@@ -594,12 +595,15 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
         res = await send()
       }
       diag.idleMs = Math.round(performance.now() - t0)
+      // Stopped (muted) while this was in flight: the words are discarded.
+      if (ended) return
       if (!res.ok) {
         diag.lastError = `stt ${res.status}`
         failed(`transcription failed (${res.status})`)
         return
       }
       const { text } = (await res.json()) as { text?: string }
+      if (ended) return
       const said = stripNoiseTags((text ?? '').trim())
       diag.lastError = ''
       failStreak = 0
@@ -718,6 +722,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       }
     },
     onEnd: (blob) => {
+      if (ended) return
       if (bargeTimer) {
         clearTimeout(bargeTimer)
         bargeTimer = null
@@ -864,6 +869,9 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
   return {
     stop: () => {
       ended = true
+      pendingAudio.length = 0
+      if (bargeTimer) clearTimeout(bargeTimer)
+      bargeTimer = null
       clearInterval(guardPoll)
       clearInterval(healthPoll)
       if (warnTimer) clearTimeout(warnTimer)
@@ -1035,6 +1043,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
   }
 
   const onResult = (e: any) => {
+    if (stopped) return
     touch()
     const mode = h.mode()
     diag.mode = mode
@@ -1150,7 +1159,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       rec = null
       // A session ending is an endpoint: whatever it heard and nobody has used
       // yet goes now, before its results are gone with it.
-      if (pending()) {
+      if (pending() && !stopped) {
         const mode = h.mode()
         if (mode === 'dictate') {
           const text = pending()

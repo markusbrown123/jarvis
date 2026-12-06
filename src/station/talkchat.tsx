@@ -3,6 +3,7 @@ import { hubActions, useHub } from '../hub/client'
 import { ago } from '../hub/format'
 import { bridgeLink } from '../config'
 import { TestingToggle, heldNote, useDoIt, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
+import { useStore } from '../store'
 import { typing } from './shared'
 import './talkchat.css'
 
@@ -324,6 +325,7 @@ export const mentionsNeeds = (t: { text: string; tools?: string[] }) =>
 
 export function Composer({ onSend, offline }: { onSend: (t: string) => void; offline: boolean }): ReactNode {
   const [text, setText] = useState('')
+  const muted = useStore((s) => !s.micArmed)
   const area = useRef<HTMLTextAreaElement>(null)
   const submit = () => {
     const t = text.trim()
@@ -351,6 +353,11 @@ export function Composer({ onSend, offline }: { onSend: (t: string) => void; off
         submit()
       }}
     >
+      {muted && !offline && (
+        <div className="tc-muted" role="status">
+          Microphone muted — not listening. Type below, or press M to unmute.
+        </div>
+      )}
       <div className="tc-pill">
         <textarea
           ref={area}
