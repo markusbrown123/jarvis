@@ -49,9 +49,11 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
-2026-12-07 — Kit deploy and shipped-site check done: live kit probed read-only, and `ship.mjs` run end to end for three packages in real Chrome at phone and desktop widths (52 checks pass, 93 unit tests); nothing deployed. Next: publish a sample client live (needs his yes), fix the live bot's stale $299 line, then the middle plan and price ladder.
+2026-12-07 — Furman St Kling clips re-checked and left on hold, nothing spent: no yes or cap on record, spend.jsonl has no Furman line, and Markus's Dec 7 note says skip Kling clip milestones and not to work on Furman or Ridge Rd until tomorrow. Next: the live sample client publish, the stale $299 bot facts, and the price ladder.
 
 ## From Markus
+- 2026-12-07: Markus, Dec 7: confirmed the live bot may quote the new ladder (Launch $1,200 + $79/mo, Premium $3,500 + $149/mo, Signature $7,500 + $299/mo). Update kit/sites/automaton.mjs facts and redeploy.
+- 2026-12-07: Markus, Dec 7: YES to publishing one sample client live on the kit (admin POST with the origin, then a Netlify deploy of the built site/, driven with the same check pointed at live). Use a fictional trade-business sample, labelled as a sample, never Ridge Rd or Furman St. The admin key is not in files: if it is not in the environment, ask him for it at the desk. No emails, texts or charges.
 - 2026-12-07: Markus, Dec 7: do NOT work on, show or mention Ridge Rd or Furman St until tomorrow. Skip all Kling clip milestones for them. Work only on NYC and Miami apartment style research, the client sites kit and trade leads.
 - 2026-12-07: Packages set by JARVIS at Markus's request (Dec 7), pick smart for premium and real clients: Launch $1,200 + $79/mo (premium trade site, booking bot, missed-call text-back, quote page); Premium $3,500 + $149/mo (adds walkthrough videos, lead follow-up, extra pages); Signature $7,500 + $299/mo (interactive building explorer and walkthroughs per listing, real estate). Use these in the tier sheet, the close page and the site kit; close_prepare plans map launch to Launch and premium to Premium. Markus can change them.
 - 2026-12-07: Markus, Dec 6 11:41 PM: build the tower/apartment explorer for buildings where each floor is the whole residence (full-floor apartments), sold like the references in bases/sites/references; find clients and prospects who want it. Jobs started: full-floor explorer mode, and a ranked prospect list in bases/realestate/prospects.
