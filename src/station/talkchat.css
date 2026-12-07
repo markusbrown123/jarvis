@@ -225,64 +225,11 @@
   transform: none;
 }
 
-/* ---- needs as messages */
+/* ---- quiz card helpers */
 
-.tc-needs {
-  gap: 10px;
-}
-.tc-need {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.tc-need > p,
-.tc-need > .tc-codewrap {
-  margin: 0;
-}
-.tc-need-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--tc-muted);
-}
-.tc-need-tag {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #2b2b2b;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #cfcfcf;
-}
-.tc-g-calls .tc-need-tag,
-.tc-g-bookings .tc-need-tag,
-.tc-g-saving .tc-need-tag {
-  background: rgba(245, 165, 36, 0.16);
-  color: #f5b04a;
-}
-.tc-g-paused .tc-need-tag {
-  color: #8a8a8a;
-}
 .tc-lead {
   font-size: 18px;
 }
-.tc-check {
-  font-size: 14px;
-  color: var(--tc-muted);
-}
-.tc-check.ok {
-  color: var(--tc-green);
-}
-.tc-need-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-.tc-done,
 .tc-btn {
   display: inline-flex;
   align-items: center;
@@ -299,32 +246,9 @@
 .tc-btn:hover {
   background: #2b2b2b;
 }
-.tc-bubble a.tc-btn {
-  color: var(--tc-text);
-  text-decoration: none;
-}
-.tc-done {
-  border-color: transparent;
-  background: #ececec;
-  color: #141414;
-  font-weight: 600;
-}
-.tc-done:hover:not(:disabled) {
-  background: #fff;
-}
-.tc-done:disabled,
 .tc-btn:disabled {
   opacity: 0.5;
   cursor: default;
-}
-.tc-done svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* ---- ChatGPT-style composer */
@@ -406,66 +330,6 @@
   }
 }
 
-.tc-needs-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  color: var(--tc-muted, #9a9a9a);
-}
-
-/* ---- needs dock: one collapsed line above the composer, never over the chat */
-
-.tc-needs-dock {
-  flex: none;
-  padding: 0 14px 8px;
-  max-height: 40vh;
-  overflow-y: auto;
-}
-.tc-needs-toggle {
-  width: 100%;
-  text-align: left;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--tc-line, rgba(255, 255, 255, 0.14));
-  background: rgba(255, 255, 255, 0.05);
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-.tc-needs-dock .tc-needs {
-  margin-top: 8px;
-}
-.tc-needs-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.tc-needs-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.tc-needs-h {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tc-muted);
-}
-.tc-needs-h span {
-  margin-left: 6px;
-  color: #cfcfcf;
-}
-.tc-need-top > .tc-need {
-  border-radius: 18px;
-  border: 1px solid rgba(245, 176, 74, 0.55);
-  box-shadow: 0 0 0 3px rgba(245, 176, 74, 0.12);
-}
-
 /* ---- quiz card: survey questions and Needs decisions */
 
 .tc-quiz {
@@ -475,8 +339,7 @@
   width: 100%;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.tc-quiz > p,
-.tc-quiz .tc-codewrap {
+.tc-quiz > p {
   margin: 0;
 }
 .tc-quiz-meta {
@@ -573,7 +436,4 @@
 .tc-other input:focus {
   outline: none;
   border-color: rgba(255, 255, 255, 0.3);
-}
-.tc-need > .tc-quiz {
-  border-color: rgba(255, 255, 255, 0.12);
 }

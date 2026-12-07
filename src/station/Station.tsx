@@ -14,11 +14,12 @@ import { ZONE, ZONES, type View as Focus, type ZoneId } from './layout'
 import { describe, termMatch } from './describe'
 import { Detail } from './Detail'
 import { DeskCode, DeskIdeas } from './desk'
-import { Composer, Markdown, NeedsMessages, SurveyCards } from './talkchat'
+import { Composer, Markdown, SurveyCards } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
-import { FeedBadge, FeedList } from './livefeed'
+import { FeedList } from './livefeed'
+import { TaskSidebar } from './sidebar'
 import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
 import './station.css'
@@ -393,13 +394,11 @@ function TalkPanel() {
   const tool = useStore((s) => s.activeTool)
   const c = useStore((s) => s.controls)
   const body = useRef<HTMLDivElement>(null)
-  const needCount = useHub((s) => s.state?.need?.waiting ?? 0)
   const asked = useStore((s) => s.surveys.length)
-  const [needsOpen, setNeedsOpen] = useState(false)
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
-  }, [turns, live, caption, needCount, asked])
+  }, [turns, live, caption, asked])
   const shown = turns.slice(-14)
   const tab = useStation((s) => s.desk.tab)
   const setDesk = useStation((s) => s.setDesk)
@@ -460,14 +459,6 @@ function TalkPanel() {
               </p>
             )}
           </div>
-          {needCount > 0 && (
-            <div className="tc-needs-dock">
-              <button type="button" className="tc-needs-toggle" aria-expanded={needsOpen} onClick={() => setNeedsOpen((o) => !o)}>
-                {needCount === 1 ? 'One step needs you' : `Your next step · ${needCount} waiting`} {needsOpen ? '▾' : '▸'}
-              </button>
-              {needsOpen && <NeedsMessages />}
-            </div>
-          )}
           <Composer onSend={(t) => c.sendText(t)} offline={phase === 'offline'} />
         </>
       )}
@@ -545,7 +536,7 @@ export function Station() {
       {mode === 'talk' && (
         <>
           <TalkPanel />
-          <FeedBadge />
+          <TaskSidebar />
         </>
       )}
       {(mode === 'command' || mode === 'talk') && <Mission />}
