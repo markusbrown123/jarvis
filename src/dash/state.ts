@@ -33,9 +33,10 @@ export type InputState = { label: string; tone: 'off' | 'idle' | 'live' | 'held'
  * "Listening" when capture has failed or the mic has been released.
  */
 export function inputState(): InputState {
-  const { phase, micArmed, talkMode, caption, activeTool } = useStore.getState()
+  const { phase, micArmed, wispr, talkMode, caption, activeTool } = useStore.getState()
   if (phase === 'offline') return { label: 'Offline — press Start', tone: 'off' }
   if (phase === 'boot') return { label: 'Starting…', tone: 'busy' }
+  if (wispr) return { label: 'Wispr Flow — mic off, paste or copy to talk', tone: 'off' }
   if (!micArmed) return { label: 'Muted — press M', tone: 'off' }
   // Red only when a person has to act (permission refused). Anything else is
   // being retried on its own, so it is shown as work in progress, never as a fault.

@@ -105,7 +105,7 @@ function jobNode(j: Job): JobNode {
   }
 }
 
-export function buildModel(s: HubState | null, link: string, voice: { phase: string; error: string | null; micArmed: boolean }, health: Health | 'down' | null): StationModel {
+export function buildModel(s: HubState | null, link: string, voice: { phase: string; error: string | null; micArmed: boolean; wispr?: boolean }, health: Health | 'down' | null): StationModel {
   const now = Date.now()
   const jobs = Object.values(s?.jobs ?? {})
   const items = Object.values(s?.items ?? {}).filter((i) => i.state === 'open' || i.state === 'in_progress')
@@ -228,7 +228,7 @@ export function buildModel(s: HubState | null, link: string, voice: { phase: str
     { id: 'bridge', label: 'Bridge', state: link === 'live' ? 'ok' : link === 'down' ? 'error' : 'warn', detail: link === 'live' ? 'connected' : link === 'down' ? 'offline — run jarvis' : 'connecting' },
     { id: 'brain', label: 'Brain', state: h?.model ? 'ok' : health === 'down' ? 'error' : 'warn', detail: h?.model ? `${h.model} · ${h.writes ? 'write access' : 'read-only'}` : 'unknown' },
     { id: 'voice', label: 'Voice', state: h ? (h.tts ? 'ok' : 'warn') : 'off', detail: h ? (h.tts ? 'ElevenLabs' : 'browser voice') : 'unknown' },
-    { id: 'mic', label: 'Microphone', state: voice.micArmed ? 'ok' : 'off', detail: voice.micArmed ? 'listening for "Hey Jarvis"' : 'off' },
+    { id: 'mic', label: 'Microphone', state: voice.micArmed && !voice.wispr ? 'ok' : 'off', detail: voice.wispr ? 'off — Wispr Flow mode' : voice.micArmed ? 'listening for "Hey Jarvis"' : 'off' },
     { id: 'phone', label: 'Phone', state: tg?.paired ? 'ok' : tg?.configured ? 'warn' : 'off', detail: tg?.paired ? `paired · ${tg.chatName ?? 'Telegram'}` : tg?.configured ? 'not paired' : 'not set up' },
     {
       id: 'allowance',
@@ -299,6 +299,7 @@ export function useStationModel(): StationModel {
   const phase = useStore((x) => x.phase)
   const error = useStore((x) => x.error)
   const micArmed = useStore((x) => x.micArmed)
+  const wispr = useStore((x) => x.wispr)
   const health = useHealth()
-  return useMemo(() => buildModel(s, link, { phase, error, micArmed }, health), [s, link, phase, error, micArmed, health])
+  return useMemo(() => buildModel(s, link, { phase, error, micArmed, wispr }, health), [s, link, phase, error, micArmed, wispr, health])
 }

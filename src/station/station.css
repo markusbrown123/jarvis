@@ -128,6 +128,32 @@
   background: #5eead4;
   animation: st-wispr-pulse 1.6s ease-in-out infinite;
 }
+.st-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px;
+  color: var(--muted);
+  font: 500 11.5px var(--head);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.st-mic i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.st-mic.live {
+  color: #7ee787;
+}
+.st-mic.live i {
+  opacity: 1;
+}
+.st-mic.wispr {
+  color: #5eead4;
+}
 @keyframes st-wispr-pulse {
   50% {
     opacity: 0.3;
@@ -1695,6 +1721,7 @@
   }
   .st-nav button,
   .st-wispr-live,
+  .st-mic,
   .st-vol,
   .st-quality {
     flex: none;

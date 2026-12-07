@@ -58,6 +58,10 @@ let recentUntil = 0
  *  keeps arriving at the microphone well after it has finished playing. */
 const ECHO_TAIL_MS = 2500
 
+/** A clip whose playhead has not moved for this long is stuck, not slow. */
+const STALL_POLL_MS = 1000
+const STALL_GIVE_UP_MS = 6000
+
 /**
  * Why you cannot hear him.
  *
@@ -715,6 +719,31 @@ export function createSpeaker(): Speaker {
         diag.lastError = ''
       }
       audio.onended = finish
+      // A suspended output context, or play() that never starts, leaves the
+      // element neither ended nor errored. That one clip then holds end() open,
+      // the phase stays "speaking", and the mic stays gated to his name alone —
+      // the listening that goes deaf the longer a conversation runs.
+      let lastTime = -1
+      let stalledMs = 0
+      const stallWatch = window.setInterval(() => {
+        if (done) return window.clearInterval(stallWatch)
+        if (audio.currentTime !== lastTime) {
+          lastTime = audio.currentTime
+          stalledMs = 0
+          return
+        }
+        stalledMs += STALL_POLL_MS
+        if (stalledMs === STALL_POLL_MS * 2) {
+          if (ctx?.state === 'suspended') void ctx.resume()
+          void audio.play().catch(() => {})
+        }
+        if (stalledMs >= STALL_GIVE_UP_MS) {
+          diag.failures++
+          diag.lastError = 'audio-stalled'
+          audio.pause()
+          finish()
+        }
+      }, STALL_POLL_MS)
       audio.onerror = () => {
         // A decode or network failure on a blob we already hold is rare, but
         // silent when it happens: the sentence simply never plays and the queue
