@@ -127,13 +127,14 @@ function Tooltip() {
   }, [])
   const desk = useStation((s) => s.deskHover)
   const screen = useStation((s) => s.screenHover)
+  const slot = useStation((s) => (s.screenHover === null ? undefined : s.screenSlots[s.screenHover]))
   useLayoutEffect(() => void place(el.current), [hovered, desk, screen])
-  if (screen !== null && SCREENS[screen])
+  if (screen !== null && (slot ?? SCREENS[screen]))
     return (
       <div ref={el} className="st-tip">
-        <b>{SCREENS[screen].name} screen</b>
-        <span className="st-tip-state t-live">click to use it</span>
-        <span>Opens {SCREENS[screen].what} · Esc comes back</span>
+        <b>{(slot ?? SCREENS[screen]).name} screen</b>
+        <span className="st-tip-state t-live">{slot?.hint ?? 'click to use it'}</span>
+        <span>Opens {(slot ?? SCREENS[screen]).what} · Esc comes back</span>
       </div>
     )
   if (desk)

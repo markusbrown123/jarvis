@@ -2,12 +2,12 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { useStore } from '../store'
-import { useHub, type Graphics } from '../hub/client'
-import { COL, motion, reactorState, typing, useCanvasTex } from './shared'
+import type { Graphics } from '../hub/client'
+import { COL, motion, reactorState, typing } from './shared'
 import { useStation } from './stationStore'
-import { BASE, CONSOLE_R, DECK_TOP, ZONES } from './layout'
+import { BASE, CONSOLE_R, DECK_TOP } from './layout'
 import { Blob } from './floor'
+import { DeskScreens } from './monitors'
 
 /**
  * The centre console: a raised round platform with a wide C-shaped command
@@ -26,8 +26,7 @@ import { Blob } from './floor'
  * - a red segment lights on the platform ring on an error
  * - a ring of light leaves the platform when a job completes
  * - the holo keyboard lights while Markus types to him
- * - the monitors are drawn from the station model: Systems, Zones, Work,
- *   Business
+ * - the four monitors show what's being worked on (monitors.tsx)
  */
 
 const MODEL = '/station/console.glb'
@@ -212,223 +211,7 @@ export function Console({ graphics }: { graphics: Graphics }) {
         <cylinderGeometry args={[CONSOLE_R - 0.25, CONSOLE_R - 0.25, 1.4, 24]} />
         <meshBasicMaterial visible={false} />
       </mesh>
-      {mounts[3] && <SystemsMonitor mount={mounts[3]} />}
-      {mounts[2] && <ZonesMonitor mount={mounts[2]} />}
-      {mounts[1] && <WorkMonitor mount={mounts[1]} />}
-      {mounts[0] && <BusinessMonitor mount={mounts[0]} />}
+      <DeskScreens mounts={mounts} />
     </group>
   )
-}
-
-// ---------------------------------------------------------------- monitors
-
-// Drawn at 1024 across for crisp type; a little wider than the mounts were
-// made for (as wide as the arc allows without the outer pair touching) and
-// raised to match, so it reads from the chair.
-const W = 1024
-const H = 640
-const SCREEN_W = 1.08
-const RAISE = 0.08
-
-type Draw = (g: CanvasRenderingContext2D) => void
-
-/**
- * Frame, header and the right colours; the body is the monitor's own. Solid:
- * even a little see-through let the room behind show among the words.
- */
-function screen(title: string, accent: string, body: Draw): Draw {
-  return (g) => {
-    const bg = g.createLinearGradient(0, 0, 0, H)
-    bg.addColorStop(0, '#08192a')
-    bg.addColorStop(1, '#030b14')
-    g.fillStyle = bg
-    g.fillRect(0, 0, W, H)
-    g.strokeStyle = accent
-    g.globalAlpha = 0.85
-    g.lineWidth = 5
-    g.strokeRect(4, 4, W - 8, H - 8)
-    g.globalAlpha = 1
-    g.fillStyle = accent
-    g.font = '600 58px "Barlow Condensed", sans-serif'
-    g.textBaseline = 'alphabetic'
-    g.fillText(title.toUpperCase().split('').join(String.fromCharCode(8202)), 40, 80)
-    g.fillRect(40, 100, W - 80, 3)
-    body(g)
-  }
-}
-
-const DOT: Record<string, string> = { ok: '#4ade80', live: '#a9d8ff', warn: '#f5a524', error: '#ef4444', bad: '#ef4444', off: '#5b5874' }
-
-/** Text cut to a width, with an ellipsis if it had to be. */
-function fit(g: CanvasRenderingContext2D, text: string, width: number) {
-  let v = text
-  while (v.length > 3 && g.measureText(v).width > width) v = v.slice(0, -2)
-  return v === text ? v : `${v}…`
-}
-
-/** One status row: dot, label, value — each clipped to its column. */
-function row(g: CanvasRenderingContext2D, y: number, state: string, label: string, value: string) {
-  g.fillStyle = DOT[state] ?? DOT.off
-  g.beginPath()
-  g.arc(56, y - 14, 13, 0, Math.PI * 2)
-  g.fill()
-  g.fillStyle = '#c9d6e8'
-  g.font = '500 44px "Barlow", sans-serif'
-  const x = 400
-  g.fillText(fit(g, label, x - 110), 86, y)
-  g.fillStyle = state === 'off' ? '#8a93ad' : '#eef4ff'
-  g.font = '500 38px "IBM Plex Mono", monospace'
-  g.fillText(fit(g, value, W - x - 40), x, y)
-}
-
-/**
- * A screen hung on one of the console's mounts (mon_N in the model), facing
- * the chair. Each is a screen you can go into (SCREENS in the store): point
- * at it and its frame lights; click and the camera flies in (camera.tsx).
- */
-function Monitor({ mount, tex }: { mount: THREE.Object3D; tex: THREE.Texture }) {
-  // Writes depth so depth of field knows the screen is here, not the room behind it.
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, side: THREE.DoubleSide }), [tex])
-  const frame = useMemo(() => new THREE.MeshBasicMaterial({ color: '#8cdcff', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
-  const index = Number(mount.name.match(/\d+/)?.[0] ?? -1)
-  const hot = useStation((s) => s.screenHover === index)
-  const usable = () => {
-    const st = useStation.getState()
-    return st.intro === 'done' && !st.screen && st.mode !== 'walk'
-  }
-  const sh = (SCREEN_W * H) / W
-  return (
-    <group position={[mount.position.x, mount.position.y + RAISE, mount.position.z]} quaternion={mount.quaternion}>
-      <mesh
-        name={`screen_${index}`}
-        userData={{ screen: index }}
-        material={mat}
-        renderOrder={3}
-        onClick={(e) => {
-          if (!usable()) return
-          e.stopPropagation()
-          useStation.getState().enterScreen(index)
-        }}
-        onPointerOver={(e) => {
-          if (!usable()) return
-          e.stopPropagation()
-          useStation.setState({ screenHover: index, deskHover: false })
-          document.body.style.cursor = 'pointer'
-        }}
-        onPointerOut={() => {
-          if (useStation.getState().screenHover !== index) return
-          useStation.setState({ screenHover: null })
-          document.body.style.cursor = ''
-        }}
-      >
-        <planeGeometry args={[SCREEN_W, sh]} />
-      </mesh>
-      {hot && (
-        <mesh position-z={-0.004} material={frame} renderOrder={2}>
-          <planeGeometry args={[SCREEN_W + 0.05, sh + 0.05]} />
-        </mesh>
-      )}
-    </group>
-  )
-}
-
-const PHASE_WORD: Record<string, string> = { offline: 'offline', boot: 'starting', dormant: 'standing by', waking: 'listening', listening: 'listening', thinking: 'thinking', tooling: 'working', speaking: 'speaking' }
-
-/** What JARVIS is doing, and each of his own systems. */
-function SystemsMonitor({ mount }: { mount: THREE.Object3D }) {
-  const phase = useStore((s) => s.phase)
-  const caps = useStation((s) => s.model?.caps)
-  const key = `${phase}|${caps?.map((c) => `${c.state}:${c.detail}`).join('|')}`
-  const tex = useCanvasTex(
-    W,
-    H,
-    screen('Jarvis · systems', '#7cc8ff', (g) => {
-      g.fillStyle = reactorState().color.getStyle()
-      g.font = '600 76px "Barlow Condensed", sans-serif'
-      g.fillText((PHASE_WORD[phase] ?? phase).toUpperCase(), 40, 186)
-      ;(caps ?? []).slice(0, 5).forEach((c, i) => row(g, 270 + i * 84, c.state, c.label, c.detail))
-      if (!caps) row(g, 270, 'off', 'Status', 'reading…')
-    }),
-    [key],
-  )
-  return <Monitor mount={mount} tex={tex} />
-}
-
-/** What's running and what's waiting on Markus. */
-function WorkMonitor({ mount }: { mount: THREE.Object3D }) {
-  const jobs = useStation((s) => s.model?.jobs)
-  const items = useStation((s) => s.model?.items)
-  const live = jobs ? [...jobs.waiting, ...jobs.running, ...jobs.queued] : []
-  const key = `${live.map((j) => `${j.id}:${j.state}:${j.stale}`).join('|')}|${items?.map((i) => i.id).join('|')}`
-  const tex = useCanvasTex(
-    W,
-    H,
-    screen('Work', '#a5b4fc', (g) => {
-      g.fillStyle = '#eef4ff'
-      g.font = '600 64px "Barlow Condensed", sans-serif'
-      g.fillText(jobs ? `${jobs.running.length} RUNNING · ${jobs.queued.length} QUEUED` : 'CONNECTING…', 40, 180)
-      live.slice(0, 2).forEach((j, i) => row(g, 262 + i * 80, j.stale ? 'warn' : j.state === 'needs_markus' ? 'warn' : j.state === 'queued' ? 'off' : 'live', j.stale ? 'no heartbeat' : j.state.replace('_', ' '), j.title))
-      g.fillStyle = items?.length ? '#f5a524' : '#8a93ad'
-      g.font = '600 54px "Barlow Condensed", sans-serif'
-      g.fillText(items?.length ? `${items.length} WAITING ON YOU` : 'NOTHING WAITING ON YOU', 40, 500)
-      if (items?.length) {
-        g.fillStyle = '#f3e3c8'
-        g.font = '500 40px "Barlow", sans-serif'
-        g.fillText(fit(g, items[0].title, W - 80), 40, 572)
-      }
-    }),
-    [key],
-  )
-  return <Monitor mount={mount} tex={tex} />
-}
-
-/** The businesses, each figure only when it's really known. */
-function BusinessMonitor({ mount }: { mount: THREE.Object3D }) {
-  const model = useStation((s) => s.model)
-  const spent = useHub((s) => s.state?.expenses?.month.total)
-  const allowance = model?.caps.find((c) => c.id === 'allowance')
-  const up = model?.services.filter((x) => x.up).length ?? 0
-  const lines: [string, string, string][] = model
-    ? [
-        [model.site.ok === null ? 'off' : model.site.ok ? 'ok' : 'error', 'automaton.llc', model.site.detail],
-        [model.stagesReason ? 'off' : 'ok', 'Site pipeline', model.stagesReason ? `unavailable — ${model.stagesReason}` : `${model.stages.reduce((n, s) => n + (s.count ?? 0), 0)} sites`],
-        [model.leads.total === null ? 'off' : 'ok', 'Leads', model.leads.total === null ? `unavailable — ${model.leads.reason ?? 'no access'}` : `${model.leads.total}`],
-        [up ? 'ok' : 'off', 'Finance', `${up}/${model.services.length} services · monitoring only`],
-        [spent === undefined ? 'off' : 'ok', 'Spent', spent === undefined ? 'ledger not loaded' : `$${spent.toFixed(2)} this month`],
-        [allowance?.state ?? 'off', 'Claude 5h', allowance?.detail ?? 'unavailable'],
-      ]
-    : []
-  const key = lines.map((l) => l.join(':')).join('|')
-  const tex = useCanvasTex(
-    W,
-    H,
-    screen('Business', '#5eead4', (g) => {
-      lines.forEach((l, i) => row(g, 174 + i * 72, l[0], l[1], l[2]))
-      if (!lines.length) row(g, 174, 'off', 'Status', 'reading…')
-      g.fillStyle = '#8a93ad'
-      g.font = '400 28px "IBM Plex Mono", monospace'
-      g.fillText('No broker connected — no positions or P&L', 40, 614)
-    }),
-    [key],
-  )
-  return <Monitor mount={mount} tex={tex} />
-}
-
-/** Every system at a glance: its state and its one line. */
-function ZonesMonitor({ mount }: { mount: THREE.Object3D }) {
-  const zones = useStation((s) => s.model?.zones)
-  const key = ZONES.map((z) => `${zones?.[z.id].state}:${zones?.[z.id].headline}`).join('|')
-  const tex = useCanvasTex(
-    W,
-    H,
-    screen('Zones', '#c4b5fd', (g) => {
-      ZONES.forEach((z, i) => {
-        const zm = zones?.[z.id]
-        const state = !zm ? 'off' : zm.state === 'error' ? 'error' : zm.state === 'attention' ? 'warn' : zm.state === 'active' ? 'live' : zm.state === 'idle' ? 'ok' : 'off'
-        row(g, 174 + i * 80, state, z.label, zm?.headline ?? 'reading…')
-      })
-    }),
-    [key],
-  )
-  return <Monitor mount={mount} tex={tex} />
 }

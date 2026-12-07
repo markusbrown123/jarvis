@@ -185,7 +185,7 @@ export function WalkControls() {
     const looked = lookingAt()
     if (looked?.screen !== undefined) {
       const mon = looked.screen
-      hint = `E  ·  use the ${SCREENS[mon].name} screen`
+      hint = `E  ·  use the ${(st.screenSlots[mon] ?? SCREENS[mon]).name} screen`
       act.current = () => st.enterScreen(mon)
     } else if (looked?.desk || (fromCentre < CONSOLE_R + 1.1 && (-pos.x * fx - pos.z * fz) / fromCentre > 0.5)) {
       hint = 'E  ·  sit at the desk'

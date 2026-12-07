@@ -16,6 +16,13 @@ export const SCREENS: { name: string; page: Page; what: string }[] = [
 ]
 
 /**
+ * What a desk monitor is showing right now (monitors.tsx assigns them from the
+ * live jobs): a job, the next Needs step, or one of the calm status screens.
+ * `job` is set when it's a job, so a double-click can open its detail.
+ */
+export type ScreenSlot = { key: string; name: string; page: Page; what: string; hint: string; job: { id: string; zone: ZoneId } | null }
+
+/**
  * The station's own state: what is selected or hovered, where the camera is
  * headed, which mode the room is in, and the recent live events the scene is
  * animating. Data itself lives in the hub; this is only how it's being looked at.
@@ -41,6 +48,12 @@ type StationStore = {
   /** A monitor you've gone into: flying in, in use (its page on screen), or flying back out. */
   screen: { mon: number; phase: 'in' | 'on' | 'out'; at: number } | null
   screenHover: number | null
+  /** What each of the four monitors shows; they re-assign as jobs start and finish. */
+  screenSlots: ScreenSlot[]
+  setScreenSlots: (slots: ScreenSlot[]) => void
+  /** Job ids held on a monitor by a click (by mount); null = free to re-assign. */
+  pins: (string | null)[]
+  togglePin: (mon: number) => void
   enterScreen: (mon: number) => void
   /** The camera has reached the monitor (camera.tsx): the page comes up. */
   screenArrived: () => void
@@ -107,6 +120,15 @@ export const useStation = create<StationStore>((set, get) => ({
   deskHover: false,
   screen: null,
   screenHover: null,
+  screenSlots: [],
+  setScreenSlots: (screenSlots) => set({ screenSlots }),
+  pins: [null, null, null, null],
+  togglePin: (mon) => {
+    const { pins, screenSlots } = get()
+    const job = screenSlots[mon]?.job
+    if (!job && !pins[mon]) return
+    set({ pins: pins.map((p, i) => (i !== mon ? p : p ? null : job!.id)) })
+  },
   enterScreen: (mon) => {
     const st = get()
     if (st.screen || !SCREENS[mon] || st.intro !== 'done') return
@@ -119,7 +141,7 @@ export const useStation = create<StationStore>((set, get) => ({
     const sc = get().screen
     if (sc?.phase !== 'in') return
     set({ screen: { ...sc, phase: 'on', at: performance.now() } })
-    useHub.getState().setPrefs({ view: SCREENS[sc.mon].page, immersive: false })
+    useHub.getState().setPrefs({ view: (get().screenSlots[sc.mon] ?? SCREENS[sc.mon]).page, immersive: false })
   },
   leaveScreen: () => {
     const sc = get().screen

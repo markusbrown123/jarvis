@@ -55,10 +55,7 @@ comparing one hub snapshot with the next — never from a timer.
 | **Floor plates** round the console | JARVIS's voice phase and level, `complete` events | Every frame | Machined plates between the pathways, his colour in the seams: flush at rest; lifting and settling in a wave round the ring while he listens or speaks (higher the louder); a slow ripple while he thinks; all kick up once when a job finishes | — | Flush |
 | **JARVIS** (hologram over the desk, between the middle monitors, from a projector in the desk; `hologram.tsx`) | Voice phase and level | Every frame | A clear core with a bright rim and scan bands, a turning nucleus, three orbit rings, HUD arcs that face you, drifting light, a ring that moves with his voice. Dim and breathing standing by; amber listening; rings spread and spin up while he thinks; pulsing with his voice as he speaks | — | Dim |
 | Holo keyboard | Typing at the desk (any tab) | Each keystroke | Lights up while you type to JARVIS, fades after a second | — | — |
-| Desk monitor: **Systems** | Voice phase, `caps` (bridge, brain, voice, mic, phone, allowance) | State change | What JARVIS is doing, and each of his systems with its real detail | — | Each row says unavailable / not set up |
-| Desk monitor: **Zones** | Each zone's state and headline | Hub update | All six systems at a glance | — | "reading…" |
-| Desk monitor: **Work** | Jobs and open items | Hub update | Running / queued counts, the first two jobs (stale ones flagged), how many wait on you and the first | — | "Connecting…" |
-| Desk monitor: **Business** | Site probe, pipeline, leads, finance services, expense ledger, allowance | Hub update | One row each, only with real figures — "unavailable — reason" otherwise; "No broker connected — no positions or P&L" | — | As stated per row |
+| **The four desk monitors** (`monitors.tsx`) | The job feed (`state.jobs`, as `job_list` and `hub_overview` read it), the job's terminal lines, Needs, the call batch (`leads:call:` items), walkthrough Needs items, previews | Hub update, once a second for elapsed time on running jobs | One screen per running job (then jobs waiting on you, failed in the last 30 min, done in the last 10): title, project, stage, progress as the job reports it (a hunting bar and "no step count" when it doesn't), elapsed time, last output lines, a DONE / FAILED / NEEDS YOU / NO HEARTBEAT chip. A real estate job also shows its walkthrough's thumbnail or the latest frame it mentioned, and its transition lines; a tower explorer or client-site job shows the latest screenshot it mentioned (else the latest site preview); a lead engine job shows the open call batch. Fewer than four: the next Needs step (with the call batch if it is a call), then Systems, the next queued job, Work, Zones, Business as calm status screens. Screens re-assign as jobs start and finish, with a short flicker and scan line; a job stays where it is. Click a job screen to pin it (click again to release); double-click opens its detail; walking, `E` still goes into the page. A calm screen opens its page as before (Systems → terminal, Work → Jobs, Zones → overview, Business → Automaton, Needs → Needs) | Click, double-click; hover says which | Pictures only when a path exists; "no frame yet" / "no screenshot yet" otherwise. The walkthrough's shot plan file is not served to the page, so transition lines are only what the job itself printed |
 
 ## Zones
 
@@ -159,7 +156,8 @@ In development, `window.__gl` reads the last frame's draw calls and triangles.
 | `metal.ts`, `tools/textures/metal.py` | Machined metal plating textures for the hardware |
 | `holo.ts` | Shared hologram look, hover and click |
 | `floor.tsx` | Zone light on the stage; contact shadows |
-| `console.tsx` | The centre console: Blender model and baked textures, live lights, the four monitors |
+| `console.tsx` | The centre console: Blender model and baked textures, live lights |
+| `monitors.tsx` | The four desk monitors: which job or status goes on which, their drawing, pin and open |
 | `clusters.tsx` | The six zone structures |
 | `projectpads.tsx` | The project pads behind the stage: builds, track, pathways |
 | `links.tsx` | Pathways, arcs, packets |
