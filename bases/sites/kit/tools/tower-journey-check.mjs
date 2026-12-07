@@ -197,7 +197,7 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
 {
   const { ctx, page } = await open({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })
   const text = await page.evaluate(() => document.body.innerText)
-  check('scripts off: every chapter reads', ['Explore residences', 'What it is made of', 'Choose your floor', 'Compare the available residences', 'Inside Floor', 'Request a viewing', 'Ask about a residence'].every((t) => text.includes(t)))
+  check('scripts off: every chapter reads', ['Explore residences', 'What it is made of', 'Choose your floor', 'Compare the available residences', 'Inside Floor', 'Request a viewing', 'Ask about a residence'].every((t) => text.toLowerCase().includes(t.toLowerCase())))
   await ctx.close()
 }
 

@@ -74,22 +74,25 @@
 .t-mat p { padding: 0 44px 20px 0; color: color-mix(in srgb, var(--ink) 80%, var(--muted)); line-height: 1.6; }
 
 /* 3. residences: the photographed tower becomes a drawing you can choose from */
-.t-res .t-stage { background: var(--bg); }
+.t-res .t-stage { background: var(--bg); color: var(--ink); }
+/* the photo hands over to the page: shade and frame take the theme's own background, so a light theme stays light */
+.t-res .t-frame, .t-res .t-shade { background: var(--bg); }
+.t-res .t-stage::after { display: none; }
 .t-res-ui { position: relative; z-index: 5; }
 .t-elev { position: relative; height: min(76vh, 720px); aspect-ratio: var(--ar); margin: 0 auto; }
-.t-elev-lines { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, #f3efe8 50%, transparent); pointer-events: none; }
-.t-fl { position: absolute; left: 0; right: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid color-mix(in srgb, #f3efe8 26%, transparent); background: transparent; color: #f3efe8; }
-.t-fl.amen { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, #f3efe8 9%, transparent) 5px 6px); }
+.t-elev-lines { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); pointer-events: none; }
+.t-fl { position: absolute; left: 0; right: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 26%, transparent); background: transparent; color: var(--ink); }
+.t-fl.amen { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--ink) 9%, transparent) 5px 6px); }
 button.t-fl { cursor: pointer; transition: background .2s; }
 button.t-fl[data-s="available"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
-button.t-fl[data-s="reserved"] { background: color-mix(in srgb, #f3efe8 9%, transparent); }
+button.t-fl[data-s="reserved"] { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 button.t-fl[data-s="sold"] { background: transparent; }
 button.t-fl:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
 button.t-fl[aria-pressed="true"] { background: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 34px -4px var(--accent); z-index: 2; }
-button.t-fl:focus-visible { outline: 2px solid #f3efe8; outline-offset: 2px; z-index: 3; }
-.t-fl .lv { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); font-size: 10.5px; color: color-mix(in srgb, #f3efe8 62%, transparent); }
+button.t-fl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 3; }
+.t-fl .lv { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); font-size: 10.5px; color: color-mix(in srgb, var(--ink) 62%, transparent); }
 button.t-fl[aria-pressed="true"] .lv { color: var(--accent); font-weight: 600; }
-.t-fl .tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 3px 9px; border-radius: var(--r-btn); background: #070b18ee; border: 1px solid var(--line); font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.t-fl .tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 3px 9px; border-radius: var(--r-btn); background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
 button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-sel { display: grid; gap: 14px; align-content: start; }
 .t-sel .eyebrow { color: var(--accent); }
@@ -108,7 +111,7 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-plan { position: relative; display: block; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; background: var(--surface); }
 .t-plan img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .5s var(--ease); }
 .t-plan:hover img { transform: scale(1.03); }
-.t-plan span { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); background: #070b18cc; border-radius: var(--r-btn); }
+.t-plan span { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-btn); }
 .t-sel .cta { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* still (reduced motion, no script, narrow screens): the drawing and the selection side by side, or the selection alone */

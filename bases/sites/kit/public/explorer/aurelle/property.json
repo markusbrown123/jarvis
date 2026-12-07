@@ -23,13 +23,13 @@
   },
   "theme": {
     "palette": {
-      "bg": "#0a0e16",
-      "surface": "#111826",
-      "ink": "#f2eee7",
-      "muted": "#9ca6b6",
-      "line": "rgba(242,238,231,.17)",
-      "accent": "#e3ac8c",
-      "accentInk": "#1b0f09"
+      "bg": "#f5efe7",
+      "surface": "#fffaf3",
+      "ink": "#1b2427",
+      "muted": "#5f686b",
+      "line": "rgba(27,36,39,.14)",
+      "accent": "#a9563d",
+      "accentInk": "#fffaf3"
     },
     "fonts": {
       "display": "\"Instrument Serif\", \"Cormorant Garamond\", Georgia, \"Times New Roman\", serif",
@@ -55,8 +55,8 @@
         }
       ]
     },
-    "shape": "pill",
-    "caps": "none",
+    "shape": "sharp",
+    "caps": "upper",
     "placeholder": {
       "sky": [
         "#091030",
@@ -143,9 +143,9 @@
         92,
         40
       ],
-      "view": "East, over the quay and the harbor",
-      "blurb": "The entire floor, one family of rooms: a great room and kitchen along the glass, a primary suite at the harbor end and two further bedrooms behind, all reached from your own lift.",
-      "image": "img/plates/A.jpg",
+      "view": "East, over the quay and the bay",
+      "blurb": "The entire floor, one family of rooms: a great room and kitchen along the glass, a primary suite at the bay end and two further bedrooms behind, all reached from your own lift.",
+      "image": "img/plates/A.webp",
       "alt": "A 3D cutaway of The Quay Residence from above: the great room, kitchen and dining along the glass, the primary suite at the far end, three more bedrooms and the service rooms behind",
       "rooms": [
         {
@@ -159,7 +159,7 @@
             24
           ],
           "image": "img/window.jpg",
-          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the harbor and the city lights beyond",
+          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the bay and the city lights beyond",
           "blurb": "Twenty-eight feet of floor-to-ceiling glass, with room for a long sofa group at one end and a dining table at the other."
         },
         {
@@ -187,7 +187,7 @@
             24
           ],
           "image": "img/rooms/primary.jpg",
-          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the harbor beyond",
+          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the bay beyond",
           "blurb": "The bed faces the water. A dressing room sits behind it, and a door leads straight to the bath."
         },
         {
@@ -321,9 +321,9 @@
         104,
         42
       ],
-      "view": "South-east, harbor and open water",
+      "view": "South-east, bay and open water",
       "blurb": "A four-bedroom residence on the whole floor, with a wider great room, a separate kitchen and dining room, and a primary suite with its own dressing room.",
-      "image": "img/plates/B.jpg",
+      "image": "img/plates/B.webp",
       "alt": "A 3D cutaway of The Meridian Residence from above: the great room with its fireplace wall, kitchen and dining, the primary suite, four bedrooms and two balconies",
       "rooms": [
         {
@@ -337,8 +337,8 @@
             26
           ],
           "image": "img/window.jpg",
-          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the harbor and the city lights beyond",
-          "blurb": "Thirty-two feet of glass facing south-east, so the harbor fills the room from the morning on."
+          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the bay and the city lights beyond",
+          "blurb": "Thirty-two feet of glass facing south-east, so the bay fills the room from the morning on."
         },
         {
           "id": "kitchen",
@@ -365,7 +365,7 @@
             26
           ],
           "image": "img/rooms/primary.jpg",
-          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the harbor beyond",
+          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the bay beyond",
           "blurb": "A quiet corner of glass, the bed set against the view and a dressing room behind the headboard wall."
         },
         {
@@ -513,7 +513,7 @@
       ],
       "view": "East, south and north: water and skyline on three sides",
       "blurb": "The top of the building, one residence: a library, a great room with a double-height ceiling, a kitchen and a primary suite, with a wraparound terrace on three sides.",
-      "image": "img/plates/P.jpg",
+      "image": "img/plates/P.webp",
       "alt": "A 3D cutaway of The Crown Penthouse from above: the library and great room with a grand piano, the kitchen and dining room, the primary suite and the wraparound terrace",
       "rooms": [
         {
@@ -528,7 +528,7 @@
           ],
           "image": "img/rooms/P-library.svg",
           "alt": "The library of The Crown Penthouse with shelves to the ceiling and a deep sofa",
-          "blurb": "Shelves to the ceiling, a deep sofa and a corner of glass that looks north along the quay."
+          "blurb": "Shelves to the ceiling, a deep sofa and a corner of glass that looks north along the bay walk."
         },
         {
           "id": "living",
@@ -541,7 +541,7 @@
             28
           ],
           "image": "img/window.jpg",
-          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the harbor and the city lights beyond",
+          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the bay and the city lights beyond",
           "blurb": "A double-height ceiling and thirty-four feet of glass, opening onto the terrace."
         },
         {
@@ -569,7 +569,7 @@
             28
           ],
           "image": "img/rooms/primary.jpg",
-          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the harbor beyond",
+          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the bay beyond",
           "blurb": "Glass on two sides, a dressing room and a private terrace door."
         },
         {
@@ -702,23 +702,23 @@
       "hotspots": {
         "library": {
           "x": 35,
-          "y": 31
+          "y": 32
         },
         "living": {
-          "x": 47,
-          "y": 34
+          "x": 46,
+          "y": 40
         },
         "kitchen": {
           "x": 55,
           "y": 48
         },
         "primary": {
-          "x": 30,
-          "y": 46
+          "x": 33,
+          "y": 47
         },
         "bath": {
-          "x": 22,
-          "y": 42
+          "x": 26,
+          "y": 44
         }
       }
     }
@@ -727,7 +727,7 @@
     {
       "level": 1,
       "name": "Lobby & Arrival",
-      "blurb": "A double-height lobby with a concierge desk and a private motor court."
+      "blurb": "A double-height lobby with a concierge desk and a palm-lined arrival court."
     },
     {
       "level": 2,
@@ -739,116 +739,116 @@
       "plan": "A",
       "status": "available",
       "price": 2650000,
-      "view": "East, over the quay and the marina"
+      "view": "East, over the bay walk and the marina"
     },
     {
       "level": 4,
       "plan": "A",
       "status": "reserved",
-      "view": "East, over the quay and the marina"
+      "view": "East, over the bay walk and the marina"
     },
     {
       "level": 5,
       "plan": "A",
       "status": "available",
       "price": 2725000,
-      "view": "East, over the quay and the marina"
+      "view": "East, over the bay walk and the marina"
     },
     {
       "level": 6,
       "plan": "A",
       "status": "sold",
-      "view": "East, over the quay and the marina"
+      "view": "East, over the bay walk and the marina"
     },
     {
       "level": 7,
       "plan": "A",
       "status": "available",
       "price": 2800000,
-      "view": "East, over the harbor and the city lights"
+      "view": "East, over the bay and the city lights"
     },
     {
       "level": 8,
       "plan": "A",
       "status": "sold",
-      "view": "East, over the harbor and the city lights"
+      "view": "East, over the bay and the city lights"
     },
     {
       "level": 9,
       "plan": "A",
       "status": "available",
       "price": 2880000,
-      "view": "East, over the harbor and the city lights"
+      "view": "East, over the bay and the city lights"
     },
     {
       "level": 10,
       "plan": "A",
       "status": "sold",
-      "view": "East, over the harbor and the city lights"
+      "view": "East, over the bay and the city lights"
     },
     {
       "level": 11,
       "plan": "A",
       "status": "reserved",
-      "view": "East, over the harbor and open water"
+      "view": "East, over the bay and open water"
     },
     {
       "level": 12,
       "plan": "A",
       "status": "available",
       "price": 2990000,
-      "view": "East, over the harbor and open water"
+      "view": "East, over the bay and open water"
     },
     {
       "level": 13,
       "plan": "A",
       "status": "sold",
-      "view": "East, over the harbor and open water"
+      "view": "East, over the bay and open water"
     },
     {
       "level": 14,
       "plan": "A",
       "status": "available",
       "price": 3070000,
-      "view": "East, over the harbor and open water"
+      "view": "East, over the bay and open water"
     },
     {
       "level": 15,
       "plan": "B",
       "status": "reserved",
-      "view": "South-east, harbor and open water"
+      "view": "South-east, bay and open water"
     },
     {
       "level": 16,
       "plan": "B",
       "status": "sold",
-      "view": "South-east, harbor and open water"
+      "view": "South-east, bay and open water"
     },
     {
       "level": 17,
       "plan": "B",
       "status": "available",
       "price": 4340000,
-      "view": "South-east, harbor and open water"
+      "view": "South-east, bay and open water"
     },
     {
       "level": 18,
       "plan": "B",
       "status": "available",
       "price": 4390000,
-      "view": "South-east, harbor and open water"
+      "view": "South-east, bay and open water"
     },
     {
       "level": 19,
       "plan": "B",
       "status": "sold",
-      "view": "South-east, harbor and open water"
+      "view": "South-east, bay and open water"
     },
     {
       "level": 20,
       "plan": "B",
       "status": "sold",
-      "view": "South-east, harbor and open water"
+      "view": "South-east, bay and open water"
     },
     {
       "level": 21,
@@ -887,7 +887,7 @@
     {
       "name": "Concierge & Arrival",
       "level": 1,
-      "blurb": "A staffed lobby and a private motor court."
+      "blurb": "A staffed lobby and a palm-lined arrival court."
     },
     {
       "name": "Residents’ Club",
@@ -930,7 +930,7 @@
     "copy": {
       "heroCta": "Climb the tower",
       "navTower": "The tower",
-      "towerTitle": "{floors} levels above the quay",
+      "towerTitle": "{floors} levels above the bay",
       "towerLede": "Scroll to climb from the lobby to the crown. At the top, hover or tap any floor to meet its residence.",
       "residencesEyebrow": "Three plans, one to a floor",
       "ledgerTitle": "Every floor, its view and its price",
@@ -946,8 +946,8 @@
           2
         ],
         "eyebrow": "Arrival",
-        "title": "A lobby, a motor court, a club",
-        "body": "A double-height lobby with a concierge desk and a private motor court. Level 2 is the Residents’ Club: a lounge, a fitness studio and a private dining room."
+        "title": "A lobby, an arrival court, a club",
+        "body": "A double-height lobby with a concierge desk and a palm-lined arrival court. Level 2 is the Residents’ Club: a lounge, a fitness studio and a private dining room."
       },
       {
         "levels": [
@@ -1000,23 +1000,23 @@
       },
       "materials": [
         {
-          "name": "Honed travertine",
-          "note": "The podium, the canopy and the lobby floor",
+          "name": "Wave balconies",
+          "note": "The white slabs that wrap every floor",
           "text": "The balcony slabs are finished in smooth white, curved in plan so that each floor’s edge rises and falls against the next. From the water the tower reads as one soft, moving line."
         },
         {
-          "name": "Bronze-finish frames",
-          "note": "The lobby glazing and the entrance doors",
+          "name": "Sea-glass windows",
+          "note": "Floor to ceiling on every residence floor",
           "text": "The windows carry a pale sea-glass tint: it cuts the Miami glare and heat while keeping the bay’s colour true from inside."
         },
         {
-          "name": "Fins and slab edges",
-          "note": "The lines of the tower",
+          "name": "Outdoor rooms",
+          "note": "A deep balcony on every side of the home",
           "text": "Deep curved balconies shade the glass from the high sun and give every floor an outdoor room on the water, with clear glass rails so nothing interrupts the view."
         },
         {
-          "name": "Low-iron glass",
-          "note": "Floor to ceiling on every residence floor",
+          "name": "The sail crown",
+          "note": "The open frame over the sky terrace",
           "text": "The open crown is a white frame shaped like a sail. It shelters the sky terrace and lights up at night as the tower’s mark on the bay."
         }
       ]
@@ -1028,11 +1028,11 @@
         2000,
         1131
       ],
-      "alt": "The Residents’ Club lounge at dusk: low sofas and a long stone bar in front of floor-to-ceiling windows over the harbor",
+      "alt": "The Residents’ Club lounge at dusk: low sofas and a long stone bar in front of floor-to-ceiling windows over the bay",
       "caption": "The Residents’ Club on level 2. AI-generated concept image."
     },
     "neighbourhood": {
-      "title": "On the water at Meridian Quay",
+      "title": "On the water at Biscayne Bay",
       "body": "The tower stands where the bay walk meets the marina. The palm-lined promenade runs past the arrival court, and the bay is the view from every residence floor.",
       "image": {
         "src": "img/quay.jpg",
@@ -1046,15 +1046,15 @@
       },
       "places": [
         {
-          "name": "The quay promenade",
+          "name": "The bay walk",
           "note": "A palm-lined waterfront walk that passes the tower’s arrival court."
         },
         {
           "name": "The marina",
-          "note": "Small-boat moorings below the eastern residences."
+          "note": "Yacht moorings below the eastern residences."
         },
         {
-          "name": "The harbor",
+          "name": "Biscayne Bay",
           "note": "Open water to the south-east, the view from the Meridian homes."
         }
       ]
@@ -1087,7 +1087,7 @@
             1131
           ],
           "alt": "The arrival court of Aurelle Tower at sunset: a white podium with soft curved edges, a glowing glass lobby under a curved white canopy, royal palms in round planters and a turquoise reflecting pool",
-          "caption": "The motor court and canopy. AI-generated concept image."
+          "caption": "The arrival court and canopy. AI-generated concept image."
         },
         "lobby": {
           "src": "img/lobby.jpg",
@@ -1124,7 +1124,7 @@
             2000,
             1131
           ],
-          "alt": "The view from a residence high in Aurelle Tower: a wall of floor-to-ceiling glass with bronze mullions over the harbor and the city skyline at dusk",
+          "alt": "The view from a residence high in Aurelle Tower: a wall of floor-to-ceiling glass with bronze mullions over the bay and the city skyline at dusk",
           "caption": "The view from a residence. AI-generated concept image."
         }
       },
@@ -1132,7 +1132,7 @@
         "frames": [
           {
             "image": "quay",
-            "eyebrow": "The quay",
+            "eyebrow": "The bay walk",
             "caption": "The tower stands where the bay walk meets the marina.",
             "keys": [
               {
@@ -1153,7 +1153,7 @@
           },
           {
             "image": "entrance",
-            "eyebrow": "The motor court",
+            "eyebrow": "The arrival court",
             "caption": "A curved white canopy, a glass lobby lit from within, palms all around.",
             "keys": [
               {
@@ -1175,7 +1175,7 @@
           {
             "image": "lobby",
             "eyebrow": "The lobby",
-            "caption": "Double height, with a concierge desk and the marina behind the glass.",
+            "caption": "Double height, with a concierge desk and the bay behind the glass.",
             "keys": [
               {
                 "at": [
@@ -1258,7 +1258,7 @@
       },
       "visit": {
         "image": "window",
-        "caption": "The harbor and the skyline from a residence high in the tower.",
+        "caption": "Biscayne Bay and the skyline from a residence high in the tower.",
         "captionEyebrow": "The view"
       },
       "copy": {}

@@ -355,6 +355,18 @@ labelled Illustrative on the page); Chrome only; the prerendered page is not dep
 - Checked by script in Chromium at 1440 and 390 (26 checks: hover, zoom in, pins, room photo, tabs, back, zoom out, tour round trip,
   reduced motion); `explorer-browser-check.mjs`, `tower-journey-check.mjs` 42/42 and 157 kit tests pass. Not in Safari or Firefox.
 
+### Aurelle as an original Miami tower, and a light luxury theme (2026-12-07)
+
+- **New tower.** The blue-hour glass tower looked like towers seen elsewhere, so Aurelle is now an original white tower on Biscayne Bay:
+  balconies that flow in soft waves, sea-glass windows, an open sail crown, a palm-ringed podium, at sunset (`img/hero.jpg`, with the
+  arrival court, bay walk and balcony detail made from it). The data follows the picture: 22 residences (A 3–14, B 15–22, the Crown
+  Penthouse 23–24) and the sky terrace at 25; `hero.tower.edges` were measured on the image so each band sits on its slab.
+- **Light theme.** Ivory `bg`, sea-ink `ink`, one terracotta `accent`, `shape: sharp`, `caps: upper`, Instrument Serif and Geist. The
+  explorer sets `data-scheme` from the background, and a light scheme drops the milky vignette and uses a warmer floor band; the tour's
+  residences chapter now takes its colours from the theme too, so dark themes (Calder) are unchanged.
+- **Floating cutaways.** The three plates are transparent WebPs (`img/plates/A.webp` …, backdrop keyed out from the border inwards), so
+  the 3D floor sits on any theme; P was redone fully in frame and its pins re-placed.
+
 ## What is not done, or not verified
 
 - Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call

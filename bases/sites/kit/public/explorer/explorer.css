@@ -302,3 +302,6 @@ html.locked, html.locked body { overflow-x: clip; }
 /* while the tower leans in, only the building moves: the card, rail and labels step out instead of being scaled with it */
 .stage > :not(.world, .shade) { transition: opacity .3s var(--ease); }
 .stage.zoomed > :not(.world, .shade) { opacity: 0; pointer-events: none; }
+/* a light theme: the photo keeps its colour (no milky vignette), only the foot fades for the title, and the chosen floor glows warm */
+html[data-scheme="light"] .shade { background: linear-gradient(to top, color-mix(in srgb, var(--bg) 82%, transparent), transparent 34%), linear-gradient(var(--scrim), transparent 18%); }
+html[data-scheme="light"] .band { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 52%, transparent) 20%, color-mix(in srgb, var(--accent) 52%, transparent) 80%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 55%, transparent); mix-blend-mode: multiply; }

@@ -65,7 +65,7 @@ try {
   ok((await page.textContent('#hero h1')).trim() === 'Aurelle Tower', 'the hero names the building')
   ok(await page.isVisible('.top .tag'), 'the concept tag is in the top bar')
   ok(/fictional/i.test(await page.textContent('.imagery')), 'the hero says the imagery is fictional / placeholder')
-  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'))).trim() === '#e3ac8c', "the file's palette is applied (not the Calder brass)")
+  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'))).trim() === '#a9563d', "the file's palette is applied (not the Calder brass)")
   await page.screenshot({ path: join(OUT, 'a-01-hero-top.png') })
 
   await toLive(page)

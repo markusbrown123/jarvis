@@ -59,7 +59,7 @@ function applyTheme(theme) {
   const m = /^#([0-9a-f]{6})$/i.exec(pal.bg)
   if (m) {
     const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16))
-    root.style.colorScheme = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? 'light' : 'dark'
+    root.style.colorScheme = root.dataset.scheme = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? 'light' : 'dark'
   }
   const faces = (theme.fonts.files ?? []).map((f) => `@font-face{font-family:${JSON.stringify(f.family)};src:url(${JSON.stringify(new URL(f.src, DATA).href)}) format("woff2");font-weight:${f.weight ?? '400'};font-style:${f.style ?? 'normal'};font-display:swap}`)
   if (faces.length) document.head.insertAdjacentHTML('beforeend', `<style>${faces.join('')}</style>`)
