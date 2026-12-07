@@ -27,6 +27,7 @@ import * as paper from './papertrade.mjs'
 import * as pulse from './pulse.mjs'
 import * as tradeReview from './tradereview.mjs'
 import * as closing from './closing.mjs'
+import * as consultant from './consult.mjs'
 import { OUTCOMES } from '../../bases/sites/engine/lib/batch.mjs'
 import { TRADES } from '../../bases/sites/engine/lib/score.mjs'
 import { loadConfig, saveConfig } from './config.mjs'
@@ -691,6 +692,12 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
           memory.remember({ text: `Quant View is ${name}${url ? ` (${url})` : ''}${note ? ` — ${note}` : ''}.`, topic: 'quantview', source: 'jarvis' })
           return ok(`Quant View set to ${name}${url ? ` (${url})` : ''}; the finance page shows it now.`)
         },
+      ),
+      tool(
+        'consult_chatgpt',
+        'A second opinion from Markus\'s ChatGPT (OpenAI Codex CLI, read-only, answers in text only: it cannot change files or send, post, deploy, pay or trade anything). Use before recommending on a plan, a decision or a hard problem. question: what you want its view on, with your own leaning. context: the facts it needs (it knows nothing of Markus\'s setup; no keys or passwords). rounds 1-3: each extra round makes it challenge its own answer. Takes up to a couple of minutes a round. Weigh its answer against your own and give Markus one brief combined recommendation; never read its raw output aloud.',
+        { question: z.string(), context: z.string().optional(), rounds: z.number().int().min(1).max(consultant.MAX_ROUNDS).optional() },
+        async ({ question, context, rounds }) => ok(await consultant.consult({ question, context, rounds })),
       ),
       tool(
         'phone_notify',
