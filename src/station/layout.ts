@@ -95,22 +95,24 @@ export const CHAIR: [number, number, number] = [0, 0.38, -0.2]
 export const CONSOLE_R = 2.45
 
 /**
- * Desk mock-ups, as previews only (dev, `?desk=a` or `?desk=b`; deskmock.tsx):
- * A, a wide wraparound desk on a travertine dais at the console's spot; B, a
- * lounge chair, a long low table and a curved media wall at the front of the
- * stage, the console taken away. Each says where you sit, how far it reaches
- * and where the seated camera goes.
+ * Which desk stands at the console's spot (deskmock.tsx). A, the wide walnut
+ * wraparound desk on a travertine dais, is the default. `?desk=classic` brings
+ * back the old four-screen console for comparison; `?desk=b` (dev only) is the
+ * lounge mock-up: a lounge chair, a long low table and a curved media wall at
+ * the front of the stage. Each says where you sit, how far it reaches and where
+ * the seated camera goes.
  */
 export const DESK_MOCK: 'a' | 'b' | null = (() => {
-  if (!import.meta.env?.DEV || typeof location === 'undefined') return null
-  const d = new URLSearchParams(location.search).get('desk')
-  return d === 'a' || d === 'b' ? d : null
+  const d = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('desk')
+  if (d === 'classic') return null
+  if (d === 'b' && import.meta.env?.DEV) return 'b'
+  return 'a'
 })()
 export const DESK_MOCK_PLAN = {
   a: { seat: [0, -0.2] as [number, number], r: 3.3 },
   b: { seat: [0, 5.6] as [number, number], r: 0 },
 }
-/** What the desk takes up on foot: the console, A's dais, or B's chair, table and media wall (an arc of circles). */
+/** What the desk takes up on foot: A's desk and screen stands, the classic console, or B's chair, table and media wall (an arc of circles). */
 export const DESK_SOLIDS: [number, number, number][] =
   DESK_MOCK === 'a'
     ? [
@@ -127,7 +129,7 @@ export const DESK_SOLIDS: [number, number, number][] =
 
 export function seatCamera(aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
   const k = Math.max(1, 1.6 / aspect)
-  // The mock-ups: far enough back that every screen, both tiers, is in view from the seat.
+  // Desks A and B: far enough back that every screen, both tiers, is in view from the seat.
   if (DESK_MOCK === 'a') return { pos: [0, 1.9, -0.2 + 3.45 * k], target: [0, 1.62, -2.6] }
   if (DESK_MOCK === 'b') return { pos: [0, 2.05, DESK_MOCK_PLAN.b.seat[1] + 3.5 * k], target: [0, 1.5, DESK_MOCK_PLAN.b.seat[1] - 3.1] }
   // Over the chair's shoulder, like the workshop shots: the chair, the desk

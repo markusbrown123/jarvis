@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { CONSOLE_R, HOUSE, linkAnchor, PROJECT_PADS, ZONE, ZONES, type ProjectPad, type ZoneId } from './layout'
+import { CONSOLE_R, DESK_MOCK, HOUSE, linkAnchor, PROJECT_PADS, ZONE, ZONES, type ProjectPad, type ZoneId } from './layout'
 import { SCREENS, useStation } from './stationStore'
 import { describe } from './describe'
 import { useProjectPad } from './projectpads'
@@ -179,9 +179,10 @@ export function LabelLayer() {
   )
 }
 
-/** The console stays clear: no label is ever drawn over the desk, chair or monitors. */
+/** The console stays clear: no label is ever drawn over the desk, chair or monitors (desk A's two tiers of screens reach higher and further). */
 const R = CONSOLE_R - 0.4
-const KEEP_CLEAR = [[-R, 0.3, -R, R, 0.3, -R, -R, 0.3, R, R, 0.3, R, -R, 1.95, -R, R, 1.95, -R, -R, 1.95, R, R, 1.95, R]].map((c) =>
+const [X0, X1, Z0, Z1, TOP] = DESK_MOCK === 'a' ? [-2.6, 2.6, -3.0, 1.7, 2.95] : [-R, R, -R, R, 1.95]
+const KEEP_CLEAR = [[X0, 0.3, Z0, X1, 0.3, Z0, X0, 0.3, Z1, X1, 0.3, Z1, X0, TOP, Z0, X1, TOP, Z0, X0, TOP, Z1, X1, TOP, Z1]].map((c) =>
   Array.from({ length: c.length / 3 }, (_, i) => new THREE.Vector3(c[i * 3], c[i * 3 + 1], c[i * 3 + 2])),
 )
 
