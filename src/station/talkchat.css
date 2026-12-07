@@ -261,42 +261,58 @@
 /* ---- ChatGPT-style composer */
 
 .tc-composer {
+  min-width: 0;
   padding: 8px 14px 14px;
 }
 .tc-pill {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
-  padding: 8px 8px 8px 20px;
+  gap: 4px 10px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 8px 10px 10px 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 28px;
+  border-radius: 16px;
   background: #2f2f2f;
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+.station.station .st-talk.chat .tc-pill {
+  border-radius: 16px;
 }
 .tc-pill:focus-within {
   border-color: rgba(255, 255, 255, 0.28);
 }
 .tc-pill textarea {
-  flex: 1;
+  flex: 1 1 12em;
   min-width: 0;
   max-height: 168px;
-  padding: 8px 0;
+  padding: 6px 0;
   border: 0;
   outline: none;
   resize: none;
+  overflow-y: auto;
   background: transparent;
   color: #f2f2f2;
   font: 400 17px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+.tc-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-left: auto;
 }
 .tc-pill textarea::placeholder {
   color: #9a9a9a;
 }
 .tc-sendnow {
   flex: none;
-  height: 38px;
-  padding: 0 16px;
+  height: 34px;
+  padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 19px;
+  border-radius: 17px;
   background: transparent;
   color: #ececec;
   font: 500 14px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
@@ -317,8 +333,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -333,8 +349,8 @@
   cursor: default;
 }
 .tc-send svg {
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;

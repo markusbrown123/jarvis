@@ -521,14 +521,16 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
           disabled={offline}
           enterKeyHint="send"
         />
-        <button type="button" className="tc-sendnow" disabled={!text.trim() || offline || !speaking} onClick={sendNow} title="Stop his voice and send this now">
-          Send now
-        </button>
-        <button type="submit" className="tc-send" disabled={!text.trim() || offline} aria-label="Send">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" />
-          </svg>
-        </button>
+        <div className="tc-actions">
+          <button type="button" className="tc-sendnow" disabled={!text.trim() || offline || !speaking} onClick={sendNow} title="Stop his voice and send this now">
+            Send now
+          </button>
+          <button type="submit" className="tc-send" disabled={!text.trim() || offline} aria-label="Send">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </form>
   )
