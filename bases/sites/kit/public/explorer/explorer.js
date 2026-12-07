@@ -110,9 +110,7 @@ async function boot() {
 <a class="skip" href="#main">Skip to content</a>
 <header class="top" id="top">
   <a class="brand" href="${esc(location.pathname + location.search)}" aria-label="${esc(P.name)}"><b>${esc(P.name)}</b><span>${esc(P.location ?? '')}</span></a>
-  ${concept ? `<span class="tag">${esc(c.conceptTag)}</span>` : ''}
   <nav aria-label="Sections"><a href="#residences">${esc(c.navResidences)}</a>${p.amenities?.length ? `<a href="#amenities">${esc(c.navAmenities)}</a>` : ''}<a href="#contact">${esc(c.navContact)}</a></nav>
-  ${unitToggle()}
   <button type="button" class="btn small" data-act="tour">${esc(c.tour)}</button>
 </header>
 <main id="main">
@@ -123,10 +121,9 @@ async function boot() {
         <div class="zone" id="zone" tabindex="-1" role="group" aria-label="${esc(`${P.name}: ${c.exploreHint}`)}" style="left:${tower.x[0] * 100}%;top:${zTop * 100}%;width:${(tower.x[1] - tower.x[0]) * 100}%;height:${(zBot - zTop) * 100}%"><div class="band" id="band"></div></div>
       </div>
       <div class="shade"></div>
-      <div class="intro"><p class="eyebrow">${esc(fill(c.heroEyebrow, vars))}</p><h1>${esc(fill(c.heroTitle, vars))}</h1><p>${esc(fill(c.heroSub, vars))}</p></div>
+      <div class="intro"><p class="eyebrow">${esc(fill(c.heroEyebrow, vars))}</p><h1>${esc(fill(c.heroTitle, vars))}</h1><p>${esc(fill(c.heroSub, vars))}</p><p class="imagery">${esc(label)}</p></div>
       <div class="facts" aria-hidden="true"><p class="eyebrow">${esc(P.location ?? '')}</p><b>${esc(fill(c.facts, vars))}</b></div>
       <div class="cue" aria-hidden="true"><i></i><span class="eyebrow">${esc(c.scrollHint)}</span></div>
-      <p class="imagery">${esc(label)}</p>
       <div class="hint" id="hint">${esc(touchy ? c.exploreHintTouch : c.exploreHint)}</div>
       <div class="rail" id="rail"><button type="button" class="icon-btn" data-act="up" aria-label="${esc(c.nextFloor)}">${ICON.up}</button><output id="railout" aria-live="off"><small>${esc(c.floor)}</small><span>–</span></output><button type="button" class="icon-btn" data-act="down" aria-label="${esc(c.prevFloor)}">${ICON.down}</button></div>
       <aside class="card" id="card" hidden aria-live="polite" aria-label="${esc(c.residencesTitle)}"></aside>

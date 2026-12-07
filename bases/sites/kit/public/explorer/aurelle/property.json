@@ -71,7 +71,7 @@
   "copy": {
     "conceptTag": "Concept demo · fictional",
     "heroEyebrow": "Biscayne Bay · Full-floor residences",
-    "heroSub": "One residence on every floor. Hover a floor and step inside.",
+    "heroSub": "One residence on every floor. Choose a floor and step inside.",
     "facts": "{residences} residences\nOne to every floor",
     "exploreHint": "Hover a floor to see its residence",
     "exploreHintTouch": "Tap a floor to see its residence",
