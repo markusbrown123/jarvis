@@ -303,6 +303,7 @@ export function SurveyCards() {
 export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) => void; onSendNow: (t: string) => void; offline: boolean }): ReactNode {
   const [text, setText] = useState('')
   const muted = useStore((s) => !s.micArmed)
+  const wispr = useStore((s) => s.wispr)
   const speaking = useStore((s) => s.phase === 'speaking')
   const area = useRef<HTMLTextAreaElement>(null)
   const submit = () => {
@@ -340,7 +341,9 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
     >
       {muted && !offline && (
         <div className="tc-muted" role="status">
-          Microphone muted — not listening. Type below, or press M to unmute.
+          {wispr
+            ? 'Wispr Flow mode — microphone off. Paste text to talk; turn Wispr Flow off to listen again.'
+            : 'Microphone muted — not listening. Type below, or press M to unmute.'}
         </div>
       )}
       <div className="tc-pill">

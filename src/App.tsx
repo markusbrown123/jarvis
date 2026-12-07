@@ -4,7 +4,7 @@ import { useHub, hubActions, markPresent, TOUCH, type View } from './hub/client'
 import { useStore } from './store'
 import { useStation } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
-import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow } from './lib/tts'
+import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
 import { startAttention, attentionBusy, attentionPulse } from './hub/attention'
 import * as sfx from './lib/sfx'
@@ -39,6 +39,7 @@ import { startAnalyser, micLevel, releaseMic } from './lib/audio'
 import { recordTurn, type TurnTiming } from './lib/metrics'
 import { createRemoteTurns, isTalking } from './lib/remote'
 import { planSendNow } from './lib/sendnow'
+import { isRepeat } from './lib/sendguard'
 import { probeCapabilities } from './lib/capabilities'
 import { env } from './config'
 
@@ -92,6 +93,8 @@ const JOINS = /^(?:and|also|plus|or|but|then|actually|wait|sorry|no,|i mean)\b/i
 
 /** A turn started by hand stays open this long before giving up. */
 const MANUAL_LISTEN_MS = 120000
+/** Seconds of a finished answer with nothing playing before the speaking phase is ended. */
+const GATE_STUCK_TICKS = 8
 
 /** Set once he has been up in this tab, so a reload brings him straight back. */
 const RESUME_KEY = 'jarvis.resume'
@@ -99,6 +102,7 @@ const RESUME_KEY = 'jarvis.resume'
 export default function App() {
   const store = useStore
   const phase = useStore((s) => s.phase)
+  const wispr = useStore((s) => s.wispr)
   const history = useRef<Msg[]>([])
   const speaker = useRef<ReturnType<typeof createSpeaker> | null>(null)
   const announcer = useRef<(() => void) | null>(null)
@@ -124,10 +128,14 @@ export default function App() {
   const booting = useRef(false)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const voicePoll = useRef<ReturnType<typeof setInterval> | null>(null)
+  const gatePoll = useRef<ReturnType<typeof setInterval> | null>(null)
   /** Push-to-talk is closing a turn: the last words are being transcribed. */
   const finishing = useRef(false)
+  /** The Option key is down: he is silent and listening until it comes up. */
+  const held = useRef(false)
   /** Something typed while he was still talking. He finishes first. */
   const typedNext = useRef<string | null>(null)
+  const lastSendNow = useRef<{ text: string; at: number } | null>(null)
 
   // -- helpers --------------------------------------------------------------
 
@@ -344,11 +352,14 @@ export default function App() {
    * Hold and tap are push-to-talk: the mic counts between the presses and at
    * no other time. Not while he talks, so he can never hear himself and answer
    * it — and not while he works, so nothing overheard can cancel a job half
-   * done. Space is how you cut in.
+   * done. Space is how you cut in — and so is simply talking while he speaks.
+   * Option held is push-to-talk in every talk mode: nothing ends it but
+   * letting go.
    */
   const mode = (): VoiceMode => {
     const st = store.getState()
     if (!st.micArmed) return 'deaf'
+    if (held.current && st.phase !== 'offline' && st.phase !== 'boot') return 'dictate'
     const manual = st.talkMode !== 'auto'
     switch (st.phase) {
       case 'offline':
@@ -359,6 +370,8 @@ export default function App() {
       case 'waking':
       case 'listening':
         return manual ? 'dictate' : 'command'
+      case 'speaking':
+        return 'guard'
       default:
         return manual ? 'deaf' : 'guard' // thinking, tooling, speaking
     }
@@ -398,6 +411,7 @@ export default function App() {
   const onSpeechStart = () => {
     clearIdle()
     const phase = store.getState().phase
+    if (phase === 'dormant') silence() // an announcement; nothing else is under way
     if (phase === 'offline' || phase === 'boot' || phase === 'dormant' || !store.getState().micArmed) return
 
     const wasBusy =
@@ -428,6 +442,14 @@ export default function App() {
       music.duck(false)
     }
     store.getState().setPhase('listening')
+    // Heard over him, and it may not have been Markus at all: don't sit in
+    // listening for ever if no turn follows.
+    if (!held.current) {
+      idleTimer.current = setTimeout(
+        () => (store.getState().talkMode === 'auto' ? goDormant() : void finishSpeaking()),
+        AWAIT_SPEECH_MS,
+      )
+    }
   }
 
   const onUtterance = (text: string) => {
@@ -541,6 +563,43 @@ export default function App() {
     }
   }
 
+  /**
+   * Option went down: he stops talking now (audio and anything queued), stays
+   * silent and listens, wake phrase or not, until the key comes up.
+   */
+  const holdToTalk = () => {
+    const st = store.getState()
+    if (held.current || st.phase === 'offline' || st.phase === 'boot') return
+    silence()
+    if (finishing.current || st.wispr) return
+    held.current = true
+    st.setPttHeld(true)
+    startTalking()
+    clearIdle()
+  }
+
+  /** Option came up: what he heard while it was down is sent as a normal message. */
+  const releaseHold = async () => {
+    if (!held.current) return
+    held.current = false
+    store.getState().setPttHeld(false)
+    const st = store.getState()
+    if (finishing.current || (st.phase !== 'listening' && st.phase !== 'waking')) return
+    finishing.current = true
+    clearIdle()
+    const before = turn.current
+    st.setPhase('thinking')
+    try {
+      await voice.current?.finish()
+    } finally {
+      finishing.current = false
+    }
+    if (turn.current === before && store.getState().phase === 'thinking') {
+      goDormant()
+      store.getState().setError('I didn’t catch anything — hold Option and try again.')
+    }
+  }
+
   /** The newest background job JARVIS is running, cancelled for real: it
    *  reads "cancellation requested" until the job has actually stopped. */
   const cancelLatestJob = () => {
@@ -560,7 +619,7 @@ export default function App() {
   const startTalking = () => {
     const st = store.getState()
     if (st.phase === 'offline' || st.phase === 'boot') return
-    if (finishing.current) return
+    if (finishing.current || st.wispr) return
     if (!st.micArmed) void setMicArmed(true)
     st.setError(null)
     if (busy()) onSpeechStart()
@@ -574,6 +633,8 @@ export default function App() {
   /** Off really means off: the stream is closed and the mic light goes out. */
   const setMicArmed = async (on: boolean) => {
     const st = store.getState()
+    // Wispr Flow mode keeps the mic off until Wispr Flow is turned off.
+    if (on && st.wispr) return
     if (on === st.micArmed) return
     const epoch = ++micEpoch.current
     if (!on) {
@@ -624,6 +685,9 @@ export default function App() {
     const open = inflight.current ? !inflight.current.answered : talking()
     const plan = planSendNow(text, typedNext.current, open)
     if (!plan) return
+    const now = Date.now()
+    if (isRepeat(text, lastSendNow.current, now)) return
+    lastSendNow.current = { text, at: now }
     carry.current = null
     silence()
     if (!plan.now) {
@@ -985,6 +1049,7 @@ export default function App() {
       mode,
       onWake,
       onSpeechStart,
+      talking,
       onPartial,
       onUtterance,
       onError: onVoiceError,
@@ -1000,6 +1065,24 @@ export default function App() {
       sendText,
       sendNow,
     })
+
+    // The mic is gated to his name alone for as long as the phase says he is
+    // talking. If his answer is whole and nothing is coming out of the speakers,
+    // that phase has outlived the speech — end it rather than stay deaf.
+    let quietTicks = 0
+    gatePoll.current ??= setInterval(() => {
+      const st = store.getState()
+      const stuck =
+        st.phase === 'speaking' && Boolean(inflight.current?.answered) && !speakingSince() && !finishing.current
+      quietTicks = stuck ? quietTicks + 1 : 0
+      if (quietTicks < GATE_STUCK_TICKS) return
+      quietTicks = 0
+      console.warn('[jarvis] voice: still "speaking" with nothing playing — releasing the mic.')
+      silence()
+    }, 1000)
+
+    // Wispr Flow was switched on before he booted: the mic he just opened goes off again.
+    if (store.getState().wispr) void setMicArmed(false)
 
     store.getState().setPhase('dormant')
     store.getState().setBootStage('ready')
@@ -1071,7 +1154,7 @@ export default function App() {
    * and Safari won't let him speak until there's been a tap anyway.
    */
   useEffect(() => {
-    if (phase !== 'offline' || TOUCH) return
+    if (phase !== 'offline' || TOUCH || wispr) return
     const live: { stop: () => void }[] = []
     let gone = false
     const keep = (l: { stop: () => void }) => {
@@ -1090,7 +1173,7 @@ export default function App() {
       live.forEach((l) => l.stop())
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase])
+  }, [phase, wispr])
 
   // -- autostart ------------------------------------------------------------
 
@@ -1250,13 +1333,19 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
 
-    // Option is Markus's Wispr Flow key: pressed anywhere (typing boxes too),
-    // it only quiets his voice, like Stop talking. The key is never consumed,
-    // so Wispr Flow still gets it; the turn, jobs, memory and log are untouched.
+    // Option is push-to-talk, pressed anywhere (typing boxes too): while it is
+    // down he is silent and listening, wake phrase or not; letting go sends it.
+    // The key is never consumed, so Wispr Flow still gets it.
     const onOption = (e: KeyboardEvent) => {
-      if (e.key === 'Alt' && !e.repeat) stopTalking()
+      if (e.key === 'Alt' && !e.repeat) holdToTalk()
     }
+    const onOptionUp = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') void releaseHold()
+    }
+    const onOptionLost = () => void releaseHold()
     window.addEventListener('keydown', onOption, true)
+    window.addEventListener('keyup', onOptionUp, true)
+    window.addEventListener('blur', onOptionLost)
 
     // Hold to talk: letting go of Space is the end of the thought.
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1271,9 +1360,12 @@ export default function App() {
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keydown', onOption, true)
+      window.removeEventListener('keyup', onOptionUp, true)
+      window.removeEventListener('blur', onOptionLost)
       window.removeEventListener('keyup', onKeyUp)
       clearIdle()
       if (voicePoll.current) clearInterval(voicePoll.current)
+      if (gatePoll.current) clearInterval(gatePoll.current)
       voice.current?.stop()
       speaker.current?.cancel()
       // The camera must not outlive the page that turned it on.

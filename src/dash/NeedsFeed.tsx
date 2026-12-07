@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { hubActions, useHub } from '../hub/client'
 import { ago } from '../hub/format'
+import { noteCopied } from '../lib/sendguard'
 import type { Item } from '../hub/types'
 import { useStore } from '../store'
 import { bridgeLink } from '../config'
@@ -165,6 +166,7 @@ function Prose({ text }: { text: string }) {
 }
 
 export async function writeClipboard(text: string) {
+  noteCopied(text)
   try {
     await navigator.clipboard.writeText(text)
     return

@@ -319,10 +319,16 @@ type State = {
   talkMode: TalkMode
   /** False once the microphone has been released ("stop listening"). */
   micArmed: boolean
+  /** The Option key is down: he is listening and silent until it comes up. */
+  pttHeld: boolean
+  /** Wispr Flow mode: the microphone stays off and only pasted text is heard. */
+  wispr: boolean
   controls: VoiceControls
 
   setTalkMode: (m: TalkMode) => void
   setMicArmedFlag: (on: boolean) => void
+  setPttHeld: (held: boolean) => void
+  setWispr: (on: boolean) => void
   setControls: (c: VoiceControls) => void
   setVoice: (v: string) => void
   setGestures: (on: boolean) => void
@@ -381,6 +387,8 @@ export const useStore = create<State>((set) => ({
   ui: defaultUi(),
   talkMode: savedTalkMode(),
   micArmed: true,
+  pttHeld: false,
+  wispr: false,
   controls: NO_CONTROLS,
 
   setTalkMode: (talkMode) => {
@@ -392,6 +400,8 @@ export const useStore = create<State>((set) => ({
     set({ talkMode })
   },
   setMicArmedFlag: (micArmed) => set({ micArmed }),
+  setPttHeld: (pttHeld) => set({ pttHeld }),
+  setWispr: (wispr) => set({ wispr }),
   setControls: (controls) => set({ controls }),
   setVoice: (voice) => set({ voice }),
   setGestures: (gestures) => set({ gestures }),
