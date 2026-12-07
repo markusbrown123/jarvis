@@ -26,6 +26,23 @@ import { broadleaf, grove, leafMaterial, shrub, woodMaterial, type Plant } from 
 
 const SEA = HOUSE.sea
 
+/** A soft round glow for a point of light, so it reads as a lamp, not a square pixel. */
+let glowTex: THREE.Texture | null = null
+function glowDot() {
+  if (glowTex) return glowTex
+  const c = document.createElement('canvas')
+  c.width = c.height = 32
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16)
+  grad.addColorStop(0, 'rgba(255,255,255,1)')
+  grad.addColorStop(0.3, 'rgba(255,255,255,0.45)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 32, 32)
+  glowTex = new THREE.CanvasTexture(c)
+  return glowTex
+}
+
 // ---------------------------------------------------------------- building it
 
 const RES: Record<Graphics, { na: number; nr: number; shrubs: number; houses: number; rocks: number }> = {
@@ -303,7 +320,7 @@ export function Coast({ graphics }: { graphics: Graphics }) {
       glass: coastMaterial(new THREE.MeshStandardMaterial({ color: '#0b0e12', roughness: 0.06, envMapIntensity: 1.4, emissive: new THREE.Color('#ffb070'), emissiveIntensity: 0 })),
       road: coastMaterial(new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
       dots: new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }),
-      cars: new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }),
+      cars: new THREE.PointsMaterial({ size: 2.6, sizeAttenuation: false, vertexColors: true, map: glowDot(), toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }),
     }),
     [],
   )
@@ -372,23 +389,23 @@ export function Coast({ graphics }: { graphics: Graphics }) {
     return mesh
   }, [built, mats])
 
-  // Cars along the road after dark: white lights one way, red the other.
+  // Traffic after dark, kept faint: a few soft points of light gliding
+  // along the road, white headlights one way and red tail lights the other,
+  // each with its own slow twinkle.
   const cars = useMemo(() => {
-    const N = Math.min(60, Math.floor(built.lane.length / 30))
+    const N = Math.min(16, Math.floor(built.lane.length / 90))
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3))
-    const col = new Float32Array(N * 3)
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3))
     const r = rng(77)
     const list = Array.from({ length: N }, (_, i) => {
       const dir = i % 2 ? 1 : -1
-      col.set(dir > 0 ? [1.4, 1.3, 1.1] : [1.6, 0.08, 0.05], i * 3)
-      return { at: r() * built.lane.length, dir, speed: 14 + r() * 8 }
+      return { at: r() * built.lane.length, dir, speed: 12 + r() * 8, rgb: dir > 0 ? [0.7, 0.65, 0.55] : [0.8, 0.04, 0.03], rate: 1.2 + r() * 1.8, phase: r() * 6.28 }
     })
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
     return { g, list }
   }, [built])
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
     // The lights come on as it gets dark.
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.5) / 4))
     mats.dots.opacity = dusk
@@ -396,6 +413,8 @@ export function Coast({ graphics }: { graphics: Graphics }) {
     mats.glass.emissiveIntensity = dusk * 1.6
     if (dusk <= 0) return
     const p = cars.g.attributes.position as THREE.BufferAttribute
+    const col = cars.g.attributes.color as THREE.BufferAttribute
+    const T = clock.elapsedTime
     const L = built.lane
     cars.list.forEach((c, i) => {
       // The road's points are about 1.6 m apart.
@@ -404,8 +423,11 @@ export function Coast({ graphics }: { graphics: Graphics }) {
       const b = L[Math.min(L.length - 1, Math.floor(c.at) + 1)]
       const t = c.at % 1
       p.setXYZ(i, a.x + (b.x - a.x) * t, Math.max(a.y, b.y) + 1.0, a.z + (b.z - a.z) * t)
+      const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(T * c.rate + c.phase)) * (0.8 + 0.2 * Math.sin(T * 7.3 + c.phase * 3))
+      col.setXYZ(i, c.rgb[0] * k, c.rgb[1] * k, c.rgb[2] * k)
     })
     p.needsUpdate = true
+    col.needsUpdate = true
   })
 
   return (
