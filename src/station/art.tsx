@@ -117,7 +117,8 @@ function Gallery({ piece, tex, shared }: { piece: Piece; tex: THREE.Texture; sha
   const face = useRef<THREE.MeshStandardMaterial>(null)
   // The picture's own glow is a fill light: it goes down with the room's.
   useFrame(() => {
-    if (face.current) face.current.emissiveIntensity = 0.7 * LAMP.ceiling
+    // A relief glows less, so its own spot can shade the ridges of the paint.
+    if (face.current) face.current.emissiveIntensity = (piece.relief ? 0.42 : 0.7) * LAMP.ceiling
   })
   const w = piece.w
   const h = (piece.w * img.height) / img.width
@@ -227,6 +228,9 @@ function ReliefMap({ file, depth, face }: { file: string; depth: number; face: R
     if (!m) return
     m.displacementMap = map
     m.displacementScale = depth
+    // Displacement moves the surface but not its shading; the same height image as a bump map shades every ridge.
+    m.bumpMap = map
+    m.bumpScale = 4
     m.needsUpdate = true
   }, [map, depth, face])
   return null

@@ -38,7 +38,7 @@ export const REAL_ART: Piece[] = [
   { id: 'medusa', file: 'medusa.jpg', w: 0.66, y: 1.48, at: { wall: 'house', deg: 308.2 }, frame: 'thin-gold' },
   { id: 'lips-roll', file: 'lips-roll.jpg', w: 1.5, y: 2.3, at: { wall: 'house', deg: 315.4 }, frame: 'float-black', roll: { band: 'lips-roll-band.jpg', y: 0.502, r: 0.158, x0: -0.11, x1: 0.85 } },
   { id: 'starry-night', file: 'starry-night.jpg', w: 2.6, y: 2.95, at: { wall: 'house', deg: 326.1 }, frame: 'walnut-gold' },
-  { id: 'ski', file: 'ski-impasto.jpg', w: 1.05, y: 2.15, at: { wall: 'house', deg: 335.9 }, frame: 'thin-black', relief: { file: 'ski-impasto-h.jpg', depth: 0.03 } },
+  { id: 'ski', file: 'ski-impasto.jpg', w: 1.05, y: 2.15, at: { wall: 'house', deg: 335.9 }, frame: 'thin-black', relief: { file: 'ski-impasto-h.jpg', depth: 0.05 } },
   { id: 'money-soup', file: 'money-soup.jpg', w: 0.7, y: 2.6, at: { wall: 'house', deg: 342.7 }, frame: 'ornate-gold' },
   { id: 'tension', file: 'kaws-tension-no-2.jpg', w: 1.9, y: 3.0, at: { wall: 'garage', right: 8.7 } },
 ]
