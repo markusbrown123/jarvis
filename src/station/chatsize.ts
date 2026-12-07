@@ -31,7 +31,7 @@ function save(size: Size) {
 function rightKeepOut(): number {
   const tk = document.querySelector<HTMLElement>('.station .tk, .station .tk-focus')
   const r = tk?.getBoundingClientRect()
-  return r && r.width > 0 && r.height > 0 ? window.innerWidth - r.left + 24 : 24
+  return r && r.width > 0 && r.height > 0 && r.left > MIN_W + 48 ? window.innerWidth - r.left + 24 : 24
 }
 
 /**

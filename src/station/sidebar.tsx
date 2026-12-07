@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { hubActions, useHub } from '../hub/client'
 import { useMedia, useTick } from '../dash/state'
 import { NextSteps } from './nextsteps'
 import { buildTasks, clockOf, durationOf, type DoneRow, type TaskRow } from './tasks'
 import { useStation } from './stationStore'
+import { usePanelBox } from './panelbox'
 import './sidebar.css'
 import './fit.css'
 
@@ -121,7 +122,24 @@ function Finished({ row }: { row: DoneRow }) {
   )
 }
 
+/** The grips and header handlers that make a Tasks panel movable and resizable (not in Focus, where it is a fixed column). */
+function useTasksBox(ref: RefObject<HTMLElement | null>) {
+  const focus = useStation((s) => s.focus)
+  const box = usePanelBox(ref, !focus)
+  const cls = `${box.sized ? ' sw' : ''}${box.moved ? ' mv' : ''}${box.active ? ' dragging' : ''}`
+  const grips = focus ? null : (
+    <>
+      {(['w', 's', 'sw'] as const).map((g) => (
+        <span key={g} className={`tk-grip tk-grip-${g}`} title="Drag to resize (double-click to reset)" {...box.drag(g)} />
+      ))}
+    </>
+  )
+  return { cls, style: box.style as CSSProperties, head: focus ? {} : box.drag('move'), grips }
+}
+
 export function TaskSidebar() {
+  const panel = useRef<HTMLElement>(null)
+  const tk = useTasksBox(panel)
   const jobs = useHub((s) => s.state?.jobs)
   const sessions = useHub((s) => s.code.sessions)
   const waiting = useHub((s) => s.state?.need?.waiting ?? 0)
@@ -157,8 +175,8 @@ export function TaskSidebar() {
       </button>
     )
   return (
-    <aside className="tk" aria-label="Tasks">
-      <header className="tk-head">
+    <aside ref={panel} className={`tk${tk.cls}`} style={tk.style} aria-label="Tasks">
+      <header className="tk-head tk-move" title="Drag to move (double-click to put back)" {...tk.head}>
         <h2>Tasks</h2>
         {waiting > 0 && (
           <button type="button" className="tk-badge" aria-expanded={stepsOpen} onClick={() => setStepsOpen((o) => !o)}>
@@ -200,6 +218,7 @@ export function TaskSidebar() {
           </section>
         )}
       </div>
+      {tk.grips}
     </aside>
   )
 }
@@ -210,20 +229,23 @@ export function TaskSidebar() {
  * opens its tab on the left. Nothing here moves him off the conversation.
  */
 export function FocusTasks() {
+  const panel = useRef<HTMLElement>(null)
+  const tk = useTasksBox(panel)
   const jobs = useHub((s) => s.state?.jobs)
   const sessions = useHub((s) => s.code.sessions)
   useTick(1000)
   const now = Date.now()
   const { active } = buildTasks(jobs, sessions, now)
   return (
-    <aside className="tk tk-focus" aria-label="Running now">
-      <header className="tk-head">
+    <aside ref={panel} className={`tk tk-focus${tk.cls}`} style={tk.style} aria-label="Running now">
+      <header className="tk-head tk-move" title="Drag to move (double-click to put back)" {...tk.head}>
         <h2>Running</h2>
         <span className="tk-count">{active.length ? `${active.length} now` : 'idle'}</span>
       </header>
       <div className="tk-body">
         {active.length ? active.map((r) => <Card key={r.id} row={r} now={now} open={r.kind === 'desk'} />) : <p className="tk-empty">Nothing is running.</p>}
       </div>
+      {tk.grips}
     </aside>
   )
 }
