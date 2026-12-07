@@ -44,7 +44,7 @@ the garage is (`estate.tsx` discards it, and keeps plants out of the hall).
 | Zone | Where (right, deep) | What |
 |---|---|---|
 | Entry | 0, 0–3 | The portal: steel frame, rubber threshold plate, a strip of cool light on the floor drawing you in |
-| Vehicle bay | −6…+6, 3–25 | Polished dark concrete, two rows of car slots at ±3.4 m, a hero turntable at the end of the aisle, a lit lane line either side |
+| Vehicle bay | −6…+6, 3–25 | Polished dark concrete, two rows of car slots at ±3.4 m (each with a blue LED outline sized to its vehicle: `Slot` in `garageroom.tsx`, from `FOOTPRINT` in `garage.ts`, so a bike gets a small bay), a hero turntable at the end of the aisle, a lit lane line either side |
 | Display wall | −11 (left wall), 4–25 | Four lit glass cases with armour suits (amber back-light, cool top light), then a pegboard wall of tools |
 | Holographic workbench | +5.2…+11, 13–25 | Behind glass panels on studded rubber: a steel and carbon island with an arc-reactor ring set in the top and a hologram over it (rotating wire frames, scan grid, blueprint), a bench run along the wall, monitors |
 | Roll-up door | 0, 26 | Ribbed steel slats in a dark frame with a purple LED outline, the motto sign above, a red lamp by the keypad. It is **locked**: trying it (look at it in Walk, `E`) only shakes the slats for a second or two |
