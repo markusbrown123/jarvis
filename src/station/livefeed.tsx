@@ -1,24 +1,14 @@
 import { elapsed } from '../hub/format'
-import { useStation } from './stationStore'
 import { FOCUS_LABEL, STATE_WORD, type FeedRow } from './feed'
-import { useFeed } from './usefeed'
+import { openRow, useFeed } from './usefeed'
 import './livefeed.css'
 
 /** The live activity feed (feed.ts): one line per job or session on the current focus. */
 
-function open(row: FeedRow) {
-  const st = useStation.getState()
-  if (row.kind === 'job') st.select({ kind: 'job', id: row.id, zone: 'jobs' })
-  else {
-    st.setDesk({ tab: 'code', session: row.id })
-    st.setMode('talk')
-  }
-}
-
 function Row({ row, compact }: { row: FeedRow; compact?: boolean }) {
   const detail = [row.stage, row.last].filter(Boolean)
   return (
-    <button type="button" className={`feed-row s-${row.state}${compact ? ' compact' : ''}`} onClick={() => open(row)} title={[row.name, ...detail].join('\n')}>
+    <button type="button" className={`feed-row s-${row.state}${compact ? ' compact' : ''}`} onClick={() => openRow(row)} title={[row.name, ...detail].join('\n')}>
       <i className="feed-dot" />
       <span className="feed-main">
         <span className="feed-name">

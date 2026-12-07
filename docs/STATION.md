@@ -116,6 +116,7 @@ selected or hovered.
 | Terminal | Filters: All, Voice, Jobs, Code, Phone, Studio, **Errors**. With a selection open it shows only lines about it ("show all" to undo). |
 | Detail | Opens on selection: what it is, where its data comes from, and only real actions. |
 | Needs Markus / Running | Click a row to select it in the room. |
+| **Mission control** (top centre, Command and Talk) | Five tiles for the current focus (`bases/PRIORITIES.md`): Higgsfield walkthroughs, Walkthrough pipeline, Tower explorer, Automaton, Premium websites. Each shows its progress, how many agents are working and how many things wait on you. Click one for the panel (Esc, ✕ or a click outside closes it): the jobs and desk Claude Code sessions working on it now with stage, elapsed time and last output line; what is waiting on you (open Needs items, jobs and sessions asking for you, milestones marked waiting); the last jobs finished in a week, failed ones marked; and a bar with one segment per milestone on the brief, ticked ones lit, with the next one named. Work is sorted by project, working folder and the words in its title; milestones by their brief (real estate: the pipeline is the whole brief, Higgsfield the milestones that name it, so it is a part of the pipeline's count; sites: explorer, then premium, else Automaton, by the milestone's name). Struck-through milestones are left out. No brief to read shows a dashed bar and "—", never zero. Updates live with the hub, the briefs every 30 s. |
 
 ## Keeping it light
 
@@ -157,6 +158,8 @@ In development, `window.__gl` reads the last frame's draw calls and triangles.
 | `holo.ts` | Shared hologram look, hover and click |
 | `floor.tsx` | Zone light on the stage; contact shadows |
 | `console.tsx` | The centre console: Blender model and baked textures, live lights |
+| `mission.ts`, `missioncontrol.tsx` | Mission control: the five focus tiles and their panel; what goes on which tile and the progress from the briefs' milestones |
+| `feed.ts`, `livefeed.tsx`, `usefeed.ts` | The live activity feed: what is running on the focus now, in Command's panel and Talk's strip |
 | `monitors.tsx` | The four desk monitors: which job or status goes on which, their drawing, pin and open |
 | `clusters.tsx` | The six zone structures |
 | `projectpads.tsx` | The project pads behind the stage: builds, track, pathways |

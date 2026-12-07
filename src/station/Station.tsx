@@ -19,6 +19,7 @@ import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
 import { FeedList, FeedStrip } from './livefeed'
 import { useFeed } from './usefeed'
+import { Mission } from './missioncontrol'
 import './station.css'
 
 /**
@@ -496,6 +497,7 @@ export function Station() {
       {mode === 'talk' && (
         <TalkPanel />
       )}
+      {(mode === 'command' || mode === 'talk') && <Mission />}
       {mode === 'cinematic' && <CineStrip />}
       {mode === 'walk' && <WalkHud />}
       <TopHud />

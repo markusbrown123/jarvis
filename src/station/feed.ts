@@ -19,6 +19,7 @@ export type FeedRow = {
   id: string
   kind: 'job' | 'desk'
   focus: Focus
+  tile: Tile
   name: string
   state: FeedState
   stage: string
@@ -48,6 +49,22 @@ export function focusOf(x: { project?: string | null; cwd?: string | null; title
   return estate ? 'walkthroughs' : 'websites'
 }
 
+/** The five streams Markus watches on the mission-control tiles (mission.ts). */
+export type Tile = 'higgsfield' | 'pipeline' | 'explorer' | 'automaton' | 'premium'
+
+const HIGGSFIELD = /\b(higgsfield|kling|seedance|transitions?)\b/i
+const PREMIUM = /\b(premium|playbook|packages?|proposal|price|pricing|trades?|hvac|roofing|plumbing|electrical|blue[- ]collar|agent site|template)\b/i
+
+/** Which of the five tiles this belongs to, or null when it isn't on the focus. */
+export function tileOf(x: { project?: string | null; cwd?: string | null; title?: string | null; summary?: string | null }): Tile | null {
+  const focus = focusOf(x)
+  if (!focus) return null
+  if (focus === 'explorer') return 'explorer'
+  const text = `${x.title ?? ''} ${x.summary ?? ''}`
+  if (focus === 'walkthroughs') return HIGGSFIELD.test(text) ? 'higgsfield' : 'pipeline'
+  return PREMIUM.test(text) ? 'premium' : 'automaton'
+}
+
 /** The last non-empty line of some text, trimmed to a line's worth. */
 export function lastLine(text: string | undefined | null, max = 160): string {
   const line = (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? ''
@@ -65,6 +82,7 @@ function jobRow(j: Job, now: number): FeedRow | null {
     id: j.id,
     kind: 'job',
     focus,
+    tile: tileOf(j) ?? 'pipeline',
     name: j.title,
     state,
     stage: j.stage ?? j.nextStep ?? '',
@@ -86,6 +104,7 @@ function deskRow(s: CodeSession, now: number): FeedRow | null {
     id: s.id,
     kind: 'desk',
     focus,
+    tile: tileOf(s) ?? 'pipeline',
     name: `Claude Code · ${s.title}`,
     state: s.state === 'approval' ? 'needs' : 'running',
     stage: s.approval ? `asking to use ${s.approval.tool}` : lastLine(tool?.text, 100),
