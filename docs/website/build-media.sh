@@ -9,7 +9,7 @@ A=$K/kit/public/explorer/aurelle/img
 T=media/.kb
 mkdir -p media $T
 for n in hero quay entrance lounge; do sips -s format jpeg -s formatOptions 78 -Z 1920 $A/$n.jpg --out media/aurelle-$n.jpg >/dev/null; done
-for s in brightwater-hvac tallpine-roofing palmetto-pine; do
+for s in palmetto-pine; do # Tallpine and Brightwater stills come from record.mjs (our photo-led sample pages in samples/)
   sips -s format jpeg -s formatOptions 80 -Z 1600 $K/out/premium-samples/_shots/$s/desktop-fold.png --out media/sample-$s.jpg >/dev/null
 done
 # Hero film: slow push-ins on the four Aurelle renders (fictional tower), crossfaded, 16 s loop.

@@ -12,17 +12,18 @@ const require = createRequire(join(homedir(), 'premium-client-redesigns/package.
 const { chromium } = require('playwright')
 const base = join(here, '../../bases/sites')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp' }
-// [name, folder served as the site root, path to open, scroll ms]
+// [name, folder served as the site root (relative to bases/sites, or absolute), path to open, scroll ms, still image name]
 const jobs = [
   ['rec-palmetto', 'out/premium-samples/palmetto-pine', '/', 9000],
-  ['rec-brightwater', 'out/premium-samples/brightwater-hvac', '/', 9000],
+  ['rec-brightwater', here, '/samples/brightwater/', 9000, 'sample-brightwater-hvac'],
+  ['rec-tallpine', here, '/samples/tallpine/', 9000, 'sample-tallpine-roofing'],
   ['rec-explorer', 'kit/public', '/explorer/?p=aurelle', 9000],
 ]
 const tmp = join(here, 'media/.rec')
 mkdirSync(tmp, { recursive: true })
 const b = await chromium.launch()
-for (const [name, dir, path, ms] of jobs) {
-  const site = join(base, dir)
+for (const [name, dir, path, ms, still] of jobs) {
+  const site = dir.startsWith('/') ? dir : join(base, dir)
   const missing = []
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: tmp, size: { width: 1440, height: 900 } } })
   await ctx.route('http://local.test/**', (route) => {
@@ -39,6 +40,11 @@ for (const [name, dir, path, ms] of jobs) {
   await p.waitForTimeout(1800)
   const styled = await p.evaluate(() => document.styleSheets.length > 0 && [...document.styleSheets].every((s) => { try { return s.cssRules.length > 0 } catch { return true } }))
   if (missing.length || !styled) { console.error(`${name}: page did not load properly (missing: ${missing.join(', ') || 'none'}, styled: ${styled})`); process.exit(1) }
+  if (still) { // the opening screen as a still, 1600x1000, for cards and the package scene
+    const png = join(tmp, `${still}.png`)
+    await p.screenshot({ path: png })
+    execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82', '-Z', '1600', png, '--out', join(here, `media/${still}.jpg`)], { stdio: 'ignore' })
+  }
   await p.evaluate(async (ms) => {
     const H = document.documentElement.scrollHeight - innerHeight, t0 = performance.now()
     await new Promise((res) => { const f = (t) => { const k = Math.min(1, (t - t0) / ms); scrollTo(0, H * .55 * (k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2)); k < 1 ? requestAnimationFrame(f) : res() }; requestAnimationFrame(f) })

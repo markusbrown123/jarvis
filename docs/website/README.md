@@ -8,6 +8,8 @@ This is a redesign concept for automaton.llc, the site that sells to clients. It
 | Project index | `work.html` |
 | Case study (Aurelle Tower explorer) | `work/aurelle.html` |
 | Book a call | `contact.html` |
+| Sample site: Tallpine Roofing (fictional, Denver) | `samples/tallpine/index.html` |
+| Sample site: Brightwater Climate (fictional, Rochester HVAC) | `samples/brightwater/index.html` |
 
 **Path to an inquiry.** From Home, either "See the work" or the Aurelle card leads to the case study, then "Book a call" leads to Contact, with the package preselected. A Book a call button is also in the header and on every page's closing section.
 
@@ -22,7 +24,8 @@ It fails before taking any screenshot if any of these is true:
 - **A project is unlabelled,** or something is labelled "client work" with no approved client listed in `check.mjs`.
 - **A price is off the ladder in `kit/sites/automaton.mjs`.** The ladder is $1,200 + $79/mo, $3,500 + $149/mo and $7,500 + $299/mo.
 - **A local link, image or video path is broken.**
-- **A real-browser check fails** at 1440 or 390 wide: console errors, horizontal overflow, an image that failed to load, or a font that failed to load.
+- **A sample photo in `media/samples/` hasn't been reviewed.** Each one must be listed in `media/samples/REVIEWED.json` with what was checked. The photo must look like a real job photo, and its only readable text may be our own fictional brand names: no real company names, phone numbers or license plates.
+- **A real-browser check fails** at 1440 or 390 wide: console errors, horizontal overflow, clipped text, an image that failed to load, or a font that failed to load.
 
 Full-page screenshots go to `shots/<page>-<1440|390>.png`. They are taken with reduced motion, so the whole layout shows.
 
@@ -30,7 +33,10 @@ Full-page screenshots go to `shots/<page>-<1440|390>.png`. They are taken with r
 Everything here is fictional and labelled on the page:
 - **Aurelle Tower renders and the 16-second hero film** (slow push-ins on the renders). These are AI-generated concept images of a fictional building, and the case study says so.
 - **Screen recordings of our own builds** (`record.mjs`): the Aurelle explorer and the Palmetto & Pine and Brightwater sample sites. The recordings come from `bases/sites`, served from disk through Playwright, with no server and no network.
-- **Sample trade-site screenshots** from `bases/sites/out/premium-samples`. They are shown in a browser frame so they don't get cropped.
+- **Photos for the Tallpine and Brightwater samples** (`media/samples/`). These are AI-generated on Higgsfield in a plain phone-photo style, so they read like a real contractor's Google and Instagram posts. Each one is labelled on the page, and the spend is logged in `docs/higgsfield_spend.jsonl`.
+  - The Tallpine hero layers three things: the photo, the giant company name, and a background-removed cutout of the roofer on top, so he sits in front of the word.
+  - Both businesses are fictional, with 555 phone numbers. No real company's photos, logos or details are used.
+- **Stills and scroll films of the samples:** `record.mjs` makes the `sample-*.jpg` stills and the `rec-*.mp4` films. Palmetto & Pine still comes from `bases/sites/out/premium-samples`.
 
 ## Effects (`fx.js`)
 Every effect switches off under reduced motion or when JS fails, and the page then shows its plain layout:
@@ -45,9 +51,12 @@ Every effect switches off under reduced motion or when JS fails, and the page th
 
 On phones, the pinned scenes become stacked sections and the gallery becomes a native swipe row.
 
+## Naming
+A real-estate client's site carries the building's own name and logo (for example Aurelle). Automaton appears only on this studio site and as a footer credit. Trade samples carry their own brand and logo too.
+
 ## Placeholders (dashed amber boxes)
 - **Client work:** there isn't any to show yet. Once a client agrees, add their slug to `CLIENTS` in `check.mjs`.
-- **Case studies:** Brightwater, Tallpine and Palmetto & Pine don't have one yet.
+- **Case studies:** Palmetto & Pine doesn't have one yet. Brightwater and Tallpine link to their full sample sites instead.
 - **Booking:** the Cal.com link, once the account exists.
 
 Type: Big Shoulders Display, Bodoni Moda, Geist and IBM Plex Mono, all OFL and self-hosted in `fonts/`. Logo: an "A" drawn as a tower with one lit window (inline SVG).

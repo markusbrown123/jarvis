@@ -49,15 +49,20 @@ for (const f of pages) {
   }
 }
 
+/* 5. Every AI sample photo was reviewed by eye (see media/samples/REVIEWED.json for what is checked). */
+const reviewed = JSON.parse(readFileSync(join(root, 'media/samples/REVIEWED.json'), 'utf8'))
+for (const f of readdirSync(join(root, 'media/samples'))) if (/\.(jpe?g|png|webp)$/i.test(f) && !reviewed[f]) fail(`sample photo not reviewed: media/samples/${f}`)
+for (const f of Object.keys(reviewed)) if (!f.startsWith('_') && !existsSync(join(root, 'media/samples', f))) fail(`REVIEWED.json lists a missing photo: ${f}`)
+
 if (fails.length) { console.error('STATIC CHECKS FAILED\n- ' + fails.join('\n- ')); process.exit(1) }
 console.log(`static: ok (${pages.length} pages, ${files.length} files)`)
 
-/* 5. In a real browser at both widths: no errors, no overflow, every image and video loads. */
+/* 6. In a real browser at both widths: no errors, no overflow, every image and video loads. */
 const require = createRequire(join(homedir(), 'premium-client-redesigns/package.json'))
 const { chromium } = require('playwright')
 const b = await chromium.launch()
 const shots = process.argv.includes('--shots')
-const names = { 'index.html': 'home', 'work.html': 'work', 'work/aurelle.html': 'case-study', 'contact.html': 'contact' }
+const names = { 'index.html': 'home', 'work.html': 'work', 'work/aurelle.html': 'case-study', 'contact.html': 'contact', 'samples/tallpine/index.html': 'sample-tallpine', 'samples/brightwater/index.html': 'sample-brightwater' }
 for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w === 390 ? 2 : 1, reducedMotion: shots ? 'reduce' : 'no-preference' })
   const p = await ctx.newPage()
@@ -74,9 +79,18 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
       over: document.documentElement.scrollWidth - innerWidth,
       badImg: [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src')),
       fonts: [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family),
+      // Clipped text: a visible box that hides or overflows its own text (decorative and scrolling parts excepted)
+      clipped: [...document.querySelectorAll('h1,h2,h3,p,a,span,b,small,li,figcaption,button,label,dd')].filter((el) => {
+        if (el.closest('[aria-hidden="true"], .marquee, .hz-track, .ch, .loader, .follow, .cursor')) return false
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height || !el.textContent.trim()) return false
+        if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') return true
+        if (r.right > innerWidth + 1 || r.left < -1) return !el.closest('.hz-run')
+        return false
+      }).slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${el.className || ''} "${el.textContent.trim().slice(0, 40)}"`),
     }))
     if (r.over > 0) fail(`${tag} ${rel}: ${r.over}px horizontal overflow`)
     if (r.badImg.length) fail(`${tag} ${rel}: images failed ${r.badImg.join(', ')}`)
+    if (r.clipped.length) fail(`${tag} ${rel}: clipped text ${r.clipped.join(' | ')}`)
     if (r.fonts.length) fail(`${tag} ${rel}: fonts failed ${r.fonts.join(', ')}`)
     errs.forEach((e) => fail(`${tag} ${rel}: console ${e}`))
     if (shots && !fails.length) await p.screenshot({ path: join(root, 'shots', `${names[rel]}-${tag}.png`), fullPage: true })
@@ -85,4 +99,4 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
 }
 await b.close()
 if (fails.length) { console.error('BROWSER CHECKS FAILED\n- ' + fails.join('\n- ')); process.exit(1) }
-console.log(`browser: ok (4 pages × 1440 and 390)${shots ? ', screenshots written to shots/' : ''}`)
+console.log(`browser: ok (6 pages × 1440 and 390)${shots ? ', screenshots written to shots/' : ''}`)

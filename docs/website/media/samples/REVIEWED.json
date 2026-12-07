@@ -1,0 +1,15 @@
+{
+  "_why": "Every AI-generated sample photo is checked by eye before it goes on the site: it must look like a real job photo, and readable text may only be our own fictional brand names (no real company names, phone numbers, addresses or plates). check.mjs fails on any photo in this folder that is not listed here.",
+  "tallpine-job.jpg": "Van reads TALLPINE ROOFING. The dumpster sign carried a model-invented phone number and company name, which are blurred out. The plate is invented.",
+  "tallpine-crew.jpg": "No readable text.",
+  "tallpine-finished.jpg": "No readable text.",
+  "tallpine-hail.jpg": "No readable text.",
+  "tallpine-flashing.jpg": "No readable text.",
+  "brightwater-condenser.jpg": "Jacket reads BRIGHTWATER. The unit's labels are not readable. This replaces a first try whose jacket read AquaTemp, a possibly real brand.",
+  "brightwater-furnace.jpg": "No readable brand names.",
+  "brightwater-visit.jpg": "Thermostat shows 72 only, with no brand.",
+  "brightwater-van.jpg": "Van reads BRIGHTWATER CLIMATE, and the plate is not readable.",
+  "tallpine-hero.jpg": "No readable text. Roofer in a plain green shirt, clear sky.",
+  "tallpine-hero-cut.webp": "Background-removed cutout of tallpine-hero.jpg, checked on magenta: the person is clean and the roof was removed.",
+  "brightwater-hero.jpg": "No readable text or brand on the heat pump or jacket."
+}
