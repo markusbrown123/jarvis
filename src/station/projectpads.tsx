@@ -6,6 +6,7 @@ import { useStreams } from '../hub/streams'
 import { motion, useMaterials } from './shared'
 import { PROJECT_PAD, PROJECT_PADS, PROJECT_RING, STAGE_R, STATUS, type ProjectPad, type ProjectPadId } from './layout'
 import { Blob } from './floor'
+import { padDrive } from './beatdrive'
 import { flowMaterial } from './links'
 import { useStation } from './stationStore'
 
@@ -153,10 +154,12 @@ function Wing({ pad }: { pad: ProjectPad }) {
   useFrame((st) => {
     const t = st.clock.elapsedTime * motion()
     const pulse = 0.5 + 0.5 * Math.sin(t * 3.2)
+    const beat = padDrive(PROJECT_RING)
     // The rim: lit and breathing while he works, amber while it waits on Markus, dim when paused.
     if (live) mats.rim.color.copy(color).multiplyScalar(1.6 + pulse * 0.8)
     else if (waiting) mats.rim.color.copy(amber).multiplyScalar(1.1 + 0.4 * Math.sin(t * 1.6))
     else mats.rim.color.copy(color).multiplyScalar(ap?.paused ? 0.35 : 0.95)
+    mats.rim.color.multiplyScalar(1 + beat * 2.2)
     mats.nextLine.opacity = live ? 0.55 + 0.45 * pulse : 0.38
     mats.nextLine.color.copy(color).multiplyScalar(live ? 1.8 : 1)
     mats.next.opacity = live ? 0.1 + 0.12 * pulse : 0.05

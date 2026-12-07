@@ -4,6 +4,7 @@ import App from './App.tsx'
 import { rememberChat } from './lib/chatmemory'
 import { useStore } from './store'
 import { UpdateGate } from './ui/UpdateMode'
+import { BeatDock } from './ui/BeatDock'
 
 // Deliberately no StrictMode: its double-invoked effects would open the
 // microphone and arm the wake-word engine twice, and the second subscription
@@ -13,6 +14,7 @@ rememberChat(useStore)
 createRoot(document.getElementById('root')!).render(
   <UpdateGate>
     <App />
+    <BeatDock />
   </UpdateGate>,
 )
 

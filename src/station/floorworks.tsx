@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { DECK_TOP, ZONES } from './layout'
 import { plated } from './metal'
 import { motion, reactorState } from './shared'
+import { padDrive } from './beatdrive'
 import { useStation } from './stationStore'
 
 /**
@@ -12,7 +13,7 @@ import { useStation } from './stationStore'
  * At rest they lie flush. While he listens or speaks they lift and settle
  * in a wave running round the ring, higher the louder the voice; while he
  * thinks a slow ripple turns through them; when a job finishes they all
- * kick up together once.
+ * kick up together once. With music sync on they also beat to the bass.
  */
 
 const R0 = 2.62
@@ -76,16 +77,17 @@ export function FloorWorks() {
     }
     kick.current.t += dt
     const k = Math.max(0, 1 - kick.current.t / 0.9)
+    const beat = padDrive((R0 + R1) / 2)
     plates.forEach((p, i) => {
       const m = refs.current[i]
       if (!m) return
       let h = 0
       if (s.live || s.phase === 'speaking') h = (0.012 + 0.045 * level) * (0.5 + 0.5 * Math.sin(t * 7 - p.mid * 3))
       else if (s.busy) h = 0.012 * (0.5 + 0.5 * Math.sin(t * 2.2 - p.mid * 4))
-      h += k * 0.05 * Math.sin(k * Math.PI)
+      h += k * 0.05 * Math.sin(k * Math.PI) + beat * 0.11
       m.position.y = DECK_TOP + h
     })
-    seam.color.copy(s.color).multiplyScalar(0.5 + level * 1.5 + (s.busy ? 0.3 : 0) + k)
+    seam.color.copy(s.color).multiplyScalar(0.5 + level * 1.5 + (s.busy ? 0.3 : 0) + k + beat * 2.4)
   })
 
   return (

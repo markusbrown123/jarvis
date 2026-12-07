@@ -6,6 +6,7 @@ import { useHub } from '../hub/client'
 import { CHAIR, DECK_TOP, FOUNDRY, STATUS, ZONE, ZONES, type ZoneId } from './layout'
 import { plated } from './metal'
 import { reactorState } from './shared'
+import { beatFlash } from './beatdrive'
 import { useStation, type StationEvent } from './stationStore'
 
 /**
@@ -51,6 +52,7 @@ import { useStation, type StationEvent } from './stationStore'
 type V3 = THREE.Vector3
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const G = 9.81
+const WHITE = new THREE.Color('#ffffff')
 
 const DOCK_R = 7.25
 const DOCK_DEG = [-27, -16, -5, 5, 16, 27]
@@ -765,7 +767,9 @@ export function Drones() {
       o.rotors.forEach((r, k) => (r.rotation.y += (k === 1 || k === 2 ? -1 : 1) * rate * dt))
       // Spinning props are a blur: the blades fade and a disc shows instead.
       const lit = d.cargo ?? d.beam ?? reactorState().color
-      fleets[d.kind].set(d.kind === 'quad' ? idx : idx - 6, d.spin, tmp.c.copy(lit).multiplyScalar(d.spin > 0.1 ? 3.5 : 1.2))
+      // With music on, every LED strobes white on the beat (the same clock as the floor pads).
+      const beat = beatFlash()
+      fleets[d.kind].set(d.kind === 'quad' ? idx : idx - 6, d.spin, tmp.c.copy(lit).lerp(WHITE, beat * 0.7).multiplyScalar((d.spin > 0.1 ? 3.5 : 1.2) * (1 + beat * 5)))
       const carrying = Boolean(d.cargo) && !d.legs.some((l) => l.kind === 'hold' && l.act === 'pick') && d.legs.some((l) => l.kind === 'hold' && l.act === 'drop')
       o.packet.visible = carrying
       if (carrying && d.cargo) {

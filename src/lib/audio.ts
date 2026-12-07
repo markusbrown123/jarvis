@@ -100,6 +100,38 @@ export function releaseMic(): void {
   buf = null
 }
 
+/** The microphone stream if it is open right now. Never opens it, so a muted mic stays muted. */
+export function peekMic(): MediaStream | null {
+  return stream && stream.getAudioTracks().some((t) => t.readyState === 'live') ? stream : null
+}
+
+/**
+ * A second, unprocessed stream from the same microphone, for listening to music
+ * (lib/musicsync.ts). The voice stream's echo cancellation, noise suppression
+ * and auto gain are made to remove everything but speech, which is exactly
+ * what hides a beat. Only opened while the voice mic is open, so a muted mic
+ * stays muted.
+ */
+let music: MediaStream | null = null
+
+export async function openMusicMic(): Promise<MediaStream> {
+  if (music && music.getAudioTracks().some((t) => t.readyState === 'live')) return music
+  const id = stream?.getAudioTracks()[0]?.getSettings().deviceId
+  music = await navigator.mediaDevices.getUserMedia({
+    audio: { ...(id ? { deviceId: { exact: id } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+  })
+  return music
+}
+
+export function peekMusicMic(): MediaStream | null {
+  return music && music.getAudioTracks().some((t) => t.readyState === 'live') ? music : null
+}
+
+export function closeMusicMic(): void {
+  music?.getTracks().forEach((t) => t.stop())
+  music = null
+}
+
 /** Which microphone is actually open, for the diagnostics panel. */
 export function micName(): string {
   return stream?.getAudioTracks()[0]?.label ?? ''

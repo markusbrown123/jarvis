@@ -1,0 +1,50 @@
+/* The music sync readout (BeatDock.tsx): a small chip in the corner while music sync is on. */
+.beatdock {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(10, 12, 20, 0.92);
+  color: #e8f1f8;
+  font: 500 12.5px 'Barlow', system-ui, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  user-select: none;
+}
+.bd-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #00e5ff;
+  box-shadow: 0 0 12px #00e5ff;
+  opacity: 0.18;
+}
+.bd-bpm {
+  min-width: 2.6ch;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: right;
+}
+.bd-unit {
+  color: rgba(232, 241, 248, 0.6);
+  font-size: 11px;
+}
+.bd-hide {
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bd-hide:hover {
+  border-color: #00e5ff;
+}

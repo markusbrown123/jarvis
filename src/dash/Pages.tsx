@@ -4,6 +4,7 @@ import { ago, clock } from '../hub/format'
 import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
 import { setWindowHours, windowHours } from '../lib/chatmemory'
+import { shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
 import { timingSummary, type Stat } from '../lib/metrics'
 import { Empty } from './shared'
 import { NeedsFeed } from './NeedsFeed'
@@ -126,6 +127,48 @@ function StatRow({ name, s, target }: { name: string; s: Stat; target: string })
         )}
       </div>
     </div>
+  )
+}
+
+/** The music sync switch (lib/musicsync.ts); once on, a beat dot and the tempo sit in the corner (ui/BeatDock.tsx). Off by default. */
+const MUSIC_STATUS: Record<MusicStatus, string> = {
+  off: 'Off.',
+  muted: 'No tab audio shared and the microphone is muted: turn it on (M) or share a tab.',
+  opening: 'Opening the microphone…',
+  blocked: 'The audio engine is asleep: click anywhere.',
+  paused: 'Paused while you or JARVIS are talking.',
+  quiet: 'Listening: nothing playing.',
+  listening: 'Listening.',
+}
+
+function MusicSyncPanel() {
+  const { on, hidden, status, bpm, note, setOn, setHidden } = useMusicSync()
+  return (
+    <section className="card">
+      <header className="card-head">
+        <h3>Music on the floor</h3>
+      </header>
+      <label className="check">
+        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
+        Let the station's floor pads and the drones' lights beat to the music, on the beat. It finds the tempo and the beat by itself, from a tab's or the system's audio if you share one (best), otherwise from the microphone. The sound is analysed in this browser and never recorded or sent anywhere
+      </label>
+      {on && (
+        <div className="field-row">
+          <button className="btn" onClick={() => void shareAudio()}>
+            Share tab audio…
+          </button>
+          {hidden && (
+            <button className="btn" onClick={() => setHidden(false)}>
+              Show the beat dot
+            </button>
+          )}
+        </div>
+      )}
+      <p className="fine">
+        {note || MUSIC_STATUS[status]}
+        {on && status === 'listening' && bpm > 0 ? ` ${bpm} BPM.` : ''} It stands down while you talk to JARVIS, while he answers, while the mic is muted and while Option is held, so it never fights voice recognition.
+      </p>
+    </section>
   )
 }
 
@@ -269,6 +312,8 @@ export function Settings() {
           </button>
           <UpdateModeButton />
         </section>
+
+        <MusicSyncPanel />
 
         <UsagePanel usage={s?.usage} />
 
