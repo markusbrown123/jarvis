@@ -386,8 +386,12 @@ export const SCULPTURES = [245.4, 294.4].map((deg) => {
 /** A floor point's angle, the house's way (see HOUSE). */
 export const houseAngle = (x: number, z: number) => Math.atan2(-z, x)
 
-/** Something that stops you on foot: a circle [x, z, r] or a capsule [x0, z0, x1, z1, r] (walkphys.ts). */
-export type Solid = [number, number, number] | [number, number, number, number, number]
+/**
+ * Something that stops you on foot (walkphys.ts): a circle [x, z, r], a capsule [x0, z0, x1, z1, r], or a
+ * rounded box [x, z, ux, uz, halfLength, halfWidth, r] (centre, unit direction of its length, the half sizes of
+ * its core, and the rounding added all round), for things with square corners like a car.
+ */
+export type Solid = [number, number, number] | [number, number, number, number, number] | [number, number, number, number, number, number, number]
 
 /**
  * What a person walking the station can't walk through, as circles on the

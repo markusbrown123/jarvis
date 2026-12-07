@@ -6,10 +6,11 @@ import { TERRACE_SOLIDS } from './terraceplan'
  * own: where a body of BODY metres may stand, and how a step is carried out
  * along whatever stops it. Everything that blocks you is either a circle
  * [x, z, r] (the console, furniture, posts), a capsule [x0, z0, x1, z1, r] for
- * long things (cars, the couch, a run of cases), or the house's own outline
+ * long things (the couch, a run of cases), a rounded box for square-cornered things
+ * (cars, bikes), or the house's own outline
  * (layout.ts walkable: the glass, the walls, the pool's edge, the railing).
- * Long things are capsules, not rows of circles, so their sides are smooth and
- * nothing catches in the notches between circles.
+ * Long things are single shapes, not rows of circles, so their sides are smooth
+ * and nothing catches in the notches between circles.
  */
 
 export const BODY = 0.3
@@ -28,9 +29,17 @@ const key = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`
 const WORK_FLOOR = new Set([key(FOUNDRY[0], FOUNDRY[2]), key(DUME[0], DUME[2])])
 const hiddenWhenClean = OBSTACLES.map((o) => WORK_FLOOR.has(key(o[0], o[1])))
 
-/** The point of a solid's centre (its centre, or the nearest point of a capsule's spine) closest to (x, z), and its radius. */
+/** The point of a solid's core (its centre, a capsule's spine, a rounded box's core rectangle) closest to (x, z), and its radius. */
 function nearest(o: Solid, x: number, z: number): [number, number, number] {
   if (o.length === 3) return o
+  if (o.length === 7) {
+    const [cx, cz, ux, uz, hl, hw, r] = o
+    const dx = x - cx
+    const dz = z - cz
+    const u = Math.max(-hl, Math.min(hl, dx * ux + dz * uz))
+    const v = Math.max(-hw, Math.min(hw, -dx * uz + dz * ux))
+    return [cx + ux * u - uz * v, cz + uz * u + ux * v, r]
+  }
   const [ax, az, bx, bz, r] = o
   const dx = bx - ax
   const dz = bz - az

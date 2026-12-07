@@ -598,15 +598,19 @@ const PART_MATERIAL = (zone: Zone, glows: Glows, kind: HallPart['kind']): THREE.
 
 const DEFAULT_SUITS = ['#b3202a', '#c9a227', '#1d4e89', '#3d3d46']
 
-/** Each car or bike as one capsule down its length, a little inside its footprint (which carries the LED outline's margin). */
+/**
+ * Each car or bike as one rounded box over its body: its footprint (which carries the LED outline's margin)
+ * less that margin, with corners rounded about as much as a car's, so its square corners stop you too.
+ */
 function carSolids(cars: CarEntry[]): Solid[] {
   return cars.map((c) => {
     const [x, z] = hallToWorld(c.pos[0], c.pos[1])
     const a = (-c.rotation * Math.PI) / 180
     const [across, along] = footprint(c)
-    const r = across / 2 - (c.model === 'supermoto' || c.model === 'naked' ? 0.15 : 0.12)
-    const k = Math.max(0, along / 2 - 0.12 - r)
-    return [x - Math.sin(a) * k, z - Math.cos(a) * k, x + Math.sin(a) * k, z + Math.cos(a) * k, r]
+    const bike = c.model === 'supermoto' || c.model === 'naked'
+    const margin = bike ? 0.15 : 0.12
+    const r = bike ? 0.3 : 0.35
+    return [x, z, Math.sin(a), Math.cos(a), Math.max(0, along / 2 - margin - r), Math.max(0, across / 2 - margin - r), r]
   })
 }
 

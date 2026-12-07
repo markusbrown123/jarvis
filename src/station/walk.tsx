@@ -7,7 +7,7 @@ import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, wadeDepth, ZONES } from './layout'
-import { CLEAN_WALK, stepWalker } from './walkphys'
+import { canStand, CLEAN_WALK, stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
 
 /**
@@ -64,8 +64,13 @@ export function WalkControls() {
   const setEvents = useThree((s) => s.setEvents)
   const keys = useRef(new Set<string>())
   const look = useRef({ yaw: 0, pitch: -0.06 })
-  // You stand up and step off the back of the platform, facing the desk.
-  const pos = useMemo(() => new THREE.Vector3(0, 0, CONSOLE_R + 0.6), [])
+  // You stand up and step off the back of the platform, facing the desk: at the first free spot behind it
+  // (a desk mock-up, layout.ts DESK_SOLIDS, can reach further back than the console).
+  const pos = useMemo(() => {
+    let z = CONSOLE_R + 0.6
+    while (!canStand(0, z) && z < 12) z += 0.05
+    return new THREE.Vector3(0, 0, z)
+  }, [])
   const ground = useRef(0.16)
   const bob = useRef(0)
   const act = useRef<(() => void) | null>(null)
