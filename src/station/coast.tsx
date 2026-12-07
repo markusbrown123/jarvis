@@ -83,6 +83,8 @@ function landGeometry(na: number, nr: number) {
 }
 
 /** Daytime body colours of the dots on the coast road (linear, dark so they read against the tarmac). */
+/** Where a car's headlight beam lies on the road ahead of it (metres) and how bright. */
+const BEAM = [{ metres: 7, k: 0.5 }, { metres: 16, k: 0.3 }, { metres: 28, k: 0.16 }]
 const BODIES = [[0.05, 0.05, 0.06], [0.45, 0.45, 0.47], [0.02, 0.02, 0.03], [0.5, 0.1, 0.08], [0.12, 0.18, 0.3]]
 function rng(seed: number) {
   let s = seed
@@ -306,6 +308,8 @@ export function Coast({ graphics }: { graphics: Graphics }) {
       road: coastMaterial(new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
       dots: new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }),
       cars: new THREE.PointsMaterial({ size: 2.6, sizeAttenuation: false, vertexColors: true, map: glowDot(), toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }),
+      // The light thrown on the road ahead of a car: added to the dark, nothing by day.
+      beams: new THREE.PointsMaterial({ size: 3.4, sizeAttenuation: false, vertexColors: true, map: glowDot(), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }),
     }),
     [],
   )
@@ -374,49 +378,82 @@ export function Coast({ graphics }: { graphics: Graphics }) {
     return mesh
   }, [built, mats])
 
-  // Traffic: a few dots gliding along the road, dark bodies by day. After
-  // dark about two thirds of them are out, as white headlights one way and
-  // red tail lights the other, each with its own slow twinkle.
+  // Traffic: a few cars gliding along the road, dark bodies by day. Once it
+  // is dusk every car driving has its lights on, steady: a pair of white
+  // headlights with a pool of light thrown down the road ahead one way, a
+  // pair of red tail lights the other. After dark about two thirds are out.
   const cars = useMemo(() => {
     const N = Math.min(16, Math.floor(built.lane.length / 90))
     const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3))
-    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3))
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 2 * 3), 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 2 * 3), 3))
+    // Three points of light down the road ahead of each car, fading with distance.
+    const beam = new THREE.BufferGeometry()
+    beam.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * BEAM.length * 3).fill(-1e5), 3))
+    beam.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * BEAM.length * 3), 3))
     const r = rng(77)
     const list = Array.from({ length: N }, (_, i) => {
       const dir = i % 2 ? 1 : -1
-      return { at: r() * built.lane.length, dir, speed: 12 + r() * 8, rgb: dir > 0 ? [0.7, 0.65, 0.55] : [0.8, 0.04, 0.03], body: BODIES[Math.floor(r() * BODIES.length)], rate: 1.2 + r() * 1.8, phase: r() * 6.28 }
+      return { at: r() * built.lane.length, dir, speed: 12 + r() * 8, rgb: dir > 0 ? [0.95, 0.9, 0.75] : [0.85, 0.04, 0.03], body: BODIES[Math.floor(r() * BODIES.length)] }
     })
-    return { g, list }
+    return { g, beam, list }
   }, [built])
 
-  useFrame(({ clock }, dt) => {
+  useFrame((_, dt) => {
     // The lights come on as it gets dark.
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.5) / 4))
     mats.dots.opacity = dusk
     mats.cars.opacity = 0.85 + 0.15 * dusk
+    // Drivers put their lights on as it gets dusky, before it is dark.
+    const lamps = Math.min(1, Math.max(0, (dusk - 0.1) / 0.3))
     mats.glass.emissiveIntensity = dusk * 1.6
+    mats.beams.opacity = lamps
     const p = cars.g.attributes.position as THREE.BufferAttribute
     const col = cars.g.attributes.color as THREE.BufferAttribute
-    const T = clock.elapsedTime
+    const bp = cars.beam.attributes.position as THREE.BufferAttribute
+    const bc = cars.beam.attributes.color as THREE.BufferAttribute
     const L = built.lane
     const out = dusk > 0.6 ? Math.ceil((cars.list.length * 2) / 3) : cars.list.length
     cars.list.forEach((c, i) => {
       if (i >= out) {
-        p.setXYZ(i, 0, -1e5, 0)
+        p.setXYZ(i * 2, 0, -1e5, 0)
+        p.setXYZ(i * 2 + 1, 0, -1e5, 0)
+        for (let j = 0; j < BEAM.length; j++) bp.setXYZ(i * BEAM.length + j, 0, -1e5, 0)
         return
       }
       // The road's points are about 1.6 m apart.
       c.at = (c.at + (c.dir * c.speed * Math.min(dt, 0.1)) / 1.6 + L.length) % L.length
-      const a = L[Math.floor(c.at)]
-      const b = L[Math.min(L.length - 1, Math.floor(c.at) + 1)]
-      const t = c.at % 1
-      p.setXYZ(i, a.x + (b.x - a.x) * t, Math.max(a.y, b.y) + 1.0, a.z + (b.z - a.z) * t)
-      const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(T * c.rate + c.phase)) * (0.8 + 0.2 * Math.sin(T * 7.3 + c.phase * 3))
-      col.setXYZ(i, c.body[0] + (c.rgb[0] * k - c.body[0]) * dusk, c.body[1] + (c.rgb[1] * k - c.body[1]) * dusk, c.body[2] + (c.rgb[2] * k - c.body[2]) * dusk)
+      const at = (x: number) => ({ a: L[Math.floor(x)], b: L[Math.min(L.length - 1, Math.floor(x) + 1)], t: x % 1 })
+      const m = at(c.at)
+      const x = m.a.x + (m.b.x - m.a.x) * m.t
+      const z = m.a.z + (m.b.z - m.a.z) * m.t
+      const y = Math.max(m.a.y, m.b.y) + 0.8
+      // Across the road, for the pair of lamps.
+      const dx = m.b.x - m.a.x
+      const dz = m.b.z - m.a.z
+      const len = Math.hypot(dx, dz) || 1
+      const sx = -dz / len
+      const sz = dx / len
+      p.setXYZ(i * 2, x + sx * 0.75, y, z + sz * 0.75)
+      p.setXYZ(i * 2 + 1, x - sx * 0.75, y, z - sz * 0.75)
+      // Steady lamps, steady brightness: lights, not blinking dots.
+      for (const j of [i * 2, i * 2 + 1]) col.setXYZ(j, c.body[0] + (c.rgb[0] * 0.9 - c.body[0]) * lamps, c.body[1] + (c.rgb[1] * 0.9 - c.body[1]) * lamps, c.body[2] + (c.rgb[2] * 0.9 - c.body[2]) * lamps)
+      // Headlights throw a pool of light down the road ahead; tail lights don't.
+      BEAM.forEach((d, j) => {
+        const n = i * BEAM.length + j
+        if (c.dir < 0) {
+          bp.setXYZ(n, 0, -1e5, 0)
+          return
+        }
+        const f = at((c.at + (c.dir * d.metres) / 1.6 + L.length * 2) % L.length)
+        bp.setXYZ(n, f.a.x + (f.b.x - f.a.x) * f.t, Math.max(f.a.y, f.b.y) + 0.15, f.a.z + (f.b.z - f.a.z) * f.t)
+        bc.setXYZ(n, c.rgb[0] * d.k, c.rgb[1] * d.k, c.rgb[2] * d.k)
+      })
     })
     p.needsUpdate = true
     col.needsUpdate = true
+    bp.needsUpdate = true
+    bc.needsUpdate = true
   })
 
   return (
@@ -430,6 +467,7 @@ export function Coast({ graphics }: { graphics: Graphics }) {
       <primitive object={houses.glass} />
       <points geometry={built.lightGeo} material={mats.dots} frustumCulled={false} />
       <points geometry={cars.g} material={mats.cars} frustumCulled={false} />
+      <points geometry={cars.beam} material={mats.beams} frustumCulled={false} />
     </group>
   )
 }
