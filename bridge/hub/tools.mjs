@@ -16,6 +16,7 @@ import { z } from 'zod'
 import * as hub from './store.mjs'
 import { mayRestart } from './restartguard.mjs'
 import * as ledger from './expenses.mjs'
+import { ledger as taskLedger } from './ledger.mjs'
 import * as memory from './memory.mjs'
 import * as ideas from './ideas.mjs'
 import * as builds from './builds.mjs'
@@ -101,6 +102,7 @@ function overview() {
   const am = s.projects.automaton
   const fi = s.projects.finance
   const lines = [
+    `TASK LEDGER (read this before saying where things stand; work that died or was never verified done must be named, not skipped):\n${taskLedger.statusReport()}`,
     `RUNNING (${running.length}): ${running.map((j) => `${j.taskId ?? j.id} "${j.title}" on ${j.worker ?? '?'}${j.stale ? ' (no heartbeat — may be stuck)' : ''}`).join('; ') || 'nothing'}`,
     needsLine(need),
     `RECENT: ${recent.map((a) => `${ago(a.ts)} ${a.title}`).join('; ')}`,
@@ -170,7 +172,7 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
     tools: [
       tool(
         'hub_overview',
-        'Live command-center summary: running jobs, things that need Markus, recent activity, Claude allowance, and one line per project (Automaton, Finance; Roblox is paused and left out). Use this for any "what\'s going on / what\'s running / what needs me / how much usage is left" question instead of guessing.',
+        'Live command-center summary: the task ledger (work that died or is not verified done), running jobs, things that need Markus, recent activity, Claude allowance, and one line per project (Automaton, Finance; Roblox is paused and left out). Use this for any "what\'s going on / what\'s running / what needs me / how much usage is left" question instead of guessing.',
         {},
         async () => ok(overview()),
       ),
@@ -398,7 +400,8 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
             .filter((j) => include_finished || !['completed', 'canceled'].includes(j.state))
             .sort((a, b) => b.updatedAt - a.updatedAt)
             .slice(0, 20)
-          return ok(jobs.map((j) => `${j.id} "${j.title}" [${j.state}${j.stale ? ', stale' : ''}] ${j.stage ?? ''} — ${ago(j.updatedAt)}${j.output ? ` — result: ${j.output.slice(0, 300)}` : ''}`).join('\n') || 'No jobs.')
+          const list = jobs.map((j) => `${j.id} "${j.title}" [${j.state}${j.stale ? ', stale' : ''}] ${j.stage ?? ''} — ${ago(j.updatedAt)}${j.output ? ` — result: ${j.output.slice(0, 300)}` : ''}`).join('\n') || 'No jobs.'
+          return ok(`${list}\n\nTASK LEDGER:\n${taskLedger.statusReport()}`)
         },
       ),
       tool(

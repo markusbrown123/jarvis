@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { cwdFor } from './runner.mjs'
 import * as hub from './store.mjs'
+import { ledger } from './ledger.mjs'
 import { BASE_PROJECTS } from './streams.mjs'
 
 export const PROJECTS = ['jarvis', 'automaton', 'roblox', 'finance', ...BASE_PROJECTS, 'other']
@@ -61,6 +62,8 @@ export function createCode({ model, effort, decide, writes }) {
   const listeners = new Set()
   let lineSeq = 0
   let askSeq = 0
+  // Desk sessions from before this start can't still be working: the ledger marks them died, once.
+  ledger.recover()
 
   const meta = (s) => ({
     id: s.id,
@@ -152,6 +155,8 @@ export function createCode({ model, effort, decide, writes }) {
     s.state = 'working'
     add(s, 'you', text)
     touch(s)
+    ledger.update(s.id, { status: 'running', outcome: null, note: null })
+    let outcome = 'completed'
     const session = query({
       prompt: text,
       options: {
@@ -177,6 +182,7 @@ export function createCode({ model, effort, decide, writes }) {
               if (b.type === 'text' && b.text.trim()) add(s, 'text', b.text.trim())
               if (b.type === 'tool_use') {
                 tools.set(b.id, b.name)
+                ledger.noteTool(s.id, b.name, b.input)
                 if (b.name === 'TodoWrite') add(s, 'tool', `Plan: ${(b.input?.todos ?? []).map((t) => `${t.status === 'completed' ? '✓' : t.status === 'in_progress' ? '▸' : '·'} ${t.content}`).join('  ')}`)
                 else add(s, 'tool', label(s, b.name, b.input))
               }
@@ -197,13 +203,23 @@ export function createCode({ model, effort, decide, writes }) {
               cacheWriteTokens: msg.usage?.cache_creation_input_tokens ?? 0,
               costUsd: msg.total_cost_usd ?? 0,
             })
-            if (msg.subtype !== 'success' || msg.is_error) add(s, 'error', `Ended early: ${msg.subtype}`)
+            if (msg.subtype !== 'success' || msg.is_error) {
+              outcome = 'failed'
+              add(s, 'error', `Ended early: ${msg.subtype}`)
+            }
           }
         }
       } catch (err) {
-        if (abort.signal.aborted) add(s, 'note', 'Stopped.')
-        else add(s, 'error', String(err?.message ?? err).slice(0, 400))
+        if (abort.signal.aborted) {
+          outcome = 'stopped'
+          add(s, 'note', 'Stopped.')
+        } else {
+          outcome = 'failed'
+          add(s, 'error', String(err?.message ?? err).slice(0, 400))
+        }
       } finally {
+        // A stopped turn is Markus's own call (done, with outcome stopped); a failed one is work that did not finish.
+        ledger.update(s.id, outcome === 'failed' ? { status: 'died', outcome, note: 'The turn ended with an error.' } : { status: 'done', outcome })
         if (abort.signal.aborted && s.lines.at(-1)?.text !== 'Stopped.') add(s, 'note', 'Stopped.')
         s.approval?.resolve(false)
         s.approval = null
@@ -256,6 +272,7 @@ export function createCode({ model, effort, decide, writes }) {
         updatedAt: now,
       }
       sessions.set(s.id, s)
+      ledger.record({ id: s.id, kind: 'desk', title: s.title, request: text, owner: 'desk', project: proj, cwd: s.cwd, status: 'running' })
       add(s, 'note', `Claude Code in ${s.cwd} · ${writes ? 'write mode: it can edit files and run commands' : 'read-only: changes ask you first'}`)
       turn(s, text)
       return meta(s)
@@ -264,6 +281,7 @@ export function createCode({ model, effort, decide, writes }) {
       const s = need(id)
       const text = prompt(p)
       if (busy(s)) throw new Error('Still working on the last one: wait, or stop it first.')
+      ledger.followUp(s.id, text)
       turn(s, text)
       return meta(s)
     },

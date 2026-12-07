@@ -29,6 +29,7 @@ import * as closing from './closing.mjs'
 import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
 import * as projectview from './projectview.mjs'
+import { ledger as taskLedger } from './ledger.mjs'
 
 const MAX_BODY = 1024 * 1024
 
@@ -408,6 +409,20 @@ export function startHub({ runner, phone, code } = {}) {
           return json(res, cors, 200, { ok: true, ...runner.start({ title, project, instructions }) })
         } catch (err) {
           return json(res, cors, 409, { error: err.message })
+        }
+      }
+
+      // The task ledger (ledger.mjs): every request, job and desk session, and the one-click Resume for what died.
+      if (req.method === 'GET' && path === '/api/ledger') {
+        const entries = taskLedger.list().map((e) => ({ ...e, request: e.request.slice(0, 600), resumable: taskLedger.resumable(e) }))
+        return json(res, cors, 200, { entries })
+      }
+      m = path.match(/^\/api\/ledger\/([^/]+)\/resume$/)
+      if (req.method === 'POST' && m) {
+        try {
+          return json(res, cors, 200, { ok: true, ...taskLedger.resume(decodeURIComponent(m[1]), { runner, code }) })
+        } catch (err) {
+          return json(res, cors, err.status ?? 409, { error: err.message })
         }
       }
 

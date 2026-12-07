@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import * as hub from './store.mjs'
 import * as memory from './memory.mjs'
+import { ledger } from './ledger.mjs'
+import { SEED } from './ledger-seed.mjs'
 import { expand, loadConfig } from './config.mjs'
 import { BASE_PROJECTS, baseDir, priorities } from './streams.mjs'
 
@@ -66,6 +68,9 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
     if (j.worker === 'JARVIS background agent' && ['running', 'cancel_requested'].includes(j.state))
       hub.upsertJob({ id: j.id, state: j.state === 'cancel_requested' ? 'canceled' : 'failed', stage: 'stopped: JARVIS restarted mid-run', updatedAt: Date.now() })
   }
+  // The same for the task ledger: what was running is marked died, once, before anything new starts.
+  ledger.recover()
+  ledger.seed(SEED)
 
   /** `onDone(output)` is called with the job's final text when it finishes properly. */
   function start({ title, project = 'other', instructions, notify = null, onDone = null, autopilot = false, cwd: at = null }) {
@@ -107,6 +112,11 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
       updatedAt: now,
     })
     hub.registerCanceller(id, () => abort.abort())
+    ledger.record({ id, kind: 'job', title, request: instructions, owner: autopilot ? 'jarvis autopilot' : 'jarvis', project, cwd, status: 'running' })
+    // Whichever way the job ends, the ledger hears it once; a job that reached `done` or `died` is not touched again.
+    const settle = (status, outcome, note = null) => {
+      if (ledger.get(id)?.status === 'running') ledger.update(id, { status, outcome, note })
+    }
 
     const session = query({
       prompt: instructions,
@@ -153,6 +163,7 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
                 hub.upsertJob({ id, last: line.slice(0, 200), heartbeatAt: at, updatedAt: at })
               }
               if (block.type === 'tool_use') {
+                ledger.noteTool(id, block.name, block.input)
                 const what = block.input?.description ? ` — ${String(block.input.description).slice(0, 80)}` : ''
                 hub.upsertJob({ id, stage: `using ${block.name}${what}`, heartbeatAt: at, updatedAt: at })
                 hub.term(`job:${title}`, `${block.name.replace(/^mcp__\w+?__/, '')}${what}`, 'tool')
@@ -169,6 +180,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
               costUsd: msg.total_cost_usd ?? 0,
             })
             const okResult = msg.subtype === 'success' && !msg.is_error
+            if (okResult) settle('done', 'completed')
+            else settle('died', 'failed', `Ended early: ${msg.subtype}`)
             const output = String(msg.result ?? lastText)
             if (okResult && onDone) {
               try {
@@ -198,6 +211,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
         }
       } catch (err) {
         const at = Date.now()
+        if (abort.signal.aborted) settle('done', 'canceled', 'Canceled on request before it finished.')
+        else settle('died', 'failed', `Error: ${String(err?.message ?? err).slice(0, 200)}`)
         hub.upsertJob(
           abort.signal.aborted
             ? { id, state: 'canceled', stage: 'stopped on request', output: lastText.slice(-2000), updatedAt: at }
@@ -206,6 +221,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
       } finally {
         // An abort that lands between messages can end the stream without
         // throwing; the job still has to say it stopped.
+        if (abort.signal.aborted) settle('done', 'canceled', 'Canceled on request before it finished.')
+        else settle('died', 'failed', 'The session ended without a result.')
         const job = hub.getJob(id)
         if (job && (job.state === 'running' || job.state === 'cancel_requested')) {
           hub.upsertJob({ id, state: abort.signal.aborted ? 'canceled' : 'failed', stage: abort.signal.aborted ? 'stopped on request' : 'ended without a result', updatedAt: Date.now() })

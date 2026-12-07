@@ -3,6 +3,7 @@ import { useHub, hubActions } from '../hub/client'
 import type { Job } from '../hub/types'
 import { ago, elapsed, JOB_LABEL, tone } from '../hub/format'
 import { Chip, Empty } from './shared'
+import { LedgerPanel } from './Ledger'
 import { useTick } from './state'
 
 /**
@@ -201,6 +202,7 @@ export function Jobs() {
           ))}
         </div>
       </header>
+      <LedgerPanel />
       <StartJob />
       {GROUPS.map((g) => {
         const list = shown.filter((j) => (j.source === g.source) || (g.source === 'worker' && !['jarvis', 'claude', 'roblox'].includes(j.source)))

@@ -8,6 +8,7 @@ import { shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
 import { timingSummary, type Stat } from '../lib/metrics'
 import { Empty } from './shared'
 import { NeedsFeed } from './NeedsFeed'
+import { LedgerPanel } from './Ledger'
 import { useTick } from './state'
 import { UsagePanel } from './Usage'
 import { PhonePanel } from './Phone'
@@ -25,6 +26,7 @@ export function Needs() {
           <p className="muted">The one thing JARVIS can’t do for you that matters most right now.</p>
         </div>
       </header>
+      <LedgerPanel only="attention" />
       <NeedsFeed />
       {s?.dismissed && s.dismissed.length > 0 && (
         <details className="needs-done">
