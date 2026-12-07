@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1760" viewBox="0 0 1200 1760" font-family="Helvetica,Arial" >
+<rect width="1200" height="1760" fill="#0e1a24"/>
+<path d="M0 700 Q 540 -60 1200 700 L 1200 1760 L 0 1760 Z" fill="#3b3a33"/>
+<text x="540" y="30" fill="#7fa7c4" font-size="26" text-anchor="middle">OCEAN (north)</text>
+<path d="M1015.3 606.8 L1019.3 566.0 L1019.8 524.9 L1016.7 484.0 L1010.2 443.5 L1000.2 403.7 L986.9 364.9 L970.3 327.3 L950.6 291.3 L927.8 257.2 L902.3 225.1 L874.0 195.3 L843.4 168.0 L810.5 143.5 L775.6 121.8 L739.1 103.2 L701.0 87.8 L661.8 75.7 L621.7 67.0 L581.0 61.8 L540.0 60.0 L499.0 61.8 L458.3 67.0 L418.2 75.7 L379.0 87.8 L340.9 103.2 L304.4 121.8 L269.5 143.5 L236.6 168.0 L206.0 195.3 L177.7 225.1 L152.2 257.2 L129.4 291.3 L109.7 327.3 L93.1 364.9 L79.8 403.7 L69.8 443.5 L63.3 484.0 L60.2 524.9 L60.7 566.0 L64.7 606.8 L242.9 581.8 L240.4 556.2 L240.1 530.6 L242.0 505.0 L246.1 479.7 L252.4 454.8 L260.7 430.5 L271.1 407.1 L283.4 384.6 L297.6 363.2 L313.6 343.2 L331.2 324.6 L350.4 307.5 L370.9 292.2 L392.7 278.6 L415.6 267.0 L439.4 257.4 L463.9 249.8 L488.9 244.4 L514.4 241.1 L540.0 240.0 L565.6 241.1 L591.1 244.4 L616.1 249.8 L640.6 257.4 L664.4 267.0 L687.3 278.6 L709.1 292.2 L729.6 307.5 L748.8 324.6 L766.4 343.2 L782.4 363.2 L796.6 384.6 L808.9 407.1 L819.3 430.5 L827.6 454.8 L833.9 479.7 L838.0 505.0 L839.9 530.6 L839.6 556.2 L837.1 581.8 Z" fill="#c9bba2" stroke="none" stroke-width="2"/>
+<path d="M459.4 83.0 L449.1 85.0 L438.8 87.2 L428.5 89.6 L418.3 92.2 L408.2 95.1 L398.2 98.2 L388.2 101.5 L378.3 105.1 L368.4 108.9 L358.7 112.9 L349.1 117.1 L339.5 121.5 L330.1 126.2 L320.7 131.1 L311.5 136.2 L302.4 141.4 L293.4 146.9 L284.6 152.6 L275.9 158.5 L267.3 164.6 L258.8 170.9 L250.5 177.4 L242.4 184.0 L234.4 190.9 L226.5 197.9 L218.8 205.1 L211.3 212.5 L204.0 220.0 L196.8 227.7 L189.8 235.6 L183.0 243.6 L176.4 251.8 L169.9 260.1 L163.7 268.6 L157.6 277.2 L151.7 285.9 L146.1 294.8 L140.6 303.8 L135.4 312.9 L130.3 322.2 L193.9 356.0 L198.1 348.2 L202.6 340.5 L207.2 332.9 L212.0 325.4 L216.9 318.0 L222.1 310.7 L227.3 303.5 L232.8 296.5 L238.4 289.6 L244.2 282.8 L250.1 276.2 L256.1 269.7 L262.3 263.3 L268.7 257.1 L275.2 251.0 L281.8 245.1 L288.6 239.3 L295.4 233.6 L302.5 228.2 L309.6 222.9 L316.8 217.7 L324.2 212.7 L331.7 207.9 L339.3 203.3 L347.0 198.8 L354.8 194.5 L362.6 190.4 L370.6 186.5 L378.7 182.7 L386.8 179.2 L395.1 175.8 L403.4 172.6 L411.7 169.6 L420.2 166.8 L428.7 164.1 L437.2 161.7 L445.8 159.5 L454.5 157.4 L463.2 155.6 L471.9 154.0 Z" fill="#3fa6c9" stroke="#e8f6ff" stroke-width="2"/>
+<path d="M1015.3 606.8 L1016.4 599.1 L1017.3 591.3 L1018.0 583.5 L1018.7 575.7 L1019.2 567.9 L1019.6 560.1 L1019.8 552.3 L1020.0 544.5 L1020.0 536.6 L1019.9 528.8 L1019.6 521.0 L1019.3 513.2 L1018.8 505.4 L1018.1 497.6 L1017.4 489.8 L1016.5 482.1 L1015.5 474.3 L1014.3 466.6 L1013.1 458.8 L1011.7 451.2 L1010.2 443.5 L1008.6 435.8 L1006.8 428.2 L1004.9 420.6 L1002.9 413.1 L1000.8 405.5 L998.5 398.1 L996.2 390.6 L993.7 383.2 L991.1 375.8 L988.3 368.5 L985.5 361.2 L982.5 354.0 L979.4 346.8 L976.2 339.7 L972.9 332.6 L969.4 325.6 L965.9 318.6 L962.2 311.7 L958.5 304.9 L954.6 298.1 L950.6 291.3 L946.5 284.7 L942.3 278.1 L937.9 271.6 L933.5 265.1 L929.0 258.8 L924.4 252.5 L919.6 246.2 L914.8 240.1 L909.8 234.0 L904.8 228.1 L899.7 222.2 L894.5 216.3 L889.1 210.6 L883.7 205.0 L878.2 199.4 L872.6 193.9 L867.0 188.6 L861.2 183.3" fill="none" stroke="#e8f6ff" stroke-width="4"/>
+<path d="M780.0 124.3 L764.4 115.7 L748.4 107.6 L732.2 100.1 L715.7 93.3 L698.9 87.1 L681.9 81.5 L664.8 76.5 L647.4 72.2 L629.9 68.5 L612.3 65.5 L594.6 63.1 L576.8 61.4 L559.0 60.4 L541.1 60.0 L523.2 60.3 L505.4 61.2 L487.6 62.9 L469.9 65.1 L452.3 68.1 L434.7 71.7 L417.4 75.9 L400.2 80.8 L383.2 86.3 L366.4 92.5 L349.9 99.3 L333.6 106.6 L317.6 114.6 L301.9 123.2 L286.6 132.3 L271.6 142.1 L257.0 152.3 L242.7 163.1 L228.9 174.5 L215.5 186.3 L202.6 198.6 L190.1 211.4 L178.1 224.7 L166.6 238.4 L155.6 252.5 L145.2 267.0 L135.3 281.9 L126.0 297.1 L117.2 312.7 L109.1 328.6 L101.5 344.8 L94.5 361.2 L88.2 377.9 L82.5 394.9 L77.4 412.0 L72.9 429.3 L69.1 446.8 L66.0 464.4 L63.5 482.1 L61.7 499.8 L60.5 517.7 L60.0 535.5 L60.2 553.4 L61.0 571.3 L62.5 589.1 L64.7 606.8" fill="none" stroke="#e8f6ff" stroke-width="4"/>
+<path d="M869.2 174.4 L867.3 172.7 L865.4 170.9 L863.4 169.2 L861.5 167.6 L859.5 165.9 L857.6 164.2 L855.6 162.6 L853.6 160.9 L851.6 159.3 L849.6 157.6 L847.6 156.0 L845.6 154.4 L843.6 152.8 L841.6 151.2 L839.5 149.7 L837.5 148.1 L835.4 146.6 L833.3 145.0 L831.3 143.5 L829.2 142.0 L827.1 140.5 L825.0 139.0 L822.9 137.5 L820.8 136.0 L818.7 134.5 L816.5 133.1 L814.4 131.6 L812.3 130.2 L810.1 128.8 L808.0 127.4 L805.8 126.0 L803.6 124.6 L801.4 123.2 L799.3 121.9 L797.1 120.5 L794.9 119.2 L792.7 117.8 L790.4 116.5 L788.2 115.2 L786.0 113.9 L755.0 167.6 L756.9 168.7 L758.9 169.9 L760.8 171.0 L762.8 172.2 L764.7 173.4 L766.6 174.5 L768.5 175.7 L770.4 176.9 L772.3 178.2 L774.2 179.4 L776.1 180.6 L778.0 181.8 L779.8 183.1 L781.7 184.4 L783.6 185.6 L785.4 186.9 L787.3 188.2 L789.1 189.5 L790.9 190.8 L792.7 192.1 L794.6 193.5 L796.4 194.8 L798.2 196.1 L800.0 197.5 L801.8 198.9 L803.6 200.2 L805.3 201.6 L807.1 203.0 L808.9 204.4 L810.6 205.8 L812.4 207.2 L814.1 208.7 L815.8 210.1 L817.5 211.6 L819.3 213.0 L821.0 214.5 L822.7 216.0 L824.4 217.5 L826.0 218.9 L827.7 220.4 Z" fill="#bfae8e" stroke="#5a4a2a" stroke-width="2"/>
+<polyline points="824,140 884,156 928,200 972,228 1012,268 1052,300 1072,336" fill="none" stroke="#5a5048" stroke-width="22" stroke-linejoin="round"/>
+<polyline points="824,140 884,156 928,200 972,228 1012,268 1052,300 1072,336" fill="none" stroke="#d8ccb4" stroke-width="16" stroke-dasharray="3 5" stroke-linejoin="round"/>
+<ellipse cx="160" cy="300" rx="26" ry="18" fill="#8b8273"/>
+<ellipse cx="120" cy="420" rx="26" ry="18" fill="#8b8273"/>
+<ellipse cx="920" cy="320" rx="26" ry="18" fill="#8b8273"/>
+<circle cx="540" cy="540" r="300" fill="#b98d5c" stroke="#1b1b1b" stroke-width="8"/>
+<path d="M844.0 540.0 L843.6 524.1 L842.3 508.2 L840.3 492.4 L837.4 476.8 L833.6 461.3 L829.1 446.1 L823.8 431.1 L817.7 416.4 L810.9 402.0 L803.3 388.0 L795.0 374.4 L785.9 361.3 L776.3 348.7 L765.9 336.6 L755.0 325.0 L743.4 314.1 L731.3 303.7 L718.7 294.1 L705.6 285.0 L692.0 276.7 L678.0 269.1 L663.6 262.3 L648.9 256.2 L633.9 250.9 L618.7 246.4 L603.2 242.6 L587.6 239.7 L571.8 237.7 L555.9 236.4 L540.0 236.0 L524.1 236.4 L508.2 237.7 L492.4 239.7 L476.8 242.6 L461.3 246.4 L446.1 250.9 L431.1 256.2 L416.4 262.3 L402.0 269.1 L388.0 276.7 L374.4 285.0 L361.3 294.1 L348.7 303.7 L336.6 314.1 L325.0 325.0 L314.1 336.6 L303.7 348.7 L294.1 361.3 L285.0 374.4 L276.7 388.0 L269.1 402.0 L262.3 416.4 L256.2 431.1 L250.9 446.1 L246.4 461.3 L242.6 476.8 L239.7 492.4 L237.7 508.2 L236.4 524.1 L236.0 540.0" fill="none" stroke="#9fd8ff" stroke-width="6"/>
+<path d="M576.6 238.2 L569.3 237.4 L562.0 236.8 L554.7 236.4 L547.3 236.1 L540.0 236.0 L532.7 236.1 L525.3 236.4 L518.0 236.8 L510.7 237.4 L503.4 238.2" fill="none" stroke="#ffd54a" stroke-width="12"/>
+<text x="540" y="204.0" fill="#3a2a00" font-size="18" text-anchor="middle" font-weight="bold">SLIDING DOOR</text>
+<text x="280" y="172.00000000000003" fill="#fff" font-size="17" text-anchor="middle" transform="rotate(-28 280 172.00000000000003)">INFINITY POOL</text>
+<text x="372.0" y="242.0" fill="#5a4a2a" font-size="11" text-anchor="middle" transform="rotate(-28 372.0 242.0)">dry deck 4.6 m</text>
+<text x="590.0" y="107.99999999999997" fill="#2b1d0c" font-size="14" text-anchor="middle">OPEN TERRACE = OVERLOOK</text>
+<text x="590.0" y="130.0" fill="#5a4a2a" font-size="11" text-anchor="middle">guardrail along the whole edge</text>
+<circle cx="976.0173760446615" cy="381.30265349688966" r="6" fill="#00b080"/>
+<circle cx="660.0920369275696" cy="91.81041660187233" r="6" fill="#00b080"/>
+<circle cx="491.49879304380875" cy="78.54184054912118" r="6" fill="#00b080"/>
+<circle cx="86.13951325951419" cy="443.5289754605597" r="6" fill="#00b080"/>
+<text x="130.0" y="150.0" fill="#00e0a0" font-size="11" text-anchor="middle">&#9679; view points</text>
+<text x="792.0" y="207.99999999999997" fill="#2b1d0c" font-size="12" text-anchor="middle">STAIR LANDING &#8599;</text>
+<text x="792.0" y="228.0" fill="#5a4a2a" font-size="10" text-anchor="middle">open to the terrace</text>
+<text x="960.0" y="140.0" fill="#e8e0d0" font-size="12" text-anchor="start">STAIRS down the rock</text>
+<text x="960.0" y="157.99999999999997" fill="#c8c0b0" font-size="10" text-anchor="start">(outdoors, to sea level)</text>
+<text x="1132.0" y="360.0" fill="#e8e0d0" font-size="12" text-anchor="start">DOCK</text>
+<text x="1132.0" y="380.0" fill="#c8c0b0" font-size="10" text-anchor="start">bench + low light</text>
+<circle cx="540" cy="540" r="100" fill="none" stroke="#fff2c8" stroke-width="4" stroke-dasharray="10 6"/>
+<circle cx="540" cy="540" r="44.0" fill="#2a2a2e"/>
+<circle cx="540" cy="540" r="72.0" fill="none" stroke="#e8d9b8" stroke-width="2"/>
+<text x="540" y="546" fill="#fff" font-size="16" text-anchor="middle">CONSOLE</text>
+<text x="540" y="428.0" fill="#4a3418" font-size="14" text-anchor="middle">ceiling ring above (r 5 m), walk-around ring (r 3.6 m)</text>
+<rect x="288.0" y="480" width="104.0" height="140" fill="#a58a6a" stroke="none" stroke-width="2"/>
+<rect x="300" y="500" width="80" height="100" fill="#7a5a3a" stroke="none" stroke-width="2"/>
+<text x="340" y="560" fill="#2b1d0c" font-size="15" text-anchor="middle">LOUNGE</text>
+<circle cx="540" cy="540" r="88.0" fill="none" stroke="#a58a6a" stroke-width="10" opacity="0.6"/>
+<circle cx="390.0" cy="400" r="14" fill="#e8e2d6" stroke="#333" stroke-width="2"/>
+<circle cx="690.0" cy="400" r="14" fill="#e8e2d6" stroke="#333" stroke-width="2"/>
+<circle cx="410.0" cy="750.0" r="14" fill="#e8e2d6" stroke="#333" stroke-width="2"/>
+<circle cx="670.0" cy="750.0" r="14" fill="#e8e2d6" stroke="#333" stroke-width="2"/>
+<text x="390.0" y="372.0" fill="#2b1d0c" font-size="11" text-anchor="middle">STATUE</text>
+<text x="690.0" y="372.0" fill="#2b1d0c" font-size="11" text-anchor="middle">STATUE</text>
+<text x="410.0" y="788.0" fill="#2b1d0c" font-size="11" text-anchor="middle">STATUE</text>
+<text x="670.0" y="788.0" fill="#2b1d0c" font-size="11" text-anchor="middle">STATUE</text>
+<text x="448.0" y="668.0" fill="#2b1d0c" font-size="11" text-anchor="middle">RUGS (lounge, console ring)</text>
+<rect x="710.0" y="480" width="60.0" height="120" fill="#5a3c22" stroke="none" stroke-width="2"/>
+<text x="740" y="550.0" fill="#fff" font-size="15" text-anchor="middle">BAR</text>
+<text x="348.0" y="724.0" fill="#2b1d0c" font-size="15" text-anchor="middle">ARTWORK</text>
+<text x="732.0" y="724.0" fill="#2b1d0c" font-size="15" text-anchor="middle">ARTWORK</text>
+<path d="M268.0 680 Q 320 780 420 816.0" stroke="#e9e0cf" stroke-width="6" fill="none"/>
+<path d="M812.0 680 Q 760 780 660 816.0" stroke="#e9e0cf" stroke-width="6" fill="none"/>
+<text x="540" y="320" fill="#2b1d0c" font-size="18" text-anchor="middle">GALLERY  (r 15 m, floor +0.00)</text>
+<rect x="460" y="832.0" width="160" height="68.0" fill="#9a958c" stroke="#1b1b1b" stroke-width="3"/>
+<text x="540" y="874.0" fill="#111" font-size="13" text-anchor="middle">PASSAGE 8 m, +0.00</text>
+<rect x="210.0" y="890.0" width="660.0" height="660.0" fill="#1f2124" stroke="none" stroke-width="2"/>
+<rect x="220" y="900" width="640" height="640" fill="#6d6f70" stroke="none" stroke-width="2"/>
+<rect x="220" y="1160" width="60" height="270.0" fill="#3a352f" stroke="none" stroke-width="2"/>
+<rect x="800" y="1160" width="60" height="270.0" fill="#3a352f" stroke="none" stroke-width="2"/>
+<rect x="220" y="900" width="180" height="200" fill="#55585a" stroke="none" stroke-width="2"/>
+<circle cx="310.0" cy="1000" r="72.0" fill="#2f3236" stroke="#9fd8ff" stroke-width="3"/>
+<text x="310.0" y="1006.0" fill="#fff" font-size="16" text-anchor="middle">TUMBLER</text>
+<text x="310.0" y="1030.0" fill="#cfe" font-size="12" text-anchor="middle">flush turntable d 7.2 m</text>
+<rect x="392.0" y="900" width="48.0" height="60" fill="#3a3d40" stroke="#aaa" stroke-width="1"/>
+<rect x="400.0" y="906.0" width="32.0" height="40.0" fill="#b33a2a" stroke="#ffd54a" stroke-width="3"/>
+<text x="416.0" y="976.0" fill="#fff" font-size="11" text-anchor="middle">ARMOUR</text>
+<rect x="444.0" y="900" width="48.0" height="530.0" fill="#8fd18f" stroke="none" stroke-width="2"/>
+<text x="468.0" y="1220" fill="#0b3" font-size="14" text-anchor="middle" transform="rotate(-90 468.0 1220)">WALKING PATH 2.4 m</text>
+<rect x="680" y="900" width="180" height="180" fill="#4b4a44" stroke="#d99a2b" stroke-width="3"/>
+<text x="732.0" y="956.0" fill="#fff" font-size="14" text-anchor="middle">WORK BAY</text>
+<rect x="720" y="980" width="100" height="60" fill="none" stroke="#ffd54a" stroke-width="3"/>
+<text x="770.0" y="1020" fill="#ffd54a" font-size="12" text-anchor="middle">service lift (empty)</text>
+<rect x="840" y="908.0" width="16.0" height="164.0" fill="#a33" stroke="none" stroke-width="2"/>
+<rect x="840" y="908.0" width="16.0" height="36.0" fill="#222" stroke="#ccc" stroke-width="1"/>
+<text x="764.0" y="1066.0" fill="#fbb" font-size="10" text-anchor="middle">tool cabinets + gun locker (east wall)</text>
+<rect x="688.0" y="970.0" width="152.0" height="2.0" fill="#ffd54a" stroke="none" stroke-width="2"/>
+<rect x="680" y="1080" width="180" height="70.0" fill="#3d3d3d" stroke="none" stroke-width="2"/>
+<text x="744.0" y="1128.0" fill="#fff" font-size="13" text-anchor="middle">R1</text>
+<text x="832.0" y="1128.0" fill="#fff" font-size="13" text-anchor="middle">HONDA</text>
+<rect x="712.0" y="1088.0" width="16.0" height="56.0" fill="none" stroke="#ccc" stroke-width="1"/>
+<rect x="792.0" y="1088.0" width="16.0" height="56.0" fill="none" stroke="#ccc" stroke-width="1"/>
+<rect x="788.0" y="932.0" width="50.0" height="36.0" fill="#4a3b5c" stroke="#c9a6ff" stroke-width="1"/>
+<rect x="800.0" y="904.0" width="32.0" height="24.0" fill="#111" stroke="#c9a6ff" stroke-width="2"/>
+<text x="752.0" y="924.0" fill="#e6d6ff" font-size="11" text-anchor="middle">ARCADE →</text>
+<text x="812.0" y="962.0" fill="#e6d6ff" font-size="9" text-anchor="middle">stand here</text>
+<rect x="492.0" y="900" width="188.0" height="640" fill="#7b7d7e" stroke="none" stroke-width="2"/>
+<text x="586.0" y="1280" fill="#fff" font-size="16" text-anchor="middle">DRIVE AISLE 9.4 m</text>
+<text x="586.0" y="1306.0" fill="#ddd" font-size="12" text-anchor="middle">+ 2.4 m walking path</text>
+<rect x="304.0" y="1160.0" width="140.0" height="90.0" fill="#5e6062" stroke="#fff" stroke-width="2"/>
+<text x="374.0" y="1212.0" fill="#fff" font-size="13" text-anchor="middle">PORSCHE 911</text>
+<rect x="680" y="1160.0" width="120" height="90.0" fill="#5e6062" stroke="#fff" stroke-width="2"/>
+<text x="740" y="1212.0" fill="#fff" font-size="13" text-anchor="middle">BMW M5 CS</text>
+<rect x="304.0" y="1250.0" width="140.0" height="90.0" fill="#5e6062" stroke="#fff" stroke-width="2"/>
+<text x="374.0" y="1302.0" fill="#fff" font-size="13" text-anchor="middle">KOENIGSEGG CC850</text>
+<rect x="680" y="1250.0" width="120" height="90.0" fill="#5e6062" stroke="#fff" stroke-width="2"/>
+<text x="740" y="1302.0" fill="#fff" font-size="13" text-anchor="middle">RANGE ROVER</text>
+<rect x="304.0" y="1340.0" width="140.0" height="90.0" fill="#5e6062" stroke="#fff" stroke-width="2"/>
+<text x="374.0" y="1392.0" fill="#fff" font-size="13" text-anchor="middle">FERRARI 812</text>
+<rect x="680" y="1340.0" width="120" height="90.0" fill="#5e6062" stroke="#fff" stroke-width="2"/>
+<text x="740" y="1392.0" fill="#fff" font-size="13" text-anchor="middle">HENNESSEY TRX</text>
+<text x="260" y="1132.0" fill="#ddd" font-size="10" text-anchor="middle">bays 4.5 x 7 m</text>
+<rect x="220" y="1430.0" width="640" height="110.0" fill="#828485" stroke="none" stroke-width="2"/>
+<text x="540" y="1490.0" fill="#fff" font-size="14" text-anchor="middle">APRON (TRX turns here)</text>
+<rect x="490.0" y="1532.0" width="200.0" height="20.0" fill="#ffd54a" stroke="none" stroke-width="2"/>
+<text x="590.0" y="1520" fill="#ffd54a" font-size="15" text-anchor="middle">GARAGE DOOR 10 m</text>
+<rect x="510.0" y="1552.0" width="160.0" height="148.0" fill="#9a9a92" stroke="none" stroke-width="2"/>
+<text x="590.0" y="1630.0" fill="#222" font-size="15" text-anchor="middle">DRIVEWAY</text>
+<text x="590.0" y="1652.0" fill="#222" font-size="12" text-anchor="middle">from the coast road</text>
+<text x="540" y="1196.0" fill="#2b1d0c" font-size="1" text-anchor="middle"></text>
+<text x="160" y="1300" fill="#bba" font-size="12" text-anchor="middle">exposed rock</text>
+<polyline points="540,620 540,820 520,880 468,930 468,1400" fill="none" stroke="#00e0a0" stroke-width="4" stroke-dasharray="12 8"/>
+<polyline points="540,232 540,192 620,168 720,152 808,148 824,140 884,156 928,200 972,228 1012,268 1052,300 1072,364" fill="none" stroke="#ff7a3d" stroke-width="4" stroke-dasharray="10 6"/>
+<text x="40" y="1712.0" fill="#ff7a3d" font-size="13">- - route: sliding door &#8594; terrace &#8594; landing &#8594; stairs &#8594; dock</text>
+<text x="40" y="1732.0" fill="#00e0a0" font-size="13">- - route: console &#8594; passage &#8594; walking path &#8594; bays</text>
+<rect x="1040.0" y="336.0" width="84.0" height="68.0" fill="#8a6a48" stroke="#3a2a18" stroke-width="2"/>
+<rect x="1096.0" y="344.0" width="22.0" height="36.0" fill="#3a2a18" stroke="none" stroke-width="2"/>
+<circle cx="1052.0" cy="392.0" r="7" fill="#ffd27a" stroke="#fff" stroke-width="2"/>
+<rect x="40" y="1640" width="200" height="8" fill="#fff"/><text x="40" y="1634" fill="#fff" font-size="14">10 m</text>
+<text x="860" y="1690.0" fill="#fff" font-size="16" text-anchor="middle">JARVIS Station, single-level plan (concept)</text>
+</svg>
