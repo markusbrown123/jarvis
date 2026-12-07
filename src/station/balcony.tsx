@@ -744,11 +744,12 @@ const MOUNT: Record<Held, Mount> = {
     turn: [0.2, -0.7, 0],
   },
   bottle: {
-    at: [0, 0.2, 0],
+    // Round the bottle's waist from its right side, like the bong: the forearm comes up from the bottom right of the view, not across it.
+    at: [0, 0.16, 0],
     thumb: [0, 1, 0],
-    palm: [0, 0, -1],
-    grip: [0, 0.055, 0.04],
-    turn: [0, 0, 0],
+    palm: [-1, 0, 0],
+    grip: [0, 0.055, 0.045],
+    turn: [0.2, 0.7, 0],
   },
   cig: {
     at: [0, 0.02, 0],

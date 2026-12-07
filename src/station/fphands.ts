@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 /**
  * First-person hands: a jointed hand and a sleeved forearm, drawn over the view with what they hold
@@ -42,7 +43,9 @@ export type Hand = {
   dispose: () => void
 }
 
-const skin = () => new THREE.MeshStandardMaterial({ color: '#c58f6c', roughness: 0.58, metalness: 0 })
+// Skin: a soft sheen at grazing angles (the light through skin's top layer) and a touch of red in it, so it reads as skin and not painted wood.
+const skin = () =>
+  new THREE.MeshPhysicalMaterial({ color: '#b98466', roughness: 0.52, metalness: 0, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color('#e0907a'), clearcoat: 0.08, clearcoatRoughness: 0.6 })
 
 /** `side` mirrors the hand; `sleeve` is the colour of the cuff. */
 export function buildHand(side: 'right' | 'left', sleeve = '#1c212b'): Hand {
@@ -67,13 +70,32 @@ export function buildHand(side: 'right' | 'left', sleeve = '#1c212b'): Hand {
     })
   }
 
-  // Palm: a rounded slab, a little thicker at the heel.
-  const palm = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 20, 14)), skinMat)
-  palm.scale.set(0.047, 0.054, 0.0185)
-  palm.position.set(0, 0.05, 0)
-  const heel = new THREE.Mesh(keep(new THREE.SphereGeometry(0.036, 14, 10)), skinMat)
-  heel.scale.set(1.15, 0.8, 0.62)
-  heel.position.set(0.006, 0.026, 0.002)
+  // Palm: a rounded slab as wide as the knuckle row, a little narrower at the wrist, with the thumb's
+  // muscle swelling out at its base and a soft knuckle ridge on the back.
+  const palmGeo = keep(new RoundedBoxGeometry(0.078, 0.084, 0.03, 4, 0.013))
+  {
+    const pos = palmGeo.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i)
+      // Narrower towards the wrist (bottom), and the back gently domed.
+      const t = THREE.MathUtils.clamp((0.042 - y) / 0.084, 0, 1)
+      pos.setX(i, pos.getX(i) * (1 - 0.16 * t))
+      if (pos.getZ(i) < 0) pos.setZ(i, pos.getZ(i) * (1 + 0.25 * (1 - Math.abs(pos.getX(i)) / 0.039)))
+    }
+    palmGeo.computeVertexNormals()
+  }
+  const palm = new THREE.Mesh(palmGeo, skinMat)
+  palm.position.set(0, 0.048, 0)
+  const heel = new THREE.Mesh(keep(new THREE.SphereGeometry(0.026, 16, 12)), skinMat)
+  heel.scale.set(0.85, 1.25, 0.75)
+  heel.position.set(0.026, 0.03, 0.007)
+  const knuckles = FINGERS.map((f) => {
+    const k = new THREE.Mesh(keep(new THREE.SphereGeometry(f.r * 1.12, 12, 10)), skinMat)
+    k.position.set(f.x, f.base - 0.004, -0.004)
+    k.scale.set(1, 0.9, 0.95)
+    return k
+  })
+  group.add(...knuckles)
   // Wrist and forearm, back along -y, ending in a cuff; the sleeve covers most of it.
   const wrist = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.03, 0.033, 0.09, 16)), skinMat)
   wrist.position.set(0, -0.034, 0)
@@ -95,9 +117,12 @@ export function buildHand(side: 'right' | 'left', sleeve = '#1c212b'): Hand {
     f.len.forEach((len, j) => {
       const joint = new THREE.Group()
       joint.position.set(j === 0 ? f.x : 0, j === 0 ? f.base : f.len[j - 1], 0)
-      const r = f.r * (1 - j * 0.1)
-      const bone = new THREE.Mesh(keep(new THREE.CapsuleGeometry(r, len - r * 0.4, 4, 10)), skinMat)
+      // Each bone runs a little into the next so the joints bend without a gap or a crease line;
+      // thinner towards the tip, and a touch flatter front to back like a real finger.
+      const r = f.r * (1 - j * 0.12)
+      const bone = new THREE.Mesh(keep(new THREE.CapsuleGeometry(r, len + r * 0.15, 6, 14)), skinMat)
       bone.position.y = len / 2
+      bone.scale.z = 0.9
       joint.add(bone)
       if (j === 2) {
         const n = new THREE.Mesh(keep(new THREE.BoxGeometry(r * 1.5, len * 0.5, r * 0.5)), nail)
