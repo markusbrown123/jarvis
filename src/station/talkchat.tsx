@@ -242,7 +242,7 @@ export function QuizCard({ questions, lead, busy, label, onAnswer }: { questions
           <Inline text={q.question} />
         </strong>
       </p>
-      <div className="tc-quiz-options" role="group" aria-label={q.question}>
+      <div className={`tc-quiz-options${q.multiSelect ? ' multi' : ''}${picked.length ? ' picked' : ''}`} role="group" aria-label={q.question}>
         {q.options.map((o, n) => (
           <button
             key={o.label}

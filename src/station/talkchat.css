@@ -13,6 +13,7 @@
   --tc-muted: #9a9a9a;
   --tc-line: rgba(255, 255, 255, 0.08);
   --tc-green: #19c37d;
+  --tc-accent: var(--tc-green);
 }
 .st-talk.chat .st-talk-head {
   border-bottom-color: var(--tc-line);
@@ -424,15 +425,25 @@
   font: 500 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
   cursor: pointer;
 }
-.tc-opt:hover:not(:disabled),
-.tc-opt:focus-visible {
+.tc-opt:hover:not(:disabled) {
   background: #2b2b2b;
-  border-color: rgba(255, 255, 255, 0.3);
-  outline: none;
+  border-color: rgba(255, 255, 255, 0.34);
 }
-.tc-opt.on {
-  border-color: var(--tc-green);
-  background: rgba(25, 195, 125, 0.12);
+.tc-opt:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.tc-opt.on,
+.tc-opt.on:hover:not(:disabled) {
+  border-color: var(--tc-accent);
+  background: color-mix(in srgb, var(--tc-accent) 22%, #1b1b1b);
+  box-shadow: 0 0 0 1px var(--tc-accent), 0 0 18px color-mix(in srgb, var(--tc-accent) 40%, transparent);
+}
+.tc-opt.on:focus-visible {
+  outline-color: var(--tc-accent);
+}
+.tc-quiz-options.picked .tc-opt:not(.on):not(:hover):not(:focus-visible) {
+  opacity: 0.6;
 }
 .tc-opt:disabled {
   opacity: 0.5;
@@ -440,15 +451,41 @@
 }
 .tc-opt-n {
   flex: none;
+  position: relative;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
-  background: #333;
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
   color: #cfcfcf;
   font-size: 13px;
   font-weight: 600;
+}
+.tc-opt.on .tc-opt-n {
+  border-color: var(--tc-accent);
+  background: var(--tc-accent);
+  color: transparent;
+}
+.tc-opt.on .tc-opt-n::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: translate(-50%, -62%) rotate(45deg);
+}
+.tc-quiz-options:not(.multi) .tc-opt.on .tc-opt-n::after {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
 }
 .tc-opt-text {
   display: flex;
@@ -458,6 +495,12 @@
 }
 .tc-opt-text strong {
   font-weight: 600;
+}
+.tc-opt.on .tc-opt-text strong {
+  font-weight: 700;
+}
+.tc-opt.on .tc-opt-text span {
+  color: var(--tc-text);
 }
 .tc-opt-text span {
   font-size: 14px;
