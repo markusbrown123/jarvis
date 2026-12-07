@@ -1,0 +1,2511 @@
+{
+ "key": "contra",
+ "url": "https://contralabs.com/creative-intelligence-report-2026",
+ "mode": "desk",
+ "steps": [
+  {
+   "i": 1,
+   "y": 1596,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 2,
+   "y": 2324,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 3,
+   "y": 2780,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 4,
+   "y": 2830,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 5,
+   "y": 3495,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 6,
+   "y": 4169,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 7,
+   "y": 4848,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 8,
+   "y": 5520,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 9,
+   "y": 6195,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 10,
+   "y": 6871,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 11,
+   "y": 7544,
+   "h": 47929,
+   "gl": 0,
+   "vid": 3
+  },
+  {
+   "i": 12,
+   "y": 8219,
+   "h": 47929,
+   "gl": 0,
+   "vid": 5
+  },
+  {
+   "i": 13,
+   "y": 8897,
+   "h": 47929,
+   "gl": 0,
+   "vid": 4
+  },
+  {
+   "i": 14,
+   "y": 9572,
+   "h": 47929,
+   "gl": 0,
+   "vid": 4
+  },
+  {
+   "i": 15,
+   "y": 10246,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 16,
+   "y": 10920,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 17,
+   "y": 11596,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 18,
+   "y": 12270,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 19,
+   "y": 12945,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 20,
+   "y": 13620,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 21,
+   "y": 14295,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 22,
+   "y": 14971,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 23,
+   "y": 15645,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 24,
+   "y": 16320,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 25,
+   "y": 16996,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 26,
+   "y": 17670,
+   "h": 47929,
+   "gl": 0,
+   "vid": 2
+  },
+  {
+   "i": 27,
+   "y": 18347,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 28,
+   "y": 19020,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 29,
+   "y": 19696,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 30,
+   "y": 20370,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 31,
+   "y": 21045,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 32,
+   "y": 21720,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 33,
+   "y": 22396,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 34,
+   "y": 23070,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 35,
+   "y": 23746,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 36,
+   "y": 24420,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 37,
+   "y": 25095,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 38,
+   "y": 25771,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 39,
+   "y": 26445,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 40,
+   "y": 27120,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 41,
+   "y": 27795,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 42,
+   "y": 28471,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 43,
+   "y": 29145,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 44,
+   "y": 29820,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 45,
+   "y": 30494,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 46,
+   "y": 31171,
+   "h": 47929,
+   "gl": 0,
+   "vid": 2
+  },
+  {
+   "i": 47,
+   "y": 31847,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 48,
+   "y": 32520,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 49,
+   "y": 33194,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 50,
+   "y": 33872,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 51,
+   "y": 34546,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 52,
+   "y": 35221,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 53,
+   "y": 35895,
+   "h": 47929,
+   "gl": 0,
+   "vid": 2
+  },
+  {
+   "i": 54,
+   "y": 36571,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 55,
+   "y": 37245,
+   "h": 47929,
+   "gl": 0,
+   "vid": 2
+  },
+  {
+   "i": 56,
+   "y": 37921,
+   "h": 47929,
+   "gl": 0,
+   "vid": 3
+  },
+  {
+   "i": 57,
+   "y": 38597,
+   "h": 47929,
+   "gl": 0,
+   "vid": 3
+  },
+  {
+   "i": 58,
+   "y": 39272,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 59,
+   "y": 39944,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 60,
+   "y": 40621,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 61,
+   "y": 41292,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 62,
+   "y": 41971,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 63,
+   "y": 42646,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 64,
+   "y": 43320,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 65,
+   "y": 43996,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 66,
+   "y": 44670,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 67,
+   "y": 45345,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 68,
+   "y": 46021,
+   "h": 47929,
+   "gl": 0,
+   "vid": 0
+  },
+  {
+   "i": 69,
+   "y": 46694,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 70,
+   "y": 47025,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 71,
+   "y": 47029,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 72,
+   "y": 47029,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 73,
+   "y": 47029,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  },
+  {
+   "i": 74,
+   "y": 47029,
+   "h": 47929,
+   "gl": 0,
+   "vid": 1
+  }
+ ],
+ "firstPaintShot": "contra-desk-00-load.png",
+ "info": {
+  "g": {
+   "lenis": "object"
+  },
+  "cls": "lenis lenis-autoToggle lenis-scrolling",
+  "scrollTimeline": 1,
+  "snap": 1,
+  "fixed": 8,
+  "sticky": 1,
+  "wc": 83,
+  "gs": 202,
+  "pinSpacer": 0,
+  "canv": [],
+  "vids": [
+   {
+    "src": "blob:https://contralabs.com/4ffa1290-23d2-4785-a30e-62d16b63b85a",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "blob:https://contralabs.com/082c2291-a036-473f-9aa0-7051ea6c0477",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/EtSC5gR2KAOYjtsNXPp5dhgIpc.mp4",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/E1ulo6AOl1SAXEuVj4cL8Y77ZvA.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/u6r7TxWn4z3WJj38pwf9dl5hCwg.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/39geKdeg0oCviaBRAmyS5K8qs0.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/XUtegf9bkUGYoy9z9UMlx0728Hw.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/o6drkiOjerEMPQat7qlDHyJmf0.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/dDGeY2oiLpZiasjYZGPBvwrzE8k.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/pAkvU8gM4UXX7YzSTUJRWTZczKE.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/lN9p5HGONjwiLk9xFldbbPJmJ50.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/F2M0RsSJWpPr4Z20nIRGZuV3BuQ.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/QXdm9DMBMSLjsXLZacEEtMq9Yo.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/9ZI1VQJ5JdjLzyG6WyIQatslo3c.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/oIBZ3MS7ylOqPSxHUg5Jsi9wg.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/8ubDWXyao1dEUQa4UHoriFZvKoI.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/Zz2MyVfSWmsx0aS3U3EIdPDpM.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/pK39qteLsazOheVAgM6SvHPB84.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/ULQ3HwvIGxYJDiejqfUwdCA9ZY.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/U2OLOKpVB2yUpJ2c54eK3kI.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/eXYxzIrU77tj18FugQBpgT0pXm4.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/38MpYoD1SnDTfAvmXSazRetUM.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/LKuSPt14W3H10JREcTDqytAqv4.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/TpmJ31YE6Qxf3TB0tdXCsimPjWM.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/yQWOjdmd1kh2cqgrlo0luoXwpyg.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/EIhgRqvjYeJtMpPXu5JFIhJK8I.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/fu8OqhOnh90uoboMC1WVtPjnjv4.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://framerusercontent.com/assets/uAYZFCeytNyAu3BOve1RWq4x4cQ.mp4",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   }
+  ],
+  "h1": {
+   "text": "Creative Intelligence 2026",
+   "font": "\"Source Serif 4 Variable\", \"Source Serif 4 Variable Placeholder\", serif",
+   "size": "180px",
+   "weight": "400",
+   "ls": "normal",
+   "lh": "153px",
+   "color": "rgb(251, 250, 246)",
+   "tt": "none"
+  },
+  "h2": {
+   "text": "Powered by a network of 2M+ creative experts",
+   "font": "\"Source Serif 4 Variable\", \"Source Serif 4 Variable Placeholder\", serif",
+   "size": "42px",
+   "weight": "400",
+   "ls": "-1.68px",
+   "lh": "42px",
+   "color": "rgb(251, 250, 246)",
+   "tt": "none"
+  },
+  "p": {
+   "text": "Offerings",
+   "font": "\"GT Standard L Regular\", \"GT Standard L Regular Placeholder\", sans-serif",
+   "size": "17px",
+   "weight": "400",
+   "ls": "-0.17px",
+   "lh": "20px",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(251, 250, 246)",
+  "bodyColor": "rgb(0, 0, 0)",
+  "bodyFont": "sans-serif",
+  "scrollH": 47929,
+  "cursorEls": [],
+  "preloader": [],
+  "scripts": [
+   "https://cdn.segment.com/analytics.js/v1/PZb446jhyXEAS5sIc6YYGkyxTt70C33d/analytics.min.js",
+   "https://events.framer.com/script?v=2",
+   "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/script_main.98-yYOME.mjs"
+  ],
+  "bodyCursor": "auto",
+  "title": "Creative Intelligence Report by Contra Labs",
+  "imgs": 162,
+  "svgs": 54,
+  "bodyOverflow": "visible/visible",
+  "htmlClsLenis": true
+ },
+ "reqs": [
+  {
+   "url": "https://contralabs.com/creative-intelligence-report-2026",
+   "type": "document",
+   "status": 200,
+   "len": 362861,
+   "ct": "text/html"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/nXAgBwTfxFMbfJ6i2ME2eNNvNb4.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 108158,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/xq28KaBMdm7pi2r50w3ndPVHe0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 161248,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://framerusercontent.com/images/JY3MbGQlEWci8RHhKJfw93eQXc.jpg?width=1080&height=1920",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/M9XPFaG8IgAhBq7ubE5YIEywz8.jpg?width=1920&height=1080",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://events.framer.com/script?v=2",
+   "type": "script",
+   "status": 200,
+   "len": 10939,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Hqa2ix2xBWhONq7k1mYAxOYoetI.jpg?width=282&height=1650",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/1bAnCHTcDe03ZQnaa4204uCPE.jpg?width=282&height=1650",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/RCIJ2oTwRIVOAb8ZYIUeghHnJaI.jpg?width=282&height=1650",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/io4MJka7s5kx2IzD1fBW284YDbA.jpg?width=282&height=1650",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://unpkg.com/lenis@1.3.19/dist/lenis.css",
+   "type": "stylesheet",
+   "status": 200,
+   "len": 0,
+   "ct": "text/css; charset=utf-8"
+  },
+  {
+   "url": "https://framerusercontent.com/images/cm9lGlaT9Cv7cUsnVyqfKS2hKk.jpg?width=282&height=1650",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/haIQNldJ2QUFFq2dvLDNMdaJryg.png?width=3200&height=1458",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/fmEVFG9muNzFpDxSwlXIXH3JzBk.jpg?width=1920&height=1080",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/EtkqJPmsS82XR1GFgOCxaS86VEY.png?width=2880&height=896",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/rdGIG6BXeCmw8jwCWujpewL4kLU.svg?width=12&height=12",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/svg+xml"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/6U9zVlEligfePRtJbFpZy8V9jbY.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 62732,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/rolldown-runtime.Bi-D_2cA.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 244,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/react.DuDrS5Hr.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ft845syWzUf7FCJPQTEz4a7DE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/motion.BCJyMg2c.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/images/NSYWIHGrcaHfFmf2wAo0aWmN0M.webp",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/toplevel-deps.ch1g4_bV.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/images/6TOkIOuelaze8eBktPtY9AA6Nc.png?width=1363&height=1154",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/framer.CwIFu7_J.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/vEWxKalUE.C0t2QnNW.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/script_main.98-yYOME.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/Lenis.tHYIZsPH.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/9kAVzAOlNEIhlyGaFh7nCflBoY.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 62772,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://framerusercontent.com/images/DGgSvgk0sGR3EskXatAeWBBnn5g.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/yItpqUybLKJgJocsfyYovgj6Np4Oz6YIrQAp_mrlR74.gB5dQi1T.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framerusercontent.com/images/mkIsaqDh3dJBdse08p2nXSsuHM.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/sEbSVswDOTvvPpgqTEggyonOjU.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/kbnIi7z4DdNlIsEW4eQhX7Lc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/0rySqFZ4nFiTL23O1HrKR42xnw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/MGiGLXQyPfIGoBJzLX1BWKDPfyA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/fY4tzX0Ox4oaNr1raDQNsieRUmQ.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ksJKvSzVjfKQck4XksCRlNLek3w.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/dnNibjMIULlYcGVzoj7gawWsI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/r6tDJFmgsYSPz9U2uf9PhLutPgI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/KFVtGXlBR3Q06Cqu3wRcWiYNM5U.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/TDC0ubn6Af9ANqr01O6p6fE7Bw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Df5HDHyrZwlLdK3MrVNsmrhunQ.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://cdn.segment.com/analytics.js/v1/PZb446jhyXEAS5sIc6YYGkyxTt70C33d/analytics.min.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/GUMSIvWF6zqK6oo9wkkaq2b70do.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 63260,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://framerusercontent.com/images/RziNzR1uAqqIRxWqQExaL08musM.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/M796IGmFTlbjzLLh3o41oepoO4.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/aQWmj6CEkQLcz9uwMUFaeZrjM.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/O7JttJNbdrExkb8A8Jbm2qbGA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Ux4pjVyGeeZeW0Jt7gENIpXA72A.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/q7eie0xJYxJYc9uMy3fuEB2k0w0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/raa2AuIcVWnt9I59pQW5IH5hWw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/YRyGRgDtOFS3tvlUup8zdoQHV14.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/NX4UiIoUOCS1KELl5PldCmKPyNE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/3xs1mhUZBLhlqvnOl66vEC37KnU.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/BA1IcRVEM8q9zG6USAeGnuA57tk.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/LsnBXC5AORBIhnPpJnYG2PRIQg.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/iANDEBwCMeGORs1TwiXBIPyR1oE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/WGoTG3lb0T5Jz372YTcbu6pacBU.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/RORdUBf7iVKKSiwzRBKLyyb7mPU.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/mJVph7VLh4RIwAHjakT16M1Uqc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Ip77VnH36SlH8BtGI7YBqdjrVac.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/UkxFGFQx7NRUAyfBWU29eWEFBE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/UGq1fdG6SR2QhrnC0F5Dh29ihTQ.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ZkBWymiWolWjOElofYg6bN9bjlY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Zvw90Nc9nnZxEUYOmrJd6T7RiOA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/G4x73u3Rx68t7eNz3uw6W3DVLI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/OGtU5Ul23JYYU02EdUo3cEUvKKE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/KM6zcD8Privbmjb5FQptwYx8WY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/KqXUptH2ORhtAN5DaCmQI11QoA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/qS7FZXtYPEoKQJKvkpIeCBdBfA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/TADJ05J6UvtxgGIBdzX3y7oS2lI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/YJU4syyzgG6olCKMFLBenzMXRw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/G3drHUzZ1QUumcUN5wC4khFFE4E.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/cUbeoq8hcF7B1xGXyMmWtlqYOP0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/5E3UuhHsUt4FOSfHUalJx6W7qzI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/6s8LqDOhWz6XXvcJKvw2txqqI7o.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/C0n6wAA5NV5PdO4f10okuMpQSs.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/uHbYzmo3gyC0G9S0oOPHBHlnsXY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/r2YLAMQBwKu5Ny3PlwCqDYeOM2U.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/xhYJsiRCwIORBsltc1cYYHy0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/laoi3krj9cAagLhdrN0oKH5lq0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/3pNGr2OB2uGGriBcvpgM2xcOLs.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/2VtFOGrftn2lZv8bKExMlKUBOc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/jLXXJE28cLkD5MgYYFVZ9aojgQ.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/KXmmhQtX6nrXCOSPTNwK6bpOrWk.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/fkBXvbpnCx345D2jJPgQmgTVw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/v7LIeTADcGVXO0Qq0EwyCENIE3Q.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/OIx3Ml6Jrp5m1B6bfMGsPmLSfI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/JKa5AbC2YJK2yYHf3wxbpKXc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/AnHfhDItF6KGUcTYPpe4CWeRYQ.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/WwHkICweUSKI0z8Q5SE3D8JkOc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/8vk93V19ZohimAjKGtA9Ev47x0A.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/sDz9h3zeFJG7zFnVjUqb7KD3rY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/pSuFeQphbNKyo0yQgnMLIi94qCA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/afv3T1Z0j67ESdaakZcJGIVcWiY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/L4cRA1eR0fEeVs6OdFro19ynOc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/H9m8ehyTwnTUCXJyXqDA57pNwg.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/PeLKdULiBw7fSjVx8a6XGjE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/MrD7OEYOVhM00835UQUg75jLkY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/aJ5c6FWES69hZt2EjjRGCgbepdY.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/HTMnZzmr0j5kAvZdv1aRxCMBjE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/m1F4iMBeZgjeBR0FXljGNUH7gI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/nqODWg3gdesednoa1rJ9mU5lI.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/PTEzMzT8hSJJCLOHCmZCwkFVe5k.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Oi0J79gdhJLwzac7nvWxWOsRg.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/zdqDZ6et3wBehaTYbOyWI8Kqw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/MbmFyElbmUDSQIAtN00OVHhehU.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/NYC8RN3e8dTY4KKmT4oVe8ZuEBg.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/PR0n2JAWw4nKYngAKITcWbvGLQM.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/KPP2FY1Kjs3cqDIL4l1Q8UNElg.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/VTjUf3h3f7gtIAKzbg4RSW3BvfE.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/c1JVfNFnOtVyOjGj0Q2aV5ue0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/yjFjGKDHTwl3Wl9dQgRJA4bo5g.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/7fdvsxcaT1eZyaYyX8Vz8INLwcA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/HdSqHMhUEBawtvSzjDTyXJuwM.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/AI6nBCRl4I30qUUnA34GwhHc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/bdG1CWob1fQf8BtugvWIeUvavA.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/9CMSEtOOvl0R1yYSqIrUC4nf6Rc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/TlyO1mTr1uGJHQM5vNZrowVuapw.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/A7ohaN09wJtCnKpqhKP7HDC7g.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/91sc76ilY0Q1LUCIsE8fi8xV8I.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/2yrMMUMef2BSuoHeZ7J5QRfTE0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ofiuxuyoJFjGVmBFma1V0JHbh0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/5vLZtquaBfXQlMx75Dv6H1DJM.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/iJORlbXndfaxqVXY1ijejxSIdg.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/iLVJvLJbnh2oXiRuNCCDF9sTfw0.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/RWIX5HhCrD2Wm2bGYsvZ1ZjBgQ.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ttsuiQOqdbOUIJPg7LGQZ2wYNPU.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Fe90c5eGRf88uFgWiMQKYI5z2m8.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Z1r8FFdGr8XIKEKgTgi9ymKVcc.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/px8csnafxsuZnbTzMitjhEsDgXs.mp4",
+   "type": "image",
+   "status": 200,
+   "len": 489207,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/kWkd2sHOV27yrmwjWQSYUWuHAHY.mp4",
+   "type": "image",
+   "status": 200,
+   "len": 800987,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://fonts.gstatic.com/s/sourceserif4/v14/vEFI2_tTDB4M7-auWDN0ahZJW2gZ-NaXXq7H.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 423948,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/lN2lee3VRf7gTpvIAHtJnn10Ic.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 18175358,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/EtSC5gR2KAOYjtsNXPp5dhgIpc.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 19159945,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framer.com/edit/init.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://app.framerstatic.com/chunk-RYY4FSEL.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://cdn.segment.com/v1/projects/PZb446jhyXEAS5sIc6YYGkyxTt70C33d/settings",
+   "type": "fetch",
+   "status": 200,
+   "len": 768,
+   "ct": "application/json; charset=utf-8"
+  },
+  {
+   "url": "https://cdn.segment.com/analytics-next/bundles/ajs-destination.bundle.40628baed746e9904edc.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript"
+  },
+  {
+   "url": "https://cdn.segment.com/analytics-next/bundles/schemaFilter.bundle.a6a77355d52c20e3a83d.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript"
+  },
+  {
+   "url": "https://events.framer.com/anonymous",
+   "type": "ping",
+   "status": 200,
+   "len": 0,
+   "ct": "application/json"
+  },
+  {
+   "url": "https://framer.com/edit?framerSiteId=94f5930a72fad08cd4ad875eb3bcbd1aca6018df60c57d529912022960d2ad28&source=contralabs.com&features=%7B%22editorBarDisableFrameAncestorsSecurity%22%3Afalse%7D&loadStart=1796661129406",
+   "type": "document",
+   "status": 200,
+   "len": 950,
+   "ct": "text/html; charset=utf-8"
+  },
+  {
+   "url": "https://app.framerstatic.com/chunk-XBNBJMVK.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://app.framerstatic.com/chunk-GLASEPUO.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 772,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://app.framerstatic.com/chunk-WLHSDIGQ.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://app.framerstatic.com/chunk-4VRG2DZJ.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 209,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://app.framerstatic.com/editorbar.X3ZARPTX.mjs",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "text/javascript"
+  },
+  {
+   "url": "https://framer.com/bootstrap.4316ee07c3b4d6be628090f42043aabb748d0aa8.js",
+   "type": "script",
+   "status": 200,
+   "len": 517,
+   "ct": "application/javascript"
+  },
+  {
+   "url": "https://api.framer.com/auth/web/access-token?source=editorbar",
+   "type": "fetch",
+   "status": 200,
+   "len": 43,
+   "ct": "application/json; charset=utf-8"
+  },
+  {
+   "url": "blob:https://contralabs.com/4ffa1290-23d2-4785-a30e-62d16b63b85a",
+   "type": "media",
+   "status": 206,
+   "len": 18175358,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://api.segment.io/v1/t",
+   "type": "fetch",
+   "status": 200,
+   "len": 21,
+   "ct": "application/json"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/qJjziDKkTkKwmbKNmzFK7zT84Y.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 4227153,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/082c2291-a036-473f-9aa0-7051ea6c0477",
+   "type": "media",
+   "status": 206,
+   "len": 4227153,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/u2zrryuqoPpGcYfDjXg8XLtdcYA.png?width=1363&height=1154",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/3vTY3sOjkLlWzrImLin6m2fARlI.png?width=1363&height=1154",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://events.framer.com/anonymous",
+   "type": "ping",
+   "status": 200,
+   "len": 0,
+   "ct": "application/json"
+  },
+  {
+   "url": "https://framerusercontent.com/images/CuNUqzs47uQ17ZgzQtybwaeOJQ.png?scale-down-to=2048&width=3062&height=1138",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ITA2lIvpBTDxbRA8ulvUnkVVUSs.png?scale-down-to=2048&width=2171&height=1228",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/IpIZOpOKGM78RTwYE1Pz6xKgh9I.png?scale-down-to=2048&width=2228&height=828",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/SuWL5rbgdKHBJegORF4Ji28infU.png?scale-down-to=2048&width=2152&height=800",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/0xnTwsQZLSZK38vKxmjqY0DYtOQ.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 14356224,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/eyekwdRmVwg4mzhAyf0o0hmPQ.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 13002404,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/WFFM4UfsiLCEqvH8mjw7DYwuSpM.png?scale-down-to=2048&width=3808&height=1280",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "blob:https://contralabs.com/47e009e2-3d28-4140-af59-95f0a1f9fdf8",
+   "type": "media",
+   "status": 206,
+   "len": 14356224,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/0c1ODujIVQhSToRRGIaZBmqqVGs.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 35538317,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/ff0c4a2b-4520-42d6-8685-23b900f6f5cc",
+   "type": "media",
+   "status": 206,
+   "len": 35538317,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/UQBadKIUPfjx5B1M1GZW4YKgoQ.png?scale-down-to=2048&width=3808&height=1280",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/Y43CwD5lpZ2pPoKjdOTsdnwm3Y.png?scale-down-to=2048&width=2878&height=1396",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/ABUxdOySeaVQq3aluoPix2Yiaw.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 30422004,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/39geKdeg0oCviaBRAmyS5K8qs0.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 9676946,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/E1ulo6AOl1SAXEuVj4cL8Y77ZvA.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 19046132,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/u6r7TxWn4z3WJj38pwf9dl5hCwg.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 16343663,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/rVwWO0ofHdXptqq0xRK4TkIPhLY.png?scale-down-to=1024&width=1932&height=920",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/1Xy4hl1InTMqN8xhmZ7f7HSEvM.png?scale-down-to=1024&width=1757&height=944",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/F2M0RsSJWpPr4Z20nIRGZuV3BuQ.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 11482044,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/lN9p5HGONjwiLk9xFldbbPJmJ50.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 14291896,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/QXdm9DMBMSLjsXLZacEEtMq9Yo.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 5404614,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/76264b1a-99ad-46d2-bb03-0e9d80a61964",
+   "type": "media",
+   "status": 206,
+   "len": 30422004,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/Zz2MyVfSWmsx0aS3U3EIdPDpM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 13668435,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/YajzqySIFV5u92QvqMKwEN8ko.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 352464,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/t9q6km5p5k4U5zxb4ZOorfLi5M8.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 579924,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/SD2CDTjUYA1eLDU90tOiuO6fE.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 366169,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/rUbZCQfAMf29AOPa2nmoEOEmJ0o.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 511528,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/0xnTwsQZLSZK38vKxmjqY0DYtOQ.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 14356224,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/f1b5543a-e776-4ea2-b929-fef82db075a0",
+   "type": "media",
+   "status": 206,
+   "len": 14356224,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/ABUxdOySeaVQq3aluoPix2Yiaw.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 30422004,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/a574c713-fef5-40cb-a538-32556a57a9d5",
+   "type": "media",
+   "status": 206,
+   "len": 30422004,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/O4vriPDAlhMGa6Ijpeeub8FQ9w.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1119183,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/pK39qteLsazOheVAgM6SvHPB84.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 729515,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/pK39qteLsazOheVAgM6SvHPB84.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 303531,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/ULQ3HwvIGxYJDiejqfUwdCA9ZY.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 829128,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/ULQ3HwvIGxYJDiejqfUwdCA9ZY.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 337608,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/ikUlm933QWXEtqF0DGi5SRfLk.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 23308483,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/8cca9cf0-d11e-422a-87d7-9b78111131c6",
+   "type": "media",
+   "status": 206,
+   "len": 23308483,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/DcAEJGL9ZKbp5RPBKAOVRynbC0.svg?width=28&height=29",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/svg+xml"
+  },
+  {
+   "url": "https://framerusercontent.com/images/E55LPVclIf4SmAbgHJTV7QWp3A.svg?width=28&height=29",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/svg+xml"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/kWkd2sHOV27yrmwjWQSYUWuHAHY.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 800987,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/px8csnafxsuZnbTzMitjhEsDgXs.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 489207,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/TYE2VY1NcFnyIrTb9ng1sYaM3Y.png?scale-down-to=2048&width=2880&height=1760",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/uqKcNeeo1czVQYrk1veNkLR7rI.jpg?scale-down-to=1024&width=828&height=1100",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/GGixAYD75C40734rhLeNULzfOJk.jpg?width=600&height=800",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/ycr1oQgTewuToOxs2OEvrDR9JM.jpg?scale-down-to=1024&width=828&height=1100",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/JUAHEXGbb9SWlAB0vgDwj9yJo64.jpg?width=600&height=800",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/U2OLOKpVB2yUpJ2c54eK3kI.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 3206446,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/B15bTSxr2MDM6bPe0VcL8QDa3s.jpg?width=600&height=800",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/G20oMc2hNVtdY0B51DZEiC72U.jpg?scale-down-to=1024&width=828&height=1100",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/OowHvbpxpwUDPJuDkbktQZkDOLU.jpg?width=600&height=800",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/images/cXE64hEU3MssqegrxAqI5XM44YI.jpg?scale-down-to=1024&width=828&height=1100",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/eXYxzIrU77tj18FugQBpgT0pXm4.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 4078785,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/38MpYoD1SnDTfAvmXSazRetUM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1540912,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/38MpYoD1SnDTfAvmXSazRetUM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 33584,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/38MpYoD1SnDTfAvmXSazRetUM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1475376,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/TpmJ31YE6Qxf3TB0tdXCsimPjWM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1524224,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/TpmJ31YE6Qxf3TB0tdXCsimPjWM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 16896,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/TpmJ31YE6Qxf3TB0tdXCsimPjWM.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1491456,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/IjnOQtP0lygJiuXbKHnxZBydOjc.mp4",
+   "type": "fetch",
+   "status": 200,
+   "len": 23276614,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/LKuSPt14W3H10JREcTDqytAqv4.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1710679,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/LKuSPt14W3H10JREcTDqytAqv4.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 6743,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/LKuSPt14W3H10JREcTDqytAqv4.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1645143,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/yQWOjdmd1kh2cqgrlo0luoXwpyg.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1437918,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/yQWOjdmd1kh2cqgrlo0luoXwpyg.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 28894,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/yQWOjdmd1kh2cqgrlo0luoXwpyg.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1339614,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/EIhgRqvjYeJtMpPXu5JFIhJK8I.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 389693,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/EIhgRqvjYeJtMpPXu5JFIhJK8I.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 258621,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/yQWOjdmd1kh2cqgrlo0luoXwpyg.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1274078,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/26547b7a-4d8b-4f03-ac44-8596f98371b9",
+   "type": "media",
+   "status": 206,
+   "len": 23276614,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/fu8OqhOnh90uoboMC1WVtPjnjv4.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 4131633,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "blob:https://contralabs.com/26547b7a-4d8b-4f03-ac44-8596f98371b9",
+   "type": "media",
+   "status": 206,
+   "len": 23112774,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://framerusercontent.com/images/bz9ofsS0ViRHID8k2P5WehA0jlI.png?scale-down-to=2048&width=2880&height=1906",
+   "type": "image",
+   "status": 200,
+   "len": 0,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://framerusercontent.com/assets/uAYZFCeytNyAu3BOve1RWq4x4cQ.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 9776723,
+   "ct": "video/mp4"
+  }
+ ],
+ "byType": {
+  "document": {
+   "n": 2,
+   "bytes": 363811
+  },
+  "image": {
+   "n": 140,
+   "bytes": 1559600
+  },
+  "script": {
+   "n": 21,
+   "bytes": 12681
+  },
+  "stylesheet": {
+   "n": 1,
+   "bytes": 0
+  },
+  "font": {
+   "n": 4,
+   "bytes": 612712
+  },
+  "fetch": {
+   "n": 12,
+   "bytes": 194083213
+  },
+  "media": {
+   "n": 49,
+   "bytes": 381057896
+  },
+  "ping": {
+   "n": 2,
+   "bytes": 0
+  }
+ },
+ "totalBytes": 577689913,
+ "nReq": 231,
+ "libs": [
+  "https://unpkg.com/lenis@1.3.19/dist/lenis.css",
+  "https://framerusercontent.com/sites/4mczKcLotdb6v4fL61MTSr/Lenis.tHYIZsPH.mjs",
+  "https://framerusercontent.com/assets/px8csnafxsuZnbTzMitjhEsDgXs.mp4",
+  "https://framerusercontent.com/assets/kWkd2sHOV27yrmwjWQSYUWuHAHY.mp4",
+  "https://framerusercontent.com/assets/lN2lee3VRf7gTpvIAHtJnn10Ic.mp4",
+  "https://framerusercontent.com/assets/EtSC5gR2KAOYjtsNXPp5dhgIpc.mp4",
+  "https://framerusercontent.com/assets/qJjziDKkTkKwmbKNmzFK7zT84Y.mp4",
+  "https://framerusercontent.com/assets/0xnTwsQZLSZK38vKxmjqY0DYtOQ.mp4",
+  "https://framerusercontent.com/assets/eyekwdRmVwg4mzhAyf0o0hmPQ.mp4",
+  "https://framerusercontent.com/assets/0c1ODujIVQhSToRRGIaZBmqqVGs.mp4",
+  "https://framerusercontent.com/assets/ABUxdOySeaVQq3aluoPix2Yiaw.mp4",
+  "https://framerusercontent.com/assets/39geKdeg0oCviaBRAmyS5K8qs0.mp4",
+  "https://framerusercontent.com/assets/E1ulo6AOl1SAXEuVj4cL8Y77ZvA.mp4",
+  "https://framerusercontent.com/assets/u6r7TxWn4z3WJj38pwf9dl5hCwg.mp4",
+  "https://framerusercontent.com/assets/F2M0RsSJWpPr4Z20nIRGZuV3BuQ.mp4",
+  "https://framerusercontent.com/assets/lN9p5HGONjwiLk9xFldbbPJmJ50.mp4",
+  "https://framerusercontent.com/assets/QXdm9DMBMSLjsXLZacEEtMq9Yo.mp4",
+  "https://framerusercontent.com/assets/Zz2MyVfSWmsx0aS3U3EIdPDpM.mp4",
+  "https://framerusercontent.com/assets/YajzqySIFV5u92QvqMKwEN8ko.mp4",
+  "https://framerusercontent.com/assets/t9q6km5p5k4U5zxb4ZOorfLi5M8.mp4",
+  "https://framerusercontent.com/assets/SD2CDTjUYA1eLDU90tOiuO6fE.mp4",
+  "https://framerusercontent.com/assets/rUbZCQfAMf29AOPa2nmoEOEmJ0o.mp4",
+  "https://framerusercontent.com/assets/O4vriPDAlhMGa6Ijpeeub8FQ9w.mp4",
+  "https://framerusercontent.com/assets/pK39qteLsazOheVAgM6SvHPB84.mp4",
+  "https://framerusercontent.com/assets/ULQ3HwvIGxYJDiejqfUwdCA9ZY.mp4",
+  "https://framerusercontent.com/assets/ikUlm933QWXEtqF0DGi5SRfLk.mp4",
+  "https://framerusercontent.com/assets/U2OLOKpVB2yUpJ2c54eK3kI.mp4",
+  "https://framerusercontent.com/assets/eXYxzIrU77tj18FugQBpgT0pXm4.mp4",
+  "https://framerusercontent.com/assets/38MpYoD1SnDTfAvmXSazRetUM.mp4",
+  "https://framerusercontent.com/assets/TpmJ31YE6Qxf3TB0tdXCsimPjWM.mp4",
+  "https://framerusercontent.com/assets/IjnOQtP0lygJiuXbKHnxZBydOjc.mp4",
+  "https://framerusercontent.com/assets/LKuSPt14W3H10JREcTDqytAqv4.mp4",
+  "https://framerusercontent.com/assets/yQWOjdmd1kh2cqgrlo0luoXwpyg.mp4",
+  "https://framerusercontent.com/assets/EIhgRqvjYeJtMpPXu5JFIhJK8I.mp4",
+  "https://framerusercontent.com/assets/fu8OqhOnh90uoboMC1WVtPjnjv4.mp4",
+  "https://framerusercontent.com/assets/uAYZFCeytNyAu3BOve1RWq4x4cQ.mp4"
+ ],
+ "elapsedMs": 65543
+}

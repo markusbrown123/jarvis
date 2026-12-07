@@ -1,0 +1,288 @@
+{
+ "key": "mohit",
+ "url": "https://mohitsharma.net/",
+ "mode": "mob",
+ "steps": [
+  {
+   "i": 1,
+   "y": 633,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 2,
+   "y": 1266,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 3,
+   "y": 1899,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 4,
+   "y": 2532,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 5,
+   "y": 3165,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 6,
+   "y": 3798,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 7,
+   "y": 4431,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 8,
+   "y": 5064,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 9,
+   "y": 5697,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 10,
+   "y": 6330,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 11,
+   "y": 6963,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 12,
+   "y": 7332,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 13,
+   "y": 7332,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 14,
+   "y": 7332,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 15,
+   "y": 7332,
+   "h": 8176,
+   "gl": 1,
+   "vid": 0
+  }
+ ],
+ "firstPaintShot": "mohit-mob-00-load.png",
+ "info": {
+  "g": {},
+  "cls": "",
+  "scrollTimeline": 0,
+  "snap": 1,
+  "fixed": 7,
+  "sticky": 2,
+  "wc": 1,
+  "gs": 0,
+  "pinSpacer": 0,
+  "canv": [
+   {
+    "w": 390,
+    "h": 844,
+    "cls": "",
+    "gl": true
+   }
+  ],
+  "vids": [],
+  "h1": {
+   "text": "Mohit Sharma",
+   "font": "Archivo, \"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif",
+   "size": "22px",
+   "weight": "900",
+   "ls": "0.88px",
+   "lh": "22px",
+   "color": "rgb(14, 15, 12)",
+   "tt": "uppercase"
+  },
+  "h2": {
+   "text": "11 years,one long climb",
+   "font": "Archivo, \"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif",
+   "size": "36px",
+   "weight": "900",
+   "ls": "-0.36px",
+   "lh": "33.12px",
+   "color": "rgb(242, 241, 236)",
+   "tt": "uppercase"
+  },
+  "p": {
+   "text": "YEARS ON THE COURSE",
+   "font": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+   "size": "10px",
+   "weight": "600",
+   "ls": "3.2px",
+   "lh": "15.5px",
+   "color": "rgb(14, 15, 12)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(14, 15, 12)",
+  "bodyColor": "rgb(242, 241, 236)",
+  "bodyFont": "Archivo, \"Helvetica Neue\", Arial, sans-serif",
+  "scrollH": 8176,
+  "cursorEls": [],
+  "preloader": [],
+  "scripts": [],
+  "bodyCursor": "auto",
+  "title": "Mohit Sharma · Lead Product Designer",
+  "imgs": 22,
+  "svgs": 33,
+  "bodyOverflow": "visible/hidden auto",
+  "htmlClsLenis": false
+ },
+ "reqs": [
+  {
+   "url": "https://mohitsharma.net/",
+   "type": "document",
+   "status": 200,
+   "len": 254913,
+   "ct": "text/html; charset=utf-8"
+  },
+  {
+   "url": "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap",
+   "type": "stylesheet",
+   "status": 200,
+   "len": 0,
+   "ct": "text/css; charset=utf-8"
+  },
+  {
+   "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwgknk-4.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 31340,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdnoLmvDIaI.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 90096,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js",
+   "type": "script",
+   "status": 200,
+   "len": 1799,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+   "type": "script",
+   "status": 200,
+   "len": 200866,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://mohitsharma.net/favicon.svg",
+   "type": "other",
+   "status": 200,
+   "len": 160,
+   "ct": "image/svg+xml"
+  },
+  {
+   "url": "https://mohitsharma.net/img/df3c0707bb.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 23566,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/img/a5ae4733a5.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 31701,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/img/27ac5bb9e1.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 105038,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/img/91a5ed054d.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 68796,
+   "ct": "image/jpeg"
+  }
+ ],
+ "byType": {
+  "document": {
+   "n": 1,
+   "bytes": 254913
+  },
+  "stylesheet": {
+   "n": 1,
+   "bytes": 0
+  },
+  "font": {
+   "n": 2,
+   "bytes": 121436
+  },
+  "script": {
+   "n": 2,
+   "bytes": 202665
+  },
+  "other": {
+   "n": 1,
+   "bytes": 160
+  },
+  "image": {
+   "n": 4,
+   "bytes": 229101
+  }
+ },
+ "totalBytes": 808275,
+ "nReq": 11,
+ "libs": [
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js",
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ ],
+ "elapsedMs": 56125
+}

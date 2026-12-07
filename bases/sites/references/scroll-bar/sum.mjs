@@ -1,0 +1,15 @@
+import fs from 'fs';
+const f = process.argv[2]; const o = JSON.parse(fs.readFileSync(f));
+const i = o.info;
+console.log('==', o.key, o.mode, 'H', i.scrollH, 'title', i.title, 'elapsed', o.elapsedMs);
+console.log('globals', JSON.stringify(i.g)); console.log('htmlCls', i.cls, '| lenis cls', i.htmlClsLenis, '| overflow', i.bodyOverflow);
+console.log('css scroll-timeline rules', i.scrollTimeline, 'fixed', i.fixed, 'sticky', i.sticky, 'willchange', i.wc, 'inline transforms', i.gs, 'pin/scroll attrs', i.pinSpacer);
+console.log('canvas', JSON.stringify(i.canv)); console.log('video', JSON.stringify(i.vids));
+console.log('h1', JSON.stringify(i.h1)); console.log('h2', JSON.stringify(i.h2)); console.log('p', JSON.stringify(i.p));
+console.log('body', i.bodyBg, i.bodyColor, i.bodyFont, 'cursor', i.bodyCursor, 'cursorEls', i.cursorEls, 'preloader', i.preloader);
+console.log('imgs', i.imgs, 'svgs', i.svgs);
+console.log('scripts', i.scripts.slice(0,25).join('\n  '));
+console.log('byType', JSON.stringify(o.byType), 'total MB(content-length only)', (o.totalBytes/1e6).toFixed(2), 'nReq', o.nReq);
+console.log('libs/media reqs:\n  ' + o.libs.slice(0,30).join('\n  '));
+console.log('steps y:', o.steps.map(s=>s.y).join(','), '| doc h change:', [...new Set(o.steps.map(s=>s.h))].join(','));
+console.log('playing videos per step', o.steps.map(s=>s.vid).join(''));

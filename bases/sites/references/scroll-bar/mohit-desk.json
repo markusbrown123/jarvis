@@ -1,0 +1,302 @@
+{
+ "key": "mohit",
+ "url": "https://mohitsharma.net/",
+ "mode": "desk",
+ "steps": [
+  {
+   "i": 1,
+   "y": 113,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 2,
+   "y": 1238,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 3,
+   "y": 1913,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 4,
+   "y": 2363,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 5,
+   "y": 3038,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 6,
+   "y": 3488,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 7,
+   "y": 4163,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 8,
+   "y": 4613,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 9,
+   "y": 5288,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 10,
+   "y": 5738,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 11,
+   "y": 6413,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 12,
+   "y": 6863,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 13,
+   "y": 7538,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 14,
+   "y": 7988,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 15,
+   "y": 8663,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 16,
+   "y": 9113,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 17,
+   "y": 9113,
+   "h": 10125,
+   "gl": 1,
+   "vid": 0
+  }
+ ],
+ "firstPaintShot": "mohit-desk-00-load.png",
+ "info": {
+  "g": {},
+  "cls": "mode3d",
+  "scrollTimeline": 0,
+  "snap": 1,
+  "fixed": 7,
+  "sticky": 2,
+  "wc": 1,
+  "gs": 11,
+  "pinSpacer": 0,
+  "canv": [
+   {
+    "w": 1440,
+    "h": 900,
+    "cls": "",
+    "gl": true
+   }
+  ],
+  "vids": [],
+  "h1": {
+   "text": "Font pairing",
+   "font": "Archivo, \"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif",
+   "size": "96px",
+   "weight": "900",
+   "ls": "-1.92px",
+   "lh": "82.56px",
+   "color": "rgb(14, 15, 12)",
+   "tt": "uppercase"
+  },
+  "h2": {
+   "text": "The course",
+   "font": "Archivo, \"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif",
+   "size": "56px",
+   "weight": "900",
+   "ls": "-0.56px",
+   "lh": "51.52px",
+   "color": "rgb(14, 15, 12)",
+   "tt": "uppercase"
+  },
+  "p": {
+   "text": "Monotype",
+   "font": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+   "size": "14px",
+   "weight": "400",
+   "ls": "1.68px",
+   "lh": "22.4px",
+   "color": "rgb(138, 46, 20)",
+   "tt": "uppercase"
+  },
+  "bodyBg": "rgb(14, 15, 12)",
+  "bodyColor": "rgb(242, 241, 236)",
+  "bodyFont": "Archivo, \"Helvetica Neue\", Arial, sans-serif",
+  "scrollH": 10125,
+  "cursorEls": [],
+  "preloader": [],
+  "scripts": [],
+  "bodyCursor": "auto",
+  "title": "Mohit Sharma · Lead Product Designer",
+  "imgs": 22,
+  "svgs": 33,
+  "bodyOverflow": "visible/hidden auto",
+  "htmlClsLenis": false
+ },
+ "reqs": [
+  {
+   "url": "https://mohitsharma.net/",
+   "type": "document",
+   "status": 200,
+   "len": 254913,
+   "ct": "text/html; charset=utf-8"
+  },
+  {
+   "url": "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap",
+   "type": "stylesheet",
+   "status": 200,
+   "len": 0,
+   "ct": "text/css; charset=utf-8"
+  },
+  {
+   "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwgknk-4.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 31340,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdnoLmvDIaI.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 90096,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js",
+   "type": "script",
+   "status": 200,
+   "len": 1799,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+   "type": "script",
+   "status": 200,
+   "len": 200866,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://mohitsharma.net/img/a5ae4733a5.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 31701,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/img/df3c0707bb.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 23566,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/img/91a5ed054d.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 68796,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/img/27ac5bb9e1.jpg",
+   "type": "image",
+   "status": 200,
+   "len": 105038,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://mohitsharma.net/favicon.svg",
+   "type": "other",
+   "status": 200,
+   "len": 160,
+   "ct": "image/svg+xml"
+  }
+ ],
+ "byType": {
+  "document": {
+   "n": 1,
+   "bytes": 254913
+  },
+  "stylesheet": {
+   "n": 1,
+   "bytes": 0
+  },
+  "font": {
+   "n": 2,
+   "bytes": 121436
+  },
+  "script": {
+   "n": 2,
+   "bytes": 202665
+  },
+  "image": {
+   "n": 4,
+   "bytes": 229101
+  },
+  "other": {
+   "n": 1,
+   "bytes": 160
+  }
+ },
+ "totalBytes": 808275,
+ "nReq": 11,
+ "libs": [
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js",
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ ],
+ "elapsedMs": 84104
+}

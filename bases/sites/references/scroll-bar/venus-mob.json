@@ -1,0 +1,911 @@
+{
+ "key": "venus",
+ "url": "https://venusaurelia.com/en",
+ "mode": "mob",
+ "steps": [
+  {
+   "i": 1,
+   "y": 633,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 2,
+   "y": 1266,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 3,
+   "y": 1899,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 4,
+   "y": 2532,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 5,
+   "y": 3165,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 6,
+   "y": 3798,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 7,
+   "y": 4431,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 8,
+   "y": 5064,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 9,
+   "y": 5697,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 10,
+   "y": 6330,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 11,
+   "y": 6963,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 12,
+   "y": 7596,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 13,
+   "y": 8229,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 14,
+   "y": 8862,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 15,
+   "y": 9495,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 16,
+   "y": 10128,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 17,
+   "y": 10761,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 18,
+   "y": 11394,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 19,
+   "y": 12027,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 20,
+   "y": 12660,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 21,
+   "y": 13293,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 22,
+   "y": 13926,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 23,
+   "y": 14559,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 24,
+   "y": 15192,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 25,
+   "y": 15825,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 26,
+   "y": 16458,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 27,
+   "y": 17091,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 28,
+   "y": 17724,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 29,
+   "y": 18357,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 30,
+   "y": 18990,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 31,
+   "y": 19623,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 32,
+   "y": 20256,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 33,
+   "y": 20889,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 34,
+   "y": 21522,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 35,
+   "y": 22155,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 36,
+   "y": 22788,
+   "h": 32018,
+   "gl": 1,
+   "vid": 2
+  },
+  {
+   "i": 37,
+   "y": 23421,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 38,
+   "y": 24054,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 39,
+   "y": 24687,
+   "h": 32018,
+   "gl": 1,
+   "vid": 2
+  },
+  {
+   "i": 40,
+   "y": 25320,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 41,
+   "y": 25953,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 42,
+   "y": 26586,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 43,
+   "y": 27219,
+   "h": 32018,
+   "gl": 1,
+   "vid": 1
+  },
+  {
+   "i": 44,
+   "y": 27852,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 45,
+   "y": 28485,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 46,
+   "y": 29118,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 47,
+   "y": 29751,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 48,
+   "y": 30384,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 49,
+   "y": 31017,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 50,
+   "y": 31174,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 51,
+   "y": 31174,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 52,
+   "y": 31174,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  },
+  {
+   "i": 53,
+   "y": 31174,
+   "h": 32018,
+   "gl": 1,
+   "vid": 0
+  }
+ ],
+ "firstPaintShot": "venus-mob-00-load.png",
+ "info": {
+  "g": {
+   "lenis": "object v1.3.26"
+  },
+  "cls": "-8I-Ta_variable lenis",
+  "scrollTimeline": 0,
+  "snap": 1,
+  "fixed": 4,
+  "sticky": 7,
+  "wc": 12,
+  "gs": 15,
+  "pinSpacer": 0,
+  "canv": [
+   {
+    "w": 390,
+    "h": 844,
+    "cls": "",
+    "gl": true
+   }
+  ],
+  "vids": [
+   {
+    "src": "https://venusaurelia.com/video/hero-sunset4k-phone.mp4?v=5",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "https://venusaurelia.com/video/hero-sunset4k-phone.mp4?v=5",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": false,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   },
+   {
+    "src": "",
+    "loop": true,
+    "muted": true,
+    "auto": false
+   }
+  ],
+  "h1": {
+   "text": "Venus · Aurelia 105",
+   "font": "\"Cormorant Garamond\", \"Cormorant Latin Fallback\", \"Cormorant Garamond\", \"Iowan O",
+   "size": "13px",
+   "weight": "600",
+   "ls": "3.9px",
+   "lh": "19.5px",
+   "color": "rgb(224, 198, 149)",
+   "tt": "uppercase"
+  },
+  "h2": {
+   "text": "Built for the hour after sunset",
+   "font": "\"Cormorant Garamond\", \"Cormorant Latin Fallback\", \"Cormorant Garamond\", \"Iowan O",
+   "size": "25.74px",
+   "weight": "500",
+   "ls": "-0.2574px",
+   "lh": "26.7696px",
+   "color": "rgb(236, 230, 218)",
+   "tt": "none"
+  },
+  "p": {
+   "text": "I / VIMain deck",
+   "font": "\"Cormorant Garamond\", \"Cormorant Latin Fallback\", \"Cormorant Garamond\", \"Iowan O",
+   "size": "12px",
+   "weight": "600",
+   "ls": "3.12px",
+   "lh": "18px",
+   "color": "rgb(167, 161, 152)",
+   "tt": "uppercase"
+  },
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "bodyColor": "rgb(236, 230, 218)",
+  "bodyFont": "\"Cormorant Garamond\", \"Cormorant Latin Fallback\", \"Cormorant Garamond\", \"Iowan O",
+  "scrollH": 32018,
+  "cursorEls": [
+   "fixed inset-0 z-0 cursor-grab touch-pan-y select-n"
+  ],
+  "preloader": [],
+  "scripts": [
+   "https://venusaurelia.com/_next/static/immutable/chunks/0b_iaf-evvbmq.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/1qxi2c7o3p4-3.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/24qubeksi2owa.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/turbopack-3h_ctkfaeun7f.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/0qo9axh7m8v_o.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/208wrn8cstr_y.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/13zrk3pwmjoxa.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/0hu0bm7pf2poz.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/35vnoiitxkg2k.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/3bspidoitklqh.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/2ln0eazs6crj8.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/1l-xu53n5eir2.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/2flr3v1xq7aj1.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/2yq4yokkoy_-i.js",
+   "https://venusaurelia.com/_next/static/immutable/chunks/24gd5ha2q4rj-.js"
+  ],
+  "bodyCursor": "auto",
+  "title": "Venus Aurelia 105 — 32-Metre Hybrid Motor Yacht",
+  "imgs": 8,
+  "svgs": 17,
+  "bodyOverflow": "visible/visible",
+  "htmlClsLenis": true
+ },
+ "reqs": [
+  {
+   "url": "https://venusaurelia.com/en",
+   "type": "document",
+   "status": 200,
+   "len": 0,
+   "ct": "text/html; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/media/6f3ab718e3727c1a-s.p.0v7knm2wof07y.woff2",
+   "type": "font",
+   "status": 200,
+   "len": 37776,
+   "ct": "font/woff2"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/0qo9axh7m8v_o.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/24gd5ha2q4rj-.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/1820za27iujcj.css",
+   "type": "stylesheet",
+   "status": 200,
+   "len": 0,
+   "ct": "text/css; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/13zrk3pwmjoxa.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/1b3h13-q7db9h.css",
+   "type": "stylesheet",
+   "status": 200,
+   "len": 0,
+   "ct": "text/css; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/0r4vabjwowf4u.css",
+   "type": "stylesheet",
+   "status": 200,
+   "len": 0,
+   "ct": "text/css; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/models/aurelia-v10.glb",
+   "type": "other",
+   "status": 200,
+   "len": 0,
+   "ct": "model/gltf-binary"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/0b_iaf-evvbmq.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/0hu0bm7pf2poz.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/turbopack-3h_ctkfaeun7f.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/24qubeksi2owa.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/1l-xu53n5eir2.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/3bspidoitklqh.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/208wrn8cstr_y.js",
+   "type": "script",
+   "status": 200,
+   "len": 469,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/2ln0eazs6crj8.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/images/hero-sunset-1280.avif?v=3d3d15bd",
+   "type": "image",
+   "status": 200,
+   "len": 21163,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/35vnoiitxkg2k.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/1qxi2c7o3p4-3.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/video/hero-sunset4k-phone-poster.webp?v=5",
+   "type": "image",
+   "status": 200,
+   "len": 78622,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/audio/sea-a.mp3",
+   "type": "fetch",
+   "status": 200,
+   "len": 193141,
+   "ct": "audio/mpeg"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/2flr3v1xq7aj1.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "https://venusaurelia.com/audio/helm-a.mp3",
+   "type": "media",
+   "status": 206,
+   "len": 20106,
+   "ct": "audio/mpeg"
+  },
+  {
+   "url": "https://venusaurelia.com/_next/static/immutable/chunks/2yq4yokkoy_-i.js",
+   "type": "script",
+   "status": 200,
+   "len": 0,
+   "ct": "application/javascript; charset=utf-8"
+  },
+  {
+   "url": "blob:https://venusaurelia.com/4d350555-df0e-47be-ac7f-2202fbc39567",
+   "type": "fetch",
+   "status": 200,
+   "len": 63809,
+   "ct": "image/jpeg"
+  },
+  {
+   "url": "https://venusaurelia.com/video/hero-sunset4k-phone.mp4?v=5",
+   "type": "media",
+   "status": 206,
+   "len": 7609025,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/icon.svg?icon.2gz9iy2kufwos.svg",
+   "type": "other",
+   "status": 200,
+   "len": 845,
+   "ct": "image/svg+xml"
+  },
+  {
+   "url": "https://venusaurelia.com/icon1.png?icon1.3psa-t40l7qlb.png",
+   "type": "other",
+   "status": 200,
+   "len": 3296,
+   "ct": "image/png"
+  },
+  {
+   "url": "https://venusaurelia.com/video/flyin8-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 61752,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-salon-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 43524,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-salon-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1260232,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/video/flyin8-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 5277582,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/images/master-cabin-2560.avif?v=53c06a8e",
+   "type": "image",
+   "status": 200,
+   "len": 49399,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/images/side-deck-2560.avif?v=7ef67ec7",
+   "type": "image",
+   "status": 200,
+   "len": 73170,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/images/helm-2560.avif?v=5077ebb5",
+   "type": "image",
+   "status": 200,
+   "len": 45788,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/images/owner-suite-2560.avif?v=8c69e0b9",
+   "type": "image",
+   "status": 200,
+   "len": 54666,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/images/flybridge-view-2560.avif?v=ccfbb801",
+   "type": "image",
+   "status": 200,
+   "len": 51982,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/images/salon-2560.avif?v=3a34a809",
+   "type": "image",
+   "status": 200,
+   "len": 67103,
+   "ct": "image/avif"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-side-deck-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 55480,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-side-deck-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1582049,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room6-flybridge-view-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 42462,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room6-flybridge-view-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1367792,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room6-helm-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 37988,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room6-helm-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1102278,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-owner-suite-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 42182,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-owner-suite-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1148421,
+   "ct": "video/mp4"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-master-cabin-phone-poster.webp",
+   "type": "image",
+   "status": 200,
+   "len": 40620,
+   "ct": "image/webp"
+  },
+  {
+   "url": "https://venusaurelia.com/video/room3-master-cabin-phone.mp4",
+   "type": "media",
+   "status": 206,
+   "len": 1464399,
+   "ct": "video/mp4"
+  }
+ ],
+ "byType": {
+  "document": {
+   "n": 1,
+   "bytes": 0
+  },
+  "font": {
+   "n": 1,
+   "bytes": 37776
+  },
+  "script": {
+   "n": 15,
+   "bytes": 469
+  },
+  "stylesheet": {
+   "n": 3,
+   "bytes": 0
+  },
+  "other": {
+   "n": 3,
+   "bytes": 4141
+  },
+  "image": {
+   "n": 15,
+   "bytes": 765901
+  },
+  "fetch": {
+   "n": 2,
+   "bytes": 256950
+  },
+  "media": {
+   "n": 9,
+   "bytes": 20831884
+  }
+ },
+ "totalBytes": 21897121,
+ "nReq": 49,
+ "libs": [
+  "https://venusaurelia.com/models/aurelia-v10.glb",
+  "https://venusaurelia.com/video/hero-sunset4k-phone.mp4?v=5",
+  "https://venusaurelia.com/video/room3-salon-phone.mp4",
+  "https://venusaurelia.com/video/flyin8-phone.mp4",
+  "https://venusaurelia.com/video/room3-side-deck-phone.mp4",
+  "https://venusaurelia.com/video/room6-flybridge-view-phone.mp4",
+  "https://venusaurelia.com/video/room6-helm-phone.mp4",
+  "https://venusaurelia.com/video/room3-owner-suite-phone.mp4",
+  "https://venusaurelia.com/video/room3-master-cabin-phone.mp4"
+ ],
+ "elapsedMs": 91363
+}

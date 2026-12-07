@@ -1,0 +1,248 @@
+{
+ "full": {
+  "fx": true,
+  "go": true,
+  "gateGone": true,
+  "heroIn": true,
+  "lenis": true,
+  "low": false
+ },
+ "snaps": [
+  {
+   "s": "#s-seq",
+   "pp": null,
+   "on": [
+    "Arrive"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0,
+   "vdur": 2,
+   "hud": "05",
+   "hudOn": true,
+   "rail": [
+    "#s-seq"
+   ],
+   "sp": "0.1233"
+  },
+  {
+   "s": "#s-seq",
+   "pp": null,
+   "on": [
+    "Arrive"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0,
+   "vdur": 2,
+   "hud": "22",
+   "hudOn": true,
+   "rail": [
+    "#s-seq"
+   ],
+   "sp": "0.1930"
+  },
+  {
+   "s": "#s-seq",
+   "pp": null,
+   "on": [
+    "Arrive"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0,
+   "vdur": 2,
+   "hud": "38",
+   "hudOn": true,
+   "rail": [
+    "#s-seq"
+   ],
+   "sp": "0.2627"
+  },
+  {
+   "s": "#s-pin",
+   "pp": "0.1000",
+   "on": [
+    "Arrive"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-pin"
+   ],
+   "sp": "0.3717"
+  },
+  {
+   "s": "#s-pin",
+   "pp": "0.5000",
+   "on": [
+    "Inspect"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-pin"
+   ],
+   "sp": "0.4208"
+  },
+  {
+   "s": "#s-pin",
+   "pp": "0.9000",
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-pin"
+   ],
+   "sp": "0.4699"
+  },
+  {
+   "s": "#s-vs",
+   "pp": null,
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0.19,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-vs"
+   ],
+   "sp": "0.6039"
+  },
+  {
+   "s": "#s-vs",
+   "pp": null,
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 0.99,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-vs"
+   ],
+   "sp": "0.6673"
+  },
+  {
+   "s": "#s-vs",
+   "pp": null,
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": null,
+   "vt": 1.79,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-vs"
+   ],
+   "sp": "0.7306"
+  },
+  {
+   "s": "#s-portal",
+   "pp": null,
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": "0.00%",
+   "vt": 1.99,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-portal"
+   ],
+   "sp": "0.8384"
+  },
+  {
+   "s": "#s-portal",
+   "pp": null,
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": "75.00%",
+   "vt": 1.99,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-portal"
+   ],
+   "sp": "0.8891"
+  },
+  {
+   "s": "#s-portal",
+   "pp": null,
+   "on": [
+    "Install"
+   ],
+   "ready": true,
+   "r": "150.00%",
+   "vt": 1.99,
+   "vdur": 2,
+   "hud": "42",
+   "hudOn": false,
+   "rail": [
+    "#s-portal"
+   ],
+   "sp": "0.9398"
+  }
+ ],
+ "errs": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "nojs": {
+  "bad": [],
+  "gateDisplay": "none",
+  "fx": false,
+  "docH": 4359
+ },
+ "reduced": {
+  "bad": [],
+  "gateDisplay": null,
+  "fx": false,
+  "docH": 4359
+ },
+ "nolib": {
+  "bad": [],
+  "gateDisplay": null,
+  "fx": false,
+  "docH": 4359,
+  "errs": []
+ },
+ "phone": {
+  "low": true,
+  "fx": true,
+  "lite": [
+   true,
+   true
+  ],
+  "errs": [],
+  "o": "0.540"
+ }
+}
