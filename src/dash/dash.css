@@ -1724,6 +1724,42 @@ kbd {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
+.ptt-badge {
+  position: fixed;
+  left: 50%;
+  bottom: 148px;
+  transform: translateX(-50%);
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--g3);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: #5eead4;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.ptt-badge i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5eead4;
+  animation: ptt-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ptt-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptt-badge i {
+    animation: none;
+  }
+}
+
 /* JARVIS-authored blades float above whichever view is open. */
 .dash-overlay {
   position: fixed;

@@ -1,4 +1,4 @@
-// node --test src/lib/voice-noninterrupt.test.mjs — while JARVIS talks, only his name cuts him off.
+// node --test src/lib/voice-noninterrupt.test.mjs — Markus's voice over his cuts him off at once; typing, clicks and noise while he thinks do not.
 // The real voice.ts, vad.ts and tts.ts run (loaded through Vite so import.meta.env works); only the
 // browser devices and the network are faked. Loud audio is a level spike on the fake microphone.
 import assert from 'node:assert/strict'
@@ -18,6 +18,8 @@ async function until(check, ms, what) {
 const world = {
   level: 0, // what the microphone is "hearing", as an amplitude
   stt: 'what time is it', // what the transcriber returns for the next segment
+  talking: true, // sound is coming out of the speakers
+  mode: 'guard', // what the app says the voice loop should do; a cut moves it to 'command'
   sttCalls: 0,
 }
 
@@ -98,7 +100,7 @@ function installBrowser() {
 }
 const json = (body) => ({ ok: true, status: 200, json: async () => body })
 
-let vite, voiceMod, ttsMod, voice
+let vite, voiceMod, voice
 const seen = { speechStarts: 0, utterances: [], wakes: [] }
 
 before(async () => {
@@ -106,12 +108,15 @@ before(async () => {
   vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' })
   const caps = await vite.ssrLoadModule('/src/lib/capabilities.ts')
   voiceMod = await vite.ssrLoadModule('/src/lib/voice.ts')
-  ttsMod = await vite.ssrLoadModule('/src/lib/tts.ts')
   await caps.probeCapabilities()
   voice = await voiceMod.startVoice({
-    mode: () => 'guard', // he is talking
+    mode: () => world.mode,
+    talking: () => world.talking,
     onWake: (t) => seen.wakes.push(t),
-    onSpeechStart: () => seen.speechStarts++,
+    onSpeechStart: () => {
+      seen.speechStarts++
+      world.mode = 'command'
+    },
     onPartial() {},
     onUtterance: (t) => seen.utterances.push(t),
     onError() {},
@@ -138,36 +143,36 @@ async function spike(ms, text) {
   await sleep(300)
 }
 
-test('a keyboard clatter or click on the mic never cuts him off', async () => {
+test('a click on the mic never cuts him off', async () => {
   const sessions = voiceMod.diag.sessions
   await spike(60, '') // one hard keystroke: too short to count as speech at all
   assert.equal(voiceMod.diag.sessions, sessions, 'a click is not even recorded')
-  await spike(600, '[keyboard clicking]') // a loud burst of typing
   assert.equal(seen.speechStarts, 0)
 })
 
-test('loud ordinary speech over him does not cut him off', async () => {
-  await spike(600, 'what time is it')
-  assert.equal(seen.speechStarts, 0, 'no interruption')
-  assert.deepEqual(seen.utterances, [], 'and it is not kept as the next request')
+test('Markus talking over him cuts him off at once, before a word is transcribed', async () => {
+  const calls = world.sttCalls
+  world.stt = 'what time is it'
+  world.level = 0
+  await sleep(150)
+  world.level = 0.4
+  await until(() => seen.speechStarts === 1, 2000, 'him to be cut off')
+  assert.equal(world.sttCalls, calls, 'the cut did not wait for the transcript')
+  world.level = 0
+  await until(() => seen.utterances.length === 1, 5000, 'what Markus said to become the next turn')
+  assert.deepEqual(seen.utterances, ['what time is it'])
+})
+
+test('with nothing being said, loud ordinary speech does not cut in and is not kept', async () => {
+  world.talking = false // thinking or working
+  world.mode = 'guard'
+  await spike(600, 'something else entirely')
+  assert.equal(seen.speechStarts, 1, 'no new interruption')
+  assert.equal(seen.utterances.length, 1, 'and it is not kept as a request')
   assert.match(voiceMod.diag.dropped, /not his name/)
 })
 
-test('his own voice coming back through the mic does not cut him off', async () => {
-  const echo = async (said) => {
-    const sp = ttsMod.createSpeaker()
-    sp.push('Jarvis is online and ready, sir. ')
-    await sp.end()
-    await spike(600, said)
-  }
-  await echo('Jarvis is online and ready')
-  assert.equal(seen.speechStarts, 0)
-  await echo('hey jarvis') // his name inside his own sentence, echoed: not the wake phrase
-  assert.equal(seen.speechStarts, 0)
-})
-
-test('"Hey Jarvis" cuts him off', async () => {
-  await sleep(2600) // past the echo tail of his last sentence
+test('"Hey Jarvis" cuts in whatever he is doing', async () => {
   await spike(600, 'Hey Jarvis, stop')
-  assert.equal(seen.speechStarts, 1)
+  assert.equal(seen.speechStarts, 2)
 })

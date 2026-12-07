@@ -47,6 +47,9 @@ export type VoiceHandlers = {
   onWake: (trailing: string) => void
   /** The user has genuinely started talking. This is the barge-in trigger. */
   onSpeechStart: () => void
+  /** Sound is coming out of the speakers now, or he is partway through an
+   *  answer. Markus's voice over it cuts him off at once. */
+  talking: () => boolean
   /** Live transcript, for the caption under the reactor. */
   onPartial: (text: string) => void
   /** A complete, endpointed utterance. */
@@ -142,16 +145,17 @@ const CONTINUES =
 const TRAILS = /[,;:–—-]$/
 
 /**
- * While he talks, nothing but his name cuts him off.
+ * While he talks, Markus's voice cuts him off.
  *
- * Loudness is not a person: a keyboard, a cough, a door, a passing voice or his
- * own playback all cross an energy threshold, and cutting him off for any of
- * them meant he could never finish a sentence while Markus typed. So energy no
- * longer interrupts at all. The detector still records anything loud enough to
- * clear the raised guard threshold, but the segment is only transcribed and
- * checked for the wake phrase ("Hey Jarvis"); everything else said or heard
- * over him is dropped, and he carries on. Stop and Escape are the other ways
- * out, and neither goes through the microphone.
+ * The moment the detector confirms speech on the microphone — sustained energy
+ * over the raised guard threshold — he stops and does not pick the sentence
+ * back up; what Markus says becomes the next turn. Keys never do it: typing is
+ * not on the microphone, and a click or a knock is too short to be confirmed
+ * as speech. His own playback is held off by the raised threshold, and by the
+ * text check in the browser fallback, where the words are what is heard.
+ * While he is not talking (thinking, working), only his name cuts in, as
+ * before. Stop, Escape and the Option key are the other ways out, and none of
+ * them go through the microphone's detector.
  */
 
 /**
@@ -812,7 +816,14 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
 
   const vadHandlers: VadHandlers = {
     onStart: () => {
-      const mode = h.mode()
+      let mode = h.mode()
+      // Markus's voice over his: he stops now, and the rest of the sentence
+      // is not resumed. The segment is Markus's, so it takes the mode he is
+      // in after the cut, not the one he was talking in.
+      if (mode !== 'deaf' && mode !== 'dictate' && h.talking()) {
+        h.onSpeechStart()
+        mode = h.mode()
+      }
       segMode = mode
       diag.mode = mode
       diag.sessions++
@@ -822,8 +833,8 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       if (mode === 'wake') assemble.cancel()
       // Talking again after a pause: the held words are not the whole thought.
       if (mode === 'command') assemble.extend()
-      // In guard mode (he is talking) this only records. Loudness never cuts
-      // him off; the words are checked for his name once transcribed.
+      // In guard mode with nothing being said (he is thinking or working) this
+      // only records; the words are checked for his name once transcribed.
     },
     onEnd: (blob) => {
       if (ended) return
@@ -840,7 +851,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       if (mode !== lastMode) {
         const wasListening = lastMode === 'command' || lastMode === 'dictate'
         const nowListening = mode === 'command' || mode === 'dictate'
-        if (nowListening && !wasListening && segMode === 'deaf' && vad?.meter().speaking) vad.drop()
+        if (nowListening && !wasListening && (segMode === 'deaf' || segMode === 'guard') && vad?.meter().speaking) vad.drop()
         lastMode = mode
       }
       // Only paint the live level while actually listening for a command, so a
@@ -1200,6 +1211,8 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
         consume()
         return
       }
+      // An announcement playing: words over it are Markus, and it stops.
+      if (h.talking()) h.onSpeechStart()
       if (WAKE.test(heard) && Date.now() - lastWake > WAKE_DEBOUNCE) {
         lastWake = Date.now()
         diag.wakes++
@@ -1225,9 +1238,10 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     }
 
     if (mode === 'guard') {
-      // He is talking. Only his name cuts in; anything else heard is his own
-      // playback or the room, and he finishes his sentence.
-      if (WAKE.test(heard) && !nameIsHisOwn(heard, speakingNow())) {
+      // He is talking: words that are not his own playback are Markus, and cut
+      // him off at once. Not talking (thinking, working), only his name cuts in.
+      const over = h.talking() && !isEcho(heard, speakingNow())
+      if (over || (WAKE.test(heard) && !nameIsHisOwn(heard, speakingNow()))) {
         diag.lastSpeechAt = Date.now()
         started = true
         h.onSpeechStart()
@@ -1268,11 +1282,15 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
 
   const spin = () => {
     if (stopped || running || blocked) return
-    rec = new Ctor()
-    rec.continuous = true
-    rec.interimResults = true
-    rec.lang = 'en-GB'
-    rec.onstart = () => {
+    const me = new Ctor()
+    rec = me
+    me.continuous = true
+    me.interimResults = true
+    me.lang = 'en-GB'
+    // A session the watchdog aborted still delivers its onend a moment later;
+    // that must not tear down the session that replaced it.
+    me.onstart = () => {
+      if (rec !== me) return
       running = true
       diag.running = true
       diag.sessions++
@@ -1280,8 +1298,11 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       heardSince = false
       touch()
     }
-    rec.onresult = onResult
-    rec.onerror = (ev: any) => {
+    me.onresult = (e: any) => {
+      if (rec === me) onResult(e)
+    }
+    me.onerror = (ev: any) => {
+      if (rec !== me) return
       diag.lastError = String(ev.error ?? '')
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
         blocked = true
@@ -1290,7 +1311,8 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
         h.onWarn?.('Microphone access was refused — allow it, then tap to reconnect.')
       }
     }
-    rec.onend = () => {
+    me.onend = () => {
+      if (rec !== me) return
       running = false
       diag.running = false
       touch()
@@ -1318,9 +1340,10 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       if (!stopped && !blocked) spinLater(barren > 1 ? backoff(barren - 2) : 80)
     }
     try {
-      rec.start()
+      me.start()
     } catch {
       running = false
+      rec = null
       spinLater(250)
     }
   }

@@ -28,8 +28,8 @@ import { getMic } from './audio'
  */
 
 export type VadHandlers = {
-  /** The signal crossed into speech. Instant. While he is talking this does not
-   *  cut him off; the words are checked for his name once transcribed. */
+  /** The signal crossed into speech. Instant. The raised guard threshold is
+   *  what keeps his own playback from counting while he talks. */
   onStart: () => void
   /** Speech ended. The blob is one complete, decodable audio file. */
   onEnd: (audio: Blob, ms: number) => void

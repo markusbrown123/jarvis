@@ -150,6 +150,7 @@ let vite, voiceMod, ttsMod, capsMod, audioMod, voice
 const events = { utterances: [], warns: [], errors: [] }
 const handlers = {
   mode: () => 'command',
+  talking: () => false,
   onWake() {},
   onSpeechStart() {},
   onPartial() {},
