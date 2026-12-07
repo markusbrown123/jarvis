@@ -124,6 +124,8 @@ function build() {
     for (let i = 0; i < posts; i++) {
       const u = d.a0 + ((d.a1 - d.a0) * i) / posts
       const v = d.a0 + ((d.a1 - d.a0) * (i + 1)) / posts
+      // v3 preview: no handrail across the opening to the stair landing, so no strand there either
+      if (HOUSE.gap && v > HOUSE.gap.a0 && u < HOUSE.gap.a1) continue
       A.set(r * Math.cos(u), 1.115, -r * Math.sin(u))
       B.set(r * Math.cos(v), 1.115, -r * Math.sin(v))
       swag(A.clone(), B.clone(), 0.045, 0.19)

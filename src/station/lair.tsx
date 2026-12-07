@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { MeshReflectorMaterial, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -15,7 +15,7 @@ const TERRACE_WARM = { value: new THREE.Color() }
 const ROOM_TINT = new THREE.Color()
 const LED_WARM = new THREE.Color('#ffc890')
 import { OUTDOOR } from './environment'
-import { landMaterial } from './coastland'
+import { glowDot, landMaterial } from './coastland'
 import { sector, splitByPlace } from './split'
 import { SKY, SKY_COMMON } from './sky'
 import { cutPortal } from './garage'
@@ -336,14 +336,46 @@ function cleanFrames(node: THREE.Mesh) {
   return out
 }
 
+/**
+ * v3 only: the stair's two lanterns and the dock lamp, glowing. Their light on the treads and the dock
+ * is in the bake (lair.py, warm channel); this is the lamp itself, a soft halo round it, brighter as the
+ * sky darkens, and one small live light at the dock so its pool of light shows on the boards at dusk.
+ */
+function StairLanterns({ at }: { at: [number, number, number][] }) {
+  const halo = useMemo(
+    () => new THREE.SpriteMaterial({ map: glowDot(), color: '#ffb066', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    [],
+  )
+  const light = useRef<THREE.PointLight>(null)
+  useEffect(() => () => halo.dispose(), [halo])
+  useFrame(() => {
+    const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.4) / 6))
+    halo.opacity = 0.35 + 0.65 * dusk
+    if (light.current) light.current.intensity = 1.5 + 5 * dusk
+  })
+  const dock = at[at.length - 1]
+  return (
+    <group>
+      {at.map((p, i) => (
+        <sprite key={i} material={halo} position={p} scale={i === at.length - 1 ? 1.1 : 0.8} renderOrder={3} />
+      ))}
+      {dock && <pointLight ref={light} position={[dock[0], dock[1] + 0.1, dock[2]]} color="#ffae63" distance={7} decay={2} />}
+    </group>
+  )
+}
+
 export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: number }) {
   const { nodes } = useGLTF(MODEL, false) as unknown as { nodes: Record<string, THREE.Mesh> }
   // v3: what you walk on down the cliff (layout.ts walkable, stairDrop) comes from the bake itself.
+  const [lanterns, setLanterns] = useState<[number, number, number][]>([])
   useEffect(() => {
     if (!LAIR_V3) return
     fetch(`${DIR}/stairs.json`)
       .then((r) => r.json())
-      .then((d) => (STAIR.data = d))
+      .then((d) => {
+        STAIR.data = d
+        setLanterns(d.lanterns ?? [])
+      })
       .catch(() => {})
   }, [])
   // Walking up to a wall shows Low's own maps soft and their seams wide; on
@@ -453,6 +485,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
         nodes[n] && show(n) ? <mesh key={n} geometry={n === 'frames' && frames ? frames : nodes[n].geometry} {...at(nodes[n])} material={mats[n]} receiveShadow={n === 'deck' || n === 'pool'} /> : null,
       )}
       {nodes.steps && mats.steps && show('deck') && <mesh geometry={nodes.steps.geometry} {...at(nodes.steps)} material={mats.steps} receiveShadow />}
+      {lanterns.length > 0 && show('deck') && <StairLanterns at={lanterns} />}
       {cliff && nodes.cliff && show('cliff') && cliff.map((g, i) => <mesh key={`cliff${i}`} geometry={g} {...at(nodes.cliff)} material={mats.cliff} />)}
       {nodes.glass && <mesh geometry={nodes.glass.geometry} {...at(nodes.glass)} material={mats.glass} renderOrder={5} />}
       <SlidingDoor glass={mats.glass} />

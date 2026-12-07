@@ -233,7 +233,7 @@ export const HOUSE = {
 }
 
 /** v3 only: the stair's centre line from the landing's edge down to the dock ([x, y, z] in the scene), and the dock with its bench (lair.tsx loads stairs.json into it). */
-export type StairData = { width: number; line: [number, number, number][]; dock: { corners: [number, number, number][]; y: number }; bench: { corners: [number, number, number][] }; bollard: [number, number, number] }
+export type StairData = { width: number; flare?: number; lanterns?: [number, number, number][]; line: [number, number, number][]; dock: { corners: [number, number, number][]; y: number }; bench: { corners: [number, number, number][] }; bollard: [number, number, number] }
 export const STAIR: { data: StairData | null } = { data: null }
 
 /** Nearest point of the stair's centre line to a floor point: its distance and the height of the step there. */
@@ -277,6 +277,23 @@ function onStairOrDock(x: number, z: number, body: number) {
   if (!s) return false
   const n = stairNearest(x, z)
   if (n && n.d < s.width / 2 - body) return true
+  // The bridge from the landing to the top step widens towards the landing (lair.py BRIDGE_FLARE).
+  if (s.flare) {
+    const [ax, , az] = s.line[0]
+    const [bx, , bz] = s.line[1]
+    const dx = bx - ax
+    const dz = bz - az
+    const len = Math.hypot(dx, dz) || 1
+    const t = ((x - ax) * dx + (z - az) * dz) / (len * len)
+    const side = Math.abs((x - ax) * dz - (z - az) * dx) / len
+    if (t >= 0 && t <= 1 && side < s.width / 2 - body + s.flare * (1 - t)) return true
+  }
+  // Where the last steps run alongside the dock the stone is continuous: no crack between the two to catch on.
+  if (n) {
+    // (tapering off past the dock's corner, so the edge has no step in it)
+    const extra = inQuad(s.dock.corners, x, z, -0.2) ? 0.4 : inQuad(s.dock.corners, x, z, -0.5) ? 0.3 : inQuad(s.dock.corners, x, z, -0.8) ? 0.2 : inQuad(s.dock.corners, x, z, -1.1) ? 0.1 : 0
+    if (extra && n.d < s.width / 2 - body + extra) return true
+  }
   return inQuad(s.dock.corners, x, z, body) && !inQuad(s.bench.corners, x, z, -body) && Math.hypot(x - s.bollard[0], z - s.bollard[2]) > 0.12 + body
 }
 

@@ -115,6 +115,7 @@ GAP_A0, GAP_A1 = math.radians(48), math.radians(60)
 LANDING_R = 24.6
 VIEW_AS = (math.radians(24), math.radians(80), math.radians(168))
 STAIR_W = 1.5  # clear width between the rails
+BRIDGE_FLARE = 1.0  # the bridge from the landing widens by this much each side at the landing's end
 STAIR_RISE, STAIR_RUN = 0.17, 0.26
 DOCK_Z = SEA + 0.55
 
@@ -370,14 +371,15 @@ def finish(nt, b, color, rough, height, strength, distance=0.004):
 
 # ---------------------------------------------------------------- materials
 
-def travertine(name, rough, slab_w=2.4, slab_h=1.2):
+def travertine(name, rough, slab_w=2.4, slab_h=1.2, plain=False):
     """Cream travertine in big offset slabs: streaky bands, pores, faint
-    veins, hairline cracks and the odd darker slab."""
+    veins, hairline cracks and the odd darker slab. plain: no joints, cracks
+    or darker slabs (cut small, as stair treads, those read as dirt)."""
     m, nt, b = new_mat(name)
     co = coords(nt)
     brick = n(nt, 'ShaderNodeTexBrick', Vector=co, Scale=1.0, Bias=0.0, **{'Mortar Size': 0.004, 'Mortar Smooth': 0.3, 'Brick Width': slab_w, 'Row Height': slab_h})
     brick.offset = 0.5
-    brick.inputs['Color1'].default_value = (0.47, 0.41, 0.32, 1)
+    brick.inputs['Color1'].default_value = (0.53, 0.47, 0.37, 1) if plain else (0.47, 0.41, 0.32, 1)
     brick.inputs['Color2'].default_value = (0.56, 0.5, 0.4, 1)
     brick.inputs['Mortar'].default_value = (0, 0, 0, 1)
     seam = brick.outputs['Fac']
@@ -389,6 +391,8 @@ def travertine(name, rough, slab_w=2.4, slab_h=1.2):
     col = mul(nt, brick.outputs['Color'], remap(nt, streak, 0.3, 0.72, 0.84, 1.07))
     col = mul(nt, col, op(nt, 'SUBTRACT', 1.0, op(nt, 'MULTIPLY', pores, 0.4)))
     col = mul(nt, col, op(nt, 'SUBTRACT', 1.0, op(nt, 'MULTIPLY', vein, 0.16)))
+    if plain:
+        crack, seam = 0.0, 0.0
     col = mul(nt, col, op(nt, 'SUBTRACT', 1.0, op(nt, 'MULTIPLY', crack, 0.6)))
     col = mul(nt, col, op(nt, 'SUBTRACT', 1.0, op(nt, 'MULTIPLY', seam, 0.55)))
     r = op(nt, 'ADD', rough, op(nt, 'ADD', op(nt, 'MULTIPLY', pores, 0.3), op(nt, 'MULTIPLY', crack, 0.4)))
@@ -613,7 +617,8 @@ def stair_path():
             if i:
                 z = max(DOCK_Z, z - slope * math.hypot(rs[i] * da, rs[i] - rs[i - 1]))
             zs.append(z)
-        need = [face_r(a, zz) + STAIR_W / 2 + 0.6 for a, zz in zip(angles, zs)]
+        # clear of the rock from the treads up to head height (the face leans in higher up, but its ledges don't always)
+        need = [max(face_r(a, zz), face_r(a, zz + 1.6)) + STAIR_W / 2 + 0.6 for a, zz in zip(angles, zs)]
         need[0] = max(need[0], LANDING_R + STAIR_W / 2)
         rs = need[:]
         k = 0.45  # how fast the radius may change per metre along the stair
@@ -675,9 +680,11 @@ def stairs_and_dock():
     a_mid = path[0][0]
     rad = Vector((math.cos(a_mid), math.sin(a_mid), 0))
     tan = Vector((-rad.y, rad.x, 0))
+    # (wider where it leaves the landing, BRIDGE_FLARE each side, so you meet it from anywhere in the opening)
     b0, b1 = rad * (LANDING_R - 0.3), rad * path[0][1]
-    stone.append([tuple(b0 - tan * hw + Vector((0, 0, -0.45))), tuple(b1 - tan * hw + Vector((0, 0, -0.45))), tuple(b1 + tan * hw + Vector((0, 0, -0.45))), tuple(b0 + tan * hw + Vector((0, 0, -0.45))),
-                  tuple(b0 - tan * hw), tuple(b1 - tan * hw), tuple(b1 + tan * hw), tuple(b0 + tan * hw)])
+    w0 = hw + BRIDGE_FLARE
+    stone.append([tuple(b0 - tan * w0 + Vector((0, 0, -0.45))), tuple(b1 - tan * hw + Vector((0, 0, -0.45))), tuple(b1 + tan * hw + Vector((0, 0, -0.45))), tuple(b0 + tan * w0 + Vector((0, 0, -0.45))),
+                  tuple(b0 - tan * w0), tuple(b1 - tan * hw), tuple(b1 + tan * hw), tuple(b0 + tan * w0)])
     while s < cum[-1] - 1e-3:
         p, d = at(s)
         q, _ = at(min(cum[-1], s + STAIR_RUN))
@@ -705,12 +712,65 @@ def stairs_and_dock():
             break
         s += 1.6
 
+    # What holds it up: a steel stringer under each edge, and every 2.4 m a bracket back into the rock
+    # with a strut from the outer stringer down to the face (n points out, away from the cliff).
+    def lamp_light(name, loc, watts):
+        lt = bpy.data.lights.new(name, 'POINT')
+        lt.energy = watts
+        lt.color = (1.0, 0.7, 0.42)
+        lt.shadow_soft_size = 0.06
+        lt['channel'] = 'warm'
+        link(bpy.data.objects.new(name, lt)).location = tuple(loc)
+
+    under = 0.42 + 0.09
+    s, prev = 0.0, None
+    while s <= cum[-1]:
+        p, d = at(s)
+        n = Vector((-d.y, d.x, 0))
+        cur = [p - n * (hw - 0.12) - Vector((0, 0, under)), p + n * (hw - 0.12) - Vector((0, 0, under))]
+        if prev:
+            for k in range(2):
+                rails.append(beam(tuple(prev[k]), tuple(cur[k]), 0.12, 0.18))
+        prev = cur
+        s += 0.8
+    s = 1.2
+    while s < cum[-1] - 0.6:
+        p, d = at(s)
+        a = math.atan2(p.y, p.x)
+        rock = face_r(a, p.z - 1.0) - 0.6
+        inward = -Vector((math.cos(a), math.sin(a), 0))
+        r_in = math.hypot(*(p + inward * (hw - 0.12))[:2])
+        if r_in > rock + 0.2:
+            base = p - Vector((0, 0, under))
+            into = Vector((math.cos(a) * rock, math.sin(a) * rock, base.z))
+            rails.append(beam(tuple(base + Vector((math.cos(a), math.sin(a), 0)) * (hw - 0.12)), tuple(into), 0.12, 0.2))
+            low = face_r(a, base.z - 2.2) - 0.6
+            foot = Vector((math.cos(a) * low, math.sin(a) * low, base.z - 2.2))
+            rails.append(beam(tuple(base + Vector((math.cos(a), math.sin(a), 0)) * (hw - 0.12)), tuple(foot), 0.1, 0.1))
+        s += 2.4
+
+    # Two lanterns down the stair, on the outer rail, a third of the way and two thirds: dim and warm,
+    # enough to see the next steps by, not to light the cliff.
+    lanterns = []
+    for f in (0.36, 0.7):
+        p, d = at(cum[-1] * f)
+        n = Vector((-d.y, d.x, 0))
+        foot = p + n * (STAIR_W / 2 + 0.06)
+        rails.append([tuple(foot + Vector((x, y, z))) for z in (0.98, 1.38) for x, y in ((-0.02, -0.02), (0.02, -0.02), (0.02, 0.02), (-0.02, 0.02))])
+        head = foot + Vector((0, 0, 1.38))
+        rails.append([tuple(head + Vector((x, y, z))) for z in (0.0, 0.02) for x, y in ((-0.11, -0.11), (0.11, -0.11), (0.11, 0.11), (-0.11, 0.11))])
+        rails.append([tuple(head + Vector((x, y, z))) for z in (0.26, 0.29) for x, y in ((-0.12, -0.12), (0.12, -0.12), (0.12, 0.12), (-0.12, 0.12))])
+        lamps.append([tuple(head + Vector((x, y, z))) for z in (0.02, 0.26) for x, y in ((-0.085, -0.085), (0.085, -0.085), (0.085, 0.085), (-0.085, 0.085))])
+        lamp_light(f'stair_lamp{len(lanterns)}', head + Vector((0, 0, 0.14)) - n * 0.2, 22)
+        lanterns.append(head + Vector((0, 0, 0.14)))
+
     # The dock: a stone platform straight out from the stair's foot, on piles, with a bench and a low light.
     a_e, r_e, _ = path[-1]
     rad = Vector((math.cos(a_e), math.sin(a_e), 0))
     tan = Vector((-rad.y, rad.x, 0))
     L, W = 4.4, 3.6
-    c0 = rad * (r_e - STAIR_W / 2)
+    # a little out from the foot and to the open side: its back corner otherwise sat in the rock
+    c0 = rad * (r_e - STAIR_W / 2 + 0.4) + tan * 0.6
     dock = [c0 - tan * W / 2, c0 + rad * L - tan * W / 2, c0 + rad * L + tan * W / 2, c0 + tan * W / 2]
     stone.append([tuple(Vector((c.x, c.y, DOCK_Z - 0.3))) for c in dock] + [tuple(Vector((c.x, c.y, DOCK_Z))) for c in dock])
     for u in (0.4, L - 0.4):
@@ -719,24 +779,27 @@ def stairs_and_dock():
             stone.append([tuple(c + Vector((x, y, z))) for z in (SEA - 2.0, DOCK_Z - 0.3) for x, y in ((-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2))])
     # Bench across the far end, facing back at the cliff and the stair (the view in is the point of it).
     bc = c0 + rad * (L - 0.7)
-    seat = [bc - tan * 0.85 - rad * 0.22, bc - tan * 0.85 + rad * 0.22, bc + tan * 0.85 + rad * 0.22, bc + tan * 0.85 - rad * 0.22]
-    stone.append([tuple(Vector((c.x, c.y, DOCK_Z))) for c in seat] + [tuple(Vector((c.x, c.y, DOCK_Z + 0.45))) for c in seat])
+    seat = [bc - tan * 0.9 - rad * 0.25, bc - tan * 0.9 + rad * 0.3, bc + tan * 0.9 + rad * 0.3, bc + tan * 0.9 - rad * 0.25]
+    quad = lambda c, u0, u1, v0, v1, z0, z1: [tuple(c + rad * u + tan * v + Vector((0, 0, z))) for z in (z0, z1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+    # two stone legs, a thick seat slab overhanging them, and a low back on the sea side
+    for v in (-0.62, 0.62):
+        stone.append(quad(bc, -0.17, 0.17, v - 0.09, v + 0.09, DOCK_Z, DOCK_Z + 0.37))
+    stone.append(quad(bc, -0.25, 0.25, -0.9, 0.9, DOCK_Z + 0.37, DOCK_Z + 0.46))
+    stone.append(quad(bc, 0.2, 0.3, -0.9, 0.9, DOCK_Z + 0.46, DOCK_Z + 0.88))
     # The low light: a short bollard at the stair's foot, glowing at the top, and a real lamp in the bake.
-    lp = c0 + rad * 0.5 + tan * (W / 2 - 0.35)
-    stone.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z, DOCK_Z + 0.55) for x, y in ((-0.09, -0.09), (0.09, -0.09), (0.09, 0.09), (-0.09, 0.09))])
-    lamps.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z + 0.55, DOCK_Z + 0.62) for x, y in ((-0.08, -0.08), (0.08, -0.08), (0.08, 0.08), (-0.08, 0.08))])
-    lamp = bpy.data.lights.new('dock_lamp', 'POINT')
-    lamp.energy = 35
-    lamp.color = (1.0, 0.74, 0.5)
-    lamp.shadow_soft_size = 0.08
-    lamp['channel'] = 'warm'
-    lo = link(bpy.data.objects.new('dock_lamp', lamp))
-    lo.location = tuple(lp + Vector((0, 0, DOCK_Z + 0.75)))
+    # beside the bench, so it lights the seat and a pool of the deck in front of it
+    lp = bc + tan * 1.25 + rad * 0.05
+    stone.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z, DOCK_Z + 0.85) for x, y in ((-0.1, -0.1), (0.1, -0.1), (0.1, 0.1), (-0.1, 0.1))])
+    stone.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z + 1.13, DOCK_Z + 1.17) for x, y in ((-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13))])
+    lamps.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z + 0.85, DOCK_Z + 1.13) for x, y in ((-0.09, -0.09), (0.09, -0.09), (0.09, 0.09), (-0.09, 0.09))])
+    lamp_light('dock_lamp', lp + Vector((0, 0, DOCK_Z + 0.99)) - tan * 0.2, 55)
+    lanterns.append(lp + Vector((0, 0, DOCK_Z + 0.99)))
 
     # For the browser (three.js: x, y up, z = -Blender y): the centre line and the dock and bench outlines.
     tj = lambda v: [round(v[0], 3), round(v[2], 3), round(-v[1], 3)]
     data = {
         'width': STAIR_W,
+        'flare': BRIDGE_FLARE,
         'gap': [GAP_A0, GAP_A1],
         'landing': LANDING_R,
         # from the landing's edge (the bridge) and on down the steps
@@ -744,6 +807,7 @@ def stairs_and_dock():
         'dock': {'corners': [tj((c.x, c.y, DOCK_Z)) for c in dock], 'y': round(DOCK_Z, 3)},
         'bench': {'corners': [tj((c.x, c.y, DOCK_Z)) for c in seat]},
         'bollard': tj((lp.x, lp.y, DOCK_Z)),
+        'lanterns': [tj(v) for v in lanterns],
     }
     print(f'stair: {len(path)} samples, {cum[-1]:.1f} m long, from {math.degrees(path[0][0]):.1f} to {math.degrees(path[-1][0]):.1f} deg, r {path[0][1]:.1f} to {path[-1][1]:.1f}', flush=True)
     return prisms('steps', stone), prisms('stair_rails', rails), prisms('dock_glow', lamps), data
@@ -885,7 +949,8 @@ def build():
         pool.append(sector(f'pool_end{d}', POOL_R0 - 0.12, POOL_R1 + 0.12, -POOL_D - 0.1, 0.0, min(a, a + d * e), max(a, a + d * e), bevel=0.0, res=4))
     parts['pool'] = assign(join('pool', pool), tile_m)
     if V3:
-        parts['steps'] = assign(steps_ob, deck_m)
+        # plain stone: the deck's slab joints and cracks, cut down to tread size, read as dirt
+        parts['steps'] = assign(steps_ob, travertine('steps_m', 0.5, 40.0, 40.0, plain=True))
 
     land_outline = arc(cliff_edge, 0, math.tau, 361)[:-1]
     land_hole = (list(reversed(deck_outer())) if V3 else arc(DECK_R, DECK_A0, DECK_A1, 160)) + arc(R + WALL_T, DECK_A1, DECK_A0 + math.tau, 200)
@@ -1209,7 +1274,7 @@ def main():
         'pillars': (SIZE // 4, LIGHT // 4, False),
     }
     if V3:
-        plan['steps'] = (SIZE // 2, LIGHT // 2, False)
+        plan['steps'] = (SIZE // 2, LIGHT, False)  # ~170 small treads: at half size the light speckled
     detail_only = {'terrain': (SIZE // 2, True), 'cliff': (SIZE // 2, True), 'plants': (SIZE // 4, False)}
     for name in plan:
         unwrap(parts[name])
