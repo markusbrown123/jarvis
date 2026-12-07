@@ -287,13 +287,13 @@ function Sculptures({ inside }: { inside: boolean }) {
           <mesh position={[0, 0.25, 0]} material={plinth}>
             <cylinderGeometry args={[0.4, 0.42, 0.5, 48]} />
           </mesh>
-          <mesh position={[0, 0.505, 0]} material={band}>
+          <mesh position={[0, 0.505, 0]} material={[band, plinth, band]}>
             <cylinderGeometry args={[0.415, 0.415, 0.012, 48]} />
           </mesh>
           <mesh position={[0, 0.03, 0]} material={band}>
             <cylinderGeometry args={[0.425, 0.425, 0.012, 48]} />
           </mesh>
-          <group position={[0, 0.51, 0]}>
+          <group position={[0, 0.505, 0]}>
             <Companion toy={TOYS[i].toy} wave={TOYS[i].wave} />
           </group>
         </group>
