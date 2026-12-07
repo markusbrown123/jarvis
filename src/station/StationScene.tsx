@@ -351,11 +351,11 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   // Clean view keeps the room and the view but takes the screens, cards, pads and holograms out of them.
   const clean = useStation((s) => s.clean && s.intro === 'done')
   const [focusSettled, setFocusSettled] = useState(false)
-  useEffect(() => {
-    if (!focusing) return setFocusSettled(false)
   // Shed cost in steps while frames run slow (perf.tsx); 0 is the full look.
   const [shed, setShed] = useState(0)
   const hidden = useTabHidden()
+  useEffect(() => {
+    if (!focusing) return setFocusSettled(false)
     const t = setTimeout(() => setFocusSettled(true), 1500)
     return () => clearTimeout(t)
   }, [focusing])
