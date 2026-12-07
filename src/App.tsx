@@ -4,7 +4,7 @@ import { useHub, hubActions, markPresent, TOUCH, type View } from './hub/client'
 import { useStore } from './store'
 import { useStation } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
-import { createSpeaker, cycleVoice, currentVoiceName, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
+import { createSpeaker, cycleVoice, currentVoiceName, diag as ttsDiag, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
 import { startAttention, attentionBusy, attentionPulse } from './hub/attention'
 import * as sfx from './lib/sfx'
@@ -162,6 +162,8 @@ export default function App() {
   const wakeMic = useRef<boolean | null>(null)
   const history = useRef<Msg[]>([])
   const speaker = useRef<ReturnType<typeof createSpeaker> | null>(null)
+  /** The start-up hello has been said (or deliberately skipped) on this page. */
+  const greeted = useRef(false)
   const announcer = useRef<(() => void) | null>(null)
   const chimer = useRef<(() => void) | null>(null)
   const voice = useRef<Voice | null>(null)
@@ -206,6 +208,13 @@ export default function App() {
   const silence = () => {
     speaker.current?.cancel()
     speaker.current = null
+  }
+
+  /** One voice at a time: a new speaker stops whichever one still held the line, so a greeting that was
+   *  slow to generate can never surface after the answer that replaced it. */
+  const takeVoice = (next: NonNullable<typeof speaker.current>) => {
+    if (speaker.current && speaker.current !== next) speaker.current.cancel()
+    speaker.current = next
   }
 
   /** Sound is coming out now, or he is in the middle of an answer. Only his
@@ -297,7 +306,7 @@ export default function App() {
     s.setPhase('thinking')
 
     const spk = createSpeaker()
-    speaker.current = spk
+    takeVoice(spk)
     sfx.duck(true)
     music.duck(true)
 
@@ -459,7 +468,7 @@ export default function App() {
     // already open and the echo filter knows his voice, so the user can talk
     // straight over the greeting instead of waiting it out.
     const greeting = createSpeaker()
-    speaker.current = greeting
+    takeVoice(greeting)
     greeting.say(attention())
     void greeting.end()
 
@@ -629,7 +638,7 @@ export default function App() {
     const jobs = Object.values(useHub.getState().state?.jobs ?? {})
     const job = jobs.filter((j) => j.source === 'jarvis' && j.state === 'running').sort((a, b) => b.updatedAt - a.updatedAt)[0]
     const spk = createSpeaker()
-    speaker.current = spk
+    takeVoice(spk)
     if (!job) spk.say('There is no background job of mine running, sir.')
     else {
       spk.say(`Cancelling ${job.title}.`)
@@ -1182,9 +1191,13 @@ export default function App() {
     // until his voice is released if Chrome is still holding it, and, while
     // the opening plays, until the camera is in through the glass: a hello
     // out over the sea, before you're anywhere, is just odd.
+    // Once per page, and only into silence: if anything has been said since the page opened (a typed or
+    // phone question answered while the flight was still on), a hello now would land after the answer.
     const greet = () => {
+      if (greeted.current || ttsDiag.spoken > 0 || speakingNow()) return
+      greeted.current = true
       const greeting = createSpeaker()
-      speaker.current = greeting
+      takeVoice(greeting)
       greeting.say('Hey sir.')
       void greeting.end()
     }
@@ -1214,7 +1227,7 @@ export default function App() {
       idle: () => store.getState().phase === 'dormant' && !store.getState().soundLocked && !speakingNow() && !attentionBusy(),
       say: (text) => {
         const line = createSpeaker()
-        speaker.current = line
+        takeVoice(line)
         line.say(text)
         void line.end()
       },
@@ -1367,7 +1380,7 @@ export default function App() {
         store.getState().setVoice(name)
         silence()
         const demo = createSpeaker()
-        speaker.current = demo
+        takeVoice(demo)
         demo.say(`Voice set to ${name.replace(/\(.*?\)/g, '').trim()}. At your service, sir.`)
         void demo.end()
         return
@@ -1390,7 +1403,7 @@ export default function App() {
         e.preventDefault()
         silence()
         const t = createSpeaker()
-        speaker.current = t
+        takeVoice(t)
         t.say('Audio test. If you can hear this, speech output is working, sir.')
         void t.end().then(() => {
           const d = (window as unknown as Record<string, Record<string, unknown>>).__tts

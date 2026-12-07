@@ -19,6 +19,8 @@
  * play, and the synthesised bed in sfx.ts covers the ambient case.
  */
 
+import { audioStart } from './audiolog'
+
 type Cue = 'boot-music' | 'ambient' | 'work'
 
 type Track = {
@@ -150,7 +152,10 @@ function fadeTo(cue: Cue, to: number, ms: number) {
   }
   // `finished` is what stops an ended one-shot being restarted by a later
   // request for its level — see the note where it is declared.
-  if (to > 0 && t.el.paused && !finished.has(cue)) void t.el.play().catch(() => {})
+  if (to > 0 && t.el.paused && !finished.has(cue)) {
+    audioStart(`music:${cue}`)
+    void t.el.play().catch(() => {})
+  }
   t.fade = requestAnimationFrame(step)
 }
 

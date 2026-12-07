@@ -13,6 +13,8 @@
  * this file is only the fallback for when that file isn't there.
  */
 
+import { audioStart } from './audiolog'
+
 type Cue = 'boot' | 'wake' | 'listen' | 'tool' | 'done' | 'error'
 
 let ctx: AudioContext | null = null
@@ -233,6 +235,7 @@ const synth: Record<Cue, () => void> = {
 
 export function play(cue: Cue) {
   if (!ctx || ctx.state !== 'running') return
+  audioStart(`cue:${cue}`)
 
   const sample = samples.get(cue)
   if (sample) {

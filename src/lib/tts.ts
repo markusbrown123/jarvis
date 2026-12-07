@@ -9,6 +9,7 @@ import {
 import * as kokoro from './kokoro'
 import { caps } from './capabilities'
 import { onVoiceVolume, voiceGain } from './voicevolume'
+import { audioStart } from './audiolog'
 
 /**
  * Speech output.
@@ -381,7 +382,10 @@ type Item = {
   audio?: Promise<string | null> | null
 }
 
+let speakerSeq = 0
+
 export function createSpeaker(): Speaker {
+  const id = ++speakerSeq
   const queue: Item[] = []
   let buffer = ''
   let cancelled = false
@@ -580,6 +584,7 @@ export function createSpeaker(): Speaker {
         x.onstart = () => {
           if (x !== u) return
           started = true
+          audioStart(`speech:system#${id}`, text)
           if (!firstSoundAt) firstSoundAt = Date.now()
           diag.started++
           diag.lastError = ''
@@ -714,6 +719,7 @@ export function createSpeaker(): Speaker {
       // SpeechSynthesisUtterance.onstart, and it is what makes the diagnostics
       // verdict — and the T self-test — tell the truth on the premium path.
       audio.onplaying = () => {
+        audioStart(`speech:${diag.engine}#${id}`, text)
         if (!firstSoundAt) firstSoundAt = Date.now()
         diag.started++
         diag.lastError = ''
