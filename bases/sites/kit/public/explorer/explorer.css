@@ -295,4 +295,7 @@ html.rv-on .rv.in { opacity: 1; transform: none; }
 .view-plan.zooming .plan-col { background: none; }
 .canvas { will-change: transform; }
 /* photographed cutaways melt into the page instead of sitting on it as a rectangle */
-.canvas > img.photo { --fx: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); --fy: linear-gradient(transparent, #000 7%, #000 93%, transparent); -webkit-mask-image: var(--fx), var(--fy); -webkit-mask-composite: source-in; mask-image: var(--fx), var(--fy); mask-composite: intersect; }
+.canvas > img.photo { --fx: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); --fy: linear-gradient(transparent, #000 16%, #000 84%, transparent); -webkit-mask-image: var(--fx), var(--fy); -webkit-mask-composite: source-in; mask-image: var(--fx), var(--fy); mask-composite: intersect; }
+/* the zoom scales things up to 3x: never let that widen the page (a phone would zoom the whole layout out) */
+.view, .hero { overflow: clip; }
+html.locked, html.locked body { overflow-x: clip; }

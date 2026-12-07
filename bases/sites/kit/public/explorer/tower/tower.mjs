@@ -27,7 +27,9 @@ const WHICH = (() => {
   const q = params.get('p')
   if (q && /^[\w-]+$/.test(q)) return q
   const d = script?.dataset.default
-  return d && /^[\w-]+$/.test(d) ? d : null
+  if (d && /^[\w-]+$/.test(d)) return d
+  // a prerendered page names its file (/explorer/<key>/property.json): links out keep that key
+  return script?.dataset.property?.match(/\/explorer\/([\w-]+)\/property\.json$/)?.[1] ?? null
 })()
 // a prerendered page names its own file; ?p= for another tower overrides it (and then the page is rendered fresh)
 const ASKED = params.get('p') && WHICH === params.get('p') ? `../${WHICH}/property.json` : null

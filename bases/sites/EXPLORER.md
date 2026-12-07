@@ -339,6 +339,22 @@ credits) plus the tower-design session's lobby. A tower file without `mode: "tou
 Not done: a cutaway's Close and Back to tower go to the explorer's own hero, not back to this page; no real renders yet (every image is a drawn placeholder,
 labelled Illustrative on the page); Chrome only; the prerendered page is not deployed anywhere.
 
+### The zoom, photo cutaways and the way back to the tour (2026-12-07)
+
+- **One continuous move.** Choosing a floor on the tower leans the tower in on that floor (scale 2.4, dimmed and blurred) while the cutaway
+  grows out of the floor's band; a room pin flies the cutaway in on that pin (scale 3.2) and the room photo fades up; Back plays each move in
+  reverse. Web Animations only (`zoomIn`, `zoomOut`, `zoomToRoom` in `explorer.js`); reduced motion gets a plain fade, a deep link opens
+  without the zoom.
+- **Photo cutaways.** A type's `image` may be a photo (`img/plates/A.jpg`); it gets a soft edge fade (`img.photo`) and its room pins come from
+  `hotspots` (`{room: {x, y}}` in %), with `pin` set so no outline is drawn. Aurelle: A, B and P are AI-generated cutaways; the Great Room
+  and Primary Bedroom are photos, the kitchen, bath and library are still drawn. The label says so.
+- **From the tour.** The tour's selection has **Enter the 3D floor** (`enterHref` in `tower/tour.mjs`), which opens
+  `explorer/?p=aurelle&from=tour#/u/17`; there the back button reads **Back to the tour** and Close returns to
+  `tower/?p=aurelle&sel=17#residences` with that floor still selected and the inquiry topic set. The prerendered tour reads its property key
+  from `data-property` so its links keep `?p=`.
+- Checked by script in Chromium at 1440 and 390 (26 checks: hover, zoom in, pins, room photo, tabs, back, zoom out, tour round trip,
+  reduced motion); `explorer-browser-check.mjs`, `tower-journey-check.mjs` 42/42 and 157 kit tests pass. Not in Safari or Firefox.
+
 ## What is not done, or not verified
 
 - Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call
