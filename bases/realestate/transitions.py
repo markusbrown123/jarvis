@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,33 @@ def quote(p: dict, mode: str, dur: int) -> float | None:
     try:
         return float(json.loads(r.stdout)["credits"])
     except (ValueError, KeyError):
+        return None
+
+
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+
+
+def job_id_of(raw: str) -> str | None:
+    """The CLI prints a job object, a list of them, a bare id string or a JSON string."""
+    try:
+        j = json.loads(raw)
+    except ValueError:
+        j = raw
+    while isinstance(j, list) and j:
+        j = j[0]
+    if isinstance(j, dict):
+        return j.get("id") or j.get("job_id") or (j.get("job") or {}).get("id") or None
+    m = UUID.search(j) if isinstance(j, str) else None
+    return m.group(0) if m else None
+
+
+def newest_job() -> str | None:
+    """Last resort when the create output has no id: the newest video job of this type."""
+    r = subprocess.run([HF_CLI, "generate", "list", "--video", "--size", "3", "--json"],
+                       capture_output=True, text=True, timeout=60)
+    try:
+        return next((x["id"] for x in json.loads(r.stdout) if x.get("job_type") == JOB), None)
+    except (ValueError, KeyError, TypeError):
         return None
 
 
@@ -141,11 +169,10 @@ def cmd_run(a, listing, ps):
                                capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
                 sys.exit("create failed: " + (r.stderr or r.stdout)[-300:])
-            j = json.loads(r.stdout)
-            j = j[0] if isinstance(j, list) else j
-            job = j.get("id") or j.get("job_id") or (j.get("job") or {}).get("id")
+            (d / f"create-raw-{p['index']:02d}.txt").write_text(r.stdout)
+            job = job_id_of(r.stdout) or newest_job()
             if not job:
-                sys.exit("no job id in response: " + r.stdout[:200])
+                sys.exit(f"no job id in response (saved to {d}/create-raw-{p['index']:02d}.txt): " + r.stdout[:200])
             pending_set(dst, job)
             ledger.log("higgsfield", JOB, p["index"], round(c * USD_PER_CREDIT, 4), credits=c,
                        job_id=job, listing=listing["listing_id"],
@@ -156,6 +183,9 @@ def cmd_run(a, listing, ps):
         try:
             done = json.loads(w.stdout)
             done = done[0] if isinstance(done, list) else done
+            if not isinstance(done, dict):
+                done = json.loads(subprocess.run([HF_CLI, "generate", "get", job, "--json"],
+                                                 capture_output=True, text=True, timeout=60).stdout)
         except ValueError:
             sys.exit(f"job {job} not finished; rerun resumes it")
         if done.get("status") != "completed" or not done.get("result_url"):
@@ -178,11 +208,15 @@ def main() -> int:
     ap.add_argument("--duration", type=int, default=5)
     ap.add_argument("--max-credits", type=float, default=0)
     ap.add_argument("--clips")
+    ap.add_argument("--only", help="run just these transition indexes, e.g. 1,2,3,4,5,8,9,10")
     ap.add_argument("--go", action="store_true")
     a = ap.parse_args()
     listing = json.loads(pathlib.Path(a.listing).read_text())
     a.out = a.out or f"out/{listing['listing_id']}/transitions"
     ps = pairs(listing, pathlib.Path(a.photos))
+    if a.only and a.cmd == "run":
+        keep = {int(x) for x in a.only.split(",")}
+        ps = [p for p in ps if p["index"] in keep]
     if a.cmd == "qc":
         qc_run(ps, pathlib.Path(a.clips or pathlib.Path(a.out) / JOB))
     else:
