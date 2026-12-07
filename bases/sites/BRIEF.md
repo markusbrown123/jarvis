@@ -49,9 +49,10 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
-2026-12-07 — Furman St Kling clips re-checked and left on hold, nothing spent: no yes or cap on record, spend.jsonl has no Furman line, and Markus's Dec 7 note says skip Kling clip milestones and not to work on Furman or Ridge Rd until tomorrow. Next: the live sample client publish, the stale $299 bot facts, and the price ladder.
+2026-12-07 — The held Kling clip milestone stays on hold, nothing spent (no yes or cap on record, no spend line, Markus's Dec 7 note says skip Kling clip milestones); marked waiting on Markus so the next run takes the live sample client publish, the stale $299 bot facts and the price ladder.
 
 ## From Markus
+- 2026-12-07: Not applicable: art is for the JARVIS house, saved in jarvis memory.
 - 2026-12-07: Markus, Dec 7: confirmed the live bot may quote the new ladder (Launch $1,200 + $79/mo, Premium $3,500 + $149/mo, Signature $7,500 + $299/mo). Update kit/sites/automaton.mjs facts and redeploy.
 - 2026-12-07: Markus, Dec 7: YES to publishing one sample client live on the kit (admin POST with the origin, then a Netlify deploy of the built site/, driven with the same check pointed at live). Use a fictional trade-business sample, labelled as a sample, never Ridge Rd or Furman St. The admin key is not in files: if it is not in the environment, ask him for it at the desk. No emails, texts or charges.
 - 2026-12-07: Markus, Dec 7: do NOT work on, show or mention Ridge Rd or Furman St until tomorrow. Skip all Kling clip milestones for them. Work only on NYC and Miami apartment style research, the client sites kit and trade leads.
