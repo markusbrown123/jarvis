@@ -153,6 +153,10 @@ The station only draws what the camera can see on the way in and from the desk:
 - Trees, scrub, the estate's pavilions and the island's cliff are drawn in pieces by where they stand, so the pieces behind the camera are skipped. From the desk, looking out to sea, none of the estate is drawn.
 - Only what's near the house casts shadows (the shadow map covers just the house); the coast's scrub, rocks and homes don't.
 
+- The sun's shadow map is redrawn every other frame, and not at all while the key light is out; the floor and stage mirrors (each a second look at the whole room) are drawn on alternate frames while the camera stands still, and every frame while it moves (`perf.tsx`).
+- **Adaptive quality** (`perf.tsx` `AdaptiveQuality`): while the room draws at the display's own rate, three two-second windows averaging under about 45 fps step it down a level: 1 turns off the depth of field, redraws the sun's shadow every fourth frame and halves the mirrors even while the camera moves; 2 also holds the resolution at 1x. Half a minute at over about 52 fps steps back up (it stops trying after bouncing twice). Level 0 is the full look. A hidden tab stops drawing altogether. In development, `window.__adapt.level` reads the level.
+- On the page, the top bar's clock ticks on its own so the bar doesn't redraw each second, and the loudness value the orb reads (`store.level`, set every frame) only notifies the page when it changes by a visible amount.
+
 In development, `window.__gl` reads the last frame's draw calls and triangles.
 
 ## Files
@@ -176,6 +180,7 @@ In development, `window.__gl` reads the last frame's draw calls and triangles.
 | `coast.tsx`, `coastland.ts` | The land round the bay: cliffs, beaches, hills, houses, road; the bay's shape and the ground's shading (the house's cliff and garden use it too) |
 | `boats.tsx`, `wakes.ts` | The boats and jet skis, and what the sea needs to draw their wakes |
 | `rain.tsx` | Rain and snow |
+| `perf.tsx`, `renderbudget.ts` | Adaptive quality, the shadow and mirror throttles; the frame cap and tab-hidden pause |
 | `environment.tsx` | Reflections and ambient light: the room and the sky, re-rendered as the sky moves |
 | `foundry.tsx` | The build bay |
 | `robot.tsx`, `tools/blender/dume.py` | Dum-E, the robot arm by the build bay |

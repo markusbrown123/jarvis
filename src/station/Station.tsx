@@ -90,12 +90,12 @@ function Holo({ title, badge, onOpen, children }: { title: string; badge?: React
 
 
 function NeedsHolo({ go, rows }: { go: (v: View) => void; rows: number }) {
-  const s = useHub((x) => x.state)
+  const top = useHub((x) => (x.state?.need?.id ? x.state.items[x.state.need.id] : undefined))
+  const waiting = useHub((x) => x.state?.need?.waiting ?? 0)
   const select = useStation((x) => x.select)
-  const top = s?.need?.id ? s.items[s.need.id] : undefined
   const items = top && rows > 0 ? [top] : []
   return (
-    <Holo title="Needs Markus" badge={<span className={`holo-count ${items.length ? 'need' : ''}`}>{s?.need?.waiting ?? 0}</span>} onOpen={() => go('needs')}>
+    <Holo title="Needs Markus" badge={<span className={`holo-count ${items.length ? 'need' : ''}`}>{waiting}</span>} onOpen={() => go('needs')}>
       {items.length ? (
         items.map((i) => (
           <button key={i.id} className={`holo-row pri-${i.priority}`} onClick={() => select({ kind: 'item', id: i.id, zone: 'needs' })} title="Show in the room, with its actions">
@@ -388,16 +388,25 @@ function VoiceVolume() {
   )
 }
 
-function TopHud() {
+// Only the clock ticks each second; the bar around it re-renders when something it shows changes.
+function TopClock() {
   useTick(1000)
+  const now = new Date()
+  return (
+    <div className="st-clock">
+      <span className="mono">{clock(now.getTime())}</span>
+      <span>{now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+    </div>
+  )
+}
+
+function TopHud() {
   const link = useHub((s) => s.link)
   const graphics = useHub((s) => s.prefs.graphics)
   const setPrefs = useHub((s) => s.setPrefs)
   const go = useHub((s) => s.go)
   const showRoblox = useHub((s) => s.prefs.showRoblox)
-  const s = useHub((x) => x.state)
-  const needs = s?.need?.waiting ?? 0
-  const now = new Date()
+  const needs = useHub((x) => x.state?.need?.waiting ?? 0)
   return (
     <header className="st-top">
       <div className="st-brand">
@@ -408,10 +417,7 @@ function TopHud() {
         </span>
       </div>
       <ModeControls>
-        <div className="st-clock">
-          <span className="mono">{clock(now.getTime())}</span>
-          <span>{now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-        </div>
+        <TopClock />
       </ModeControls>
       <nav className="st-nav">
         <CleanTimer />
@@ -449,7 +455,6 @@ function TopHud() {
 }
 
 function Dock({ captionOnly }: { captionOnly: boolean }) {
-  useTick(250)
   const turns = useStore((s) => s.turns)
   const caption = useStore((s) => s.caption)
   const phase = useStore((s) => s.phase)

@@ -36,7 +36,8 @@ import { Garage } from './garageroom'
 import { WallArt } from './wallart'
 import { RealArt } from './art'
 import { useStation } from './stationStore'
-import { renderStats, useRenderCap } from './renderbudget'
+import { renderStats, useRenderCap, useTabHidden } from './renderbudget'
+import { AdaptiveQuality, ReflectionThrottle, ShadowThrottle } from './perf'
 
 /**
  * The station: a glass house on a sea cliff (lair.tsx), under the real sky
@@ -338,10 +339,13 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   const [focusSettled, setFocusSettled] = useState(false)
   useEffect(() => {
     if (!focusing) return setFocusSettled(false)
+  // Shed cost in steps while frames run slow (perf.tsx); 0 is the full look.
+  const [shed, setShed] = useState(0)
+  const hidden = useTabHidden()
     const t = setTimeout(() => setFocusSettled(true), 1500)
     return () => clearTimeout(t)
   }, [focusing])
-  const paused = screenUp || focusSettled
+  const paused = screenUp || focusSettled || hidden
   const cap = useRenderCap()
   if (asleep) return null
   return (
@@ -353,7 +357,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       // PCF by name: the "soft" default is deprecated and three.js falls back to it anyway.
       shadows={q.shadows ? 'percentage' : false}
       frameloop={paused || cap ? 'never' : 'always'}
-      dpr={cap ? Math.min(dpr, 1) : dpr}
+      dpr={cap || shed >= 2 ? Math.min(dpr, 1) : dpr}
       gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
       camera={{ position: [0, 9.6, 15.2], fov: 38, near: 0.12, far: 4000 }}
       onPointerMissed={() => useStation.getState().select(null, false)}
@@ -383,6 +387,9 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       <RenderGovernor cap={cap} paused={paused} />
       {import.meta.env.DEV && <FrameProbe />}
       <BlankGuard graphics={graphics} />
+      <AdaptiveQuality active={!cap && !paused} onLevel={setShed} />
+      <ShadowThrottle />
+      <ReflectionThrottle />
       <KeyLight q={q} />
       <Outside graphics={graphics} />
       {/* The room and the console stream in their models and textures; what's ready draws meanwhile. */}
@@ -464,7 +471,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {/* Ambient occlusion and grain only once in the house: occlusion works
           from the depth buffer, which is coarse at the fly-in's distances
           (the view reaches 4 km) and adds nothing out there. */}
-      <Post q={q} dof={mode === 'talk' && graphics !== 'low' && !intro} inside={!intro} />
+      <Post q={q} dof={mode === 'talk' && graphics !== 'low' && !intro && shed === 0} inside={!intro} />
     </Canvas>
   )
 }

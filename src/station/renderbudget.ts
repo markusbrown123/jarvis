@@ -5,6 +5,20 @@ import { useStation } from './stationStore'
 /** What the room is drawing right now, for the Settings health readout. */
 export const renderStats = { fps: 0, cap: 0, drawing: false, frames: 0 }
 
+/** How much the room has been asked to shed because frames ran slow: 0 is the full look, 1 and 2 drop the cheapest things first (perf.tsx). */
+export const adapt = { level: 0 }
+
+/** True while the tab is not on screen, so the room can stop drawing for nobody. */
+export function useTabHidden(): boolean {
+  const [hidden, setHidden] = useState(document.hidden)
+  useEffect(() => {
+    const on = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+  return hidden
+}
+
 /** With nobody at the keyboard for this long, and JARVIS not working, the room drops to IDLE_FPS. */
 const IDLE_AFTER_MS = 90_000
 export const IDLE_FPS = 15

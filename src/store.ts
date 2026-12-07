@@ -469,7 +469,8 @@ export const useStore = create<State>((set) => ({
   focusBlade: (focusedBlade) => set({ focusedBlade }),
   expandBlade: (expandedBlade) => set({ expandedBlade }),
   setPhase: (phase) => set({ phase }),
-  setLevel: (level) => set({ level }),
+  // Pumped every frame: a change nobody could see is not worth waking every subscriber for.
+  setLevel: (level) => set((s) => (Math.abs(s.level - level) < 0.004 ? s : { level })),
   setCaption: (caption) => set({ caption }),
   setActiveTool: (activeTool) => set({ activeTool }),
   setError: (error) => set({ error }),
