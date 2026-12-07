@@ -97,6 +97,50 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
   }
   await ctx.close()
 }
+/* 7. The sample sites' interactions work (selector → form, findings panel, form validation). */
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } })
+  const p = await ctx.newPage()
+  const t = (ok, m) => { if (!ok) fail(`interaction: ${m}`) }
+  const bw = 'file://' + join(root, 'samples/brightwater/index.html')
+  await p.goto(bw)
+  await p.click('.opts [data-issue="no-cooling"]')
+  t(await p.getAttribute('.opts [data-issue="no-cooling"]', 'aria-pressed') === 'true', 'Brightwater option does not show as pressed')
+  t(await p.inputValue('#issue') === 'no-cooling', 'Brightwater choice does not carry into the form')
+  t(/cooling/i.test(await p.textContent('#help-result .r-text')), 'Brightwater result line does not update')
+  t(await p.evaluate(() => document.activeElement?.dataset.issue) === 'no-cooling', 'Brightwater focus left the chosen option')
+  await p.focus('.opts [data-issue="maintenance"]'); await p.keyboard.press('Enter')
+  t(await p.inputValue('#issue') === 'maintenance', 'Brightwater option does not work from the keyboard')
+  const rh = []
+  for (const k of ['no-heat', 'replace', 'no-cooling', 'maintenance']) { await p.click(`.opts [data-issue="${k}"]`); rh.push(await p.evaluate(() => document.getElementById('help-result').offsetHeight)) }
+  t(new Set(rh).size === 1, `Brightwater result changes height between choices (${rh.join(', ')})`)
+  await p.click('.icard .more[data-issue="replace"]')
+  t(await p.inputValue('#issue') === 'replace' && await p.evaluate(() => document.activeElement?.name) === 'name', 'Brightwater service card link does not preselect and focus the form')
+  await p.fill('#book-form [name=contact]', 'x'); await p.click('#book-form button[type=submit]')
+  t(/phone number or an email/.test(await p.textContent('#err-contact')), 'Brightwater accepts "x" as a phone or email')
+  await p.goto(bw + '?issue=replace#book')
+  t(await p.inputValue('#issue') === 'replace', 'Brightwater ?issue= link does not preselect the form')
+  await p.click('#book-form button[type=submit]')
+  t(await p.locator('#book-form [aria-invalid="true"]').count() === 3, 'Brightwater empty submit does not flag the 3 required fields')
+  t(await p.evaluate(() => document.activeElement?.name) === 'name', 'Brightwater empty submit does not focus the first error')
+  await p.fill('#book-form [name=name]', 'Test'); await p.fill('#book-form [name=contact]', 'test@example.com'); await p.fill('#book-form [name=zip]', '146')
+  await p.click('#book-form button[type=submit]')
+  t(/5-digit/.test(await p.textContent('#err-zip')), 'Brightwater short ZIP is not explained')
+  await p.fill('#book-form [name=zip]', '14607'); await p.click('#book-form button[type=submit]')
+  t(await p.isVisible('#book-form .status'), 'Brightwater valid submit shows no confirmation')
+
+  await p.goto('file://' + join(root, 'samples/tallpine/index.html'))
+  const h0 = await p.evaluate(() => document.getElementById('f-panel').offsetHeight)
+  await p.click('.pin[data-f="2"]')
+  t(await p.getAttribute('.f-item[data-f="2"]', 'aria-pressed') === 'true', 'Tallpine pin does not select its list item')
+  t(/boot/i.test(await p.textContent('#f-panel .f-text')), 'Tallpine panel does not update')
+  await p.click('.f-item[data-f="1"]')
+  t(await p.getAttribute('.pin[data-f="1"]', 'aria-pressed') === 'true', 'Tallpine list item does not select its pin')
+  t(await p.evaluate(() => document.getElementById('f-panel').offsetHeight) === h0, 'Tallpine panel changes size when switching')
+  await p.click('.req-form button[type=submit]')
+  t(await p.locator('.req-form [aria-invalid="true"]').count() === 3, 'Tallpine empty submit does not flag the 3 required fields')
+  await ctx.close()
+}
 await b.close()
 if (fails.length) { console.error('BROWSER CHECKS FAILED\n- ' + fails.join('\n- ')); process.exit(1) }
-console.log(`browser: ok (6 pages × 1440 and 390)${shots ? ', screenshots written to shots/' : ''}`)
+console.log(`browser: ok (6 pages × 1440 and 390, sample interactions)${shots ? ', screenshots written to shots/' : ''}`)

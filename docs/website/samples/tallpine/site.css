@@ -1,0 +1,90 @@
+/* Tallpine: the evidence first (annotated inspection), then a text index, one documented job, the request. */
+.report h2, .sec h2, .band h2, .icard h3 { text-transform: uppercase; }
+body { --band-bg: #142019; --band-shade: linear-gradient(90deg, rgba(20,32,25,.94) 30%, rgba(20,32,25,.7)); --pop2: #9fd356; }
+.qa summary { font-family: Geist, sans-serif; }
+.report { background: var(--hero-bg); color: #eef2ec; padding: clamp(64px, 8vw, 104px) 0; }
+.report .kicker { color: var(--pop); }
+.report h2 { font-size: clamp(38px, 4.6vw, 64px); margin-bottom: 36px; }
+.report-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 48px; align-items: start; }
+.report-photo { margin: 0; }
+.pins { position: relative; }
+.pins img { width: 100%; display: block; border-radius: 2px; }
+.pin { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; background: var(--pop); color: var(--pop-ink); font: 700 16px/1 Geist, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.4); outline: 3px solid transparent; outline-offset: 4px; transition: outline-color .18s, box-shadow .18s; }
+.pin:hover { box-shadow: 0 0 0 6px rgba(196,236,116,.3), 0 4px 14px rgba(0,0,0,.4); }
+.pin[aria-pressed="true"] { outline-color: var(--pop); box-shadow: 0 0 0 10px rgba(196,236,116,.28), 0 4px 14px rgba(0,0,0,.4); }
+.pin:focus-visible { outline-color: #fff; }
+.report figcaption { font-size: 13px; color: rgba(238,242,236,.62); margin-top: 10px; }
+.f-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid rgba(255,255,255,.18); }
+.f-item { width: 100%; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; text-align: left; padding: 14px 4px; color: inherit; background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.18); font: inherit; cursor: pointer; min-height: 44px; }
+.f-item .n { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); display: grid; place-items: center; font-size: 14px; font-weight: 700; transition: background-color .18s, color .18s, border-color .18s; }
+.f-item b { display: block; font-size: 16.5px; font-weight: 600; }
+.f-item > span > span { font-size: 14.5px; color: rgba(238,242,236,.72); }
+.f-item:hover b { color: var(--pop); }
+.f-item[aria-pressed="true"] .n { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
+.f-item[aria-pressed="true"] b { color: var(--pop); }
+.f-item:focus-visible { outline: 2px solid var(--pop); outline-offset: -2px; }
+.f-panel { margin: 22px 0 26px; padding: 18px 20px; background: rgba(255,255,255,.06); border-left: 3px solid var(--pop); min-height: 9.6em; }
+.f-k { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--pop); margin-bottom: 8px; }
+.f-text { font-size: 15.5px; }
+.f-text b { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .f-panel.swap .f-text { animation: fIn .18s ease-out both; }
+  @keyframes fIn { from { opacity: 0; } }
+}
+
+.job { background: var(--paper-2); }
+.job h2 { margin: 12px 0 32px; }
+.job-wide img { border-radius: 14px; }
+.job-detail { margin: 0; }
+.job-detail img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
+/* Services as image rows, not a card grid */
+.cards3.rows { grid-template-columns: 1fr; gap: 28px; }
+.cards3.rows .icard { display: grid; grid-template-columns: 5fr 6fr; }
+.cards3.rows .icard:nth-child(even) .ph { order: 2; }
+.cards3.rows .ph { min-height: 320px; }
+.cards3.rows .ph img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+.cards3.rows .ic { bottom: auto; top: 16px; right: 16px; }
+.cards3.rows .bd { padding: 40px 44px; justify-content: center; }
+.cards3.rows .icard h3 { font-size: 30px; }
+/* Storm band: lime, dark text */
+.band-pop { background: var(--pop); color: #142019; }
+.band-pop::after { display: none; }
+.band-pop .num { color: #142019; }
+.band-pop .num i { background: #142019; color: var(--pop); }
+.job-wide { margin: 0; }
+.job-wide img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 42%; border-radius: 2px; }
+.job figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.job-grid { display: grid; grid-template-columns: 4fr 5fr 3fr; gap: 40px; margin-top: 40px; align-items: start; }
+.job-facts { margin: 0; display: grid; }
+.job-facts div { padding: 14px 0; border-top: 1px solid var(--line-strong); }
+.job-facts dt, .nearby .f-k { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
+.job-facts dd { margin: 6px 0 0; }
+.nearby ul { list-style: none; padding: 0; margin: 8px 0 14px; }
+.nearby li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.nearby li b { display: block; color: var(--ink); font-weight: 600; }
+
+.request { background: var(--hero-bg); color: #eef2ec; }
+.req-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: start; }
+.request h2 { font-size: clamp(38px, 4.6vw, 64px); }
+.req-info > p { color: rgba(238,242,236,.75); margin: 14px 0 26px; }
+.req-steps { list-style: none; counter-reset: r; padding: 0; margin: 0 0 26px; }
+.req-steps li { counter-increment: r; display: grid; grid-template-columns: 36px 1fr; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.18); }
+.req-steps li::before { content: counter(r); font-weight: 700; color: var(--pop); }
+.req-call a { color: var(--pop); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.req-form { background: #fff; color: var(--ink); border-radius: 14px; padding: 28px; }
+
+@media (max-width: 960px) {
+  .cards3.rows .icard { grid-template-columns: 1fr; }
+  .cards3.rows .icard:nth-child(even) .ph { order: 0; }
+  .cards3.rows .ph { min-height: 0; }
+  .cards3.rows .ph img { position: static; aspect-ratio: 4 / 3; }
+  .cards3.rows .bd { padding: 30px 26px 26px; }
+  .report-grid, .req-grid, .job-grid { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 600px) {
+  .job-wide img { aspect-ratio: 4 / 3; }
+  .pin { width: 32px; height: 32px; font-size: 14px; border-width: 2px; }
+  .f-panel { min-height: 0; }
+  .report .btn { width: 100%; justify-content: center; }
+  .req-form { padding: 20px; }
+}

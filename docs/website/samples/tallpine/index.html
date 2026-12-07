@@ -7,6 +7,7 @@
 <meta name="description" content="Sample site built by Automaton. Tallpine Roofing is a fictional Denver roofer; photos are AI-generated.">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../sample.css">
+<link rel="stylesheet" href="site.css">
 <style>
   body { --paper: #f6f4ef; --paper-2: #ecebe4; --ink: #17211b; --muted: #59635c; --line: #dcdad1; --line-strong: #b9b8ad;
     --accent: #1f5b3a; --accent-hi: #174a2f; --accent-ink: #1f5b3a; --accent-soft: #dcebe0; --on-accent: #fff;
@@ -26,7 +27,7 @@
       <svg viewBox="0 0 30 36" aria-hidden="true"><path d="M15 1 L22.5 12 H18.8 L25.5 21 H21 L28 31 H2 L9 21 H4.5 L11.2 12 H7.5 Z" fill="#1f5b3a"/><rect x="13.2" y="31" width="3.6" height="5" fill="#5b3b23"/></svg>
       <span><b>TALLPINE</b><small>Roofing</small></span>
     </a>
-    <nav aria-label="Main"><a href="#services">Services</a><a href="#work">Recent work</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav>
+    <nav aria-label="Main"><a href="#report">Inspection</a><a href="#services">Services</a><a href="#job">A job</a><a href="#faq">FAQ</a><a href="#request">Request</a></nav>
     <a class="btn btn-main" href="tel:+13035550177" aria-label="Call (303) 555-0177"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span class="long">(303) 555-0177</span></a>
   </div>
 </header>
@@ -43,7 +44,7 @@
         <h1 class="rv" style="--d:1">Roofs done right the first time.</h1>
         <p class="lede rv" style="--d:2">Repairs, full replacements and storm-damage inspections in Denver, Aurora, Lakewood and Arvada. You get a written price before we start, and photos of every step.</p>
         <div class="ctas rv" style="--d:3">
-          <a class="btn btn-pop" href="#contact">Book a free inspection <span aria-hidden="true">→</span></a>
+          <a class="btn btn-pop" href="#request">Book a free inspection <span aria-hidden="true">→</span></a>
           <a class="btn btn-glass" href="tel:+13035550177">Call (303) 555-0177</a>
         </div>
       </div>
@@ -52,95 +53,142 @@
     <div class="tickbar"><ul class="wrap"><li>Fixed written price</li><li>Photo report with every inspection</li><li>Licensed and insured</li><li>Our own crews, never subcontracted</li></ul></div>
   </section>
 
-  <div class="facts">
+  <!-- 1. Open an inspection report: the evidence comes first -->
+  <section class="report" id="report" aria-labelledby="report-h">
     <div class="wrap">
-      <div class="rv"><b>Free</b><span>roof inspections</span></div>
-      <div class="rv" style="--d:1"><b>Written</b><span>price before work starts</span></div>
-      <div class="rv" style="--d:2"><b>Photos</b><span>of every step, sent to you</span></div>
-      <div class="rv" style="--d:3"><b>Mon–Sat</b><span>7 AM to 5 PM, Sat till noon</span></div>
-    </div>
-  </div>
-
-  <section class="block" id="services">
-    <div class="wrap">
-      <div class="head"><h2 class="rv">What we do</h2><p class="rv" style="--d:1">One crew from the first look to the final magnet sweep of your lawn.</p></div>
-      <div class="services">
-        <article class="svc rv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v5M8 13a4 4 0 1 0 8 0c0-3-4-6-4-6s-4 3-4 6z"/></svg></span><h3>Roof repair</h3><p>Leaks, missing shingles and storm damage repaired.</p></article>
-        <article class="svc rv" style="--d:1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg></span><h3>Roof replacement</h3><p>Full tear-off and a new roof installed.</p></article>
-        <article class="svc rv" style="--d:2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><h3>Inspections</h3><p>We check your roof and walk you through what we found, with photos.</p></article>
-        <article class="svc rv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM17 13v8"/></svg></span><h3>Gutters</h3><p>Gutters and downspouts installed, repaired and cleaned.</p></article>
-        <article class="svc rv" style="--d:1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 16h18M5 16V9h14v7"/></svg></span><h3>Flat roofs</h3><p>Flat and low-slope roofing for homes and businesses.</p></article>
-        <article class="svc rv" style="--d:2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V8l5-4v16M10 12h9v8"/></svg></span><h3>Skylights and flashing</h3><p>Skylights, chimneys and vents sealed properly.</p></article>
+      <div class="report-head">
+        <span class="kicker">Sample inspection report</span>
+        <h2 id="report-h">What we found on this roof</h2>
+      </div>
+      <div class="report-grid">
+        <figure class="report-photo">
+          <div class="pins">
+            <img src="../../media/samples/tallpine-inspection.jpg" alt="An older shingle roof seen from the roof itself: a brick chimney with rusted flashing on the left, chalk circles around hail hits in the middle, a plumbing vent with a split rubber boot, and a bent roof edge with a sagging gutter" width="2000" height="1131" loading="lazy">
+            <button class="pin" type="button" data-f="0" style="--x:16.5%;--y:64%" aria-label="Finding 1: chimney flashing">1</button>
+            <button class="pin" type="button" data-f="1" style="--x:45%;--y:38%" aria-label="Finding 2: hail hits">2</button>
+            <button class="pin" type="button" data-f="2" style="--x:84%;--y:36%" aria-label="Finding 3: vent pipe boot">3</button>
+            <button class="pin" type="button" data-f="3" style="--x:69%;--y:74%" aria-label="Finding 4: roof edge and gutter">4</button>
+          </div>
+          <figcaption>A fictional house in Aurora. Photo AI-generated for this sample.</figcaption>
+        </figure>
+        <div class="findings">
+          <ol class="f-list">
+            <li><button type="button" class="f-item" data-f="0"><span class="n">1</span><span><b>Chimney flashing</b><span>Rusted and pulled away from the brick, leaving an open gap.</span></span></button></li>
+            <li><button type="button" class="f-item" data-f="1"><span class="n">2</span><span><b>Hail hits</b><span>Four hits circled on this slope, granules knocked off to the mat.</span></span></button></li>
+            <li><button type="button" class="f-item" data-f="2"><span class="n">3</span><span><b>Vent pipe boot</b><span>The rubber seal around the plumbing vent has split.</span></span></button></li>
+            <li><button type="button" class="f-item" data-f="3"><span class="n">4</span><span><b>Roof edge and gutter</b><span>Drip edge crushed, gutter pulling off the fascia.</span></span></button></li>
+          </ol>
+          <div class="f-panel" id="f-panel" aria-live="polite">
+            <p class="f-k">What it means</p>
+            <p class="f-text">Select a finding to see what it means for the work. Each one is in the written report, with its photo.</p>
+          </div>
+          <a class="btn btn-pop" href="#request">Request an inspection <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="block tint" id="work">
+  <!-- 2. Services: image cards -->
+  <section class="sec" id="services" aria-labelledby="idx-h">
     <div class="wrap">
-      <div class="head"><h2 class="rv">Recent work</h2><p class="rv" style="--d:1">These are the kinds of photos our crews take on every job, and you get them with your invoice.</p></div>
-      <div class="work">
-        <figure class="rv"><img src="../../media/samples/tallpine-finished.jpg" alt="A ranch house with a newly finished charcoal shingle roof and white gutters" loading="lazy" width="1600" height="1200"><figcaption><b>Full replacement · Lakewood</b><span>AI-generated sample</span></figcaption></figure>
-        <figure class="rv" style="--d:1"><img src="../../media/samples/tallpine-flashing.jpg" alt="New step flashing where a brick chimney meets new shingles" loading="lazy" width="1600" height="1200"><figcaption><b>Chimney flashing · Arvada</b><span>AI-generated sample</span></figcaption></figure>
-        <figure class="rv" style="--d:2"><img src="../../media/samples/tallpine-hail.jpg" alt="A gloved hand points at chalk-circled hail hits on a shingle roof" loading="lazy" width="1600" height="1200"><figcaption><b>Hail inspection · Aurora</b><span>AI-generated sample</span></figcaption></figure>
+      <div class="sec-head">
+        <span class="eyebrow">What we do</span>
+        <h2 id="idx-h" class="sec-title">Repair, replacement or storm inspection</h2>
+        <p>The inspection decides which. Here's what each one covers.</p>
+      </div>
+      <div class="cards3 rows">
+        <article class="icard rv">
+          <div class="ph"><img src="../../media/samples/tallpine-hail.jpg" alt="A gloved hand points at chalk-circled hail hits on a shingle roof" loading="lazy" width="1600" height="1200"><span class="tag">Sample photo · AI</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span></div>
+          <div class="bd"><h3>Storm inspection</h3><p>After hail or high wind: every slope walked, hits counted, everything photographed. About an hour on site.</p><ul><li>Shingles, flashing, vents, gutters</li><li>Attic checked for leaks</li></ul><a class="more" href="#request">Request an inspection <span aria-hidden="true">→</span></a></div>
+        </article>
+        <article class="icard rv" style="--d:1">
+          <div class="ph"><img src="../../media/samples/tallpine-crew.jpg" alt="Two roofers nailing new shingles, with the Denver skyline behind" loading="lazy" width="1920" height="1080"><span class="tag">Sample photo · AI</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span></div>
+          <div class="bd"><h3>Repair</h3><p>Damage in one area: flashing, vent boots, a few shingles, the roof edge. Itemised in writing, like the four findings above.</p><ul><li>When the rest of the roof has years left</li><li>Usually done in one visit</li></ul><a class="more" href="#request">Ask about a repair <span aria-hidden="true">→</span></a></div>
+        </article>
+        <article class="icard rv" style="--d:2">
+          <div class="ph"><img src="../../media/samples/tallpine-job.jpg" alt="A tear-off in progress: roll-off dumpster in the driveway and the Tallpine van at the curb" loading="lazy" width="1600" height="1200"><span class="tag">Sample photo · AI</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg></span></div>
+          <div class="bd"><h3>Replacement</h3><p>Hits spread across a slope, or a roof near the end of its life: torn off to the deck and rebuilt, usually in one or two days.</p><ul><li>Soft deck boards replaced</li><li>New underlayment and flashing</li></ul><a class="more" href="#request">Get a replacement price <span aria-hidden="true">→</span></a></div>
+        </article>
       </div>
     </div>
   </section>
 
-  <section class="block" id="process">
+  <!-- 3. A roof job, documented -->
+  <section class="sec job" id="job" aria-labelledby="job-h">
     <div class="wrap">
-      <div class="head"><h2 class="rv">How a job goes</h2></div>
-      <ol class="steps">
-        <li class="rv"><h3>Free inspection</h3><p>We get up on the roof and photograph what we find.</p></li>
-        <li class="rv" style="--d:1"><h3>Written price</h3><p>One number, in writing, before any work starts.</p></li>
-        <li class="rv" style="--d:2"><h3>Install day</h3><p>Most roofs are torn off and finished in one to two days.</p></li>
-        <li class="rv" style="--d:3"><h3>Clean-up and photos</h3><p>We sweep your lawn for nails and send you photos of the finished roof.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="block tint" id="reviews">
-    <div class="wrap">
-      <div class="head"><h2 class="rv">What neighbors say</h2><p class="rv" style="--d:1">On a client's site, this pulls in their real Google reviews.</p></div>
-      <div class="reviews">
-        <article class="rev rv"><span class="stars" aria-label="5 out of 5">★★★★★</span><p>“They sent photos of the hail damage before I even asked, and the price never changed.”</p><footer><span class="av">J</span><div>Sample review<span>Aurora</span></div></footer></article>
-        <article class="rev rv" style="--d:1"><span class="stars" aria-label="5 out of 5">★★★★★</span><p>“Old roof off and new one on in two days. Not a single nail left in the yard.”</p><footer><span class="av">M</span><div>Sample review<span>Lakewood</span></div></footer></article>
-        <article class="rev rv" style="--d:2"><span class="stars" aria-label="5 out of 5">★★★★★</span><p>“They fixed the leak around our chimney that two other companies missed.”</p><footer><span class="av">R</span><div>Sample review<span>Arvada</span></div></footer></article>
-      </div>
-      <p class="note">These reviews are made up for this sample. A client's site shows their own real reviews.</p>
-    </div>
-  </section>
-
-  <section class="block" id="feed">
-    <div class="wrap">
-      <div class="head"><h2 class="rv">From the job site</h2><p class="rv" style="--d:1">On a client's site, this pulls in their latest Instagram or Facebook posts.</p></div>
-      <div class="feed">
-        <img class="rv" src="../../media/samples/tallpine-crew.jpg" alt="Two roofers nailing new shingles, with the Denver skyline behind" loading="lazy" width="1920" height="1080">
-        <img class="rv" style="--d:1" src="../../media/samples/tallpine-hail.jpg" alt="Hail hits circled in chalk" loading="lazy" width="1600" height="1200">
-        <img class="rv" style="--d:2" src="../../media/samples/tallpine-flashing.jpg" alt="Chimney step flashing" loading="lazy" width="1600" height="1200">
-        <img class="rv" style="--d:3" src="../../media/samples/tallpine-finished.jpg" alt="Finished roof from the street" loading="lazy" width="1600" height="1200">
-      </div>
-    </div>
-  </section>
-
-  <section class="block tint" id="contact">
-    <div class="wrap contact">
-      <div>
-        <h2 class="rv">Get a free inspection</h2>
-        <p class="lede rv" style="--d:1">Tell us what's going on with your roof. We call back the same business day to set up a time.</p>
-        <dl class="info rv" style="--d:2">
-          <div><dt>Phone</dt><dd><a href="tel:+13035550177">(303) 555-0177</a></dd></div>
-          <div><dt>Email</dt><dd><a href="mailto:office@tallpine-sample.example">office@tallpine-sample.example</a></dd></div>
-          <div><dt>Hours</dt><dd>Mon–Fri 7 AM – 5 PM · Sat 8 AM – noon</dd></div>
-          <div><dt>Service area</dt><dd>Denver, Aurora, Lakewood, Arvada</dd></div>
+      <span class="eyebrow">Recent work</span>
+      <h2 id="job-h" class="sec-title">A roof job, documented</h2>
+      <figure class="job-wide"><img src="../../media/samples/tallpine-finished.jpg" alt="A brick ranch house in Lakewood with its newly finished charcoal shingle roof" loading="lazy" width="1600" height="1200"><figcaption>Lakewood ranch, the finished roof. Sample job, photo AI-generated.</figcaption></figure>
+      <div class="job-grid">
+        <figure class="job-detail"><img src="../../media/samples/tallpine-flashing.jpg" alt="The new step flashing where the brick chimney meets the new shingles" loading="lazy" width="1600" height="1200"><figcaption>New step flashing at the chimney. Sample photo, AI-generated.</figcaption></figure>
+        <dl class="job-facts">
+          <div><dt>Issue</dt><dd>Hail across the south slope, and a chimney that leaked into the bedroom ceiling.</dd></div>
+          <div><dt>Approved work</dt><dd>Full tear-off, two deck boards replaced, new underlayment and shingles, and new step flashing at the chimney.</dd></div>
+          <div><dt>Result</dt><dd>Finished in two days. The ceiling stayed dry through the next storm.</dd></div>
         </dl>
+        <div class="nearby">
+          <p class="f-k">Nearby jobs</p>
+          <ul>
+            <li><b>Aurora</b> Vent boots and roof edge repaired</li>
+            <li><b>Arvada</b> Chimney flashing reset</li>
+            <li><b>Harvey Park</b> Storm inspection, no work needed</li>
+          </ul>
+          <p class="sample-note">Jobs and photos on this page are made up.</p>
+        </div>
       </div>
-      <form class="card rv" style="--d:1" onsubmit="event.preventDefault()">
-        <div class="row"><label>Name<input name="name" autocomplete="name"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>
-        <label>Address<input name="address" autocomplete="street-address"></label>
-        <label>What do you need?<select name="need"><option>Inspection</option><option>Repair</option><option>Replacement</option><option>Gutters</option><option>Something else</option></select></label>
-        <label>Anything we should know?<textarea name="msg" placeholder="Leak over the garage after last week's storm…"></textarea></label>
-        <button class="btn btn-main" type="submit">Request my inspection</button>
-        <small>This is a sample form, so nothing is sent.</small>
+    </div>
+  </section>
+
+  <!-- 4. Storm line band -->
+  <section class="band band-pop" aria-labelledby="band-h">
+    <div class="wrap">
+      <div><h2 id="band-h">Storm last night?</h2><p>Call the storm line. We tarp what's open and book the inspection.</p></div>
+      <div class="call"><a class="num" href="tel:+13035550177"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></i><span><small>Storm line, 24/7</small><b>(303) 555-0177</b></span></a></div>
+    </div>
+  </section>
+
+  <!-- 5. FAQ -->
+  <section class="sec" id="faq" aria-labelledby="faq-h">
+    <div class="wrap faq">
+      <div class="faq-intro">
+        <span class="eyebrow">Before you book</span>
+        <h2 id="faq-h" class="sec-title">Questions we get asked</h2>
+        <p>Anything else, call: <a href="tel:+13035550177">(303) 555-0177</a></p>
+      </div>
+      <div>
+        <details class="qa" open><summary>Will insurance pay for hail damage?</summary><p>That depends on your policy. We document hits the way adjusters count them, and we can meet your adjuster on the roof.</p></details>
+        <details class="qa"><summary>Do I need to be home for the inspection?</summary><p>No. We need access to the roof and, if you have one, the attic. You get the photos either way.</p></details>
+        <details class="qa"><summary>How long does a replacement take?</summary><p>Most homes are torn off and finished in one or two days, weather allowing.</p></details>
+        <details class="qa"><summary>Who does the work?</summary><p>Our own crews, never subcontractors. The person who inspects your roof is on site for the work.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Request an inspection, on the dark green field -->
+  <section class="sec request" id="request" aria-labelledby="req-h">
+    <div class="wrap req-grid">
+      <div class="req-info">
+        <h2 id="req-h">Request an inspection</h2>
+        <p>Free, across Denver, Aurora, Lakewood and Arvada.</p>
+        <ol class="req-steps">
+          <li>We call you back the same business day.</li>
+          <li>We set a time and inspect: about an hour on site.</li>
+          <li>You get the photo report and a written price, or a note that nothing needs doing.</li>
+        </ol>
+        <p class="req-call">Rather talk? <a href="tel:+13035550177">(303) 555-0177</a></p>
+      </div>
+      <form class="form req-form" novalidate data-demo>
+        <div class="two">
+          <label>Name<input name="name" data-label="your name" autocomplete="name" required aria-describedby="t-err-name"><span class="err" id="t-err-name"></span></label>
+          <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" required aria-describedby="t-err-contact"><span class="err" id="t-err-contact"></span></label>
+        </div>
+        <label>Property address or ZIP<input name="address" data-label="the address or ZIP" autocomplete="street-address" required aria-describedby="t-err-address"><span class="err" id="t-err-address"></span></label>
+        <label>What's the concern?
+          <select name="concern"><option>Hail or wind damage</option><option>A leak</option><option>A replacement quote</option><option>Something else</option></select></label>
+        <label><span class="lbl">Anything we should know? <span class="optional">(optional)</span></span><textarea name="details" placeholder="Water stain on the bedroom ceiling after last week's storm…"></textarea></label>
+        <button class="btn btn-pop" type="submit">Request my inspection</button>
+        <p class="status" role="status" hidden></p>
+        <p class="sample-note">This is a sample form, so nothing is sent anywhere.</p>
       </form>
     </div>
   </section>
@@ -154,5 +202,7 @@
   </div>
 </footer>
 <script src="../reveal.js"></script>
+<script src="../form.js"></script>
+<script src="findings.js"></script>
 </body>
 </html>
