@@ -42,7 +42,12 @@ type Frame = {
   panels?: Panel[]
   blades?: Blade[]
   questions?: SurveyQuestion[]
+  epoch?: string
+  items?: FeedItem[]
 }
+
+/** A line that came in by another channel (Telegram, a finished job), shown in the chat as it lands. */
+export type FeedItem = { seq: number; ts: number; source: string; role: 'user' | 'jarvis'; text: string }
 
 /** Every question gets an id so its answer can be told from anyone else's. */
 let askSeq = 0
@@ -169,6 +174,14 @@ export function watchSync(fn: (c: Catchup) => void) {
   onSync = fn
 }
 
+/** Lines from other channels. Each is delivered once, even when the bridge replays them after a reconnect. */
+let onFeed: ((epoch: string, item: FeedItem) => void) | null = null
+let feedEpoch = ''
+let feedSeq = 0
+export function watchFeed(fn: (epoch: string, item: FeedItem) => void) {
+  onFeed = fn
+}
+
 export function isConnected(): boolean {
   return socket?.readyState === WebSocket.OPEN
 }
@@ -256,6 +269,17 @@ function dispatch(ws: WebSocket, first: boolean) {
       if (!announced) {
         announced = true
         onConnection?.(first ? 'open' : msg.resumed ? 'rejoined' : 'reconnected')
+      }
+    } else if (msg.type === 'feed' && msg.epoch) {
+      // A restarted bridge numbers from 1 again; a replay repeats what is already on screen.
+      if (msg.epoch !== feedEpoch) {
+        feedEpoch = msg.epoch
+        feedSeq = 0
+      }
+      for (const item of msg.items ?? []) {
+        if (item.seq <= feedSeq) continue
+        feedSeq = item.seq
+        onFeed?.(msg.epoch, item)
       }
     } else if (msg.type === 'sync') {
       onSync?.({ turns: msg.turns ?? [], panels: msg.panels ?? [], blades: msg.blades ?? [] })

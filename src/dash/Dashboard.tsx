@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useStore } from '../store'
+import { useStore, sourceLabel } from '../store'
 import { useHub, connectHub, type View, TOUCH } from '../hub/client'
 import { ago, JOB_LABEL, tone } from '../hub/format'
 import { CoreView } from '../scene/CoreView'
@@ -242,7 +242,7 @@ function ConversationBar() {
         ) : (
           last.map((t) => (
             <div key={t.id} className={`line line-${t.role}`}>
-              <b>{t.role === 'user' ? 'You' : 'Jarvis'}</b> {t.text || '…'}
+              <b>{t.role === 'user' ? 'You' : 'Jarvis'}</b> {t.source && <i className="line-src">{sourceLabel(t.source)}</i>} {t.text || '…'}
             </div>
           ))
         )}

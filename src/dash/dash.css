@@ -810,6 +810,13 @@ body.dash-mode::after {
 .line-jarvis b {
   color: #c4b5fd;
 }
+.line-src {
+  font-size: 9px;
+  font-style: normal;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.45;
+}
 .line-live {
   color: #ffd2a8;
 }

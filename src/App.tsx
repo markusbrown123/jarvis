@@ -28,6 +28,7 @@ import {
   watchCapture,
   watchUi,
   watchConnection,
+  watchFeed,
   watchRemote,
   watchSync,
   connectedLabels,
@@ -778,6 +779,11 @@ export default function App() {
           if (!sendTyped()) goDormant()
         },
       }),
+    )
+    // Telegram, a finished job: straight into the chat as a line. It never takes a turn, so it
+    // leaves his speech, the phase and the microphone alone.
+    watchFeed((epoch, item) =>
+      store.getState().pushTurn({ id: `feed-${epoch}-${item.seq}`, role: item.role, text: item.text, source: item.source }),
     )
     // Opened in the middle of a conversation: catch up on it, once, if this
     // page has nothing of its own on screen yet.

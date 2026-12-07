@@ -43,6 +43,13 @@
   clip-path: inset(50%);
 }
 
+.tc-src {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.4;
+}
+
 .tc-bubble {
   box-sizing: border-box;
   min-width: 0;

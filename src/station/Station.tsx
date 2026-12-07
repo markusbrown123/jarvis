@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
-import { useStore } from '../store'
+import { useStore, sourceLabel } from '../store'
 import { setVoiceLevel, toggleVoiceMuted, useVoiceVolume } from '../lib/voicevolume'
 import { ago, clock, until } from '../hub/format'
 import { TerminalFeed, type TermFocus } from '../dash/Terminal'
@@ -433,6 +433,7 @@ function TalkPanel() {
               <Fragment key={t.id}>
                 <div className={`tc-msg ${t.role === 'user' ? 'you' : 'him'}`}>
                   <span className="tc-who">{t.role === 'user' ? 'You' : 'JARVIS'}</span>
+                  {t.source && <span className="tc-src">{sourceLabel(t.source)}</span>}
                   <div className="tc-bubble">{t.role === 'user' ? t.text : <Markdown text={t.text} />}</div>
                   {t.role === 'jarvis' && t.tools && t.tools.length > 0 && <span className="tc-tools">used {[...new Set(t.tools)].map((x) => x.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')).join(' · ')}</span>}
                 </div>

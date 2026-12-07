@@ -196,3 +196,29 @@ test('the camera is asked of the page he is talking to; turning the hands on is 
   a.ws.close()
   b.ws.close()
 })
+
+test('a line from another channel reaches every page at once, and a page that joins later is caught up', async () => {
+  const a = await page()
+  const b = await page()
+  await until(() => room.size === 2 && b.of('ready').length === 1, 'two pages')
+  room.mirror({ source: 'phone', role: 'user', text: 'how is the build?' })
+  room.mirror({ source: 'phone', role: 'jarvis', text: 'Green, sir.' })
+  await until(() => a.of('feed').length === 2 && b.of('feed').length === 2, 'both pages to get both lines')
+  const line = a.of('feed')[1]
+  assert.deepEqual(line.items.map((i) => [i.source, i.role, i.text]), [['phone', 'jarvis', 'Green, sir.']])
+  assert.ok(line.items[0].seq > a.of('feed')[0].items[0].seq)
+  assert.equal(a.of('done').length, 0, 'it is not a turn: nothing to answer or interrupt')
+
+  const late = await page()
+  await until(() => late.of('feed').length === 1, 'the late page to be caught up')
+  assert.ok(late.of('feed')[0].items.some((i) => i.text === 'Green, sir.'))
+  assert.equal(late.of('feed')[0].epoch, line.epoch)
+  a.ws.close()
+  b.ws.close()
+  late.ws.close()
+  await until(() => room.size === 0, 'everyone to leave')
+
+  const back = await page()
+  await until(() => back.of('feed').length === 1, 'a page that connects with nobody else there still gets them')
+  back.ws.close()
+})

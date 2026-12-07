@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { useStore, accentFor, type Phase } from '../store'
+import { useStore, accentFor, sourceLabel, type Phase } from '../store'
 import { Suggestions } from './Suggestions'
 import { BladeSweep, Blades } from './Blades'
 import { Effects } from './Effects'
@@ -281,6 +281,7 @@ export function Hud() {
                 <span className="log-text">
                   {t.role === 'jarvis' ? <DecodeText text={t.text} /> : t.text}
                 </span>
+                {t.source && <span className="log-src">{sourceLabel(t.source)}</span>}
               </motion.div>
             ))}
           </AnimatePresence>

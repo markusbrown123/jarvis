@@ -1471,6 +1471,11 @@ const RESULT_FAILURES = {
  * starts fresh, as it always did.
  */
 const room = createRoom()
+// Telegram, finished jobs and any other channel: into every open page's chat at once. The voice
+// conversation is already on screen, so it is not echoed.
+memory.onTurn(({ channel, role, text }) => {
+  if (channel !== 'voice' && channel !== 'typed') room.mirror({ source: channel, role, text })
+})
 serveRoom(wss, room, () => startSession(), (line) => console.log(`[jarvis] ${line}`))
 
 function startSession() {

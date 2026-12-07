@@ -189,3 +189,37 @@ test('this page dropping while the iPhone is still on rejoins the same conversat
   assert.equal(other.ws.readyState, WebSocket.OPEN, 'the iPhone stayed connected throughout')
   other.ws.close()
 })
+
+test('a Telegram line lands in the chat at once, once, and touches neither his voice nor the phase', async () => {
+  const seen = []
+  bridge.watchFeed((epoch, item) =>
+    store.getState().pushTurn({ id: `feed-${epoch}-${item.seq}`, role: item.role, text: item.text, source: item.source }),
+  )
+  const before = store.getState().turns.length
+  const phase = store.getState().phase
+  const takeovers = events.takeovers
+  server.room.mirror({ source: 'phone', role: 'user', text: 'status?' })
+  server.room.mirror({ source: 'phone', role: 'jarvis', text: 'All quiet, sir.' })
+  await until(() => store.getState().turns.length === before + 2, 'both lines in the chat')
+  const [u, j] = store.getState().turns.slice(-2)
+  assert.deepEqual([u.role, u.text, u.source], ['user', 'status?', 'phone'])
+  assert.deepEqual([j.role, j.text, j.source], ['jarvis', 'All quiet, sir.', 'phone'])
+  assert.equal(store.getState().phase, phase)
+  assert.equal(events.takeovers, takeovers)
+  assert.equal(tts.speakingSince(), 0)
+  seen.push(u.id, j.id)
+  assert.equal(new Set(seen).size, 2)
+})
+
+test('after a reconnect the replayed lines are not shown twice, and a missed one is', async () => {
+  const before = store.getState().turns.length
+  // The page's socket drops; the bridge says something while it is away.
+  for (const c of server.room.all()) c.socket.terminate()
+  server.room.mirror({ source: 'job', role: 'jarvis', text: 'Job done while you were away.' })
+  await until(() => store.getState().turns.length === before + 1, 'the missed line, replayed on reconnect', 8000)
+  await sleep(200)
+  const added = store.getState().turns.slice(before)
+  assert.equal(added.length, 1, 'the two lines it already had were not repeated')
+  assert.equal(added[0].text, 'Job done while you were away.')
+  assert.equal(added[0].source, 'job')
+})

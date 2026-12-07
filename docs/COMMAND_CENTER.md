@@ -316,6 +316,11 @@ Telegram is the two-way line; Pushover is the urgent line. Both are optional.
   tools and permission gate, its own memory of the thread). Voice notes are
   transcribed with ElevenLabs Scribe and answered with a voice note in your voice
   plus text. `/status`, `/needs`, `/jobs` answer instantly without the model.
+- **On screen:** what you text the bot, JARVIS's reply, and each background job's result also appear in the
+  JARVIS chat at once, with a small source tag ("Telegram", "Job"), whatever the page is doing: no wake phrase or
+  keystroke needed. They are plain lines pushed over the bridge socket (`feed` frames, `room.mirror` in
+  `bridge/room.mjs`, fed by `memory.onTurn`): they never take a turn, stop his speech or open the microphone. A
+  page that reconnects is sent the recent ones (the last six hours) and skips what it already shows.
 - **Reports:** JARVIS background jobs finishing or failing, new P1/P2 Needs Markus
   items, failed studio tasks — only after `awayMinutes` without dashboard input
   (or always, if chosen), silently during quiet hours. A job started with

@@ -12,10 +12,19 @@
  */
 
 const OPEN = 1
+const FEED_KEEP = 60
+const FEED_REPLAY_MS = 6 * 3600_000
 
 export function createRoom({ snapshotTurns = 24 } = {}) {
   const clients = new Set()
   let seq = 0
+
+  // Lines from outside the conversation (Telegram, a finished job), shown in every page's chat as
+  // they arrive and replayed to a page that connects later. Numbered within this room's lifetime
+  // (`epoch`), so a page can tell what it has already shown across a reconnect.
+  const epoch = String(Date.now())
+  const feed = []
+  let feedSeq = 0
 
   // The question being answered: who asked, and under which id on their page.
   let answering = null
@@ -148,6 +157,24 @@ export function createRoom({ snapshotTurns = 24 } = {}) {
       turnOpen = false
     },
 
+    /**
+     * Something said or reported through another channel. Pushed to every page at once, as a plain
+     * line: it never takes a turn, so nothing here stops his speech or wakes a microphone.
+     */
+    mirror({ source, role, text }) {
+      const item = { seq: ++feedSeq, ts: Date.now(), source, role, text }
+      feed.push(item)
+      if (feed.length > FEED_KEEP) feed.splice(0, feed.length - FEED_KEEP)
+      for (const client of clients) sendTo(client, { type: 'feed', epoch, items: [item] })
+      return item
+    },
+
+    /** A page that joins or comes back gets what it may have missed; it skips what it already shows. */
+    replayFeed(client) {
+      const items = feed.filter((i) => Date.now() - i.ts < FEED_REPLAY_MS)
+      if (items.length) sendTo(client, { type: 'feed', epoch, items })
+    },
+
     snapshot: () => ({ turns: recent.slice(-snapshotTurns), panels, blades }),
   }
 }
@@ -172,6 +199,7 @@ export function serveRoom(wss, room, startSession, log = () => {}) {
     // first turn. Refined later by the real init message.
     room.sendTo(client, { type: 'ready', servers: shared.servers(), resumed })
     if (resumed) room.sendTo(client, { type: 'sync', ...room.snapshot() })
+    room.replayFeed(client)
 
     socket.on('message', (raw) => shared?.onMessage(client, raw))
     socket.on('close', () => {

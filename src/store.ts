@@ -68,7 +68,13 @@ export type Turn = {
   text: string
   /** Tool names invoked while producing this turn, for the HUD readout. */
   tools?: string[]
+  /** Set when it came in by another channel rather than at this page: 'phone', 'job'. */
+  source?: string
 }
+
+/** The small tag shown beside a turn that did not start at this page. */
+export const sourceLabel = (source?: string) =>
+  !source ? '' : source === 'phone' ? 'Telegram' : source === 'job' ? 'Job' : source[0].toUpperCase() + source.slice(1)
 
 /**
  * An image JARVIS has put into orbit around the reactor.

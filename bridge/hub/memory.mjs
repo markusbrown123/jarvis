@@ -105,7 +105,14 @@ export function forget(id) {
 
 // ---------------------------------------------------------------- conversation log
 
-/** One line said by Markus or JARVIS. channel: voice | phone | typed. */
+const turnListeners = new Set()
+/** Called with every line logged, so the page can show what came in by another channel. */
+export function onTurn(fn) {
+  turnListeners.add(fn)
+  return () => turnListeners.delete(fn)
+}
+
+/** One line said by Markus or JARVIS. channel: voice | phone | job | typed. */
 export function logTurn({ channel = 'voice', role, text }) {
   const t = String(text ?? '').trim()
   if (!t) return
@@ -114,6 +121,13 @@ export function logTurn({ channel = 'voice', role, text }) {
     appendFileSync(LOG, JSON.stringify({ ts: Date.now(), channel, role, text: t.slice(0, 4000) }) + '\n', { mode: 0o600 })
   } catch (err) {
     console.warn('[memory] could not log a turn:', err.message)
+  }
+  for (const fn of turnListeners) {
+    try {
+      fn({ channel, role, text: t.slice(0, 4000) })
+    } catch (err) {
+      console.warn('[memory] a turn listener failed:', err.message)
+    }
   }
 }
 

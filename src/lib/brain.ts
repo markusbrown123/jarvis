@@ -75,6 +75,11 @@ export function watchRemote(fn: (ev: bridge.RemoteEvent) => void): void {
   if (usingBridge) bridge.watchRemote(fn)
 }
 
+/** Lines that came in by another channel (Telegram, a finished job). Bridge-only. */
+export function watchFeed(fn: (epoch: string, item: bridge.FeedItem) => void): void {
+  if (usingBridge) bridge.watchFeed(fn)
+}
+
 /** What this page missed if it opened mid-conversation. */
 export function watchSync(fn: (c: bridge.Catchup) => void): void {
   if (usingBridge) bridge.watchSync(fn)
