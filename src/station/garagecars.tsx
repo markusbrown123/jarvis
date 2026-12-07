@@ -63,7 +63,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 0.74], [0.08, 0.9], [0.22, 0.96], [0.5, 0.97], [0.8, 0.96], [0.94, 0.9], [1, 0.76]],
     glass: { from: 0.24, to: 0.76, roof: [[0.24, 1.0], [0.32, 1.3], [0.44, 1.44], [0.58, 1.45], [0.68, 1.38], [0.76, 1.05]], narrow: 0.84 },
     wheel: { r: 0.355, width: 0.3, rearWidth: 0.34, front: 1.5, rear: -1.48 },
-    box: { lower: 5, upper: 2.6 },
+    box: { lower: 5, upper: 3.8 },
     wing: false,
     panels: { door: [0.36, 0.72], hood: 0.8, boot: 0.2 },
   },
@@ -74,7 +74,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 0.76], [0.08, 0.92], [0.22, 0.99], [0.5, 0.98], [0.78, 0.96], [0.94, 0.84], [1, 0.62]],
     glass: { from: 0.22, to: 0.6, roof: [[0.22, 0.98], [0.3, 1.14], [0.4, 1.26], [0.5, 1.27], [0.6, 1.0]], narrow: 0.76 },
     wheel: { r: 0.36, width: 0.3, rearWidth: 0.37, front: 1.36, rear: -1.36 },
-    box: { lower: 5.5, upper: 2.6 },
+    box: { lower: 5.5, upper: 3.5 },
     wing: false,
     panels: { door: [0.3, 0.54], hood: 0.64, boot: 0.14 },
   },
@@ -85,7 +85,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 0.8], [0.08, 0.96], [0.25, 1.02], [0.5, 1.03], [0.8, 0.99], [0.94, 0.86], [1, 0.64]],
     glass: { from: 0.3, to: 0.62, roof: [[0.3, 0.96], [0.38, 1.06], [0.46, 1.12], [0.54, 1.09], [0.62, 0.9]], narrow: 0.72 },
     wheel: { r: 0.355, width: 0.31, rearWidth: 0.4, front: 1.38, rear: -1.34 },
-    box: { lower: 6, upper: 2.5 },
+    box: { lower: 6, upper: 3.3 },
     wing: true,
     panels: { door: [0.34, 0.56], hood: 0.7, boot: 0.22 },
   },
@@ -96,7 +96,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 1.0], [0.1, 1.07], [0.5, 1.09], [0.9, 1.08], [0.98, 0.98], [1, 0.9]],
     glass: { from: 0.4, to: 0.72, roof: [[0.4, 1.4], [0.45, 1.8], [0.52, 2.0], [0.62, 2.0], [0.7, 1.8], [0.72, 1.5]], narrow: 0.88 },
     wheel: { r: 0.44, width: 0.34, rearWidth: 0.34, front: 1.8, rear: -1.78 },
-    box: { lower: 6, upper: 3.8 },
+    box: { lower: 6, upper: 5 },
     wing: false,
     panels: { door: [0.42, 0.7], hood: 0.78, boot: 0.05 },
   },
@@ -107,7 +107,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 0.74], [0.1, 0.92], [0.24, 1.0], [0.5, 0.97], [0.78, 0.92], [0.94, 0.82], [1, 0.62]],
     glass: { from: 0.3, to: 0.64, roof: [[0.3, 0.98], [0.38, 1.08], [0.47, 1.14], [0.56, 1.09], [0.64, 0.92]], narrow: 0.7 },
     wheel: { r: 0.35, width: 0.27, rearWidth: 0.33, front: 1.36, rear: -1.3 },
-    box: { lower: 5.5, upper: 2.6 },
+    box: { lower: 5.5, upper: 3.5 },
     wing: true,
     panels: { door: [0.4, 0.62], hood: 0.74, boot: 0.2 },
   },
@@ -118,7 +118,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 0.76], [0.1, 0.9], [0.3, 0.93], [0.7, 0.93], [0.92, 0.87], [1, 0.68]],
     glass: { from: 0.2, to: 0.64, roof: [[0.2, 1.01], [0.3, 1.26], [0.44, 1.38], [0.56, 1.33], [0.64, 1.0]], narrow: 0.82 },
     wheel: { r: 0.34, width: 0.25, rearWidth: 0.28, front: 1.4, rear: -1.35 },
-    box: { lower: 5, upper: 2.5 },
+    box: { lower: 5, upper: 3.3 },
     wing: false,
     panels: { door: [0.34, 0.6], hood: 0.76, boot: 0.14 },
   },
@@ -129,7 +129,7 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
     half: [[0, 0.86], [0.1, 0.96], [0.5, 1.0], [0.9, 0.96], [1, 0.82]],
     glass: { from: 0.1, to: 0.74, roof: [[0.1, 1.34], [0.2, 1.7], [0.5, 1.84], [0.66, 1.78], [0.74, 1.3]], narrow: 0.9 },
     wheel: { r: 0.4, width: 0.3, rearWidth: 0.3, front: 1.5, rear: -1.45 },
-    box: { lower: 6, upper: 3.2 },
+    box: { lower: 6, upper: 4.2 },
     wing: false,
     panels: { door: [0.3, 0.7], hood: 0.82, boot: 0.1 },
   },
@@ -331,8 +331,8 @@ function buildRoadCar(kind: keyof typeof SPECS, detail: Detail): CarParts {
   const hull = loft(spec, { from: 0, to: 1, top, bottom: (u) => at(spec.bottom, u), half, detail, lower: spec.box.lower, upper: spec.box.upper, arches, ao: true })
   const gl = spec.glass
   const gHalf = (u: number) => half(u) * gl.narrow
-  const glass = loft(spec, { from: gl.from, to: gl.to, top: (u) => at(gl.roof, u), bottom: (u) => top(u) - 0.03, half: gHalf, detail, lower: 2.2, upper: 2.2 })
-  const roof = loft(spec, { from: gl.from + 0.07, to: gl.to - 0.07, top: (u) => at(gl.roof, u) + 0.012, bottom: (u) => at(gl.roof, u) - 0.12, half: (u) => gHalf(u) * 0.86, detail, lower: 2.2, upper: 2.2 })
+  const glass = loft(spec, { from: gl.from, to: gl.to, top: (u) => at(gl.roof, u), bottom: (u) => top(u) - 0.03, half: gHalf, detail, lower: 2.6, upper: 3 })
+  const roof = loft(spec, { from: gl.from + 0.07, to: gl.to - 0.07, top: (u) => at(gl.roof, u) + 0.012, bottom: (u) => at(gl.roof, u) - 0.12, half: (u) => gHalf(u) * 0.86, detail, lower: 2.6, upper: 3 })
   const paint: THREE.BufferGeometry[] = [hull, asPaint(roof)]
 
   const T = { tyre: [] as THREE.BufferGeometry[], rim: [] as THREE.BufferGeometry[], brake: [] as THREE.BufferGeometry[], caliper: [] as THREE.BufferGeometry[], chrome: [] as THREE.BufferGeometry[] }
@@ -340,8 +340,8 @@ function buildRoadCar(kind: keyof typeof SPECS, detail: Detail): CarParts {
     for (const s of [-1, 1]) wheel(T, s, s * (half(uOf(z)) * 0.88 - 0.03), w.r, z, w.r, ww, detail)
 
   const carbon: THREE.BufferGeometry[] = [
-    placed(new THREE.BoxGeometry(half(0.97) * 1.76, 0.035, 0.42), 0, 0.1, zOf(1) + 0.08),
-    placed(new THREE.BoxGeometry(half(0.03) * 1.5, 0.07, 0.34), 0, 0.2, zOf(0) - 0.04),
+    placed(new THREE.BoxGeometry(half(0.97) * 1.5, 0.035, 0.34), 0, 0.1, zOf(1) - 0.06),
+    placed(new THREE.BoxGeometry(half(0.03) * 1.3, 0.07, 0.3), 0, at(spec.bottom, 0) - 0.03, zOf(0) + 0.06),
   ]
   for (const s of [-1, 1]) carbon.push(placed(new THREE.BoxGeometry(0.06, 0.1, (spec.panels.door[1] - spec.panels.door[0] + 0.3) * spec.length), s * (half(0.5) * 0.93), at(spec.bottom, 0.5) + 0.07, 0))
   if (spec.wing) {
