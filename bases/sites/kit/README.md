@@ -37,6 +37,7 @@ npm install
 KIT_FAKE_MODEL=1 node dev.mjs           # canned answers, no key, no cost → http://localhost:8888
 ANTHROPIC_API_KEY=… node dev.mjs         # the real assistant
 npm test                                 # the API, end to end, against a stand-in model; and the explorer
+node tools/ship-browser-check.mjs        # a shipped client site end to end in real Chrome, desktop and phone width (below)
 # the explorer demo: http://localhost:8888/explorer/   ·   node tools/explorer.mjs check|slots|placeholders
 ```
 
@@ -95,6 +96,12 @@ That writes `out/ship/<client-id>/site/` (the live site, one widget script on ev
 - The feed tags every lead and booking with the site's name, its switches and its reminder wording, so JARVIS drafts follow-up only for sites whose package includes it, in that business's voice and signed by it (`../../../bridge/hub/sitekit.mjs`, patch in `bridge-patch/clientsites.patch`). A site without follow-up shows only as a line in the activity log.
 - JARVIS's close flow (`bridge/hub/closing.mjs`) builds the live site with whatever package is on the client's kit record.
 - Where the drafts finally go for a client (Markus's Needs list now; the separate client Gmail and Telegram he asked for are a later milestone) is not decided in code yet.
+
+## Checked end to end in a browser (2026-12-07)
+
+`node tools/ship-browser-check.mjs` (Playwright from `~/automaton-premium/qa/`, system Chrome; stand-in model, no key, no cost, Cal.com stubbed in the browser; shots in `/tmp/shipqa`) does what a real client goes through, without a deploy: creates a client through the admin function, runs `ship.mjs` against it for the `bot`, `followup` and `site` packages, posts the `admin.json` it wrote, serves the built site on its own address with the generated `_headers` (the Content-Security-Policy included) and the kit on another, then drives the site in Chrome at 1440 and 390 wide. 52 checks pass: the launcher is on the page, inside the viewport and 44px or more; the panel opens and fits (full screen on a phone); a question is answered through `/api/chat`; the booking button and the page's own booking link both go to the client's Cal.com address in a new tab; a lead sent from the widget reaches the feed tagged with the client; no sideways scroll on the home, services, contact and privacy pages; no Content-Security-Policy refusals or console errors; the form-only package shows no widget or booking link and `/api/chat` says 404 for it.
+
+Local differences from live: the client's origin is written straight to its record because the admin call takes only `https://` origins, and Strict-Transport-Security is dropped because it is `http://localhost`. The kit itself is already live at https://automaton-kit-markus.netlify.app (read-only probes 2026-12-07: `/kit/widget.js` 200 with CORS open, `/api/site?site=automaton` answers, `/api/feed` and `/api/admin/clients` 401 without the key, an unknown site 404). A client site on a real address still needs that address in the admin call's `origins` and a deploy of the built `site/` folder, both Markus's.
 
 ## What it costs to run
 
