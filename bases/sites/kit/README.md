@@ -23,7 +23,8 @@ Nothing is ever emailed or texted from here.
 | `public/kit/widget.js` | The widget. One script tag on any allowed site. |
 | `public/index.html` | Automaton Premium's page. |
 | `public/walkthroughs/` | The listing walkthrough page for agents (its sample tour is made from illustrations, `tools/rooms.py`). |
-| `public/explorer/` | The premium property explorer: scroll a tower, hover a floor, cutaway plan, room views, all from `property.json`. Demo: Calder Tower (fictional). See `../EXPLORER.md`. |
+| `public/explorer/` | The premium property explorer: scroll a tower, hover a floor, cutaway plan, room views, all from `property.json`. Demo: Calder Tower (fictional). The Calder explorer's Walk this residence opens it (`walk/tower.mjs`). `tools/walk.mjs scaffold|stage` swaps in real photos and Kling clips. See `../EXPLORER.md`. |
+| `public/explorer/walk/` | Walk mode: floors, then room to room with arrow keys or WASD, from `walk/tours.json`. `tools/walk.mjs stage|check`, `tools/walk-browser-check.mjs`. See `../EXPLORER.md`. |
 | `tools/explorer.mjs`, `tools/explorer-placeholders.mjs` | `check`, `slots`, `placeholders` for an explorer's data and images. No key needed. |
 | `sites/calder.mjs`, `lib/explorer-facts.mjs` | The demo's assistant, its facts written out of the explorer's `property.json`. |
 | `dev.mjs` | Local preview: the pages and the real handlers, leads kept in memory. |

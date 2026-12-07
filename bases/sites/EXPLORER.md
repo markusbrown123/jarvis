@@ -130,6 +130,54 @@ existing feed; nothing is sent from here. In the browser the page loads the kit'
 6. Render the slots, drop them in, set `hero.tower` and any hotspots with `?debug`, set `disclosure.imagery`, `check` again.
 7. Render at phone, tablet and desktop widths and look at each state. Then Markus deploys; JARVIS never does.
 
+## Walk mode (Street View for a property)
+
+`kit/public/explorer/walk/` (open `http://localhost:8888/explorer/walk/`): click a floor, see its rooms, then walk room to room with
+the arrow keys or WASD, or the on-screen pad and the route map. Moving forward pushes into the next room, left and right slide,
+back pulls out; the still also drifts slightly with the mouse. `V` plays a transition video between two rooms where one exists
+(any key skips it), `M` hides the map. Deep links work: `#/ridge-rd/study`. Everything is in `walk/tours.json`: levels (the
+floors), nodes (a room: image, alt, blurb, `links` to neighbours by direction, `at` for the map) and `clips` (a video for one
+`from>to` move). Links are written as a route and also walk back; S always retraces your steps. `nav.mjs` holds the graph and
+keys and is covered by `test/walk.test.mjs`.
+
+```bash
+cd bases/sites/kit
+node tools/walk.mjs stage           # copy the Ridge Rd photos and draft clips from ~/RealEstate/Inbox into walk/media/ (git-ignored)
+node tools/walk.mjs check           # validate tours.json and report which images and clips are on disk
+node tools/walk-browser-check.mjs   # drive the page in Chrome: floors, keys, clip, deep link, Furman tab, phone width (needs Playwright)
+```
+
+Two tours: **117 Ridge Rd** (Rumson NJ; 11 of Markus's listing photos, a house, so two floors: Grounds and Inside) and **90 Furman St,
+Apt 1010** (Brooklyn; the Zillow photos could not be downloaded, so it shows drawn placeholders, labelled as such, until they arrive).
+Rights: the Ridge Rd photos belong to the listing's agent and photographer, so they never enter git (`walk/media/` is ignored), the page
+labels itself an internal practice sample, and it is not deployed. A fresh clone shows a "photos not on this machine" card until `stage` is run.
+
+What is honest and what is not: the Ridge Rd route follows the photo order and there was no floor plan, so it is indicative, not the
+real layout. The video transitions are the free crossfade drafts from `bases/realestate` (the paid Kling start/end-frame clips do not
+exist yet); when they do, they are dropped in at the same `clips` paths and nothing else changes. No paid call is made by anything here.
+
+**The tower leads into the walk (floor, residence, room, then walk).** In the Calder explorer, the floor plan's panel has
+Walk this residence, and each room view has one too (it opens the walk standing in that very room). The walk page builds the
+residence's tour on demand from `property.json` (`walk/tower.mjs`, address `walk/#/calder-21A/primary`): the rooms that have a
+view, in plan order, each link written by which way the plan turns (living to the bedroom to its east is forward, the bath south
+of that is a right turn). Its Floors panel becomes the residence, and Back to the floor plan returns to the same residence and
+room. The Calder Tower tab opens the cheapest residence still on sale. `towers` in `tours.json` lists which property files to
+read. All 74 residences make a valid tour; each has three rooms with views today, because the placeholder set draws three per type.
+Video transitions for a residence go in `property.json` as `"walk": {"clips": {"A": {"living>primary": "walk/media/calder/A-1.mp4"}}}`
+(path from the explorer folder, per residence type); nothing else changes.
+
+**Swapping in the real thing, when it exists.**
+- Kling clips (paid, needs Markus's yes and a cap; the run is `bases/realestate/transitions.py run --go`, never started from here):
+  once they are in `bases/realestate/out/<listing id>/transitions/kling_o3_flf/t-NN.mp4`, `node tools/walk.mjs stage` copies those
+  over the free drafts (it says how many of each), and `tours.json`'s disclosure note is edited to say Kling.
+- Furman St photos: put them in `~/RealEstate/Inbox/furman-st/`, run `node tools/walk.mjs scaffold furman-st` (one room per photo,
+  in file order, replaces the drawn placeholders) then `stage`; look at each photo and write its name, alt text and blurb; the
+  check warns until the `needsNaming` flags are gone. The folder is empty today, and Zillow blocks the download, so this needs his
+  signed-in Chrome or the photos by hand.
+
+Not done: only checked in Chrome at 1440 and 390 wide, not Safari, Firefox or a screen reader; no true 360 panoramas (stills only, so
+"look around" is a parallax drift, not a turn); no swipe gestures.
+
 ## What is not done, or not verified
 
 - Checked in Chromium by script at 390, 820, 1024 and 1440 widths (touch and mouse): scroll, hover, tap, cutaway, level switcher, room views, back stack, deep links, ft/m, the assistant opening with the unit, Book a Call with a stubbed link. **Not** in Safari or Firefox, on a real phone, or with a screen reader.

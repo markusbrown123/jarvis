@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+// Walk mode's tool. Sends nothing, needs no key, makes no paid call.
+//
+//   node tools/walk.mjs check [--data public/explorer/walk/tours.json]   validate every tour and report which images and clips are on disk
+//   node tools/walk.mjs stage [--inbox ~/RealEstate/Inbox]               copy each tour's photos and transition clips into walk/media/ (Kling clips win over the free drafts)
+//   node tools/walk.mjs scaffold <tour id> [--inbox ...]                 rebuild a placeholder tour from the photos that arrived in its inbox folder (rooms still to be named)
+//
+// The photos and clips of a real listing stay out of git: walk/media/ is ignored, so a clone shows a "photos not on this machine" card.
+import { existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { validateTour } from '../public/explorer/walk/nav.mjs'
+import { indexProperty } from '../public/explorer/model.mjs'
+import { unitTour, walkable } from '../public/explorer/walk/tower.mjs'
+import { clipSource, scaffoldTour } from './walk-lib.mjs'
+
+const KIT = fileURLToPath(new URL('..', import.meta.url))
+const argv = process.argv.slice(2)
+const cmd = argv.find((a) => !a.startsWith('--'))
+const opt = (n, d) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : d)
+const dataPath = resolve(opt('data', join(KIT, 'public/explorer/walk/tours.json')))
+const walkDir = dirname(dataPath)
+const inbox = resolve(opt('inbox', join(homedir(), 'RealEstate/Inbox')))
+const file = JSON.parse(readFileSync(dataPath, 'utf8'))
+const tours = file.tours
+const REALESTATE = resolve(KIT, '../../realestate')
+
+function check() {
+  let bad = 0
+  for (const t of tours) {
+    const { errors, warnings } = validateTour(t)
+    const imgs = t.nodes.map((n) => n.image)
+    const clips = Object.values(t.clips ?? {})
+    const have = (list) => list.filter((p) => existsSync(join(walkDir, p))).length
+    console.log(`${t.id}: ${t.nodes.length} rooms (${have(imgs)} images on disk), ${clips.length} clips (${have(clips)} on disk), ${t.levels.length} level(s)`)
+    for (const e of errors) console.log(`  ERROR ${e}`)
+    for (const w of warnings) console.log(`  warn  ${w}`)
+    bad += errors.length
+  }
+  for (const tw of file.towers ?? []) {
+    const ix = indexProperty(JSON.parse(readFileSync(resolve(walkDir, tw.property), 'utf8')))
+    const units = [...ix.units.values()].filter(walkable)
+    let ok = 0
+    for (const u of units) {
+      const { errors } = validateTour(unitTour(ix, u.id))
+      for (const e of errors) console.log(`  ERROR ${e}`)
+      bad += errors.length
+      if (!errors.length) ok++
+    }
+    console.log(`${tw.id}: ${ok} of ${units.length} walkable residences make a valid tour (of ${ix.units.size} residences)`)
+  }
+  process.exit(bad ? 1 : 0)
+}
+
+function stage() {
+  for (const t of tours) {
+    const src = t.source?.inbox && join(inbox, t.source.inbox)
+    if (!src || !existsSync(src)) {
+      console.log(`${t.id}: nothing staged, no folder at ${src ?? '(no source)'}`)
+      continue
+    }
+    let n = 0
+    const copy = (from, rel) => {
+      if (!existsSync(from)) return console.log(`  missing ${from}`)
+      mkdirSync(dirname(join(walkDir, rel)), { recursive: true })
+      copyFileSync(from, join(walkDir, rel))
+      n++
+    }
+    for (const node of t.nodes) {
+      if (!node.image.startsWith('media/')) continue
+      copy(join(src, node.image.split('/').pop()), node.image)
+    }
+    const work = join(src, 'walkthrough/work')
+    const kling = resolve(opt('kling', join(REALESTATE, 'out', t.source.listing ?? t.id, 'transitions/kling_o3_flf')))
+    const used = { kling: 0, draft: 0 }
+    for (const rel of Object.values(t.clips ?? {})) {
+      const num = rel.match(/t-(\d+)\.mp4$/)?.[1]
+      const c = clipSource(num, { kling, work }, existsSync)
+      if (!c) console.log(`  no clip for ${rel}`)
+      else {
+        copy(c.from, rel)
+        used[c.kind]++
+      }
+    }
+    console.log(`${t.id}: staged ${n} files from ${src}; clips: ${used.kling} Kling, ${used.draft} free draft${used.kling ? ' (the disclosure note in tours.json still says drafts; update it)' : ''}`)
+  }
+}
+
+function scaffold() {
+  const id = argv.filter((a) => !a.startsWith('--'))[1]
+  const i = tours.findIndex((t) => t.id === id)
+  if (i < 0) return console.log(`no tour "${id}" in ${dataPath}`) || process.exit(2)
+  const src = join(inbox, tours[i].source?.inbox ?? id)
+  const files = existsSync(src) ? readdirSync(src) : []
+  const next = scaffoldTour(tours[i], files)
+  if (!next) return console.log(`${id}: no photos in ${src} yet, so nothing changed`)
+  tours[i] = next
+  writeFileSync(dataPath, JSON.stringify(file, null, 2) + '\n')
+  console.log(`${id}: ${next.nodes.length} rooms from ${src}. Now: node tools/walk.mjs stage, then look at each photo and fill in each room's name, alt text and blurb (the check warns until needsNaming is removed).`)
+}
+
+if (cmd === 'check') check()
+else if (cmd === 'scaffold') scaffold()
+else if (cmd === 'stage') stage()
+else {
+  console.log('usage: node tools/walk.mjs check|stage|scaffold <tour id>')
+  process.exit(2)
+}

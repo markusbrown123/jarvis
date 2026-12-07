@@ -5,3 +5,6 @@ node_modules
 .design-refs/
 .playwright-cli/
 .site-audit/
+
+# Walk mode media: photos and clips staged from ~/RealEstate/Inbox, never committed
+public/explorer/walk/media/

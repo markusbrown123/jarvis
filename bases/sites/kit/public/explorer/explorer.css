@@ -32,6 +32,7 @@ h1, h2, h3, p { margin: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 22px; border: 1px solid var(--accent); border-radius: var(--r-btn);
   background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; letter-spacing: var(--track); text-transform: var(--case); text-decoration: none; white-space: nowrap;
   transition: transform .2s var(--ease), background .2s, color .2s; }
+a.btn { text-decoration: none; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: scale(.98); }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }

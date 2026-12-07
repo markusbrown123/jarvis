@@ -386,6 +386,10 @@ async function boot() {
   const planOpen = () => !planEl.hidden
   const roomOpen = () => !roomEl.hidden
 
+  const walkable = (u) => u.rooms.filter((r) => r.image).length >= 2
+  const walkHref = (u, roomId) => new URL(`walk/#/${P.id}-${u.id}${roomId ? `/${roomId}` : ''}`, DATA).href
+  const walkLink = (u, roomId, cls) => (walkable(u) ? `<a class="${cls}" data-walk href="${esc(walkHref(u, roomId))}">${esc(c.walk)}</a>` : '')
+
   const crumb = (u, extra = '') => `<span class="crumbs">${esc(P.name)} · ${esc(c.floor)} <b>${esc(u.level)}</b> · <b>${esc(u.name)}</b>${extra}</span>`
 
   function pickOnLevel(level, fromUnit) {
@@ -406,7 +410,7 @@ async function boot() {
     const hots = u.rooms.filter((r) => r.hotspot).map((r) => `<button type="button" class="hot" data-act="room" data-room="${esc(r.id)}" style="left:${r.hotspot.x}%;top:${r.hotspot.y}%" aria-label="${esc(`${r.number}. ${r.name}`)}"><b>${r.number}</b><span>${esc(r.label)}</span></button>`).join('')
     const levels = [...ix.levelsWithUnits].reverse().map((lv) => `<button type="button" class="lv${floorSummary(ix.byLevel.get(lv)).available ? ' open' : ''}" data-act="level" data-level="${lv}" ${lv === u.level ? 'aria-current="true"' : ''} aria-label="${esc(`${c.floor} ${lv}`)}">${lv}</button>`).join('')
     planEl.innerHTML = `
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u)}${unitToggle()}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u)}${unitToggle()}${walkLink(u, null, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 <div class="vbody">
   <div class="plan-col">
     <div class="plan-scroll"><div class="canvas">
@@ -424,7 +428,7 @@ async function boot() {
     <div class="price-row"><span class="eyebrow">${esc(u.status === 'available' ? c.from : f.status(u.status))}</span>${u.status === 'available' ? `<b>${esc(f.price(u.price))}</b>` : ''}</div>
     <p class="blurb">${esc(u.blurb ?? '')}</p>
     ${u.view ? `<p class="kv"><span>${esc(c.view)}</span>${esc(u.view)}</p>` : ''}
-    <div class="cta"><button type="button" class="btn" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn ghost" data-act="book-unit">${esc(c.book)}</button></div>
+    <div class="cta">${walkLink(u, null, 'btn')}<button type="button" class="btn${walkable(u) ? ' ghost' : ''}" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn ghost" data-act="book-unit">${esc(c.book)}</button></div>
     <h3>${esc(c.rooms)}</h3>
     <ol class="rooms" style="list-style:none;padding:0;margin:0">${u.rooms
       .filter((r) => r.hotspot)
@@ -457,7 +461,7 @@ async function boot() {
       roomEl.innerHTML = `
 <img class="room-img" src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
 <div class="shade2"></div>
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}${unitToggle()}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}${unitToggle()}${walkLink(u, room.id, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 <div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><p class="size" data-r="size"></p><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><p class="room-imagery">${esc(label)}</p></div>`
     } else {
       const img = $('.room-img', roomEl)
@@ -476,6 +480,8 @@ async function boot() {
     $('[data-r="size"]', roomEl).textContent = `${c.roomSize}: ${f.dims(room.size)}`
     $('.room-tabs', roomEl).innerHTML = tabs.map((r) => `<button type="button" data-act="room" data-room="${esc(r.id)}" aria-pressed="${r.id === room.id}">${esc(r.label)}</button>`).join('')
     $('.crumbs', roomEl).outerHTML = crumb(u, ` · ${esc(room.name)}`)
+    const wl = $('[data-walk]', roomEl)
+    if (wl) wl.href = walkHref(u, room.id)
   }
 
   const focusables = (root) => $$('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])', root).filter((el) => el.offsetParent !== null || el === document.activeElement)

@@ -51,6 +51,7 @@ export const DEFAULT_COPY = {
   rooms: 'Rooms',
   roomSize: 'Room size',
   view: 'Views',
+  walk: 'Walk this residence',
   tour: 'Private Tour',
   book: 'Book a Call',
   nextFloor: 'Floor up',

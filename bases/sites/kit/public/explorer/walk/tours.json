@@ -1,0 +1,285 @@
+{
+  "towers": [
+    {
+      "id": "calder",
+      "property": "../property.json",
+      "back": "../index.html"
+    }
+  ],
+  "tours": [
+    {
+      "id": "ridge-rd",
+      "name": "117 Ridge Rd",
+      "short": "Ridge Rd",
+      "place": "Rumson, NJ",
+      "facts": "Listing data (Zillow, MoreMLS): 5 bed, 7 bath, 6,048 sq ft, built 2006, 2.06 acres. Off market.",
+      "source": {
+        "inbox": "ridge-rd"
+      },
+      "disclosure": {
+        "label": "Internal practice sample",
+        "note": "Built from the listing's own photos to test the walk. The photos belong to the listing's agent and photographer, so this is not published and not for outreach. The route follows the photo order; there was no floor plan, so it is indicative, not the real layout. The video transitions are free draft crossfades, not Kling clips."
+      },
+      "levels": [
+        {
+          "id": "grounds",
+          "name": "Grounds",
+          "blurb": "Outside, from the drive.",
+          "entry": "exterior"
+        },
+        {
+          "id": "main",
+          "name": "Inside",
+          "blurb": "The rooms the photos cover, in photo order.",
+          "entry": "entry"
+        }
+      ],
+      "start": "exterior",
+      "nodes": [
+        {
+          "id": "exterior",
+          "level": "grounds",
+          "name": "Front of the house",
+          "image": "media/ridge-rd/photo-01.jpg",
+          "alt": "A white clapboard house with a covered porch, seen across a lawn and a curved gravel drive",
+          "blurb": "The house from the circular drive.",
+          "at": [
+            8,
+            50
+          ],
+          "links": {
+            "forward": "entry"
+          }
+        },
+        {
+          "id": "entry",
+          "level": "main",
+          "name": "Entry",
+          "image": "media/ridge-rd/photo-02.jpg",
+          "alt": "A front hall with the door open to the lawn, a stair rail on the left, a wooden bench and a large abstract painting",
+          "blurb": "The front door, a wooden bench and a large abstract painting.",
+          "at": [
+            22,
+            50
+          ],
+          "links": {
+            "forward": "hall"
+          }
+        },
+        {
+          "id": "hall",
+          "level": "main",
+          "name": "Stair hall",
+          "image": "media/ridge-rd/photo-03.jpg",
+          "alt": "A hall with a curved staircase on the right, running back to a room with many windows",
+          "blurb": "A curved staircase on the right; the hall runs back toward a bright room.",
+          "at": [
+            36,
+            50
+          ],
+          "links": {
+            "forward": "gallery"
+          }
+        },
+        {
+          "id": "gallery",
+          "level": "main",
+          "name": "Hall toward the living space",
+          "image": "media/ridge-rd/photo-04.jpg",
+          "alt": "A hall with a painting above a long wooden bench, and an archway opening to a sitting area",
+          "blurb": "The hall opens through an archway to the living space.",
+          "at": [
+            50,
+            50
+          ],
+          "links": {
+            "forward": "family",
+            "left": "study",
+            "right": "powder"
+          }
+        },
+        {
+          "id": "study",
+          "level": "main",
+          "name": "Study",
+          "image": "media/ridge-rd/photo-05.jpg",
+          "alt": "A study with dark walls, a white curved desk and a large portrait of a white horse",
+          "blurb": "Dark walls, a white curved desk and a portrait of a white horse.",
+          "at": [
+            50,
+            18
+          ],
+          "links": {
+            "forward": "study-b"
+          }
+        },
+        {
+          "id": "study-b",
+          "level": "main",
+          "name": "Study, from the desk",
+          "image": "media/ridge-rd/photo-06.jpg",
+          "alt": "The same study from the desk, with patterned curtains at the window",
+          "blurb": "The same room from the desk, with patterned curtains at the window.",
+          "at": [
+            64,
+            14
+          ],
+          "links": {}
+        },
+        {
+          "id": "powder",
+          "level": "main",
+          "name": "Powder room",
+          "image": "media/ridge-rd/photo-07.jpg",
+          "fit": "contain",
+          "alt": "A small white tiled bathroom with a pedestal sink and a black-framed mirror",
+          "blurb": "A small tiled room with a pedestal sink and a black-framed mirror.",
+          "at": [
+            50,
+            82
+          ],
+          "links": {}
+        },
+        {
+          "id": "family",
+          "level": "main",
+          "name": "Family room",
+          "image": "media/ridge-rd/photo-08.jpg",
+          "alt": "A long living room with cream sofas, leather chairs, a fireplace and a wall of French windows onto the lawn",
+          "blurb": "Cream sofas, leather chairs, a fireplace and windows onto the lawn.",
+          "at": [
+            66,
+            50
+          ],
+          "links": {
+            "forward": "fireplace"
+          }
+        },
+        {
+          "id": "fireplace",
+          "level": "main",
+          "name": "Fireplace wall",
+          "image": "media/ridge-rd/photo-09.jpg",
+          "alt": "A built-in fireplace wall with shelves and a wall of woven plates, and a kitchen bar visible to the right",
+          "blurb": "Built-in shelves, a wall of woven plates, and the kitchen bar beyond.",
+          "at": [
+            78,
+            50
+          ],
+          "links": {
+            "forward": "sitting"
+          }
+        },
+        {
+          "id": "sitting",
+          "level": "main",
+          "name": "Sitting room",
+          "image": "media/ridge-rd/photo-10.jpg",
+          "alt": "A sitting room with four white armchairs around a glass table in front of French doors",
+          "blurb": "Four armchairs around a glass table, in front of a wall of French doors.",
+          "at": [
+            88,
+            40
+          ],
+          "links": {
+            "forward": "billiard"
+          }
+        },
+        {
+          "id": "billiard",
+          "level": "main",
+          "name": "Billiard room",
+          "image": "media/ridge-rd/photo-11.jpg",
+          "alt": "A billiard room with a pool table under a long pendant light, French doors and striped curtains",
+          "blurb": "A pool table under a long pendant light, with French doors to the lawn.",
+          "at": [
+            92,
+            62
+          ],
+          "links": {}
+        }
+      ],
+      "clips": {
+        "exterior>entry": "media/ridge-rd/t-01.mp4",
+        "entry>hall": "media/ridge-rd/t-02.mp4",
+        "hall>gallery": "media/ridge-rd/t-03.mp4",
+        "gallery>study": "media/ridge-rd/t-04.mp4",
+        "study>study-b": "media/ridge-rd/t-05.mp4",
+        "family>fireplace": "media/ridge-rd/t-08.mp4",
+        "fireplace>sitting": "media/ridge-rd/t-09.mp4",
+        "sitting>billiard": "media/ridge-rd/t-10.mp4"
+      }
+    },
+    {
+      "id": "furman-st",
+      "name": "90 Furman St, Apt 1010",
+      "short": "Furman St",
+      "place": "Brooklyn, NY 11201",
+      "facts": "Address and unit are from the listing Markus supplied. No photos or other details have been collected yet.",
+      "source": {
+        "inbox": "furman-st"
+      },
+      "disclosure": {
+        "label": "Placeholder drawings, not this apartment",
+        "note": "The listing's photos were not available (Zillow blocked the download), so the rooms are drawings from the explorer's placeholder pipeline to show how the walk works. The real rooms replace these once the listing's photos are added."
+      },
+      "levels": [
+        {
+          "id": "10",
+          "name": "Floor 10",
+          "blurb": "Apt 1010. More floors appear when the building's listings are added.",
+          "entry": "living"
+        }
+      ],
+      "start": "living",
+      "nodes": [
+        {
+          "id": "living",
+          "level": "10",
+          "name": "Living room",
+          "image": "../img/rooms/A-living.svg",
+          "placeholder": true,
+          "alt": "A drawn placeholder of a living room with a wall of windows",
+          "blurb": "Placeholder drawing.",
+          "at": [
+            50,
+            50
+          ],
+          "links": {
+            "left": "primary",
+            "right": "bath"
+          }
+        },
+        {
+          "id": "primary",
+          "level": "10",
+          "name": "Primary bedroom",
+          "image": "../img/rooms/A-primary.svg",
+          "placeholder": true,
+          "alt": "A drawn placeholder of a bedroom",
+          "blurb": "Placeholder drawing.",
+          "at": [
+            20,
+            50
+          ],
+          "links": {}
+        },
+        {
+          "id": "bath",
+          "level": "10",
+          "name": "Bathroom",
+          "image": "../img/rooms/A-bath.svg",
+          "placeholder": true,
+          "alt": "A drawn placeholder of a bathroom",
+          "blurb": "Placeholder drawing.",
+          "at": [
+            80,
+            50
+          ],
+          "links": {}
+        }
+      ],
+      "clips": {}
+    }
+  ]
+}
