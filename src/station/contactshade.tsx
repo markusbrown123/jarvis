@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { blobTexture } from './floor'
 import { CASES } from './garage'
-import { DECK_TOP, GARAGE, hallToWorld, TABLE } from './layout'
+import { DECK_TOP, hallToWorld, TABLE } from './layout'
 import { LOUNGERS, PLANTERS, SIDE_TABLES, STOOLS } from './terraceplan'
 
 /**
@@ -25,10 +25,10 @@ const SHADES: Shade[] = [
   ...STOOLS.map((s): Shade => ({ x: s.x, y: 0, z: s.z, w: 0.6, d: 0.6, k: 0.6 })),
   ...PLANTERS.map((p): Shade => ({ x: p.x, y: 0, z: p.z, w: 1.3, d: 1.3, k: 0.65 })),
   { x: TABLE.x, y: 0, z: TABLE.z, w: TABLE.r * 2.6, d: TABLE.r * 2.6, k: 0.6 },
-  ...CASES.map((deep): Shade => {
-    // Out past the vitrine's base (about 2.3 m wide, a metre out from the wall), so it shows round its foot.
-    const [x, z] = hallToWorld(-GARAGE.half + 0.95, deep)
-    return { x, y: 0, z, w: 2.6, d: 3.1, k: 0.75 }
+  ...CASES.map((c): Shade => {
+    // Out past the vitrine's base (about 2.3 m wide, a metre out from the niche's back), so it shows round its foot.
+    const [x, z] = hallToWorld(c.right, c.deep + 0.95)
+    return { x, y: 0, z, w: 3.1, d: 2.6, k: 0.75 }
   }),
 ]
 

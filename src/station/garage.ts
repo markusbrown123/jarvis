@@ -71,7 +71,7 @@ export function parseGarage(raw: unknown): GarageData {
     }
   })
   const cases = objects(o.cases).map((c): CaseEntry => ({ colour: str(c.colour ?? c.color, ''), label: str(c.label, 'Suit') }))
-  return { motto: str(o.motto, ''), cars: cars.slice(0, 24), cases: cases.slice(0, CASES.length) }
+  return { motto: str(o.motto, ''), cars: cars.slice(0, 24), cases: cases.slice(-CASES.length) }
 }
 
 /** Read once when the garage mounts; reload the page after editing the file. */
@@ -97,13 +97,23 @@ export const CEIL = 6.4
 export const STRIP_Y = CEIL - 0.03
 /** A ceiling light panel (metres: `wid` across the hall, `len` along it); `k` scales how hard it lights the probes and the floor. */
 export type Strip = { right: number; deep: number; len: number; wid: number; k: number; tone: 'cool' | 'cyan' }
-/** The one big luminous section over the aisle, with dark beams running down its length. */
-export const LUMINOUS = { right: 0, deep: 12.6, wid: 3, len: 14 }
-export const BEAMS = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]
+/**
+ * The hall follows the single-level plan (docs/renders/single-level, plan.py): `right` is minus the
+ * plan's x, `deep` is the plan's y less 18. From the portal: the Tumbler's recess and the armour niche
+ * on the right, the walking path down the right of the drive aisle, the work bay (empty lift, tool
+ * wall, storage and gun wall, arcade) on the left, then three bays a side and the apron at the door.
+ */
+/** The one big luminous section over the drive aisle, with dark beams running across the hall. */
+export const LUMINOUS = { right: -2.3, deep: 14, wid: 3, len: 22 }
+export const BEAMS = [-13.5, -10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5, 13.5]
+/** The bays: three a side, 4.5 m wide and 7 m deep, each car facing the aisle (`right` is each bay's middle). */
+export const BAYS = { west: 8.3, east: -10, deep: [15.25, 19.75, 24.25], wid: 4.5, len: 7 }
 export const STRIPS: Strip[] = [
   { ...LUMINOUS, k: 0.14, tone: 'cool' },
-  // A row of bright panels down each side wall, and a pair over the entry.
-  ...[-8.4, 8.4].flatMap((right) => [7, 12.5, 18].map((deep): Strip => ({ right, deep, len: 2.4, wid: 0.9, k: 0.7, tone: 'cool' }))),
+  // A bright panel over every bay, one over the Tumbler, one over the work bay, and a pair over the entry.
+  ...[BAYS.west, BAYS.east].flatMap((right) => BAYS.deep.map((deep): Strip => ({ right, deep, len: 2.4, wid: 0.9, k: 0.7, tone: 'cool' }))),
+  { right: 11.5, deep: 5, len: 2.4, wid: 0.9, k: 0.8, tone: 'cool' },
+  { right: -11.5, deep: 4.6, len: 2.4, wid: 0.9, k: 0.7, tone: 'cool' },
   ...[-3, 3].map((right): Strip => ({ right, deep: 1.8, len: 2.4, wid: 0.9, k: 1, tone: 'cool' })),
 ]
 
@@ -111,10 +121,10 @@ export const STRIPS: Strip[] = [
 export type Sconce = { wall: 'left' | 'right' | 'far' | 'near'; at: number }
 export const SCONCE_Y = 2.1
 export const SCONCES: Sconce[] = [
-  ...[7.9, 12.5, 17.1].map((at): Sconce => ({ wall: 'left', at })),
-  ...[3.5, 8, 12.5].map((at): Sconce => ({ wall: 'right', at })),
-  ...[-6.5, 6.5].map((at): Sconce => ({ wall: 'far', at })),
-  ...[-4.4, 4.4].map((at): Sconce => ({ wall: 'near', at })),
+  ...[16, 20.5, 25].map((at): Sconce => ({ wall: 'left', at })),
+  ...[15, 19.5, 24].map((at): Sconce => ({ wall: 'right', at })),
+  ...[6, 12].map((at): Sconce => ({ wall: 'far', at })),
+  ...[-6.6, 4.3].map((at): Sconce => ({ wall: 'near', at })),
 ]
 
 /** The equipment corner: stacks of tyres (right, deep, how many), and crates and drums. */
@@ -122,24 +132,28 @@ export const SCONCES: Sconce[] = [
 export const TYRE_STACKS: [number, number, number][] = []
 export const DRUMS: [number, number][] = []
 export const CRATES: [number, number, number][] = []
-/** The storage wall along the far wall's left side (right r0..r1, 0.6 m deep against the wall, under 2.4 m: the blueprints hang above it). */
-export const STORAGE = { r0: -10.4, r1: -4.4, depth: 0.6, top: 2.4 }
+/** The storage and gun wall along the work bay's near wall (right r0..r1, 0.6 m deep off the wall, under 2.4 m). */
+export const STORAGE = { r0: -15.4, r1: -9.4, depth: 0.6, top: 2.4 }
+/** The arcade machine against the same wall, just past the gun wall, with room to stand and play in front. */
+export const ARCADE = { right: -8.55, deep: 0.42 }
 
-/** The far end fades to black from here (metres in) over this far: the Batcave's deep dark. */
-export const FAR_DARK = { from: 19, span: 7, floor: 0.2 }
+/** The far end fades to black from here (metres in) over this far: past the bays, towards the door. */
+export const FAR_DARK = { from: 27.5, span: 5, floor: 0.25 }
 
-/** The suit cases along the left wall (metres in) and the tool wall after them. */
-export const CASES = [5.6, 10.2, 14.8, 19.4]
-export const TOOLS = { deep: 23.5, width: 4.4 }
-/** The workbench zone's bounds (right, deep) and the island's place in it. */
-export const BENCH = { right0: 5.2, right1: 10.8, deep0: 13.2, deep1: 25.3, island: [8.0, 19.2] as [number, number] }
-export const HERO: [number, number] = [0, 22.2]
-export const DOOR = { half: 4, h: 5.6 }
+/** The armour: one full-height glass case in its own niche against the near wall, right of the portal, its front to the hall. */
+export const CASES = [{ right: 6.2, deep: 0 }]
+/** The tool wall on the work bay's side wall. */
+export const TOOLS = { deep: 4.8, width: 4.4 }
+/** The work bay's bounds (right, deep), its empty two-post lift's middle, and the kerb that keeps the lift apart. */
+export const WORKBAY = { right0: -16, right1: -7, deep0: 0, deep1: 9.2, lift: [-11.6, 5.6] as [number, number], kerb: 2.6 }
+export const HERO: [number, number] = [11.5, 5]
+/** The roll-up door in the far wall, on the drive aisle's line (its middle is `right`). */
+export const DOOR = { half: 5, h: 5.6, right: -2.5 }
 
 /** The two wall switches by the entrance (hall-local right, height): LEDs (blue, purple, amber, cyan accents) and the main lights (ceiling, sconces, haze). */
 export const SWITCHES = [
-  { kind: 'led', label: 'LEDs', right: 4.55, y: 1.35 },
-  { kind: 'main', label: 'main lights', right: 5.35, y: 1.35 },
+  { kind: 'led', label: 'LEDs', right: -4.55, y: 1.35 },
+  { kind: 'main', label: 'main lights', right: -5.35, y: 1.35 },
 ] as const
 export type SwitchKind = (typeof SWITCHES)[number]['kind']
 

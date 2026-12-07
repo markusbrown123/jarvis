@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
-import { BENCH, CEIL, darkEnd, noSun, STRIP_Y, STRIPS, stripWorld, type GarageQuality } from './garage'
+import { ARCADE, CEIL, darkEnd, noSun, STRIP_Y, STRIPS, stripWorld, type GarageQuality } from './garage'
 import type { Planar } from './garagereflect'
 import { GARAGE } from './layout'
 
@@ -42,8 +42,8 @@ export type ZoneName = 'bay' | 'wall' | 'bench'
 /** How much of each light a zone's probe sees. */
 const WEIGHTS: Record<ZoneName, { cool: number; amber: number; cyan: number; at: [number, number, number] }> = {
   bay: { cool: 1, amber: 0.35, cyan: 0.5, at: [0, 1.5, 13] },
-  wall: { cool: 0.5, amber: 2.4, cyan: 0.2, at: [6.5, 1.7, 13] },
-  bench: { cool: 0.5, amber: 0.2, cyan: 2.6, at: [-7, 1.6, 19] },
+  wall: { cool: 0.5, amber: 2.4, cyan: 0.2, at: [-6.2, 1.7, 2.2] },
+  bench: { cool: 0.5, amber: 0.2, cyan: 2.6, at: [11.6, 1.6, 4.6] },
 }
 
 // A dark, cold workshop, not a neon club: steel-white work light, a little warm practical amber, and the
@@ -104,8 +104,8 @@ export function makeProbes(gl: THREE.WebGLRenderer, size: number) {
     for (const x of [-W / 2 + 0.1, W / 2 - 0.1]) put(new THREE.BoxGeometry(0.1, 0.1, L - 2), glow(LIGHT.blue, 3), x, 0.2, L / 2)
     put(new THREE.BoxGeometry(0.1, 0.12, L - 2), glow(LIGHT.purple, 3.2), -W / 2 + 0.1, 5.3, L / 2)
     put(new THREE.BoxGeometry(W - 2, 0.12, 0.1), glow(LIGHT.purple, 3.2), 0, 5.6, L - 0.2)
-    // The hologram's glow over the bench.
-    put(new THREE.SphereGeometry(0.9, 12, 8), glow(LIGHT.cyan, w.cyan * 6), -BENCH.island[0], 1.5, BENCH.island[1])
+    // The arcade screen's glow in the work bay.
+    put(new THREE.SphereGeometry(0.5, 12, 8), glow(LIGHT.cyan, w.cyan * 3), -ARCADE.right, 1.5, ARCADE.deep + 0.6)
     const rt = pmrem.fromScene(s, 0.04, 0.1, 100, { size, position: new THREE.Vector3(...w.at) })
     targets.push(rt)
     probes[zone] = rt.texture

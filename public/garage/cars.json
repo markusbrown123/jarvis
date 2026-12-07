@@ -1,20 +1,17 @@
 {
   "motto": "Never stop building",
   "cars": [
-    { "model": "/garage/hf/m5cs.glb", "colour": "#6c7078", "pos": [-5.85, 4.4], "rotation": 90, "label": "BMW M5 CS — grey" },
-    { "model": "/garage/hf/cc850.glb", "colour": "#dfe3e8", "pos": [-5.75, 8.1], "rotation": 90, "lift": 0.85, "label": "Koenigsegg CC850" },
-    { "model": "/garage/hf/ferrari812.glb", "colour": "#0a0a0b", "finish": "matte", "pos": [-5.7, 11.8], "rotation": 90, "label": "Ferrari 812 Superfast — matte black" },
-    { "model": "/garage/hf/porsche911.glb", "colour": "#0b0b0c", "finish": "matte", "pos": [-5.6, 15.5], "rotation": 90, "lift": 0.85, "label": "Porsche 911 Turbo S — matte black" },
-    { "model": "/garage/hf/rangerover.glb", "colour": "#0c0c0d", "finish": "matte", "pos": [5.8, 4.4], "rotation": -90, "label": "Range Rover Sport — matte black" },
-    { "model": "/garage/hf/hennessey_trx.glb", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [6.3, 8.1], "rotation": -90, "label": "Dodge Ram TRX — blue, black rims" },
-    { "model": "naked", "colour": "#e9ecef", "pos": [4.35, 11.8], "rotation": -90, "label": "BMW M1000R" },
-    { "model": "supermoto", "colour": "#e8591a", "pos": [3.5, 15.5], "rotation": -90, "label": "Custom 450 supermoto" },
-    { "model": "tumbler", "colour": "#121418", "pos": [0, 22.2], "rotation": 180, "label": "Hero slot — the Tumbler" }
+    { "model": "/garage/hf/porsche911.glb", "colour": "#0b0b0c", "finish": "matte", "pos": [8.3, 15.25], "rotation": -90, "label": "Porsche 911 Turbo S — matte black" },
+    { "model": "/garage/hf/cc850.glb", "colour": "#dfe3e8", "pos": [8.3, 19.75], "rotation": -90, "label": "Koenigsegg CC850" },
+    { "model": "/garage/hf/ferrari812.glb", "colour": "#0a0a0b", "finish": "matte", "pos": [8.3, 24.25], "rotation": -90, "label": "Ferrari 812 Superfast — matte black" },
+    { "model": "/garage/hf/m5cs.glb", "colour": "#6c7078", "pos": [-10, 15.25], "rotation": 90, "label": "BMW M5 CS — grey" },
+    { "model": "/garage/hf/rangerover.glb", "colour": "#0c0c0d", "finish": "matte", "pos": [-10, 19.75], "rotation": 90, "label": "Range Rover Sport — matte black" },
+    { "model": "/garage/hf/hennessey_trx.glb", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [-10, 24.25], "rotation": 90, "label": "Dodge Ram TRX — blue, black rims" },
+    { "model": "naked", "colour": "#141416", "pos": [-9, 10.8], "rotation": 90, "label": "Yamaha R1 — black" },
+    { "model": "supermoto", "colour": "#c8202a", "pos": [-13, 10.8], "rotation": 90, "label": "Honda supermoto — red" },
+    { "model": "tumbler", "colour": "#121418", "pos": [11.5, 5], "rotation": -90, "label": "The Tumbler, on its turntable" }
   ],
   "cases": [
-    { "colour": "#3d3d46", "label": "Suit 4 — placeholder" },
-    { "colour": "#c9a227", "label": "Suit 2 — placeholder" },
-    { "colour": "#1d4e89", "label": "Suit 3 — placeholder" },
     { "colour": "#b3202a", "label": "The red-and-gold suit: last case, nothing parked in front of it, seen from the entrance" }
   ]
 }

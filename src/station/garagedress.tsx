@@ -79,8 +79,8 @@ export function Lifts({ cars, zone }: { cars: CarEntry[]; zone: Zone }) {
 
 type NeonSign = { text: string; colour: string; wall: 'far' | 'left'; at: number; y: number; w: number; size: number }
 const SIGNS: NeonSign[] = [
-  { text: 'THE COLLECTION', colour: '#8f98a6', wall: 'far', at: -7.6, y: 4.35, w: 5.2, size: 150 },
-  { text: 'WORKSHOP', colour: '#a8865a', wall: 'left', at: 23.5, y: 4.2, w: 3.4, size: 150 },
+  { text: 'THE COLLECTION', colour: '#8f98a6', wall: 'far', at: 8.2, y: 5.9, w: 5.2, size: 150 },
+  { text: 'WORKSHOP', colour: '#a8865a', wall: 'left', at: 4.6, y: 4.6, w: 3.4, size: 150 },
 ]
 
 function neonTexture(s: NeonSign) {
@@ -266,7 +266,7 @@ export function Blueprints() {
   return (
     <>
       {PLATES.map((p, i) => {
-        const [x, z] = hallToWorld(-9.55 + i * 2.2, GARAGE.depth - 0.1)
+        const [x, z] = hallToWorld(-9.4 - i * 2.2, GARAGE.depth - 0.1)
         return (
           <group key={p.kind} position={[x, 3.32, z]} rotation-y={Math.PI}>
             <mesh position-z={0.02} material={rig.frame}>

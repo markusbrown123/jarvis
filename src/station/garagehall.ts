@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BEAMS, BENCH, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STORAGE, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS } from './garage'
+import { ARCADE, BEAMS, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STORAGE, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS, WORKBAY } from './garage'
 import type { ZoneName } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
 
@@ -40,13 +40,43 @@ function project(g: THREE.BufferGeometry, tile: number) {
 
 export type HallPart = { zone: ZoneName; kind: Kind; geometry: THREE.BufferGeometry }
 
+/** Mirror a geometry front to back (local z), keeping its faces the right way out. */
+function mirrorZ(g: THREE.BufferGeometry) {
+  g.scale(1, 1, -1)
+  const idx = g.index
+  if (idx) {
+    for (let i = 0; i < idx.count; i += 3) {
+      const b = idx.getX(i + 1)
+      idx.setX(i + 1, idx.getX(i + 2))
+      idx.setX(i + 2, b)
+    }
+    return
+  }
+  for (const attr of Object.values(g.attributes) as THREE.BufferAttribute[]) {
+    for (let i = 0; i + 2 < attr.count; i += 3) {
+      for (let c = 0; c < attr.itemSize; c++) {
+        const b = attr.getComponent(i + 1, c)
+        attr.setComponent(i + 1, c, attr.getComponent(i + 2, c))
+        attr.setComponent(i + 2, c, b)
+      }
+    }
+  }
+}
+
 class Hall {
   /** The zone whose light probe lights what is added next. */
   zone: ZoneName = 'bay'
   private parts = new Map<string, THREE.BufferGeometry[]>()
   private m = new THREE.Matrix4()
 
+  /** While set, what is added is mirrored in `deep` about this line's half (deep → flip - deep): the storage wall, built for the far wall, stands on the near one. */
+  flip: number | null = null
+
   private put(kind: Kind, g: THREE.BufferGeometry, right: number, y: number, deep: number, rz = 0) {
+    if (this.flip !== null) {
+      mirrorZ(g)
+      deep = this.flip - deep
+    }
     const [x, z] = hallToWorld(right, deep)
     g.applyMatrix4(this.m.makeRotationZ(rz).setPosition(x, y, z))
     const tile = TILE[kind]
@@ -129,12 +159,12 @@ export function buildHall(): HallPart[] {
   // ---- shell: side walls, the near wall with the portal, the far wall with the door, the roof deck
   h.box('wall', -(HW + T / 2), H / 2, L / 2, T, H, L + 2 * T)
   h.box('wall', HW + T / 2, H / 2, L / 2, T, H, L + 2 * T)
-  for (const s of [-1, 1]) {
-    h.box('wall', s * ((HW + T + P) / 2), H / 2, -T / 2, HW + T - P, H, T)
-    h.box('wall', s * ((HW + DOOR.half) / 2), H / 2, L + T / 2, HW - DOOR.half, H, T)
-  }
+  const DR = DOOR.right
+  for (const s of [-1, 1]) h.box('wall', s * ((HW + T + P) / 2), H / 2, -T / 2, HW + T - P, H, T)
+  // The far wall either side of the door, which is on the drive aisle's line, not the middle.
+  for (const [a, b] of [[-HW - T, DR - DOOR.half], [DR + DOOR.half, HW + T]]) h.box('wall', (a + b) / 2, H / 2, L + T / 2, b - a, H, T)
   h.box('wall', 0, (GARAGE.portal.h + H) / 2, -T / 2, 2 * P, H - GARAGE.portal.h, T)
-  h.box('wall', 0, (DOOR.h + H) / 2, L + T / 2, 2 * DOOR.half, H - DOOR.h, T)
+  h.box('wall', DR, (DOOR.h + H) / 2, L + T / 2, 2 * DOOR.half, H - DOOR.h, T)
   h.box('dark', 0, H + 0.15, L / 2, 2 * (HW + T), 0.3, L + 2 * T)
 
   // ---- the portal's lining (it also covers the cut edge in the house's wall) and its threshold
@@ -186,26 +216,36 @@ export function buildHall(): HallPart[] {
     h.box(sw.kind === 'led' ? 'blue' : 'cool', sw.right, sw.y + 0.18, 0.06, 0.12, 0.025, 0.012)
   }
 
-  // ---- the hero turntable
-  h.cyl('carbon', HERO[0], 0.06, HERO[1], 2.7, 0.12, 'y', 64)
-  h.ring('purple', HERO[0], 0.125, HERO[1], 2.42, 2.52)
-  h.ring('blue', HERO[0], 0.125, HERO[1], 2.64, 2.7)
+  // ---- the Tumbler's turntable, flush in its recess (7.2 m across)
+  h.cyl('carbon', HERO[0], 0.01, HERO[1], 3.6, 0.02, 'y', 72)
+  h.ring('purple', HERO[0], 0.022, HERO[1], 3.25, 3.33)
+  h.ring('blue', HERO[0], 0.022, HERO[1], 3.52, 3.6)
 
-  // ---- the display wall: four glass cases (lit by the amber probe)
-  h.zone = 'wall'
-  const wall = -HW
-  for (const d of CASES) {
-    const c = wall + 0.55
-    h.box('carbon', c, 0.175, d, 1.1, 0.35, 2.9)
-    h.box('steel', wall + 0.05, 1.98, d, 0.06, 3.3, 2.8)
-    h.box('dark', c, 3.78, d, 1.15, 0.3, 2.9)
-    h.box('cool', c + 0.05, 3.61, d, 0.6, 0.03, 2.4)
-    for (const k of [-1, 1]) {
-      h.box('steel', c, 1.98, d + k * 1.45, 1.1, 3.5, 0.1)
-      h.box('amber', c + 0.5, 1.98, d + k * 1.39, 0.03, 3.2, 0.03)
-    }
-    h.box('glass', wall + 1.12, 1.98, d, 0.02, 3.25, 2.8)
+  // ---- the walking path: a rubber strip from the portal down the right of the drive aisle, steel edges
+  {
+    const r0 = 2.4
+    const r1 = 4.8
+    const d1 = 26.5
+    h.box('rubber', (r0 + r1) / 2, 0.006, d1 / 2, r1 - r0, 0.012, d1)
+    for (const r of [r0, r1]) h.box('steel', r, 0.008, d1 / 2, 0.06, 0.016, d1)
   }
+
+  // ---- the armour: a full-height glass case in its own niche against the near wall, front to the hall (the amber probe)
+  h.zone = 'wall'
+  for (const { right: c, deep: d } of CASES) {
+    const m = d + 0.55
+    h.box('dark', c, 2.3, d + 0.03, 2.7, 4.6, 0.06)
+    h.box('carbon', c, 0.175, m, 2.3, 0.35, 1.1)
+    h.box('steel', c, 1.98, d + 0.05, 2.2, 3.3, 0.06)
+    h.box('dark', c, 3.78, m, 2.35, 0.3, 1.15)
+    h.box('cool', c, 3.61, m + 0.05, 1.9, 0.03, 0.6)
+    for (const k of [-1, 1]) {
+      h.box('steel', c + k * 1.2, 1.98, m, 0.1, 3.5, 1.1)
+      h.box('amber', c + k * 1.14, 1.98, m + 0.5, 0.03, 3.2, 0.03)
+    }
+    h.box('glass', c, 1.98, d + 1.12, 2.3, 3.25, 0.02)
+  }
+  const wall = -HW
 
   // ---- the tool wall: pegboard in an amber frame, tools by the row, a roller chest below
   const tw = TOOLS.width
@@ -220,70 +260,23 @@ export function buildHall(): HallPart[] {
   h.box('carbon', wall + 0.4, 1.02, TOOLS.deep, 0.78, 0.05, 2.25)
   for (const y of [0.2, 0.4, 0.6, 0.8]) h.box('steel', wall + 0.78, y, TOOLS.deep, 0.02, 0.012, 2.0)
 
+  // The storage and gun wall is built for a far wall: mirrored, it stands on the work bay's near wall.
+  h.flip = L
   storageWall(h)
+  h.flip = null
 
-  // ---- the workbench: rubber floor, glass partitions, island, bench run, stools (the blue probe)
-  h.zone = 'bench'
-  const { right0: r0, right1: r1, deep0: d0, deep1: d1 } = BENCH
-  h.box('rubber', (r0 + r1) / 2, 0.012, (d0 + d1) / 2, r1 - r0, 0.024, d1 - d0)
-  const pane = (right: number, deep: number, sx: number, sz: number) => {
-    h.box('glass', right, 1.75, deep, sx > sz ? sx : 0.02, 3.2, sx > sz ? 0.02 : sz)
-    h.box('dark', right, 3.42, deep, sx > sz ? sx : 0.09, 0.1, sx > sz ? 0.09 : sz)
-    h.box('dark', right, 0.1, deep, sx > sz ? sx : 0.09, 0.2, sx > sz ? 0.09 : sz)
-  }
-  const posts: [number, number][] = []
-  for (const [a, b] of [
-    [d0, 18.6],
-    [20.2, d1],
-  ] as const) {
-    pane(r0, (a + b) / 2, 0.02, b - a)
-    for (let d = a; d <= b + 0.01; d += (b - a) / Math.round((b - a) / 1.35)) posts.push([r0, d])
-  }
-  pane((r0 + r1) / 2, d0, r1 - r0, 0.02)
-  for (let r = r0; r <= r1 + 0.01; r += (r1 - r0) / 4) posts.push([r, d0])
-  for (const [r, d] of posts) h.box('steel', r, 1.75, d, 0.09, 3.4, 0.09)
-  h.box('cyan', r0 + 0.03, 3.5, (d0 + 18.6) / 2, 0.03, 0.03, 18.6 - d0)
-  h.box('cyan', r0 + 0.03, 3.5, (20.2 + d1) / 2, 0.03, 0.03, d1 - 20.2)
-
-  const [ir, id] = BENCH.island
-  h.box('dark', ir, 0.425, id, 1.5, 0.85, 4.2)
-  h.box('carbon', ir, 0.89, id, 1.62, 0.08, 4.32)
-  h.box('steel', ir, 0.86, id, 1.66, 0.03, 4.36)
-  h.box('cyan', ir, 0.07, id, 1.56, 0.03, 4.26)
-  h.cyl('dark', ir, 0.935, id, 0.78, 0.02, 'y', 48)
-  for (const k of [-1, 1]) for (const j of [-1, 1]) {
-    h.cyl('carbon', ir + k * 1.35, 0.62, id + j * 1.0, 0.19, 0.06, 'y', 20)
-    h.cyl('steel', ir + k * 1.35, 0.3, id + j * 1.0, 0.03, 0.6, 'y', 8)
-    h.cyl('steel', ir + k * 1.35, 0.02, id + j * 1.0, 0.2, 0.04, 'y', 20)
-  }
-
-  const run = HW - 0.35
-  h.box('dark', run, 0.45, 19.3, 0.7, 0.9, 10.2)
-  for (let d = 14.6; d < 24.4; d += 0.95) h.box('steel', run - 0.36, 0.48, d + 0.45, 0.02, 0.78, 0.86)
-  h.box('carbon', run, 0.93, 19.3, 0.74, 0.06, 10.3)
-  h.box('steel', HW - 0.03, 1.7, 19.3, 0.04, 1.4, 10.2)
-  h.box('dark', HW - 0.22, 2.55, 19.3, 0.36, 0.05, 10.2)
-  h.box('cyan', HW - 0.4, 2.5, 19.3, 0.03, 0.03, 10)
-  h.box('cyan', HW - 0.4, 1.02, 19.3, 0.03, 0.02, 10)
-
+  workBay(h)
   // ---- the far end: behind the locked roll-up door (garageroom.tsx) a recess of pure black; its frame, purple LED outline and lock lamp
   h.zone = 'bay'
-  h.box('void', 0, DOOR.h / 2, L + 0.2, 2 * DOOR.half, DOOR.h, 0.4)
+  h.box('void', DR, DOOR.h / 2, L + 0.2, 2 * DOOR.half, DOOR.h, 0.4)
   for (const s of [-1, 1]) {
-    h.box('dark', s * (DOOR.half + 0.14), DOOR.h / 2 + 0.1, L - 0.1, 0.28, DOOR.h + 0.2, 0.3)
-    h.box('purple', s * (DOOR.half - 0.02), DOOR.h / 2, L - 0.2, 0.04, DOOR.h - 0.1, 0.03)
+    h.box('dark', DR + s * (DOOR.half + 0.14), DOOR.h / 2 + 0.1, L - 0.1, 0.28, DOOR.h + 0.2, 0.3)
+    h.box('purple', DR + s * (DOOR.half - 0.02), DOOR.h / 2, L - 0.2, 0.04, DOOR.h - 0.1, 0.03)
   }
-  h.box('dark', 0, DOOR.h + 0.14, L - 0.1, 2 * DOOR.half + 0.56, 0.3, 0.3)
-  h.box('purple', 0, DOOR.h - 0.06, L - 0.2, 2 * DOOR.half - 0.1, 0.04, 0.03)
-  h.box('plastic', DOOR.half + 0.9, 1.45, L - 0.04, 0.34, 0.5, 0.05)
-  h.box('red', DOOR.half + 0.9, 1.58, L - 0.07, 0.16, 0.05, 0.015)
-
-  // ---- the near wall's flanks: lockers
-  for (const s of [-1, 1]) {
-    h.box('dark', s * 7.3, 1.1, 0.4, 2.8, 2.2, 0.55)
-    for (let i = 0; i < 4; i++) h.box('steel', s * (6.25 + i * 0.7), 1.1, 0.7, 0.62, 2.0, 0.02)
-    h.box('carbon', s * 7.3, 2.24, 0.4, 2.9, 0.06, 0.6)
-  }
+  h.box('dark', DR, DOOR.h + 0.14, L - 0.1, 2 * DOOR.half + 0.56, 0.3, 0.3)
+  h.box('purple', DR, DOOR.h - 0.06, L - 0.2, 2 * DOOR.half - 0.1, 0.04, 0.03)
+  h.box('plastic', DR + DOOR.half + 0.9, 1.45, L - 0.04, 0.34, 0.5, 0.05)
+  h.box('red', DR + DOOR.half + 0.9, 1.58, L - 0.07, 0.16, 0.05, 0.015)
   // ---- the equipment corner at the far left: stacks of tyres, drums, crates
   const tyre = new THREE.LatheGeometry(
     [[0.18, -0.12], [0.3, -0.12], [0.345, -0.08], [0.355, 0], [0.345, 0.08], [0.3, 0.12], [0.18, 0.12], [0.18, -0.12]].map(([x, y]) => new THREE.Vector2(x, y)),
@@ -452,35 +445,7 @@ function farTool(h: Hall, type: number, right: number, y: number, deep: number) 
 
 function props(h: Hall) {
   h.zone = 'bay'
-  const rnd = (i: number) => {
-    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
-    return x - Math.floor(x)
-  }
-  // Shelving down the right wall between the entrance and the workbench: three bays, four shelves.
-  const sx = HW - 0.34
-  const bays = [3.5, 6.4, 9.3]
-  const shelves = [0.4, 1.05, 1.7, 2.35]
-  for (const d of [bays[0] - 1.45, ...bays.map((b) => b + 1.45)]) for (const dx of [-0.25, 0.25]) h.box('dark', sx + dx, 1.3, d, 0.05, 2.6, 0.05)
-  let n = 0
-  for (const d of bays) {
-    for (const y of shelves) {
-      h.box('steel', sx, y, d, 0.55, 0.035, 2.9)
-      let at = d - 1.3
-      while (at < d + 1.2) {
-        const r = rnd(++n)
-        const w = 0.22 + r * 0.3
-        const t = Math.floor(rnd(n + 91) * 4)
-        const hh = 0.14 + rnd(n + 7) * 0.26
-        if (y === shelves[0] && t === 3) h.geo('tyre', new THREE.TorusGeometry(0.27, 0.11, 8, 20).rotateY(Math.PI / 2), sx, y + 0.17, at + 0.12)
-        else if (t === 0) h.box('paintRed', sx, y + 0.02 + hh / 2, at + w / 2, 0.4, hh, w)
-        else if (t === 1) h.box('plastic', sx, y + 0.02 + hh / 2, at + w / 2, 0.42, hh, w)
-        else if (t === 2) h.box('paintYellow', sx, y + 0.02 + hh / 2, at + w / 2, 0.38, hh * 0.8, w)
-        else h.geo('carbon', new THREE.SphereGeometry(0.13, 14, 10), sx, y + 0.16, at + 0.13)
-        at += w + 0.06 + rnd(n + 3) * 0.12
-      }
-    }
-  }
-  // Alloy wheels on the wall above the shelves.
+  // Alloy wheels on the wall over the Tumbler's recess.
   const wheel = new THREE.LatheGeometry([[0.2, -0.1], [0.32, -0.1], [0.36, -0.06], [0.37, 0], [0.36, 0.06], [0.32, 0.1], [0.2, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 28).rotateZ(Math.PI / 2)
   for (let i = 0; i < 5; i++) {
     const d = 2.4 + i * 1.7
@@ -503,10 +468,62 @@ function props(h: Hall) {
     h.cyl('steel', r, 1.2, d, 0.03, 0.08, 'y', 10)
     h.box('dark', r, 1.1, d, 0.02, 0.04, 0.1)
   }
-  // A trolley jack and a few jerrycans by the shelving.
-  h.box('paintRed', HW - 1.3, 0.13, 11.8, 0.28, 0.16, 0.8)
-  h.cyl('steel', HW - 1.3, 0.22, 11.4, 0.05, 0.3, 'z', 10)
-  for (let i = 0; i < 3; i++) h.box('paintYellow', HW - 1.1, 0.22, 12.6 + i * 0.28, 0.2, 0.44, 0.22)
+  // A trolley jack and a few jerrycans in the work bay, by the tool wall.
+  h.box('paintRed', -(HW - 1.3), 0.13, 8.2, 0.28, 0.16, 0.8)
+  h.cyl('steel', -(HW - 1.3), 0.22, 7.8, 0.05, 0.3, 'z', 10)
+  for (let i = 0; i < 3; i++) h.box('paintYellow', -(HW - 0.5), 0.22, 7.6 + i * 0.28, 0.2, 0.44, 0.22)
+}
+
+/**
+ * The work bay on the left as you come in: a rubber floor, an empty two-post lift in its own hatched
+ * clearance, a painted kerb line between the lift and the strip along the near wall (where the
+ * storage and gun wall and the arcade machine stand, with room to stand and play), lit by the blue probe.
+ */
+function workBay(h: Hall) {
+  h.zone = 'bench'
+  const { right0: r0, right1: r1, deep0: d0, deep1: d1, kerb } = WORKBAY
+  h.box('rubber', (r0 + r1) / 2, 0.006, (d0 + d1) / 2, r1 - r0, 0.012, d1 - d0)
+  h.box('paintYellow', (r0 + r1) / 2, 0.014, kerb, r1 - r0 - 0.6, 0.012, 0.12)
+
+  // The lift: two posts with an overhead beam, carriages, two swing arms each with rubber pads, all lowered; a hatched clearance round it.
+  const [lr, ld] = WORKBAY.lift
+  const span = 1.75
+  for (const k of [-1, 1]) {
+    const r = lr + k * span
+    h.box('steel', r, 0.02, ld, 0.7, 0.04, 0.7)
+    h.box('paintRed', r, 1.9, ld, 0.32, 3.8, 0.38)
+    h.box('dark', r - k * 0.22, 0.75, ld, 0.14, 0.5, 0.5)
+    for (const j of [-1, 1]) {
+      const g = new THREE.BoxGeometry(0.12, 0.08, 1.5)
+      g.rotateY(j * k * 0.45)
+      h.geo('steel', g, r - k * 0.75, 0.55, ld + j * 0.62)
+      h.box('rubber', r - k * 1.3, 0.61, ld + j * 1.15, 0.22, 0.05, 0.22)
+    }
+  }
+  h.box('paintRed', lr, 3.85, ld, 2 * span + 0.32, 0.22, 0.3)
+  const cl = { r0: lr - 3.1, r1: lr + 3.1, d0: ld - 2.6, d1: ld + 2.6 }
+  for (const [r, d, sx, sz] of [
+    [(cl.r0 + cl.r1) / 2, cl.d0, cl.r1 - cl.r0, 0.1],
+    [(cl.r0 + cl.r1) / 2, cl.d1, cl.r1 - cl.r0, 0.1],
+    [cl.r0, (cl.d0 + cl.d1) / 2, 0.1, cl.d1 - cl.d0],
+    [cl.r1, (cl.d0 + cl.d1) / 2, 0.1, cl.d1 - cl.d0],
+  ] as const)
+    h.box('paintYellow', r, 0.016, d, sx, 0.012, sz)
+
+  // The arcade machine: a cabinet with a lit screen, a marquee, a control deck and two stools' worth of room in front.
+  const { right: ar, deep: ad } = ARCADE
+  h.box('dark', ar, 0.95, ad, 0.78, 1.9, 0.8)
+  h.box('carbon', ar, 1.55, ad + 0.36, 0.7, 0.62, 0.12)
+  h.box('blue', ar, 1.56, ad + 0.43, 0.56, 0.44, 0.01)
+  h.box('purple', ar, 2.02, ad + 0.38, 0.7, 0.16, 0.04)
+  h.box('carbon', ar, 1.0, ad + 0.55, 0.76, 0.08, 0.4)
+  for (const k of [-1, 1]) {
+    h.cyl('red', ar + k * 0.17, 1.07, ad + 0.6, 0.03, 0.06, 'y', 10)
+    h.cyl('steel', ar + k * 0.17, 1.1, ad + 0.5, 0.012, 0.14, 'y', 8)
+  }
+  h.box('paintRed', ar - 0.41, 0.95, ad, 0.03, 1.9, 0.8)
+  h.box('paintRed', ar + 0.41, 0.95, ad, 0.03, 1.9, 0.8)
+  h.zone = 'bay'
 }
 
 /** The polished floor, with UVs for four-metre tiles. */
@@ -530,17 +547,14 @@ export function hallSolids() {
     const n = Math.max(1, Math.ceil(Math.hypot(r1 - r0, d1 - d0) / step))
     for (let i = 0; i <= n; i++) at(r0 + ((r1 - r0) * i) / n, d0 + ((d1 - d0) * i) / n, rad)
   }
-  for (const d of CASES) line(-HW + 0.55, d - 1.2, -HW + 0.55, d + 1.2, 0.6, 0.8)
+  for (const c of CASES) line(c.right - 0.9, c.deep + 0.6, c.right + 0.9, c.deep + 0.6, 0.6, 0.6)
   line(-HW + 0.4, TOOLS.deep - 1.1, -HW + 0.4, TOOLS.deep + 1.1, 0.45, 0.7)
-  line(HW - 0.4, 14.2, HW - 0.4, 24.4, 0.5, 0.8)
-  line(BENCH.island[0], BENCH.island[1] - 1.9, BENCH.island[0], BENCH.island[1] + 1.9, 0.85, 0.7)
-  line(BENCH.right0, BENCH.deep0, BENCH.right0, 18.6, 0.22, 0.5)
-  line(BENCH.right0, 20.2, BENCH.right0, BENCH.deep1, 0.22, 0.5)
-  line(BENCH.right0, BENCH.deep0, BENCH.right1, BENCH.deep0, 0.22, 0.5)
-  for (const s of [-1, 1]) line(s * 6.2, 0.45, s * 8.4, 0.45, 0.5, 0.8)
-  line(HW - 0.45, 2.0, HW - 0.45, 10.8, 0.45, 0.7)
   line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5, 0.5)
-  line(STORAGE.r0 + 0.3, L - 0.42, STORAGE.r1 - 0.3, L - 0.42, 0.42, 0.6)
+  line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42, 0.6)
+  at(ARCADE.right, ARCADE.deep + 0.1, 0.55)
+  // The lift's posts; its lowered arms can be stepped over.
+  for (const k of [-1, 1]) at(WORKBAY.lift[0] + k * 1.75, WORKBAY.lift[1], 0.4)
+  line(-(HW - 1.3), 7.8, -(HW - 0.5), 8.5, 0.45, 0.5)
   for (const [right, deep] of TYRE_STACKS) at(right, deep, 0.5)
   for (const [right, deep] of DRUMS) at(right, deep, 0.45)
   for (const [right, deep] of CRATES) at(right, deep, 0.7)

@@ -4,7 +4,7 @@ import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
-import { BENCH, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry, type GarageQuality } from './garage'
+import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry } from './garage'
 import { Car, Suit } from './garagecars'
 import { Blueprints, Lifts, Neon } from './garagedress'
 import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehall'
@@ -187,8 +187,8 @@ function Decals({ cars }: { cars: CarEntry[] }) {
       list.push({ x, z, sx, sz, c: c.clone().multiplyScalar(k) })
     }
     for (const s of STRIPS) add(s.right, s.deep, s.wid + 3.2, s.len + 2.2, s.tone === 'cyan' ? LIGHT.cyan : LIGHT.cool, s.wid > 5 ? 0.05 : 0.09)
-    for (const d of CASES) add(-GARAGE.half + 2.6, d, 3.6, 3.6, LIGHT.amber, 0.11)
-    add(BENCH.island[0], BENCH.island[1], 7.5, 8.5, LIGHT.cyan, 0.2)
+    for (const c of CASES) add(c.right, c.deep + 2.0, 3.6, 3.2, LIGHT.amber, 0.11)
+    add(ARCADE.right, ARCADE.deep + 1.4, 2.6, 2.4, LIGHT.cyan, 0.14)
     add(HERO[0], HERO[1], 7, 7, LIGHT.cool, 0.12)
     add(0, 0.8, 8, 2.4, LIGHT.cyan, 0.12)
     m.count = list.length
@@ -390,7 +390,7 @@ const SLATS = 28
 function LockedDoor({ zone }: { zone: Zone }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const geo = useMemo(() => new THREE.BoxGeometry(2 * DOOR.half - 0.1, DOOR.h / SLATS - 0.016, 0.06), [])
-  const [x, z] = hallToWorld(0, GARAGE.depth - 0.16)
+  const [x, z] = hallToWorld(DOOR.right, GARAGE.depth - 0.16)
   const rest = useRef(false)
   const m = useMemo(() => new THREE.Matrix4(), [])
   const e = useMemo(() => new THREE.Euler(), [])
@@ -590,76 +590,6 @@ function Sconces({ glows }: { glows: Glows }) {
 
 // ---------------------------------------------------------------- the workbench's hologram
 
-function Holo({ glows, level, x, z }: { glows: Glows; level: GarageQuality['holo']; x: number; z: number }) {
-  const rings = useRef<THREE.Group>(null)
-  const frame = useRef<THREE.Group>(null)
-  const sweep = useRef<THREE.Mesh>(null)
-  const wire = useMemo(() => new THREE.MeshBasicMaterial({ color: LIGHT.cyan.clone().multiplyScalar(1.8), wireframe: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
-  const sheet = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({ map: schematic(5, 1024, 576), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
-    return m
-  }, [])
-  const beam = useMemo(() => shaftMaterial(LIGHT.cyan, 0.16, 1), [])
-  useEffect(() => () => (wire.dispose(), sheet.map?.dispose(), sheet.dispose(), beam.dispose()), [wire, sheet, beam])
-  useFrame((st) => {
-    const t = st.clock.elapsedTime * motion()
-    rings.current?.children.forEach((c, i) => (c.rotation.z = t * (0.6 + i * 0.45) * (i % 2 ? -1 : 1)))
-    if (frame.current) frame.current.rotation.y = t * 0.35
-    if (sweep.current) sweep.current.position.y = 0.2 + ((t * 0.3) % 1) * 1.7
-  })
-  return (
-    <group position={[x, 0.95, z]}>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.002} material={glows.holo}>
-        <circleGeometry args={[0.26, 32]} />
-      </mesh>
-      <group ref={rings} rotation-x={-Math.PI / 2} position-y={0.004}>
-        <mesh material={glows.holo}>
-          <ringGeometry args={[0.36, 0.4, 48, 1, 0.2, 5.4]} />
-        </mesh>
-        <mesh material={glows.holo}>
-          <ringGeometry args={[0.5, 0.53, 48, 1, 0, 3.6]} />
-        </mesh>
-        <mesh material={glows.holo}>
-          <ringGeometry args={[0.64, 0.66, 64, 1, 0.4, 5.0]} />
-        </mesh>
-      </group>
-      <mesh position-y={0.9} material={beam}>
-        <cylinderGeometry args={[0.55, 0.1, 1.8, 24, 1, true]} />
-      </mesh>
-      {level > 0 && (
-        <group position-y={1.25}>
-          <group ref={frame}>
-            <mesh material={wire}>
-              <icosahedronGeometry args={[0.46, 1]} />
-            </mesh>
-            <mesh rotation-x={1.1} material={wire}>
-              <torusGeometry args={[0.72, 0.012, 6, 64]} />
-            </mesh>
-            <mesh rotation-x={-0.6} rotation-y={0.5} material={wire}>
-              <torusGeometry args={[0.92, 0.01, 6, 64]} />
-            </mesh>
-            {level > 1 && (
-              <>
-                <mesh position-y={-0.1} material={sheet}>
-                  <planeGeometry args={[1.8, 1.0]} />
-                </mesh>
-                <mesh position-y={-0.1} rotation-y={Math.PI / 2} material={sheet}>
-                  <planeGeometry args={[1.8, 1.0]} />
-                </mesh>
-              </>
-            )}
-          </group>
-          {level > 1 && (
-            <mesh ref={sweep} rotation-x={-Math.PI / 2} position-y={-1} material={glows.holo}>
-              <ringGeometry args={[0.98, 1.0, 64]} />
-            </mesh>
-          )}
-        </group>
-      )}
-    </group>
-  )
-}
-
 // ---------------------------------------------------------------- the hall
 
 const ZONE_KINDS = ['concrete', 'wall', 'steel', 'dark', 'carbon', 'rubber', 'tyre', 'glass', 'paintRed', 'paintYellow', 'plastic'] as const
@@ -812,8 +742,6 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   const screens = useMemo(() => [2, 3, 4].map((i) => schematic(i)), [])
   useEffect(() => () => screens.forEach((t) => t.dispose()), [screens])
 
-  const [bx, bz] = hallToWorld(BENCH.island[0], BENCH.island[1])
-
   return (
     <group ref={group} visible={!focus}>
       {parts.map((p) => (
@@ -836,13 +764,13 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       </mesh>
 
       {sign && (
-        <mesh position={[0, 4.6, GARAGE.z0 + L - 0.24]} rotation-y={Math.PI}>
+        <mesh position={[-9.4, 4.95, GARAGE.z0 + L - 0.24]} rotation-y={Math.PI}>
           <planeGeometry args={[7.4, 0.925]} />
           <meshBasicMaterial map={sign} transparent toneMapped={false} color={new THREE.Color(2.2, 2.2, 2.2)} depthWrite={false} />
         </mesh>
       )}
       {screens.map((t, i) => {
-        const [x, z] = hallToWorld(GARAGE.half - 0.07, 16.4 + i * 2.8)
+        const [x, z] = hallToWorld(GARAGE.half - 0.07, 2.4 + i * 2.8)
         return (
           <mesh key={i} position={[x, 1.78, z]} rotation-y={Math.PI / 2}>
             <planeGeometry args={[2.1, 1.18]} />
@@ -852,9 +780,9 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       })}
 
       {data.cases.map((c, i) => {
-        const [x, z] = hallToWorld(-GARAGE.half + 0.55, CASES[i])
+        const [x, z] = hallToWorld(CASES[i].right, CASES[i].deep + 0.55)
         return (
-          <group key={i} position={[x, 0.35, z]} rotation-y={-Math.PI / 2}>
+          <group key={i} position={[x, 0.35, z]}>
             <Suit colour={c.colour || DEFAULT_SUITS[i % DEFAULT_SUITS.length]} zone={zones.wall} glows={glows} accent={accent} detail={q.detail} />
           </group>
         )
@@ -865,7 +793,6 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       <Lifts cars={data.cars} zone={zones.bay} />
       <Blueprints />
       <Neon />
-      <Holo glows={glows} level={q.holo} x={bx} z={bz} />
 
       <Ceiling probe={probes.probes.bay} />
       <LockedDoor zone={zones.bay} />

@@ -296,12 +296,13 @@ export const OBSTACLES: [number, number, number][] = [
 ]
 
 /**
- * The garage behind the house (garage.tsx, docs/GARAGE.md): a hall 22 m wide
- * and 26 m deep against the back wall, entered through a portal cut in it.
+ * The garage behind the house (garage.tsx, docs/GARAGE.md): a square hall
+ * 32 m by 32 m against the back wall, on the house's floor level, entered
+ * through a portal cut in it (the single-level plan, docs/renders/single-level).
  * The data file places things as [right, deep]: metres to the right of the
  * centre line as you face into the hall, and metres in from its near wall.
  */
-export const GARAGE = { half: 11, z0: 15.9, depth: 26, height: 8, wall: 0.5, portal: { half: 3.6, h: 4.1 } }
+export const GARAGE = { half: 16, z0: 15.9, depth: 32, height: 8, wall: 0.5, portal: { half: 3.6, h: 4.1 } }
 /** Hall-local [right, deep] → world [x, z]. */
 export const hallToWorld = (right: number, deep: number): [number, number] => [-right, GARAGE.z0 + deep]
 /** Solid things in the garage (cars, cases, the bench), as circles like OBSTACLES; filled by garage.tsx. */

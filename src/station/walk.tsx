@@ -5,7 +5,7 @@ import { useHub } from '../hub/client'
 import { activate, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
-import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
+import { CAR_SPOTS, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
 import { CLEAN_WALK, stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
@@ -289,7 +289,7 @@ export function WalkControls() {
           return { x, z, hint: `${sw.label} ${on ? 'off' : 'on'}`, go: () => toggleLights(sw.kind), reach: 1.7 }
         }),
         (() => {
-          const [x, z] = hallToWorld(0, GARAGE.depth)
+          const [x, z] = hallToWorld(DOOR.right, GARAGE.depth)
           return { x, z, hint: 'try the door', go: () => void (DOOR_TRY.at = clock.elapsedTime), reach: 4.6 }
         })(),
       ]

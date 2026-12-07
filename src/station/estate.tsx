@@ -250,7 +250,8 @@ function planting(drive: THREE.Vector3[]) {
     const k = 0.78 + r() * 0.2
     const x = l.x + Math.cos(a) * l.rx * k
     const z = l.z + Math.sin(a) * l.rz * k
-    if ((x > l.x && r() < 0.6) || !clear(x, z, 2)) continue
+    // A broad crown spreads about 5 m from its trunk (7 m at the largest scale): keep it out through the garage's walls.
+    if ((x > l.x && r() < 0.6) || !clear(x, z, 2) || inGarageFootprint(x, z, 7)) continue
     if (broad.some((b) => Math.hypot(b.x - x, b.z - z) < 6) || palms.some((p) => Math.hypot(p.x - x, p.z - z) < 4)) continue
     broad.push({ x, z, s: 0.8 + r() * 0.6, yaw: r() * 6.28 })
   }
@@ -266,8 +267,8 @@ function planting(drive: THREE.Vector3[]) {
     shrubs.push({ x, z, s: 0.6 + r() * 0.5, yaw: r() * 6.28 })
   }
   // And the house's own garden (lair.glb's), less any under the pavilions.
-  const free = (x: number, z: number) => !inGarageFootprint(x, z, 1) && !ESTATE.wings.some(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) < wr + 1) && Math.hypot(x - 1, z - 17) > 3.5
-  const garden = GARDEN.trees.filter(([x, z]) => free(x, z)).map(([x, z, top]) => ({ x, z, s: top / 6.5, yaw: r() * 6.28 }))
+  const free = (x: number, z: number, pad = 1) => !inGarageFootprint(x, z, pad) && !ESTATE.wings.some(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) < wr + 1) && Math.hypot(x - 1, z - 17) > 3.5
+  const garden = GARDEN.trees.filter(([x, z, top]) => free(x, z, 1 + (5 * top) / 6.5)).map(([x, z, top]) => ({ x, z, s: top / 6.5, yaw: r() * 6.28 }))
   for (const [x, z, w] of GARDEN.shrubs) if (free(x, z)) shrubs.push({ x, z, s: w / 2, yaw: r() * 6.28 })
   return { palms, cypress, broad: [...broad, ...garden], shrubs }
 }
