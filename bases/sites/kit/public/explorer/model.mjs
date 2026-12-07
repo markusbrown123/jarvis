@@ -58,6 +58,8 @@ export const DEFAULT_COPY = {
   residenceFacts: 'Residence facts',
   illustrativePlan: 'Illustrative plan · not to scale',
   illustrativeImage: 'Illustrative image',
+  illustration: 'Illustration, not a photograph',
+  photoPending: 'Room photograph to follow',
   askUs: 'Ask us',
   backToPlan: 'Back to floor plan',
   close: 'Close',
@@ -360,6 +362,13 @@ export function validate(raw, { exists } = {}) {
         views++
         img(rw, r.image, r.alt)
         if (!str(r.blurb)) warn(`${rw}: no blurb`)
+      }
+      if (r.bridge !== undefined) {
+        const b = r.bridge
+        if (!r.image) err(`${rw}.bridge needs the room to have an image (the clip ends on it)`)
+        if (!str(b?.forward) || !str(b?.reverse)) err(`${rw}.bridge needs forward and reverse clips`)
+        if (b?.focus !== undefined && !(Array.isArray(b.focus) && b.focus.length === 2 && b.focus.every((v) => num(v) && v >= 0 && v <= 1))) err(`${rw}.bridge.focus must be [x, y] fractions of the plate`)
+        if (b?.zoom !== undefined && !(num(b.zoom) && b.zoom >= 1)) err(`${rw}.bridge.zoom must be a number of at least 1`)
       }
     })
     if (!views) warn(`${w}: no room has an image, so it has no room views`)

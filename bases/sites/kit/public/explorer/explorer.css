@@ -159,9 +159,9 @@ footer.foot b { color: var(--ink); font-weight: 600; }
 .canvas > img.enter { animation: fade .4s var(--ease); }
 .canvas > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hot, .pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; border: 0; padding: 0; background: none; color: inherit; }
-.hot::before, .pin::before { content: ""; position: absolute; inset: -9px; }
+.hot::before, .pin::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
 .hot b { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 14px/1 var(--body); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 18px rgba(0, 0, 0, .45); transition: transform .2s var(--ease); }
-.hot b::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--accent); animation: ring 2.2s var(--ease) infinite; }
+.hot b::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--accent); animation: ring 2.2s var(--ease) infinite; pointer-events: none; }
 @keyframes ring { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
 .hot:hover b, .hot:focus-visible b { transform: scale(1.14); }
 .hot:hover span, .hot:focus-visible span { opacity: 1; }
@@ -264,6 +264,9 @@ footer.foot b { color: var(--ink); font-weight: 600; }
   .vbar .icon-btn { order: 2; }
   .vbar .book-top { order: 3; flex: 1; }
   .vbar .unit-toggle { order: 4; }
+  /* a small plan puts neighbouring room dots ~30px apart (Great Room and Kitchen on plan A): smaller dots, tighter targets */
+  .hot b { width: 30px; height: 30px; font-size: 13px; }
+  .hot::before { inset: -6px; }
 }
 @media (hover: none) { .hot span { display: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -364,3 +367,16 @@ html[data-scheme="light"] .band { background: linear-gradient(90deg, transparent
   .room-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
   .room-tabs button { flex: none; }
 }
+
+/* camera bridge: the pre-rendered move between the cutaway and a room, laid exactly over both (see BRIDGE in explorer.js) */
+video.bridge { position: fixed; left: 0; top: 0; z-index: 60; transform-origin: 0 0; object-fit: fill; pointer-events: none; background: transparent; }
+
+/* arriving from the tour's camera move (index.html sets the class): the clip's last frame, the floor's cutaway at full-screen framing,
+   is the page's first paint; explorer.js hands over to the live plan in the same place and settles it into its layout */
+html.enter-bridge, html.enter-bridge body { background: #f5efe7; }
+html.enter-bridge #app { visibility: hidden; }
+html.enter-bridge body::after { content: ""; position: fixed; z-index: 100; left: 50%; top: 50%; width: calc(max(100vw, 100dvh * 16 / 9) * .9); aspect-ratio: 16 / 10; transform: translate(-50%, -50%); background: var(--enter-plate) center / 100% 100% no-repeat; --fx: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); --fy: linear-gradient(transparent, #000 16%, #000 84%, transparent); -webkit-mask-image: var(--fx), var(--fy); -webkit-mask-composite: source-in; mask-image: var(--fx), var(--fy); mask-composite: intersect; pointer-events: none; }
+
+/* a room shown by an illustrated stand-in until its photograph is approved */
+.view-room .rpending { display: inline-block; margin: 2px 0 10px; padding: 5px 10px; border: 1px solid rgba(244, 241, 234, .5); font: 500 12px/1.2 var(--ui, system-ui), sans-serif; letter-spacing: .04em; color: #f4f1ea; background: rgba(0, 0, 0, .28); backdrop-filter: blur(6px); }
+.view-room .rpending[hidden] { display: none; }

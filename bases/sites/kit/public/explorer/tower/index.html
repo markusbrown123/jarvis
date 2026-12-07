@@ -11,6 +11,16 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/explorer/aurelle/fonts/instrument-serif-latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/explorer/aurelle/fonts/geist-latin-wght.woff2">
 <link rel="stylesheet" href="/explorer/tower/tower.css">
+<script>
+// back from the explorer's reverse camera move: paint its last frame (the floor's band on the façade) before anything else
+try {
+  var r = JSON.parse(sessionStorage.getItem('tour-return') || 'null')
+  if (r && Date.now() - r.t < 20000 && /^[\w-]+$/.test(r.unit) && new URLSearchParams(location.search).get('sel') === r.unit) {
+    document.documentElement.classList.add('return-bridge')
+    document.documentElement.style.setProperty('--return-frame', 'url("' + encodeURI(r.frame) + '")')
+  }
+} catch (e) {}
+</script>
 <style>@font-face{font-family:"Instrument Serif";src:url("/explorer/aurelle/fonts/instrument-serif-latin.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:"Instrument Serif";src:url("/explorer/aurelle/fonts/instrument-serif-latin-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}@font-face{font-family:"Geist";src:url("/explorer/aurelle/fonts/geist-latin-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}</style>
 
 <script type="module" src="/explorer/tower/tower.mjs" data-property="/explorer/aurelle/property.json"></script>

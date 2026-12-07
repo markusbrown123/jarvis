@@ -627,6 +627,16 @@ ${m.concept ? '<meta name="robots" content="noindex">' : ''}
 <link rel="icon" href="${esc(iconHref)}" type="image/svg+xml">
 ${preload}
 <link rel="stylesheet" href="${esc(cssHref)}">
+<script>
+// back from the explorer's reverse camera move: paint its last frame (the floor's band on the façade) before anything else
+try {
+  var r = JSON.parse(sessionStorage.getItem('tour-return') || 'null')
+  if (r && Date.now() - r.t < 20000 && /^[\\w-]+$/.test(r.unit) && new URLSearchParams(location.search).get('sel') === r.unit) {
+    document.documentElement.classList.add('return-bridge')
+    document.documentElement.style.setProperty('--return-frame', 'url("' + encodeURI(r.frame) + '")')
+  }
+} catch (e) {}
+</script>
 ${fontCss ? `<style>${fontCss}</style>` : ''}
 ${ld}
 <script type="module" src="${esc(scriptSrc)}"${dataHref ? ` data-property="${esc(dataHref)}"` : ''}></script>

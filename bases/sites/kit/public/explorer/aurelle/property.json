@@ -159,6 +159,15 @@
             24
           ],
           "image": "img/window.jpg",
+          "bridge": {
+            "forward": "img/bridge/A-living.mp4",
+            "reverse": "img/bridge/A-living-rev.mp4",
+            "focus": [
+              0.38,
+              0.271
+            ],
+            "zoom": 2.4
+          },
           "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the bay and the city lights beyond",
           "blurb": "Twenty-eight feet of floor-to-ceiling glass, with room for a long sofa group at one end and a dining table at the other."
         },

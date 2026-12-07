@@ -8,6 +8,16 @@
 <meta name="theme-color" content="#0a1110">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="explorer.css">
+<script>
+// arriving from the tour's camera move: paint its last frame (the floor's cutaway, full screen) before anything else loads
+try {
+  const e = JSON.parse(sessionStorage.getItem('explorer-enter') || 'null')
+  if (e && Date.now() - e.t < 20000 && location.hash === e.hash) {
+    document.documentElement.classList.add('enter-bridge')
+    document.documentElement.style.setProperty('--enter-plate', `url("${e.plate}")`)
+  }
+} catch {}
+</script>
 <script type="module" src="explorer.js"></script>
 </head>
 <body>

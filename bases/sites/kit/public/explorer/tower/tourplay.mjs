@@ -4,6 +4,7 @@
 // a still with its panel beside or below it, with every action still there.
 import { renderSelection, renderCompare, renderInsideStage, renderInsidePanel, renderElevation, tourModel } from './tour.mjs'
 import { setTopic } from '../../shared/inquiry.mjs'
+import { mountEnter } from './enter.mjs'
 
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -289,6 +290,7 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
   })
   if (back && m.ix.units.has(back)) select(back)
   else if (form && selected && !topicTouched) setTopic(form, selected)
+  mountEnter({ m, reduced, live })
 
   return {
     setModel(next) {

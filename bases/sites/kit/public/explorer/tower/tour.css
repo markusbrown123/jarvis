@@ -235,6 +235,8 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
   .t-cmp td[data-l]::before { content: attr(data-l); display: block; font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); }
   .t-cmp .go { grid-column: 1 / -1; text-align: left; display: flex; gap: 10px; margin-top: 8px; }
   .t-cmp .go a { flex: 1; margin-left: 0; }
+  /* the selected row's edge sits outside its text */
+  .t-cmp tbody tr.on { padding-left: 14px; padding-right: 10px; }
   .t-cmp .go a { margin: 0; flex: 1; text-align: center; padding: 10px 0; border: 1px solid var(--line); border-radius: var(--r-btn); text-decoration: none; }
   .t-places li { grid-template-columns: 1fr; gap: 2px; }
   .t-visit.live .t-places li span { display: none; }
@@ -253,3 +255,11 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-plan:hover .t-enter, .t-plan:focus-visible .t-enter { opacity: 1; }
 /* on touch screens the full-width Enter the 3D floor button right under the plan is the way in: no overlay on the picture or its label */
 @media (hover: none) { .t-plan .t-enter { display: none; } }
+
+/* "Enter the 3D floor": the pre-rendered camera move from the floor's band into its cutaway (enter.mjs places it) */
+video.t-bridge { position: fixed; z-index: 200; object-fit: fill; pointer-events: none; }
+/* back from the explorer's reverse move (the page head sets the class): its last frame, the floor's band, is the first paint;
+   enter.mjs hands over to the live façade pushed to the same framing and pulls back to the scene */
+html.return-bridge, html.return-bridge body { background: #f5efe7; }
+html.return-bridge #app { visibility: hidden; }
+html.return-bridge body::after { content: ""; position: fixed; z-index: 300; left: 50%; top: 50%; width: max(100vw, 100dvh * 16 / 9); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background: var(--return-frame) center / 100% 100% no-repeat; pointer-events: none; }

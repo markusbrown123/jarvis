@@ -464,6 +464,32 @@ async function boot() {
     for (const el of chrome()) el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: DUR * 0.6, easing: 'ease-out', fill: 'backwards' })
     a.finished.then(() => planEl.classList.remove('zooming'), () => {})
   }
+  // arriving from the tour's camera move: the page first painted the clip's last frame (index.html, explorer.css); the live cutaway
+  // takes its place pixel for pixel once its image is decoded, then the camera settles it into the plan's layout as the chrome arrives
+  async function enterFromTour() {
+    const html = document.documentElement
+    sessionStorage.removeItem('explorer-enter')
+    const cv = $('.canvas', planEl)
+    const img = $('.canvas > img', planEl)
+    const done = () => html.classList.remove('enter-bridge')
+    if (!cv || !img || reduced) return done()
+    planEl.style.animation = 'none'
+    img.classList.remove('enter')
+    const c = cv.getBoundingClientRect()
+    const W = Math.max(innerWidth, (innerHeight * 16) / 9) * 0.9
+    const at = new DOMRect((innerWidth - W) / 2, (innerHeight - (W * 10) / 16) / 2, W, (W * 10) / 16)
+    const from = flip(at, c)
+    const hide = [...chrome(), ...$$('.hot, .illus, .mbar', planEl)]
+    for (const el of hide) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' })
+    const hold = cv.animate([{ transform: from }, { transform: from }], { duration: 1, fill: 'forwards' })
+    await img.decode().catch(() => {})
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    done()
+    const settle = cv.animate([{ transform: from }, { transform: 'none' }], { duration: 1200, easing: EASE })
+    hold.cancel()
+    hide.forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 440, delay: 700 + Math.min(k, 6) * 40, easing: 'ease-out', fill: 'backwards' }).finished.then(() => el.getAnimations().forEach((a) => a.cancel()), () => {}))
+    await settle.finished.catch(() => {})
+  }
   function zoomOut(done) {
     const u = current.id ? ix.units.get(current.id) : null
     const cv = $('.canvas', planEl)
@@ -503,31 +529,192 @@ async function boot() {
     return { cv, ox: hr.left + hr.width / 2 - cr.left, oy: hr.top + hr.height / 2 - cr.top, x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 }
   }
   const planChrome = () => $$('.vbar, .panel, .levels, .hot, .illus, .mbar', planEl)
+  // every opacity animation on the plan chrome is kept here so clearing really clears it:
+  // el.getAnimations() stops listing a fill-forwards animation once a newer one replaces it, yet it still applies
+  const chromeFx = []
+  const fadePlan = (kf, o) => planChrome().map((el) => { const a = el.animate(kf, o); chromeFx.push(a); return a })
+  const clearPlanFx = () => chromeFx.splice(0).forEach((a) => a.cancel())
+  // fade the chrome in, then drop every held animation unless a newer fade started meanwhile
+  const planChromeIn = (o) => {
+    const set = fadePlan([{ opacity: 0 }, { opacity: 1 }], { easing: 'ease-out', fill: 'both', ...o })
+    Promise.all(set.map((a) => a.finished)).then(() => { if (chromeFx.at(-1) === set.at(-1)) clearPlanFx() }, () => {})
+  }
   const roomChrome = () => $$('.vbar, .room-meta, .mbar', roomEl)
   const PUSH = 'cubic-bezier(.62, 0, .22, 1)'
   const pushTo = (d) => `translate(${innerWidth / 2 - d.x}px, ${innerHeight / 2 - d.y}px) scale(3.4)`
   const RT = 1150
+  // the room's chrome and shade arrive on their own, after the picture has settled
+  function roomChromeIn(delay = 0) {
+    $('.shade2', roomEl)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay, easing: 'ease-out', fill: 'backwards' })
+    roomChrome().forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 440, delay: delay + 80 + k * 60, easing: 'cubic-bezier(.2, .7, .2, 1)', fill: 'backwards' }))
+  }
+
+  // ---------------------------------------------------------------- camera bridges: a pre-rendered move from the cutaway into a room
+  // A room may name a clip (room.bridge) whose first frame is the plate on the plan's own ground, framed as BRIDGE.plate, and whose
+  // last frame is the room's photograph. The clip sits exactly over the cutaway, grows to fill the screen as the camera goes in, holds
+  // its last frame until the room view is ready, and its reverse plays on the way back. Clips are fetched whole before they're used.
+  const BRIDGE = { w: 1920, h: 1080, plate: [96, 0, 1728, 1080] }
+  const bridges = new Map()
+  // a clip fetched whole, so playing it never waits on the network; .ready settles once its first frame can be shown
+  function blobVideo(src) {
+    const v = document.createElement('video')
+    v.className = 'bridge'
+    v.muted = true
+    v.playsInline = true
+    v.preload = 'auto'
+    v.setAttribute('aria-hidden', 'true')
+    v.ready = fetch(asset(src))
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status))))
+      .then((b) => new Promise((ok, no) => {
+        v.addEventListener('loadeddata', ok, { once: true })
+        v.addEventListener('error', no, { once: true })
+        v.src = URL.createObjectURL(b)
+      }))
+    v.ready.catch(() => {})
+    return v
+  }
+  function loadBridge(room) {
+    if (reduced || !room?.bridge) return null
+    const key = room.bridge.forward
+    if (!bridges.has(key)) bridges.set(key, { fwd: blobVideo(room.bridge.forward), rev: blobVideo(room.bridge.reverse) })
+    return bridges.get(key)
+  }
+  // The move has two legs. The camera first pushes in on the real plate, over the room (room.bridge.focus, a point on the plate),
+  // bringing that point to the middle of the screen; the clip's first frame is exactly the view it arrives at (the plate around the
+  // focus at room.bridge.zoom times the plan's scale, laid over the screen as the room photo is), so the clip takes over in place
+  // and carries the camera down to eye level, ending on the room photo's own framing. Nothing changes size between the two.
+  function bridgeBoxes(room) {
+    const cv = $('.canvas', planEl)
+    if (!cv) return null
+    roomZoom?.cancel()
+    roomZoom = null
+    const c = cv.getBoundingClientRect()
+    const [fx, fy] = room.bridge.focus ?? [0.5, 0.5]
+    const k = c.height / BRIDGE.plate[3]
+    const s = Math.max(innerWidth / BRIDGE.w, innerHeight / BRIDGE.h)
+    const z = ((room.bridge.zoom ?? 1) * s) / k
+    const qx = c.left + fx * c.width
+    const qy = c.top + fy * c.height
+    return {
+      cv,
+      origin: `${(fx * c.width).toFixed(2)}px ${(fy * c.height).toFixed(2)}px`,
+      push: `translate(${(innerWidth / 2 - qx).toFixed(2)}px, ${(innerHeight / 2 - qy).toFixed(2)}px) scale(${z.toFixed(4)})`,
+      box: `translate(${((innerWidth - BRIDGE.w * s) / 2).toFixed(2)}px, ${((innerHeight - BRIDGE.h * s) / 2).toFixed(2)}px) scale(${s.toFixed(5)})`,
+    }
+  }
+  const LEG = 1100
+  let bridgeToken = 0
+  function dropBridge(v) {
+    if (!v) return
+    v.pause()
+    v.getAnimations().forEach((a) => a.cancel())
+    v.remove()
+  }
+  // shows one clip at its first frame, in its box, before it moves
+  async function placeBridge(v, box) {
+    v.style.width = `${BRIDGE.w}px`
+    v.style.height = `${BRIDGE.h}px`
+    v.style.transform = box
+    v.getAnimations().forEach((a) => a.cancel())
+    if (v.currentTime !== 0) {
+      v.currentTime = 0
+      await new Promise((ok) => v.addEventListener('seeked', ok, { once: true }))
+    }
+    document.body.append(v)
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+  }
+  // plays it to its last frame; resolves with the clip still on screen, holding that frame
+  function runBridge(v) {
+    return new Promise((ok) => {
+      const end = () => ok(v)
+      v.addEventListener('ended', end, { once: true })
+      v.play().catch(end)
+    })
+  }
+
+  // forward: the plan's chrome steps away while the camera pushes in on the room, the clip takes the camera down into it, and the
+  // room view takes over from the clip's last frame once its photograph is decoded
+  async function bridgeToRoom(room, roomReady) {
+    const b = loadBridge(room)
+    const box = b && bridgeBoxes(room)
+    if (!box) return false
+    const token = ++bridgeToken
+    roomEl.style.animation = 'none'
+    roomEl.getAnimations().forEach((a) => a.cancel())
+    roomEl.style.visibility = 'hidden'
+    fadePlan([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' })
+    box.cv.style.transformOrigin = box.origin
+    roomZoom = box.cv.animate([{ transform: 'none' }, { transform: box.push }], { duration: LEG, easing: 'cubic-bezier(.55, 0, .35, 1)', fill: 'forwards' })
+    try {
+      await Promise.all([b.fwd.ready, roomZoom.finished])
+    } catch {
+      roomEl.style.visibility = ''
+      return false
+    }
+    if (token !== bridgeToken || !roomOpen()) return true
+    await placeBridge(b.fwd, box.box)
+    const v = await runBridge(b.fwd)
+    await roomReady
+    await $('.room-img', roomEl)?.decode?.().catch(() => {})
+    if (token !== bridgeToken || !roomOpen()) return dropBridge(v), true
+    roomEl.style.visibility = ''
+    roomChromeIn()
+    requestAnimationFrame(() => requestAnimationFrame(() => dropBridge(v)))
+    return true
+  }
+  // back: the room's chrome steps away, the reverse clip rises out of the room to the view above it, and the camera pulls back
+  // off the plate; the plan's chrome returns once it's at rest
+  async function bridgeToPlan(room, finish) {
+    const b = loadBridge(room)
+    if (!b) return false
+    try {
+      await Promise.race([b.rev.ready, sleep(1500).then(() => Promise.reject(new Error('slow')))])
+    } catch {
+      return false
+    }
+    const box = bridgeBoxes(room)
+    if (!box) return false
+    const token = ++bridgeToken
+    box.cv.style.transformOrigin = box.origin
+    roomZoom = box.cv.animate([{ transform: box.push }, { transform: box.push }], { duration: 1, fill: 'forwards' })
+    for (const el of roomChrome()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
+    $('.shade2', roomEl)?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' })
+    await sleep(240)
+    if (token !== bridgeToken) return true
+    const v = b.rev
+    await placeBridge(v, box.box)
+    fadePlan([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' })
+    finish()
+    await runBridge(v)
+    if (token !== bridgeToken) return dropBridge(v), true
+    const z = box.cv.animate([{ transform: box.push }, { transform: 'none' }], { duration: LEG, easing: 'cubic-bezier(.55, 0, .35, 1)', fill: 'forwards' })
+    roomZoom?.cancel()
+    roomZoom = null
+    requestAnimationFrame(() => dropBridge(v))
+    await z.finished.catch(() => {})
+    z.cancel()
+    if (token === bridgeToken) {
+      planChromeIn({ duration: 360 })
+    }
+    return true
+  }
+
+  // rooms without a clip: the camera pushes in on the room's dot and the photograph comes up as it arrives (no mask, no ivory)
   function zoomToRoom(room) {
     const d = !reduced && dotAt(room.id)
     if (!d) return false
-    const R = Math.ceil(Math.hypot(innerWidth, innerHeight))
     d.cv.style.transformOrigin = `${d.ox}px ${d.oy}px`
-    for (const el of planChrome()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' })
+    fadePlan([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' })
     roomZoom = d.cv.animate([{ transform: 'none' }, { transform: pushTo(d) }], { duration: RT * 0.9, easing: PUSH, fill: 'forwards' })
     roomEl.style.animation = 'none'
     roomEl.getAnimations().forEach((a) => a.cancel())
-    // the opening travels with the dot as the camera carries it to the middle of the screen
-    const cx = innerWidth / 2
-    const cy = innerHeight / 2
-    const mid = (k) => `${(d.x + (cx - d.x) * k).toFixed(1)}px ${(d.y + (cy - d.y) * k).toFixed(1)}px`
-    roomEl.animate([{ clipPath: `circle(0px at ${mid(0)})` }, { clipPath: `circle(0px at ${mid(0.3)})`, offset: 0.34 }, { clipPath: `circle(${R}px at ${mid(1)})` }], { duration: RT, easing: PUSH, fill: 'backwards' })
+    roomEl.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: RT, easing: 'ease-out', fill: 'backwards' })
     const img = $('.room-img', roomEl)
     if (img) {
-      img.style.transformOrigin = '50% 50%'
-      img.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1.4)', offset: 0.34 }, { transform: 'none' }], { duration: RT * 1.2, easing: 'cubic-bezier(.3, 0, .15, 1)' })
+      img.style.transformOrigin = `${(d.x / innerWidth) * 100}% ${(d.y / innerHeight) * 100}%`
+      img.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1.18)', offset: 0.45 }, { transform: 'none' }], { duration: RT * 1.2, easing: 'cubic-bezier(.3, 0, .15, 1)' })
     }
-    $('.shade2', roomEl)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: RT + 200, fill: 'backwards' })
-    roomChrome().forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 0, transform: 'translateY(12px)', offset: 0.72 }, { opacity: 1, transform: 'none' }], { duration: RT + 380 + k * 60, easing: 'cubic-bezier(.2, .7, .2, 1)', fill: 'backwards' }))
+    roomChromeIn(RT * 0.8)
     return true
   }
 
@@ -615,7 +802,7 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
 <div class="shade2"></div>
 <div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
-<div class="room-meta"><div class="rcap"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p class="rblurb" data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div></div><div class="rside"><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}" aria-keyshortcuts="ArrowLeft ArrowRight"></div><div class="room-cta"><button type="button" class="btn small" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost small')}</div></div><p class="room-imagery">${esc(c.illustrativeImage)} · ${esc(label)}</p></div>`
+<div class="room-meta"><div class="rcap"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p class="rpending" data-r="pending" hidden>${esc(c.photoPending)}</p><p class="rblurb" data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div></div><div class="rside"><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}" aria-keyshortcuts="ArrowLeft ArrowRight"></div><div class="room-cta"><button type="button" class="btn small" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost small')}</div></div><p class="room-imagery" data-r="imagery"></p></div>`
     } else {
       const img = $('.room-img', roomEl)
       img.classList.add('swap')
@@ -630,6 +817,10 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     $('[data-r="eyebrow"]', roomEl).textContent = `${c.floor} ${u.level} · ${u.name}`
     $('[data-r="title"]', roomEl).textContent = room.name
     $('[data-r="blurb"]', roomEl).textContent = room.blurb ?? ''
+    // an illustrated stand-in (SVG) is not a photograph of the room: say so where the visitor reads the room
+    const drawn = /\.svg($|\?)/i.test(room.image)
+    $('[data-r="pending"]', roomEl).hidden = !drawn
+    $('[data-r="imagery"]', roomEl).textContent = `${drawn ? c.illustration : c.illustrativeImage} · ${label}`
     $('[data-r="size"]', roomEl).textContent = f.dims(room.size)
     $('.room-tabs', roomEl).innerHTML = tabs.map((r) => `<button type="button" data-act="room" data-room="${esc(r.id)}" aria-pressed="${r.id === room.id}">${esc(r.label)}</button>`).join('')
     $('.crumbs', roomEl).outerHTML = crumb(u, ` · ${esc(room.name)}`)
@@ -656,9 +847,12 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     centerLevel()
     lock(true)
     for (const r of u.rooms) if (r.image) new Image().src = asset(r.image)
+    for (const r of u.rooms) loadBridge(r)
+    exitClip(u)
     if (!was) {
       opener ??= document.activeElement
-      zoomIn(zoomFrom ?? (deepLinked ? null : floorRect(u.level)))
+      if (document.documentElement.classList.contains('enter-bridge')) enterFromTour()
+      else zoomIn(zoomFrom ?? (deepLinked ? null : floorRect(u.level)))
       requestAnimationFrame(() => $('.back', planEl)?.focus({ preventScroll: true }))
     }
     zoomFrom = null
@@ -687,7 +881,7 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     roomHideToken++
     roomEl.hidden = false
     const ready = renderRoom(u, room, first)
-    if (first) zoomToRoom(room)
+    if (first && !(loadBridge(room) && (await bridgeToRoom(room, ready)))) zoomToRoom(room)
     await ready
     if (first) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
   }
@@ -705,7 +899,18 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
       roomEl.getAnimations().forEach((a) => a.cancel())
       requestAnimationFrame(() => (planOpen() ? $(`.hot[data-room="${id}"]`, planEl) ?? $('.hot, .back', planEl) : null)?.focus?.({ preventScroll: true }))
     }
-    const showPlanChrome = () => planChrome().forEach((el) => el.getAnimations().forEach((a) => a.cancel()))
+    const showPlanChrome = () => (clearPlanFx(), planChrome().forEach((el) => el.getAnimations().forEach((a) => a.cancel())))
+    const u = planOpen() && current.id ? ix.units.get(current.id) : null
+    const room = u?.rooms.find((r) => r.id === id)
+    if (room && loadBridge(room)) {
+      bridgeToken++
+      bridgeToPlan(room, finish).then((done) => {
+        if (done || token !== roomHideToken) return
+        showPlanChrome()
+        finish()
+      })
+      return
+    }
     const d = !reduced && planOpen() && dotAt(id)
     if (!d) {
       roomZoom?.cancel()
@@ -713,24 +918,20 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
       showPlanChrome()
       return finish()
     }
-    const R = Math.ceil(Math.hypot(innerWidth, innerHeight))
     for (const el of roomChrome()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
     $('.shade2', roomEl)?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' })
     const img = $('.room-img', roomEl)
     if (img) {
-      img.style.transformOrigin = '50% 50%'
-      img.animate([{ transform: 'none' }, { transform: 'scale(1.4)' }], { duration: RT, delay: 120, easing: PUSH, fill: 'forwards' })
+      img.style.transformOrigin = `${(d.x / innerWidth) * 100}% ${(d.y / innerHeight) * 100}%`
+      img.animate([{ transform: 'none' }, { transform: 'scale(1.18)' }], { duration: RT * 0.6, delay: 120, easing: PUSH, fill: 'forwards' })
     }
-    // the photo closes back into the dot, which the camera is carrying home from the middle of the screen
-    const cx = innerWidth / 2
-    const cy = innerHeight / 2
-    const at = (k) => `${(cx + (d.x - cx) * k).toFixed(1)}px ${(cy + (d.y - cy) * k).toFixed(1)}px`
-    roomEl.animate([{ clipPath: `circle(${R}px at ${at(0)})` }, { clipPath: `circle(0px at ${at(0.88)})` }], { duration: RT * 0.78, delay: 120, easing: PUSH, fill: 'forwards' }).finished.then(finish, finish)
+    // the photograph gives way to the cutaway as the camera pulls back out over the floor
+    roomEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: RT * 0.55, delay: 120, easing: 'ease-in', fill: 'forwards' }).finished.then(finish, finish)
     d.cv.style.transformOrigin = `${d.ox}px ${d.oy}px`
     const z = d.cv.animate([{ transform: pushTo(d) }, { transform: 'none' }], { duration: RT, delay: 120, easing: PUSH, fill: 'backwards' })
     roomZoom = null
     z.finished.then(() => z.cancel(), () => {})
-    for (const el of planChrome()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: RT * 0.82, easing: 'ease-out', fill: 'both' }).finished.then(() => el.getAnimations().forEach((a) => a.cancel()), () => {})
+    planChromeIn({ duration: 320, delay: RT * 0.82 })
   }
 
   function route() {
@@ -766,13 +967,64 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     if (planOpen() && !roomOpen()) nav(`/u/${id}`, 'replace')
     else nav(`/u/${id}`, 'push')
   }
+  // back to the tour from a floor it opened: the entry move in reverse. The cutaway moves back to the clip's framing, the reversed
+  // clip rises out of it to the floor's band on the façade, and the tour paints that frame first and pulls back to its scene
+  const exitClips = new Map()
+  function exitClip(u) {
+    const fl = !reduced && fromTour && deepLinked && u ? raw.floors?.find((f) => f.level === u.level)?.enter : null
+    if (!fl?.reverse || !fl.still) return null
+    if (!exitClips.has(fl.reverse)) exitClips.set(fl.reverse, Object.assign(blobVideo(fl.reverse), { still: asset(fl.still) }))
+    return exitClips.get(fl.reverse)
+  }
+  let leaving = false
+  const planBits = () => [...chrome(), ...$$('.hot, .illus, .mbar', planEl)]
+  async function exitToTour(href) {
+    const u = current.id ? ix.units.get(current.id) : null
+    const v = exitClip(u)
+    const cv = $('.canvas', planEl)
+    if (!v || !cv || leaving) return void (location.href = href)
+    leaving = true
+    try {
+      await Promise.race([v.ready, sleep(1500).then(() => Promise.reject(new Error('slow')))])
+    } catch {
+      location.href = href
+      return
+    }
+    for (const el of planBits()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' })
+    const c = cv.getBoundingClientRect()
+    const W = Math.max(innerWidth, (innerHeight * 16) / 9) * 0.9
+    const at = new DOMRect((innerWidth - W) / 2, (innerHeight - (W * 10) / 16) / 2, W, (W * 10) / 16)
+    await cv.animate([{ transform: 'none' }, { transform: flip(at, c) }], { duration: 1100, easing: EASE, fill: 'forwards' }).finished.catch(() => {})
+    const s = Math.max(innerWidth / BRIDGE.w, innerHeight / BRIDGE.h)
+    Object.assign(v.style, { width: `${BRIDGE.w}px`, height: `${BRIDGE.h}px`, transform: `translate(${(innerWidth - BRIDGE.w * s) / 2}px, ${(innerHeight - BRIDGE.h * s) / 2}px) scale(${s})` })
+    v.currentTime = 0
+    document.body.append(v)
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    await new Promise((ok) => {
+      v.addEventListener('ended', ok, { once: true })
+      v.play().catch(ok)
+    })
+    try {
+      sessionStorage.setItem('tour-return', JSON.stringify({ t: Date.now(), unit: u.id, frame: v.still }))
+    } catch {}
+    location.href = href
+  }
+  // the page may come back from the browser's cache after that: as it was before the move
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted || !leaving) return
+    leaving = false
+    for (const v of exitClips.values()) v.parentNode?.removeChild(v)
+    $('.canvas', planEl)?.getAnimations().forEach((a) => a.cancel())
+    for (const el of planBits()) el.getAnimations().forEach((a) => a.cancel())
+  })
   function closeAll() {
     if (fromTour && deepLinked) {
       const back = new URL('tower/', ROOT)
       if (WHICH) back.searchParams.set('p', WHICH)
       if (current.id) back.searchParams.set('sel', current.id)
       back.hash = 'residences'
-      location.href = back.href
+      if (roomOpen()) location.href = back.href
+      else exitToTour(back.href)
       return
     }
     if (!deepLinked && depth > 0) history.go(-depth)
