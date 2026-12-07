@@ -461,6 +461,119 @@
   color: #cfcfcf;
 }
 .tc-need-top > .tc-need {
+  border-radius: 18px;
   border: 1px solid rgba(245, 176, 74, 0.55);
   box-shadow: 0 0 0 3px rgba(245, 176, 74, 0.12);
+}
+
+/* ---- quiz card: survey questions and Needs decisions */
+
+.tc-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.tc-quiz > p,
+.tc-quiz .tc-codewrap {
+  margin: 0;
+}
+.tc-quiz-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--tc-muted);
+}
+.tc-quiz-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #2b2b2b;
+  color: #cfcfcf;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tc-quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: #212121;
+  color: var(--tc-text);
+  text-align: left;
+  font: 500 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  cursor: pointer;
+}
+.tc-opt:hover:not(:disabled),
+.tc-opt:focus-visible {
+  background: #2b2b2b;
+  border-color: rgba(255, 255, 255, 0.3);
+  outline: none;
+}
+.tc-opt.on {
+  border-color: var(--tc-green);
+  background: rgba(25, 195, 125, 0.12);
+}
+.tc-opt:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tc-opt-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #333;
+  color: #cfcfcf;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tc-opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tc-opt-text strong {
+  font-weight: 600;
+}
+.tc-opt-text span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--tc-muted);
+}
+.tc-other {
+  display: flex;
+  gap: 8px;
+}
+.tc-other input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: #2f2f2f;
+  color: var(--tc-text);
+  font: 400 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+.tc-other input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.tc-need > .tc-quiz {
+  border-color: rgba(255, 255, 255, 0.12);
 }

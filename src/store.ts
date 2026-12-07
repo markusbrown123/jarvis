@@ -52,6 +52,16 @@ export type Blade = {
   hold: 'turn' | 'sticky'
 }
 
+/** One question of a survey card: 2-4 options, the recommended one first. */
+export type SurveyQuestion = {
+  question: string
+  header: string
+  options: { label: string; description: string }[]
+  multiSelect: boolean
+}
+/** A survey the agent is waiting on; `id` is what the answer goes back against. */
+export type Survey = { id: string; questions: SurveyQuestion[] }
+
 export type Turn = {
   id: string
   role: 'user' | 'jarvis'
@@ -269,6 +279,7 @@ type State = {
   /** What JARVIS is currently reading aloud or has just said. */
   caption: string
   turns: Turn[]
+  surveys: Survey[]
   activeTool: string | null
   error: string | null
   connected: string[]
@@ -324,6 +335,8 @@ type State = {
   setError: (e: string | null) => void
   setConnected: (c: string[]) => void
   pushTurn: (t: Turn) => void
+  pushSurvey: (s: Survey) => void
+  dropSurvey: (id: string) => void
   appendToLastTurn: (text: string) => void
   /** Adds to one reply by id, putting it back if the transcript was cleared mid-answer. */
   appendToTurn: (id: string, text: string) => void
@@ -342,6 +355,7 @@ export const useStore = create<State>((set) => ({
   level: 0,
   caption: '',
   turns: [],
+  surveys: [],
   activeTool: null,
   error: null,
   connected: [],
@@ -437,6 +451,8 @@ export const useStore = create<State>((set) => ({
   setError: (error) => set({ error }),
   setConnected: (connected) => set({ connected }),
   pushTurn: (turn) => set((s) => ({ turns: [...s.turns.slice(-40), turn] })),
+  pushSurvey: (survey) => set((s) => ({ surveys: [...s.surveys.filter((x) => x.id !== survey.id), survey] })),
+  dropSurvey: (id) => set((s) => ({ surveys: s.surveys.filter((x) => x.id !== id) })),
   appendToLastTurn: (text) =>
     set((s) => {
       const turns = [...s.turns]

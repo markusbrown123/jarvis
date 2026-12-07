@@ -24,6 +24,7 @@ import {
   watchServers,
   watchPanels,
   watchBlades,
+  watchSurvey,
   watchCapture,
   watchUi,
   watchConnection,
@@ -90,6 +91,9 @@ const JOINS = /^(?:and|also|plus|or|but|then|actually|wait|sorry|no,|i mean)\b/i
 /** A turn started by hand stays open this long before giving up. */
 const MANUAL_LISTEN_MS = 120000
 
+/** Set once he has been up in this tab, so a reload brings him straight back. */
+const RESUME_KEY = 'jarvis.resume'
+
 export default function App() {
   const store = useStore
   const phase = useStore((s) => s.phase)
@@ -98,6 +102,8 @@ export default function App() {
   const announcer = useRef<(() => void) | null>(null)
   const chimer = useRef<(() => void) | null>(null)
   const voice = useRef<Voice | null>(null)
+  /** Bumped on every mute/unmute, so a slow start-up can tell it has been overtaken. */
+  const micEpoch = useRef(0)
 
   /**
    * Monotonic turn counter. Every await in a turn checks it on the way out:
@@ -566,6 +572,7 @@ export default function App() {
   const setMicArmed = async (on: boolean) => {
     const st = store.getState()
     if (on === st.micArmed) return
+    const epoch = ++micEpoch.current
     if (!on) {
       // Flag first: anything the recogniser still delivers sees a deaf mic.
       st.setMicArmedFlag(false)
@@ -586,8 +593,9 @@ export default function App() {
     }
     if (!handlers.current) return
     const v = await startVoice(handlers.current)
-    // Muted again while the mic was opening: don't leave a recogniser running.
-    if (!store.getState().micArmed) {
+    // Muted again (or muted and unmuted) while the mic was opening: don't
+    // leave a recogniser running, or two of them.
+    if (!store.getState().micArmed || epoch !== micEpoch.current) {
       v.stop()
       releaseMic()
       return
@@ -653,32 +661,68 @@ export default function App() {
 
   // -- power on -------------------------------------------------------------
 
+  /** Waits between automatic power-up retries; the last one repeats, so it never gives up. */
+  const BOOT_RETRY_MS = [1000, 2000, 4000, 8000]
+  const bootRetry = useRef<{ fails: number; timer: ReturnType<typeof setTimeout> | null; off: (() => void) | null; message: string | null }>({
+    fails: 0,
+    timer: null,
+    off: null,
+    message: null,
+  })
+  const cancelBootRetry = () => {
+    const r = bootRetry.current
+    if (r.timer) clearTimeout(r.timer)
+    r.off?.()
+    r.timer = null
+    r.off = null
+  }
+  /** A failed power-up tries again by itself; the first tap or key, or the network coming back, tries at once. */
+  const retryPowerOn = () => {
+    cancelBootRetry()
+    const r = bootRetry.current
+    const now = () => {
+      cancelBootRetry()
+      void powerOn()
+    }
+    r.timer = setTimeout(now, BOOT_RETRY_MS[Math.min(r.fails++, BOOT_RETRY_MS.length - 1)])
+    window.addEventListener('pointerdown', now, true)
+    window.addEventListener('keydown', now, true)
+    window.addEventListener('online', now)
+    r.off = () => {
+      window.removeEventListener('pointerdown', now, true)
+      window.removeEventListener('keydown', now, true)
+      window.removeEventListener('online', now)
+    }
+  }
+
   const powerOn = async () => {
     // The ignition button and the space bar can both land here, and the phase
     // only moves after the first await — so without this a double press boots
     // twice, arming two voice loops and two download polls.
     if (booting.current) return
     booting.current = true
+    cancelBootRetry()
 
     try {
       await ignite()
+      const r = bootRetry.current
+      r.fails = 0
+      if (r.message && store.getState().error === r.message) store.getState().setError(null)
+      r.message = null
     } catch (err) {
       // The guard must not outlive a failed boot. Audio unlock can be refused,
       // the microphone prompt dismissed, the bridge unreachable at the wrong
       // moment — and with the flag still latched the ignition button was dead
-      // for the rest of the page, recoverable only by reloading. Reset it and
-      // put the button back so the user can simply press it again.
+      // for the rest of the page, recoverable only by reloading. Reset it, put
+      // the button back, and try again by itself: offline is never a resting place.
       booting.current = false
       console.error('[jarvis] power-up failed:', err)
       store.getState().setPhase('offline')
       store.getState().setBootStage('idle')
-      store
-        .getState()
-        .setError(
-          err instanceof Error
-            ? `Power-up failed: ${err.message}`
-            : 'Power-up failed. Click to try again.',
-        )
+      const why = err instanceof Error ? err.message : 'something went wrong'
+      bootRetry.current.message = `Power-up failed: ${why} — retrying. Click anywhere or press a key to retry now.`
+      store.getState().setError(bootRetry.current.message)
+      retryPowerOn()
     }
   }
 
@@ -715,6 +759,10 @@ export default function App() {
     watchServers((servers) => store.getState().setConnected(servers))
     watchPanels((panel) => store.getState().pushPanel(panel))
     watchBlades((blade) => store.getState().pushBlade(blade))
+    watchSurvey(
+      (id, questions) => store.getState().pushSurvey({ id, questions }),
+      (id) => store.getState().dropSurvey(id),
+    )
 
     // The same conversation on another device: shown here as it happens, never
     // spoken here — the device that heard the question is the one that answers.
@@ -861,6 +909,9 @@ export default function App() {
         store
           .getState()
           .setError('Bridge reconnected. The previous conversation was not kept.')
+      } else if (state === 'open') {
+        const e = store.getState().error
+        if (e?.startsWith('Cannot reach the bridge') || e?.startsWith('Bridge not responding')) store.getState().setError(null)
       } else if (state === 'rejoined') {
         store.getState().setError('Bridge reconnected. The conversation carried on while you were away.')
       }
@@ -937,6 +988,11 @@ export default function App() {
 
     store.getState().setPhase('dormant')
     store.getState().setBootStage('ready')
+    try {
+      sessionStorage.setItem(RESUME_KEY, '1')
+    } catch {
+      /* private mode: he just waits for the start screen after a reload */
+    }
 
     // His only start-up: a greeting, in whichever voice is configured — held
     // until his voice is released if Chrome is still holding it, and, while
@@ -1030,7 +1086,16 @@ export default function App() {
    * until the page is clicked.
    */
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has('autostart')) {
+    // A reload of a tab that was already running (a rebuild, a crash, a
+    // refresh) comes straight back up; if the browser still wants a gesture
+    // for sound, the one "press any key or click" hint covers it.
+    let resume = false
+    try {
+      resume = sessionStorage.getItem(RESUME_KEY) === '1'
+    } catch {
+      /* no storage */
+    }
+    if (resume || new URLSearchParams(window.location.search).has('autostart')) {
       void powerOn()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

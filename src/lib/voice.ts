@@ -374,6 +374,24 @@ function isEcho(heard: string, spoken: string): boolean {
   return hits / content.length >= 0.6
 }
 
+/** Below this Scribe is guessing: a video, a feed or a far-off voice, not Markus. */
+const MIN_CONFIDENCE = 0.35
+const FILLER = /^(?:u+h+|u+m+|h+m+|m+h*m*|a+h+|e+r+m*|oh|huh)$/
+
+/**
+ * Why this transcript is the room rather than a sentence, or null if it is not.
+ * His name and the control words always get past the fragment check, so "no"
+ * and "Jarvis" on their own still work.
+ */
+export function noiseReason(said: string, confidence?: number): string | null {
+  if (confidence !== undefined && confidence < MIN_CONFIDENCE) return 'low-confidence transcript'
+  if (OVERRIDE.test(said) || WAKE.test(said)) return null
+  const words = norm(said).split(' ').filter(Boolean)
+  if (said.replace(/[^a-z]/gi, '').length < 3) return 'fragment too short to be speech'
+  if (words.length === 1 && FILLER.test(words[0])) return 'filler sound'
+  return null
+}
+
 // ---------------------------------------------------------------------------
 // Diagnostics
 // ---------------------------------------------------------------------------
@@ -684,11 +702,19 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
         failed(`transcription failed (${res.status})`)
         return
       }
-      const { text } = (await res.json()) as { text?: string }
+      const { text, confidence } = (await res.json()) as { text?: string; confidence?: number }
       if (ended) return
       const said = stripNoiseTags((text ?? '').trim())
       diag.lastError = ''
       failStreak = 0
+
+      // Heard, but not as speech meant for him. Not counted as an empty
+      // transcript: the capture is fine, the room is just noisy.
+      const noise = said ? noiseReason(said, confidence) : null
+      if (noise) {
+        drop(`${noise}: "${said.slice(-40)}"`)
+        return
+      }
 
       if (!said) {
         drop('nothing intelligible in the segment')
@@ -1121,6 +1147,11 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     started = false
     const mode = h.mode()
     if (!text || mode === 'deaf' || mode === 'wake') return
+    const noise = noiseReason(text)
+    if (noise) {
+      drop(noise)
+      return
+    }
     if (mode !== 'dictate' && isEcho(text, speakingNow())) {
       drop('echo of his own voice')
       return

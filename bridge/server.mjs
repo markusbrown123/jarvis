@@ -43,6 +43,7 @@ import { createRoom, serveRoom } from './room.mjs'
 import * as hub from './hub/store.mjs'
 import * as memory from './hub/memory.mjs'
 import { priorities } from './hub/streams.mjs'
+import { cleanAnswers, cleanQuestions } from './hub/survey.mjs'
 
 const PORT = Number(process.env.JARVIS_BRIDGE_PORT ?? 8788)
 
@@ -190,6 +191,8 @@ const READ_ONLY_BUILTINS = new Set([
   'ListMcpResources', 'ListMcpResourcesTool',
   'ReadMcpResource', 'ReadMcpResourceTool',
   'BashOutput', 'TaskOutput',
+  // Asks Markus on the Talk card; nothing in the world changes.
+  'AskUserQuestion',
 ])
 const WRITE_BUILTINS = new Set([
   'Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit',
@@ -1349,8 +1352,17 @@ const handleRequest = async (req, res) => {
         return res.end(await upstream.text())
       }
       const data = await upstream.json()
+      // How sure Scribe was, 0..1: the geometric mean of its word probabilities.
+      // Background audio (a video, a feed) comes back as fluent text with low
+      // confidence, which is the only way to tell it from the user.
+      const scored = (Array.isArray(data.words) ? data.words : []).filter(
+        (w) => w?.type === 'word' && Number.isFinite(w.logprob),
+      )
+      const confidence = scored.length
+        ? Math.exp(scored.reduce((sum, w) => sum + w.logprob, 0) / scored.length)
+        : undefined
       res.writeHead(200, { ...cors, 'content-type': 'application/json' })
-      return res.end(JSON.stringify({ text: (data.text ?? '').trim() }))
+      return res.end(JSON.stringify({ text: (data.text ?? '').trim(), confidence }))
     } catch (err) {
       res.writeHead(502, cors)
       return res.end(String(err?.message ?? err))
@@ -1512,19 +1524,44 @@ function startSession() {
   const waiting = new Map()
   let asks = 0
 
-  const ask = (kind, args, timeoutMs = 20_000) =>
+  const ask = (kind, args, timeoutMs = 20_000, signal) =>
     new Promise((resolve, reject) => {
       // The camera is on the device he is talking to, or failing that any one.
       const target = room.target()
       if (!target) return reject(new Error('the interface is not connected'))
       const id = `q${++asks}`
-      const timer = setTimeout(() => {
-        waiting.delete(id)
-        reject(new Error('the interface did not answer in time'))
-      }, timeoutMs)
+      // Tells the page to drop a card nobody is waiting on any more.
+      const giveUp = (why) => {
+        clearTimeout(timer)
+        if (!waiting.delete(id)) return
+        room.sendTo(target, { type: 'cancel', id })
+        reject(new Error(why))
+      }
+      const timer = setTimeout(() => giveUp('the interface did not answer in time'), timeoutMs)
       waiting.set(id, { resolve, timer })
+      signal?.addEventListener('abort', () => giveUp('the question was withdrawn'), { once: true })
       room.sendTo(target, { type: kind, id, ...args })
     })
+
+  /**
+   * AskUserQuestion, answered by the Talk card instead of the terminal prompt
+   * the tool assumes. The answer goes back as the tool's own input — the SDK
+   * hands `updatedInput.answers` to the model as what he chose. He may take as
+   * long as he likes; the turn is withdrawn (signal) when he interrupts.
+   */
+  const SURVEY_WAIT_MS = 30 * 60_000
+  const askSurvey = async (input, signal) => {
+    const questions = cleanQuestions(input?.questions)
+    if (!questions.length) return { behavior: 'deny', message: 'The survey had no usable question with two to four options.' }
+    try {
+      const reply = await ask('survey', { questions }, SURVEY_WAIT_MS, signal)
+      const answers = cleanAnswers(questions, reply.answers)
+      if (!answers) return { behavior: 'deny', message: 'He closed the card without answering.' }
+      return { behavior: 'allow', updatedInput: { ...input, answers } }
+    } catch (err) {
+      return { behavior: 'deny', message: `He did not answer the card: ${err.message}.` }
+    }
+  }
 
   /**
    * Announcing a tool on the HUD, once, and only if it actually runs.
@@ -1686,7 +1723,7 @@ function startSession() {
       // through a `Bash: echo hello` without asking, and only reaches us for
       // something with a consequence, like a `touch`. So a deny here is
       // reliable; an absence of a call here is not proof nothing ran.
-      canUseTool: permissionGate,
+      canUseTool: (name, input, opts) => (name === 'AskUserQuestion' ? askSurvey(input, opts?.signal) : permissionGate(name)),
     },
   })
 

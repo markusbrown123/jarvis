@@ -3,7 +3,8 @@ import { hubActions, useHub } from '../hub/client'
 import { ago } from '../hub/format'
 import { bridgeLink } from '../config'
 import { TestingToggle, cardsOf, heldNote, useDoIt, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
-import { useStore } from '../store'
+import { useStore, type SurveyQuestion } from '../store'
+import { answerSurvey } from '../lib/brain'
 import { typing } from './shared'
 import './talkchat.css'
 
@@ -192,6 +193,114 @@ export function Markdown({ text }: { text: string }) {
   )
 }
 
+/* -------------------------------------------------------------- quiz card */
+
+/**
+ * One or more multiple-choice questions, a step at a time, in the way the
+ * Claude and ChatGPT apps ask them: big option buttons (the recommended one
+ * first, with its one-line description) and an Other box. A single-select
+ * click answers at once; a multi-select needs Send. `onAnswer` gets every
+ * answer, keyed by the question's text, after the last question.
+ */
+export function QuizCard({ questions, lead, busy, label, onAnswer }: { questions: SurveyQuestion[]; lead?: ReactNode; busy?: boolean; label: string; onAnswer: (answers: Record<string, string>) => void }) {
+  const [step, setStep] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [picked, setPicked] = useState<string[]>([])
+  const [other, setOther] = useState('')
+  const q = questions[step]
+  if (!q) return null
+  const commit = (text: string) => {
+    const next = { ...answers, [q.question]: text }
+    setPicked([])
+    setOther('')
+    if (step + 1 < questions.length) {
+      setAnswers(next)
+      setStep(step + 1)
+    } else onAnswer(next)
+  }
+  const toggle = (l: string) => setPicked((p) => (p.includes(l) ? p.filter((x) => x !== l) : [...p, l]))
+  const typed = other.trim()
+  const send = () => {
+    if (q.multiSelect) {
+      const all = [...picked, ...(typed ? [typed] : [])]
+      if (all.length) commit(all.join(', '))
+    } else if (typed) commit(typed)
+  }
+  return (
+    <article className="tc-bubble tc-quiz" aria-label={label}>
+      <div className="tc-quiz-meta">
+        {q.header && <span className="tc-quiz-chip">{q.header}</span>}
+        {questions.length > 1 && (
+          <span>
+            {step + 1} of {questions.length}
+          </span>
+        )}
+      </div>
+      {lead}
+      <p className="tc-lead">
+        <strong>
+          <Inline text={q.question} />
+        </strong>
+      </p>
+      <div className="tc-quiz-options" role="group" aria-label={q.question}>
+        {q.options.map((o, n) => (
+          <button
+            key={o.label}
+            type="button"
+            className={`tc-opt${picked.includes(o.label) ? ' on' : ''}`}
+            disabled={busy}
+            aria-pressed={q.multiSelect ? picked.includes(o.label) : undefined}
+            onClick={() => (q.multiSelect ? toggle(o.label) : commit(o.label))}
+          >
+            <span className="tc-opt-n">{n + 1}</span>
+            <span className="tc-opt-text">
+              <strong>{o.label}</strong>
+              {o.description && <span>{o.description}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      <form
+        className="tc-other"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+      >
+        <input
+          value={other}
+          disabled={busy}
+          onChange={(e) => {
+            typing.at = performance.now()
+            setOther(e.target.value)
+          }}
+          placeholder="Other…"
+          aria-label="Other answer"
+          spellCheck={false}
+          enterKeyHint="send"
+        />
+        <button type="submit" className="tc-btn" disabled={busy || (q.multiSelect ? !picked.length && !typed : !typed)}>
+          {q.multiSelect ? 'Send' : 'Use this'}
+        </button>
+      </form>
+    </article>
+  )
+}
+
+/** The survey the agent is waiting on: the answer goes back to the tool call and into the chat as what he said. */
+export function SurveyCards() {
+  const survey = useStore((s) => s.surveys[0])
+  if (!survey) return null
+  const done = (answers: Record<string, string>) => {
+    answerSurvey(survey.id, answers)
+    const st = useStore.getState()
+    st.dropSurvey(survey.id)
+    const said = survey.questions.length === 1 ? answers[survey.questions[0].question] : survey.questions.map((q) => `${q.header || q.question}: ${answers[q.question]}`).join('\n')
+    st.pushTurn({ id: `survey-${survey.id}`, role: 'user', text: said })
+  }
+  return <QuizCard key={survey.id} questions={survey.questions} label="A question from JARVIS" onAnswer={done} />
+}
+
 /* ------------------------------------------------------------- needs cards */
 
 function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
@@ -287,6 +396,72 @@ function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
   )
 }
 
+/** A decision or key the list is waiting on, as a quiz card: its options are what the buttons did before (start it, Done, snooze, Skip), and Other is a message to JARVIS about it. */
+function NeedQuiz({ card, canSkip }: { card: Card; canSkip: boolean }) {
+  const [busy, setBusy] = useState(false)
+  const say = useHub.getState().say
+  const { offline, doIt } = useDoIt()
+  const sendText = useStore((s) => s.controls.sendText)
+  const options = useMemo(() => {
+    const out: { label: string; description: string; run: () => Promise<unknown> }[] = []
+    if (card.doIt && !offline) out.push({ label: card.doIt.label, description: 'JARVIS starts it for you', run: async () => doIt(card.doIt!.request) })
+    out.push({ label: 'Done', description: 'It is handled; clear it from the list', run: async () => { for (const id of card.ids) await hubActions.doneItem(id) } })
+    out.push({ label: 'Later', description: 'Hold it for four hours', run: async () => { for (const id of card.ids) await hubActions.snoozeItem(id) } })
+    if (canSkip) out.push({ label: 'Skip', description: 'Move on to the next step', run: () => hubActions.skipItem(card.ids[0]) })
+    return out.slice(0, 4)
+  }, [card, canSkip, offline, doIt])
+  const question: SurveyQuestion = { question: card.title, header: card.project, multiSelect: false, options: options.map(({ label, description }) => ({ label, description })) }
+  const answer = async (answers: Record<string, string>) => {
+    const text = answers[card.title]
+    const pick = options.find((o) => o.label === text)
+    if (!pick) {
+      sendText(`About "${card.title}": ${text}`)
+      return
+    }
+    setBusy(true)
+    try {
+      await pick.run()
+      say(pick.label === 'Done' ? 'Marked done' : pick.label)
+    } catch (err) {
+      say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const lead = (
+    <>
+      {card.action && card.action !== card.title && (
+        <p>
+          <Inline text={card.action} />
+        </p>
+      )}
+      {card.why && <p className="tc-check">{card.why}</p>}
+      {card.snippets.map((s) => (
+        <CopyCode key={s.value} value={s.value} label={s.label} />
+      ))}
+      {card.lastCheck && (
+        <p className={`tc-check ${card.lastCheck.ok ? 'ok' : ''}`}>
+          Checked {ago(card.lastCheck.at)}: {card.lastCheck.detail}
+        </p>
+      )}
+      {card.links.length > 0 && (
+        <div className="tc-need-buttons">
+          {card.links.map((l) => (
+            <a key={l.url} className="tc-btn" href={bridgeLink(l.url)} target="_blank" rel="noreferrer">
+              {l.label} ↗
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  )
+  return (
+    <div className={`tc-need tc-g-${card.group}`}>
+      <QuizCard key={card.key} questions={[question]} lead={lead} busy={busy} label={card.title} onAnswer={answer} />
+    </div>
+  )
+}
+
 const NEED_SECTIONS = [
   { id: 'terminal', label: 'Terminal commands' },
   { id: 'decisions', label: 'Decisions and approvals' },
@@ -317,7 +492,7 @@ export function NeedsMessages() {
               </h4>
               {rows.map((c) => (
                 <div key={c.key} className={c.key === top ? 'tc-need-top' : undefined}>
-                  <NeedBubble card={c} canSkip={cards.length > 1} />
+                  {sec.id === 'terminal' ? <NeedBubble card={c} canSkip={cards.length > 1} /> : <NeedQuiz card={c} canSkip={cards.length > 1} />}
                 </div>
               ))}
             </section>

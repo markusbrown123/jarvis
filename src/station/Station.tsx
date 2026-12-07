@@ -13,7 +13,7 @@ import { ZONE, ZONES, type View as Focus, type ZoneId } from './layout'
 import { describe, termMatch } from './describe'
 import { Detail } from './Detail'
 import { DeskCode, DeskIdeas } from './desk'
-import { Composer, Markdown, NeedsMessages } from './talkchat'
+import { Composer, Markdown, NeedsMessages, SurveyCards } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
@@ -352,11 +352,12 @@ function TalkPanel() {
   const c = useStore((s) => s.controls)
   const body = useRef<HTMLDivElement>(null)
   const needCount = useHub((s) => s.state?.need?.waiting ?? 0)
+  const asked = useStore((s) => s.surveys.length)
   const [needsOpen, setNeedsOpen] = useState(false)
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
-  }, [turns, live, caption, needCount])
+  }, [turns, live, caption, needCount, asked])
   const shown = turns.slice(-14)
   const tab = useStation((s) => s.desk.tab)
   const setDesk = useStation((s) => s.setDesk)
@@ -367,7 +368,7 @@ function TalkPanel() {
       <header className="st-talk-head">
         <nav className="st-desk-tabs" role="tablist" aria-label="At the desk">
           <button role="tab" aria-selected={tab === 'talk'} className={tab === 'talk' ? 'on' : ''} onClick={() => setDesk({ tab: 'talk' })}>
-            JARVIS
+            JARVIS{asked > 0 && <i className="st-tab-dot d-ask" aria-label="asking you" />}
           </button>
           <button role="tab" aria-selected={tab === 'code'} className={tab === 'code' ? 'on' : ''} onClick={() => setDesk({ tab: 'code' })}>
             Claude Code{codeState && <i className={`st-tab-dot d-${codeState}`} aria-label={codeState === 'ask' ? 'waiting on you' : 'working'} />}
@@ -396,6 +397,7 @@ function TalkPanel() {
                 </div>
               </Fragment>
             ))}
+            <SurveyCards />
             {live && (
               <div className="tc-msg you live">
                 <span className="tc-who">You</span>

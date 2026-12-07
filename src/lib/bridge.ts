@@ -1,5 +1,5 @@
 import type { AskHandlers } from './anthropic'
-import type { Blade, Panel } from '../store'
+import type { Blade, Panel, SurveyQuestion } from '../store'
 import { BRIDGE_WS_URL } from '../config'
 
 /**
@@ -41,6 +41,7 @@ type Frame = {
   turns?: Array<{ role: 'user' | 'jarvis'; text: string }>
   panels?: Panel[]
   blades?: Blade[]
+  questions?: SurveyQuestion[]
 }
 
 /** Every question gets an id so its answer can be told from anyone else's. */
@@ -87,6 +88,23 @@ export type CaptureResult = { data?: string; mimeType?: string; error?: string }
 let onCapture: ((req: CaptureRequest) => Promise<CaptureResult>) | null = null
 export function watchCapture(fn: (req: CaptureRequest) => Promise<CaptureResult>) {
   onCapture = fn
+}
+
+/**
+ * A multiple-choice survey from the agent (AskUserQuestion). The tool call is
+ * waiting on the bridge for `answerSurvey`; a `cancel` frame takes the card
+ * back when he interrupts or the wait runs out.
+ */
+let onSurvey: ((id: string, questions: SurveyQuestion[]) => void) | null = null
+let onSurveyCancel: ((id: string) => void) | null = null
+export function watchSurvey(fn: (id: string, questions: SurveyQuestion[]) => void, cancelled: (id: string) => void) {
+  onSurvey = fn
+  onSurveyCancel = cancelled
+}
+
+/** One string per question, keyed by the question's own text. */
+export function answerSurvey(id: string, answers: Record<string, string>) {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'reply', id, answers }))
 }
 
 /** Blades arrive the same way panels do — pushed mid-turn, so the article is
@@ -172,6 +190,8 @@ function deferred() {
 let firstReady = deferred()
 
 let everConnected = false
+/** Something asked for the bridge, so a drop (or a failed first dial) is worth redialling. */
+let wanted = false
 
 /** Backoff for the automatic re-dial. It never gives up: a bridge restarting
  *  for a self-restart or a build can be away for longer than any fixed number
@@ -194,7 +214,7 @@ function scheduleReconnect() {
 
 /** The tab came back or the network returned: dial now rather than at the next delay. */
 function redialNow() {
-  if (!everConnected || socket || connecting) return
+  if (!wanted || socket || connecting) return
   attempt = 0
   clearTimeout(reconnectTimer)
   void connect().catch(scheduleReconnect)
@@ -286,6 +306,11 @@ function dispatch(ws: WebSocket, first: boolean) {
           .then(reply)
           .catch((err) => reply({ error: String(err?.message ?? err) }))
       }
+    } else if (msg.type === 'survey' && msg.id) {
+      if (onSurvey) onSurvey(msg.id, msg.questions ?? [])
+      else ws.send(JSON.stringify({ type: 'reply', id: msg.id, error: 'The interface has no survey card.' }))
+    } else if (msg.type === 'cancel' && msg.id) {
+      onSurveyCancel?.(msg.id)
     } else if (msg.type === 'ui' && msg.op) {
       // A `ui` frame with no args is normal — reset and clear take none — so an
       // absent args object is an empty one, not a reason to drop the command.
@@ -297,6 +322,7 @@ function dispatch(ws: WebSocket, first: boolean) {
 function connect(): Promise<WebSocket> {
   if (socket?.readyState === WebSocket.OPEN) return Promise.resolve(socket)
   if (connecting) return connecting
+  wanted = true
 
   firstReady = deferred()
 
@@ -371,7 +397,14 @@ function connect(): Promise<WebSocket> {
 
 /** Open the socket early so the first "Hey Jarvis" isn't waiting on a handshake. */
 export async function warmBridge(): Promise<void> {
-  await connect()
+  try {
+    await connect()
+  } catch (err) {
+    // A bridge that is still starting when the page boots must not leave it
+    // unconnected: nothing else would dial again until the next ask().
+    scheduleReconnect()
+    throw err
+  }
   // Don't block startup if the bridge never announces — the dispatcher fills
   // the rail in whenever the list does turn up.
   await Promise.race([

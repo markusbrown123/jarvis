@@ -2,7 +2,7 @@ import { BACKEND } from '../config'
 import * as direct from './anthropic'
 import * as bridge from './bridge'
 import type { AskHandlers, Msg } from './anthropic'
-import type { Blade, Panel } from '../store'
+import type { Blade, Panel, SurveyQuestion } from '../store'
 
 export type { AskHandlers, Msg }
 export type { ConnectionState } from './bridge'
@@ -93,6 +93,15 @@ export function watchCapture(
   fn: (req: bridge.CaptureRequest) => Promise<bridge.CaptureResult>,
 ): void {
   if (usingBridge) bridge.watchCapture(fn)
+}
+
+/** Multiple-choice questions from the agent, answered on the Talk card. Bridge-only: the direct path has no tools to ask from. */
+export function watchSurvey(fn: (id: string, questions: SurveyQuestion[]) => void, cancelled: (id: string) => void): void {
+  if (usingBridge) bridge.watchSurvey(fn, cancelled)
+}
+
+export function answerSurvey(id: string, answers: Record<string, string>): void {
+  if (usingBridge) bridge.answerSurvey(id, answers)
 }
 
 /**

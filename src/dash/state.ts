@@ -36,9 +36,11 @@ export function inputState(): InputState {
   const { phase, micArmed, talkMode, caption, activeTool } = useStore.getState()
   if (phase === 'offline') return { label: 'Offline — press Start', tone: 'off' }
   if (phase === 'boot') return { label: 'Starting…', tone: 'busy' }
-  if (!micArmed) return { label: 'Microphone off', tone: 'off' }
-  if (voiceDiag.lastError === 'mic') return { label: 'Microphone unavailable', tone: 'fail' }
-  if (!voiceDiag.running) return { label: 'Reconnecting microphone…', tone: 'fail' }
+  if (!micArmed) return { label: 'Muted — press M', tone: 'off' }
+  // Red only when a person has to act (permission refused). Anything else is
+  // being retried on its own, so it is shown as work in progress, never as a fault.
+  if (voiceDiag.lastError === 'mic') return { label: 'Microphone blocked — allow it, then reconnect', tone: 'fail' }
+  if (!voiceDiag.running) return { label: 'Reconnecting microphone…', tone: 'busy' }
   switch (phase) {
     case 'dormant':
       return {
