@@ -14,6 +14,7 @@ import { OUTDOOR } from './environment'
 import { landMaterial } from './coastland'
 import { sector, splitByPlace } from './split'
 import { SKY, SKY_COMMON } from './sky'
+import { cutPortal } from './garage'
 
 /**
  * The house: a round glass pavilion on a sea cliff. Polished travertine
@@ -340,7 +341,8 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       deck: outdoor(baked('deck', { roughness: 0.45, normalScale: new THREE.Vector2(0.6, 0.6) }, { roomWarm: TERRACE_WARM })),
       pool: outdoor(baked('pool', { roughness: 0.25 }, { roomWarm: TERRACE_WARM })),
       wall_left: baked('wall_left', { roughness: 0.86, envMapIntensity: 0.25 }),
-      wall_front: baked('wall_front', { roughness: 0.86, envMapIntensity: 0.25 }),
+      // The back wall: the garage's portal is cut through it (garage.ts).
+      wall_front: cutPortal(baked('wall_front', { roughness: 0.86, envMapIntensity: 0.25 })),
       wall_right: baked('wall_right', { roughness: 0.86, envMapIntensity: 0.25 }),
       roof: baked('roof', { roughness: 0.9, envMapIntensity: 0.2 }),
       pillars: baked('pillars', { roughness: 0.32, metalness: 0.7, envMapIntensity: 1.2 }),

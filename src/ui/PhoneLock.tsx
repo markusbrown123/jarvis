@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useHub } from '../hub/client'
 import { useStore } from '../store'
+import { hasStarted } from '../lib/keepalive'
 import './phonelock.css'
 
 /**
@@ -68,7 +69,8 @@ export function PhoneLock({ onStart }: { onStart: () => void }) {
   const error = useStore((s) => s.error)
   const link = useHub((s) => s.link)
   // Already running (coming back to the page): no lock.
-  const [stage, setStage] = useState<'locked' | 'opening' | 'gone'>(() => (useStore.getState().phase === 'offline' ? 'locked' : 'gone'))
+  // Started once before: no lock to press again, the power-up retries on the first tap by itself (App.tsx).
+  const [stage, setStage] = useState<'locked' | 'opening' | 'gone'>(() => (useStore.getState().phase === 'offline' && !hasStarted() ? 'locked' : 'gone'))
   const [now, setNow] = useState(() => new Date())
   const [bolts, setBolts] = useState<string[]>([])
   const reduced = useHub((s) => s.prefs.reducedMotion)
@@ -82,7 +84,7 @@ export function PhoneLock({ onStart }: { onStart: () => void }) {
   // If starting him failed, back to the lock to say so and try again; if he
   // started some other way while it was up, it opens by itself.
   useEffect(() => {
-    if (stage === 'gone' && phase === 'offline' && error) setStage('locked')
+    if (stage === 'gone' && phase === 'offline' && error && !hasStarted()) setStage('locked')
     if (stage === 'locked' && phase !== 'offline') setStage('opening')
   }, [stage, phase, error])
 

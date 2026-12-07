@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { HOUSE } from './layout'
 import { SKY } from './sky'
-import { BAY, blob, cliffEdge, fbm, ground, landMaterial, coastMaterial, lawnNorm, shore } from './coastland'
+import { BAY, blob, cliffEdge, glowDot, fbm, ground, landMaterial, coastMaterial, lawnNorm, shore } from './coastland'
 import { broadleaf, grove, leafMaterial, shrub, woodMaterial, type Plant } from './trees'
 
 /**
@@ -25,23 +25,6 @@ import { broadleaf, grove, leafMaterial, shrub, woodMaterial, type Plant } from 
  */
 
 const SEA = HOUSE.sea
-
-/** A soft round glow for a point of light, so it reads as a lamp, not a square pixel. */
-let glowTex: THREE.Texture | null = null
-function glowDot() {
-  if (glowTex) return glowTex
-  const c = document.createElement('canvas')
-  c.width = c.height = 32
-  const g = c.getContext('2d')!
-  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16)
-  grad.addColorStop(0, 'rgba(255,255,255,1)')
-  grad.addColorStop(0.3, 'rgba(255,255,255,0.45)')
-  grad.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 32, 32)
-  glowTex = new THREE.CanvasTexture(c)
-  return glowTex
-}
 
 // ---------------------------------------------------------------- building it
 

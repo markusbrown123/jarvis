@@ -2,7 +2,7 @@ import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor, Sparkles } from '@react-three/drei'
 import { Bloom, ChromaticAberration, DepthOfField, EffectComposer, N8AO, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { BlendFunction, ToneMappingMode } from 'postprocessing'
+import { BlendFunction, ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
 import * as THREE from 'three'
 import { useHub, type Graphics } from '../hub/client'
 import { useStore } from '../store'
@@ -25,9 +25,12 @@ import { Rain } from './rain'
 import { WalkControls } from './walk'
 import { Links } from './links'
 import { CameraRig, Controls, ScreenFlight, TalkFraming } from './camera'
+import { CleanCamera } from './cinema'
+import { CINE, CineGrade } from './cinegrade'
 import { LabelProjector } from './labels'
 import { IntroFlight } from './intro'
 import { Estate, Grounds } from './estate'
+import { Garage } from './garageroom'
 import { useStation } from './stationStore'
 
 /**
@@ -229,18 +232,29 @@ class ConsoleGuard extends Component<{ what: string; children: ReactNode }, { fa
  * mode on High and Ultra a gentle depth of field — the desk, the room and
  * the view sharp, only the far horizon softening.
  */
-function Post({ q, dof, inside }: { q: (typeof QUALITY)[Graphics]; dof: boolean; inside: boolean }) {
+function Post({ q, dof, inside, clean }: { q: (typeof QUALITY)[Graphics]; dof: boolean; inside: boolean; clean: boolean }) {
+  // Clean view's shallow depth of field follows each shot's focus (cinema.tsx).
+  const film = useRef<DepthOfFieldEffect>(null)
+  useFrame(() => {
+    const m = film.current?.cocMaterial
+    if (!m) return
+    m.worldFocusDistance = CINE.focus
+    m.worldFocusRange = CINE.range
+  })
+  const shallow = clean && dof
   return (
     <EffectComposer multisampling={q.msaa} enableNormalPass={false}>
       <>{q.ao && inside && <N8AO aoRadius={1.2} distanceFalloff={1} intensity={2.4} quality="medium" halfRes />}</>
-      <>{dof && <DepthOfField worldFocusDistance={6} worldFocusRange={14} bokehScale={1.2} resolutionScale={0.5} />}</>
-      <Bloom intensity={q.ao ? 0.85 : 0.7} luminanceThreshold={1.3} luminanceSmoothing={0.3} mipmapBlur radius={0.62} />
+      <>{dof && !shallow && <DepthOfField worldFocusDistance={6} worldFocusRange={14} bokehScale={1.2} resolutionScale={0.5} />}</>
+      <>{shallow && <DepthOfField ref={film} worldFocusDistance={CINE.focus} worldFocusRange={CINE.range} bokehScale={2.4} resolutionScale={0.5} />}</>
+      <Bloom intensity={clean ? 1.05 : q.ao ? 0.85 : 0.7} luminanceThreshold={clean ? 1.0 : 1.3} luminanceSmoothing={0.3} mipmapBlur radius={clean ? 0.75 : 0.62} />
       <>{q.lens && <ChromaticAberration offset={new THREE.Vector2(0.00045, 0.0006)} radialModulation modulationOffset={0.35} />}</>
-      <Vignette eskil={false} offset={0.22} darkness={0.72} />
+      <Vignette eskil={false} offset={clean ? 0.16 : 0.22} darkness={clean ? 0.9 : 0.72} />
       {/* Film grain, faint: it scales with brightness, and any stronger
           fizzes on white surfaces (the roof from the air was all sparkle). */}
-      <>{q.lens && inside && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.1} />}</>
+      <>{((q.lens && inside) || (clean && inside)) && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={clean ? 0.14 : 0.1} />}</>
       <ToneMapping mode={ToneMappingMode.AGX} />
+      <>{clean && <CineGrade />}</>
       <>{q.msaa === 0 && <SMAA />}</>
     </EffectComposer>
   )
@@ -259,6 +273,8 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   const screenUp = useStation((s) => s.screen?.phase === 'on')
   // Focus hides the room: once it has had a moment to draw its first frames, stop drawing it.
   const focusing = useStation((s) => s.focus && s.intro === 'done')
+  // Clean view keeps the room and the view but takes the screens, cards, pads and holograms out of them.
+  const clean = useStation((s) => s.clean && s.intro === 'done')
   const [focusSettled, setFocusSettled] = useState(false)
   useEffect(() => {
     if (!focusing) return setFocusSettled(false)
@@ -319,22 +335,32 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
         </Suspense>
       </ConsoleGuard>
       <Grounds />
-      <ZoneLight />
+      {/* The garage behind the house: behind the camera from the desk, so nothing of it is drawn there. */}
+      <ConsoleGuard what="garage">
+        <Suspense fallback={null}>
+          <Garage graphics={graphics} />
+        </Suspense>
+      </ConsoleGuard>
+      {!clean && <ZoneLight />}
       <ConsoleGuard what="centre console">
         <Suspense fallback={null}>
           <Console graphics={graphics} />
         </Suspense>
       </ConsoleGuard>
       {/* JARVIS himself, projected over the desk. */}
-      <ConsoleGuard what="hologram">
-        <Hologram />
-      </ConsoleGuard>
-      <Links />
-      <Clusters />
-      <ConsoleGuard what="project pads">
-        <ProjectPads />
-      </ConsoleGuard>
-      <Foundry />
+      {!clean && (
+        <ConsoleGuard what="hologram">
+          <Hologram />
+        </ConsoleGuard>
+      )}
+      {!clean && <Links />}
+      {!clean && <Clusters />}
+      {!clean && (
+        <ConsoleGuard what="project pads">
+          <ProjectPads />
+        </ConsoleGuard>
+      )}
+      {!clean && <Foundry />}
       <ConsoleGuard what="drones">
         <Suspense fallback={null}>
           <Drones />
@@ -352,6 +378,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {mode === 'walk' && <WalkControls />}
       <Controls />
       <CameraRig />
+      <CleanCamera />
       <TalkFraming />
       <ScreenFlight />
       <IntroFlight />
@@ -359,7 +386,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {/* Ambient occlusion and grain only once in the house: occlusion works
           from the depth buffer, which is coarse at the fly-in's distances
           (the view reaches 4 km) and adds nothing out there. */}
-      <Post q={q} dof={mode === 'talk' && graphics !== 'low' && !intro} inside={!intro} />
+      <Post q={q} dof={mode === 'talk' && graphics !== 'low' && !intro} inside={!intro} clean={clean} />
     </Canvas>
   )
 }

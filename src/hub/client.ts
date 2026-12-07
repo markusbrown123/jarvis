@@ -64,7 +64,7 @@ const DEFAULT_PREFS: Prefs = {
   graphics: TOUCH ? 'low' : 'ultra',
   autoStart: true,
   announce: true,
-  attentionChime: true,
+  attentionChime: false,
   chimeVolume: 0.6,
   // A full-screen shader behind the pages: not on a phone's GPU.
   backdrop: !TOUCH,
@@ -170,9 +170,62 @@ export const useHub = create<HubStore>((set, get) => ({
 
 let source: EventSource | null = null
 
+/** A bridge that sends a beat every 15 s and has said nothing for this long is stalled, not quiet. */
+const STREAM_STALE_MS = 50000
+const REDIAL_MS = [1000, 2000, 4000, 8000, 15000]
+let lastEvent = 0
+let beating = false
+let redials = 0
+let redialTimer = 0
+
 export function connectHub() {
   if (source) return
-  source = new EventSource(`${BRIDGE_HTTP_URL}/api/stream${useHub.getState().prefs.showRoblox ? '?roblox=1' : ''}`)
+  openStream()
+  watchStream()
+  trackPresence()
+}
+
+/** Dial the bridge's stream again on a backoff, for the cases where the browser has given up on its own. */
+function redialLater() {
+  clearTimeout(redialTimer)
+  redialTimer = window.setTimeout(openStream, REDIAL_MS[Math.min(redials++, REDIAL_MS.length - 1)])
+}
+
+/**
+ * The dashboard never stays "offline": a dropped stream is redialled by the
+ * browser or, when it gives up, here; a stalled one (no beat for a while, as
+ * after the Mac sleeps or the network changes) is cut and redialled; and the
+ * tab coming back or the network returning dials at once.
+ */
+function watchStream() {
+  const now = () => {
+    redials = 0
+    openStream()
+  }
+  setInterval(() => {
+    if (!beating || Date.now() - lastEvent < STREAM_STALE_MS) return
+    useHub.setState({ link: 'down' })
+    openStream()
+  }, 5000)
+  window.addEventListener('online', now)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (useHub.getState().link !== 'live' || Date.now() - lastEvent > STREAM_STALE_MS / 2)) now()
+  })
+}
+
+function openStream() {
+  clearTimeout(redialTimer)
+  source?.close()
+  const es = new EventSource(`${BRIDGE_HTTP_URL}/api/stream${useHub.getState().prefs.showRoblox ? '?roblox=1' : ''}`)
+  source = es
+  lastEvent = Date.now()
+  for (const name of ['state', 'term', 'code', 'ideas', 'beat']) {
+    es.addEventListener(name, () => {
+      lastEvent = Date.now()
+      redials = 0
+      if (name === 'beat') beating = true
+    })
+  }
   source.addEventListener('state', (e) => {
     try {
       useHub.setState({ state: JSON.parse((e as MessageEvent).data), link: 'live', lastUpdate: Date.now() })
@@ -221,8 +274,10 @@ export function connectHub() {
     }
   })
   source.onopen = () => useHub.setState({ link: 'live' })
-  source.onerror = () => useHub.setState({ link: 'down' })
-  trackPresence()
+  source.onerror = () => {
+    useHub.setState({ link: 'down' })
+    if (es.readyState === EventSource.CLOSED) redialLater()
+  }
 }
 
 async function post(path: string, body?: unknown) {
@@ -264,11 +319,27 @@ export type Stream = {
   brief: string
 }
 
+/** A project's own screen (bridge/hub/projectview.mjs): what is on disk and in the open lead batch. Links starting /api/ are the bridge's signed pages. */
+export type ProjectOutput = { name: string; path: string; kind: 'image' | 'video' | 'page' | 'doc' | 'audio'; at: number; size: number }
+export type InboxListing = { name: string; photos: number; clips: { label: string; draft: boolean; url: string }[]; thumb: string | null; review: string | null; at: number }
+export type BatchRow = { id: string; name: string; trade: string; city: string; outcome: string | null; tries: number; callNow: boolean; sheet: string; preview: string | null }
+export type ProjectView = {
+  project: string
+  folder: string
+  brief: string
+  outputs: ProjectOutput[]
+  latest: { label: string; url?: string; path?: string } | null
+  inbox?: { path: string; exists: boolean; listings: InboxListing[] }
+  leads?: { batch: { n: number; rows: BatchRow[] } | null; stages: Record<string, number> }
+}
+
 export const hubActions = {
   streams: (): Promise<{ streams: Stream[]; links: { label: string; url: string }[]; autopilot: Record<string, Autopilot> }> => get('/api/streams'),
   projectWork: (project: string) => post(`/api/autopilot/${project}/run`),
   projectPause: (project: string, paused: boolean) => post(`/api/autopilot/${project}/pause`, { paused }),
   projectNote: (project: string, text: string) => post(`/api/autopilot/${project}/note`, { text }),
+  projectView: (project: string): Promise<ProjectView> => get(`/api/projects/${project}/view`),
+  projectOpen: (project: string, what: 'folder' | 'brief' | 'inbox' | 'file', path?: string): Promise<{ how: string }> => post(`/api/projects/${project}/open`, { what, path }),
   robloxGallery: (game: string): Promise<Gallery> => get(`/api/roblox/gallery?game=${encodeURIComponent(game)}`),
   robloxImages: (shas: string[]): Promise<{ files: Record<string, string | null> }> => post('/api/roblox/images', { shas }),
   checkItem: (id: string) => post(`/api/items/${encodeURIComponent(id)}/check`),

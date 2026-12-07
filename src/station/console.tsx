@@ -96,6 +96,7 @@ export function Console({ graphics }: { graphics: Graphics }) {
   const errMat = useMemo(() => new THREE.MeshBasicMaterial({ color: COL.red, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }), [])
   const waveMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#b9f5d0', toneMapped: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), [])
   const keys = useMemo(() => new THREE.MeshBasicMaterial({ map: keyboardTexture(), color: '#7cc8ff', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
+  const clean = useStation((st) => st.clean && st.intro === 'done')
   const light = useRef<THREE.PointLight>(null)
   const wave = useRef<THREE.Mesh>(null)
   const col = useMemo(() => new THREE.Color('#7c8bff'), [])
@@ -211,7 +212,8 @@ export function Console({ graphics }: { graphics: Graphics }) {
         <cylinderGeometry args={[CONSOLE_R - 0.25, CONSOLE_R - 0.25, 1.4, 24]} />
         <meshBasicMaterial visible={false} />
       </mesh>
-      <DeskScreens mounts={mounts} />
+      {/* Clean view: the monitors go dark, no pages on them. */}
+      <DeskScreens mounts={clean ? [] : mounts} />
     </group>
   )
 }

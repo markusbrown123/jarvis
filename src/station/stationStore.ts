@@ -94,6 +94,14 @@ type StationStore = {
   focus: boolean
   setFocus: (on: boolean) => void
   toggleFocus: () => void
+  /**
+   * Clean view (C): the room, the sea and the sky kept whole and shown like a film, with only a slim
+   * top bar, the chat and the Talk and Walk buttons over it (cinema.tsx drives the camera). It sits
+   * on Talk and Walk, so Command or Cinematic leaves it; Focus and it exclude each other.
+   */
+  clean: boolean
+  setClean: (on: boolean) => void
+  toggleClean: () => void
   toggleConnections: () => void
   fly: (v: View) => void
   push: (e: Omit<StationEvent, 'id' | 'at'>) => void
@@ -109,6 +117,9 @@ type StationStore = {
 }
 
 let seq = 0
+
+/** Clean view has the camera (cinema.tsx): sat at the desk, past the opening, not in a screen. */
+export const cleanDrives = (s: StationStore) => s.clean && s.intro === 'done' && !s.screen && s.mode === 'talk'
 
 export type Mode = 'talk' | 'command' | 'cinematic' | 'walk'
 export type DeskTab = 'talk' | 'code' | 'ideas'
@@ -137,6 +148,23 @@ function saveFocus(on: boolean) {
   try {
     if (on) localStorage.setItem(FOCUS_KEY, '1')
     else localStorage.removeItem(FOCUS_KEY)
+  } catch {
+    /* private window: the choice lasts until the page reloads */
+  }
+}
+
+const CLEAN_KEY = 'jarvis.station.clean'
+function savedClean(): boolean {
+  try {
+    return localStorage.getItem(CLEAN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function saveClean(on: boolean) {
+  try {
+    if (on) localStorage.setItem(CLEAN_KEY, '1')
+    else localStorage.removeItem(CLEAN_KEY)
   } catch {
     /* private window: the choice lasts until the page reloads */
   }
@@ -189,17 +217,36 @@ export const useStation = create<StationStore>((set, get) => ({
   },
   closeNeeds: () => set({ needsOpen: false }),
   mode: savedMode(),
+  // Focus wins if both were somehow saved.
   focus: savedFocus(),
   setFocus: (on) => {
     if (get().focus === on) return
     if (on) {
       if (get().mode !== 'talk') get().setMode('talk')
       set({ selected: null, hovered: null, deskHover: false })
+      saveClean(false)
+      set({ clean: false })
     }
     saveFocus(on)
     set({ focus: on })
   },
   toggleFocus: () => get().setFocus(!get().focus),
+  clean: savedClean() && !savedFocus(),
+  setClean: (on) => {
+    if (get().clean === on) return
+    if (on) {
+      // Walking stays as it is; anything else comes back to the chair.
+      if (get().mode !== 'talk' && get().mode !== 'walk') get().setMode('talk')
+      set({ selected: null, hovered: null, deskHover: false })
+      if (get().focus) {
+        saveFocus(false)
+        set({ focus: false })
+      }
+    }
+    saveClean(on)
+    set({ clean: on })
+  },
+  toggleClean: () => get().setClean(!get().clean),
   walk: { hint: null, locked: false },
   setWalk: (w) => {
     const cur = get().walk
@@ -232,6 +279,10 @@ export const useStation = create<StationStore>((set, get) => ({
     if (mode !== 'talk' && get().focus) {
       saveFocus(false)
       set({ focus: false })
+    }
+    if (mode !== 'talk' && mode !== 'walk' && get().clean) {
+      saveClean(false)
+      set({ clean: false })
     }
     set({ mode, view: 'overview', viewNonce: get().viewNonce + 1 })
   },

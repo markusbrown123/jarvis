@@ -232,10 +232,67 @@ function redialNow() {
   clearTimeout(reconnectTimer)
   void connect().catch(scheduleReconnect)
 }
+
+/**
+ * A heartbeat for the socket. The browser only reports a dead connection when
+ * the network layer gives up, which after a sleep or a Wi-Fi change can take
+ * minutes, and meanwhile the page looks connected and nothing answers. So the
+ * page pings, the bridge pongs, and a link that has said nothing for `deadMs`
+ * is treated as lost and redialled. Armed only once this bridge has answered a
+ * ping, so an older bridge that doesn't know the ping is never cut off for it.
+ */
+const heartbeat = { pingMs: 15000, deadMs: 40000, probeMs: 4000 }
+/** For tests: shorter beats. */
+export function tuneHeartbeat(t: Partial<typeof heartbeat>) {
+  Object.assign(heartbeat, t)
+}
+let lastFrame = 0
+let ponged = false
+let beatTimer = 0
+
+/** The link is gone though the browser hasn't said so: let go of it and dial again. */
+function dropSocket(ws: WebSocket) {
+  clearInterval(beatTimer)
+  if (socket !== ws) return
+  socket = null
+  try {
+    ws.close()
+  } catch {
+    /* already gone */
+  }
+  onConnection?.('lost')
+  scheduleReconnect()
+}
+
+function startHeartbeat(ws: WebSocket) {
+  clearInterval(beatTimer)
+  lastFrame = Date.now()
+  ponged = false
+  const ping = () => {
+    if (socket !== ws) return clearInterval(beatTimer)
+    if (ponged && Date.now() - lastFrame > heartbeat.deadMs) return dropSocket(ws)
+    if (ws.readyState === WebSocket.OPEN) ws.send('{"type":"ping"}')
+  }
+  ping()
+  beatTimer = window.setInterval(ping, heartbeat.pingMs)
+}
+
+/** Back from sleep or the network returned with a socket that looks open: ask it now, and drop it if nothing answers. */
+function probe() {
+  const ws = socket
+  if (!ws || !ponged || ws.readyState !== WebSocket.OPEN) return
+  const at = Date.now()
+  ws.send('{"type":"ping"}')
+  setTimeout(() => lastFrame < at && dropSocket(ws), heartbeat.probeMs)
+}
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined') {
-  window.addEventListener('online', redialNow)
+  const back = () => {
+    redialNow()
+    probe()
+  }
+  window.addEventListener('online', back)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') redialNow()
+    if (document.visibilityState === 'visible') back()
   })
 }
 
@@ -252,6 +309,11 @@ function dispatch(ws: WebSocket, first: boolean) {
     try {
       msg = JSON.parse(e.data as string)
     } catch {
+      return
+    }
+    lastFrame = Date.now()
+    if (msg.type === 'pong') {
+      ponged = true
       return
     }
 
@@ -378,6 +440,7 @@ function connect(): Promise<WebSocket> {
       socket = ws
       attempt = 0
       dispatch(ws, !everConnected)
+      startHeartbeat(ws)
       settle(null)
       everConnected = true
     }
@@ -409,6 +472,7 @@ function connect(): Promise<WebSocket> {
       // session, and the two want different handling.
       settle(new Error('The bridge closed the connection.'))
       if (socket === ws) {
+        clearInterval(beatTimer)
         socket = null
         onConnection?.('lost')
         scheduleReconnect()

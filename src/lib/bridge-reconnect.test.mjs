@@ -19,11 +19,18 @@ async function until(check, ms, what) {
 async function listen(port) {
   const wss = new WebSocketServer({ port, host: '127.0.0.1' })
   await new Promise((r) => wss.once('listening', r))
-  wss.on('connection', (ws) => ws.send(JSON.stringify({ type: 'ready', servers: [] })))
+  wss.on('connection', (ws) => {
+    ws.send(JSON.stringify({ type: 'ready', servers: [] }))
+    // A bridge that answers the page's heartbeat, until `mute` makes it go quiet without closing.
+    ws.on('message', (raw) => {
+      if (!mute && raw.toString().includes('"ping"')) ws.send(JSON.stringify({ type: 'pong' }))
+    })
+  })
   return wss
 }
 
 let vite, bridge, wss, port
+let mute = false
 const states = []
 
 before(async () => {
@@ -58,4 +65,24 @@ test('the bridge is down for longer than the first retries: the page still gets 
   wss = await listen(port)
   await until(() => bridge.isConnected(), 12000, 'the page to redial the restarted bridge')
   await until(() => states.includes('reconnected'), 3000, 'the reconnect to be announced')
+})
+
+test('a link that stays open but goes silent is cut by the heartbeat and redialled', async () => {
+  bridge.tuneHeartbeat({ pingMs: 150, deadMs: 600, probeMs: 300 })
+  // A fresh connection, so it runs on the short beat.
+  const lostBefore = states.filter((s) => s === 'lost').length
+  for (const c of wss.clients) c.terminate()
+  await until(() => states.filter((s) => s === 'lost').length > lostBefore && bridge.isConnected(), 6000, 'a fresh connection on the short heartbeat')
+
+  mute = true // still open on both ends, nothing answers
+  const lost = states.filter((s) => s === 'lost').length
+  const t0 = Date.now()
+  assert.equal(bridge.isConnected(), true, 'looks fine until the heartbeat says otherwise')
+  await until(() => states.filter((s) => s === 'lost').length > lost, 3000, 'the heartbeat to notice the stall')
+  assert.ok(Date.now() - t0 >= 300, 'cut by the silence, not by a close from the server')
+  assert.equal(bridge.isConnected(), false)
+
+  mute = false
+  await until(() => bridge.isConnected(), 6000, 'the page to redial by itself')
+  assert.equal(states.at(-1), 'reconnected')
 })

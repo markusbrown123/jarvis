@@ -216,7 +216,7 @@ function candidates(s: HubState | null, now: number) {
     ...all.filter((j) => j.state === 'completed' && now - j.updatedAt < GONE_DONE).sort(newest),
   ].map((j) => `job:${j.id}`)
   const queued = all.filter((j) => j.state === 'queued').sort(by)[0]
-  const fallbacks = [nextNeed(s) ? 'need' : '', 'systems', queued ? `job:${queued.id}` : '', 'work', 'zones', 'business'].filter(Boolean)
+  const fallbacks = [nextNeed(s) ? 'need' : '', 'business', 'systems', queued ? `job:${queued.id}` : '', 'work', 'zones'].filter(Boolean)
   return { jobs, fallbacks }
 }
 
@@ -660,9 +660,19 @@ function needView(s: HubState | null, item: Item, model: StationModel | null) {
   return { sig, draw, accent }
 }
 
+/** The call batch as the lead engine's Needs items show it: open and ready, held until testing is done, or none. */
+function callsLine(s: HubState | null): [string, string] {
+  const need = s?.need
+  if (!s || !need) return ['off', 'reading…']
+  const open = Object.values(s.items).filter((i) => i.id.startsWith('leads:call:') && (i.state === 'open' || i.state === 'in_progress')).length
+  if (need.testingFinished && open) return ['warn', `${open} to call`]
+  if (need.held.calls) return ['off', `${need.held.calls} held until testing is done`]
+  return ['off', 'none queued']
+}
+
 const PHASE_WORD: Record<string, string> = { offline: 'offline', boot: 'starting', dormant: 'standing by', waking: 'listening', listening: 'listening', thinking: 'thinking', tooling: 'working', speaking: 'speaking' }
 
-function calmView(key: string, model: StationModel | null, phase: string, spent: number | undefined) {
+function calmView(key: string, model: StationModel | null, phase: string, spent: number | undefined, calls: [string, string]) {
   if (key === 'work') {
     const jobs = model?.jobs
     const items = model?.items
@@ -706,13 +716,13 @@ function calmView(key: string, model: StationModel | null, phase: string, spent:
   }
   if (key === 'business') {
     const allowance = model?.caps.find((c) => c.id === 'allowance')
-    const up = model?.services.filter((x) => x.up).length ?? 0
+    const stage = (id: string) => model?.stages.find((x) => x.id === id)?.count ?? 0
     const lines: [string, string, string][] = model
       ? [
           [model.site.ok === null ? 'off' : model.site.ok ? 'ok' : 'error', 'automaton.llc', model.site.detail],
-          [model.stagesReason ? 'off' : 'ok', 'Site pipeline', model.stagesReason ? `unavailable — ${model.stagesReason}` : `${model.stages.reduce((n, s) => n + (s.count ?? 0), 0)} sites`],
+          [model.stagesReason ? 'off' : 'ok', 'Client sites', model.stagesReason ? `unavailable — ${model.stagesReason}` : `${stage('deployed')} deployed · ${stage('client_ready')} client ready · ${stage('needs_review')} to review`],
           [model.leads.total === null ? 'off' : 'ok', 'Leads', model.leads.total === null ? `unavailable — ${model.leads.reason ?? 'no access'}` : `${model.leads.total}`],
-          [up ? 'ok' : 'off', 'Finance', `${up}/${model.services.length} services · monitoring only`],
+          [calls[0], 'Calls', calls[1]],
           [spent === undefined ? 'off' : 'ok', 'Spent', spent === undefined ? 'ledger not loaded' : `$${spent.toFixed(2)} this month`],
           [allowance?.state ?? 'off', 'Claude 5h', allowance?.detail ?? 'unavailable'],
         ]
@@ -764,7 +774,7 @@ function DeskScreen({ index, mount }: { index: number; mount: THREE.Object3D }) 
       const item = nextNeed(hub)
       if (item) return { kind: 'need' as const, ...needView(hub, item, model) }
     }
-    return { kind: 'calm' as const, ...calmView(slot?.key ?? 'systems', model, phase, hub?.expenses?.month.total) }
+    return { kind: 'calm' as const, ...calmView(slot?.key ?? 'systems', model, phase, hub?.expenses?.month.total, callsLine(hub)) }
   }, [job, ctx, slot?.key, hub, model, phase])
   const img = useImage(view.kind === 'job' ? view.urls : [])
   const sig = view.kind === 'job' ? JSON.stringify({ ...view.v, sig: img?.src ?? '' }) : view.sig

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { CONSOLE_R, FOUNDRY, OBSTACLES, onIsland, PROJECT_PADS, walkable, ZONES } from './layout'
+import { CAR_SPOTS } from './garage'
+import { CONSOLE_R, FOUNDRY, OBSTACLES, onIsland, PROJECT_PADS, SOLIDS, walkable, ZONES } from './layout'
 import { SCREENS, useStation } from './stationStore'
 
 /**
@@ -152,16 +153,17 @@ export function WalkControls() {
     }
     // Slide round anything solid; walls, glass, pool and rail stop you,
     // sliding along them where they can.
-    for (const [ox, oz, r] of OBSTACLES) {
-      const dx = pos.x - ox
-      const dz = pos.z - oz
-      const dist = Math.hypot(dx, dz)
-      const min = r + BODY
-      if (dist < min && dist > 1e-4) {
-        pos.x = ox + (dx / dist) * min
-        pos.z = oz + (dz / dist) * min
+    for (const solids of [OBSTACLES, SOLIDS])
+      for (const [ox, oz, r] of solids) {
+        const dx = pos.x - ox
+        const dz = pos.z - oz
+        const dist = Math.hypot(dx, dz)
+        const min = r + BODY
+        if (dist < min && dist > 1e-4) {
+          pos.x = ox + (dx / dist) * min
+          pos.z = oz + (dz / dist) * min
+        }
       }
-    }
     if (!walkable(pos.x, pos.z, BODY)) {
       if (walkable(pos.x, was.z, BODY)) pos.z = was.z
       else if (walkable(was.x, pos.z, BODY)) pos.x = was.x
@@ -193,21 +195,23 @@ export function WalkControls() {
     } else {
       let best = Infinity
       // The zones, the build bay (which opens Jobs), and the projects he's building (their page).
-      const spots = [
+      const spots: { x: number; z: number; hint: string; go: () => void; reach?: number; plain?: boolean }[] = [
         ...[...ZONES.map((z) => ({ x: z.pos[0], z: z.pos[2], label: z.label, id: z.id })), { x: FOUNDRY[0], z: FOUNDRY[2], label: 'the build bay', id: 'jobs' as const }].map((z) => ({
           ...z,
           hint: `open ${z.label}`,
           go: () => st.select({ kind: 'zone', id: z.id, zone: z.id }),
         })),
         ...PROJECT_PADS.map((p) => ({ x: p.pos[0], z: p.pos[2], hint: `${p.label} · open it on the Projects page`, go: () => useHub.getState().setPrefs({ view: 'projects' }) })),
+        // The garage's cars: just their names, there is nothing to open.
+        ...CAR_SPOTS.map((c) => ({ x: c.x, z: c.z, hint: c.label, go: () => {}, reach: 5, plain: true })),
       ]
       for (const z of spots) {
         const dx = z.x - pos.x
         const dz = z.z - pos.z
         const dist = Math.hypot(dx, dz)
-        if (dist < 3 && dist < best && (dx * fx + dz * fz) / dist > 0.5) {
+        if (dist < (z.reach ?? 3) && dist < best && (dx * fx + dz * fz) / dist > 0.5) {
           best = dist
-          hint = `E  ·  ${z.hint}`
+          hint = z.plain ? z.hint : `E  ·  ${z.hint}`
           act.current = z.go
         }
       }

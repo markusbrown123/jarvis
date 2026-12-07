@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
+import { Aircraft } from './aircraft'
 import { Boats } from './boats'
 import { MAX_BOATS, SWELL, WAKES } from './wakes'
 import { HOUSE } from './layout'
@@ -277,6 +278,7 @@ export function Outside({ graphics }: { graphics: Graphics }) {
       </mesh>
       <Coast graphics={graphics} />
       <Boats />
+      <Aircraft />
     </group>
   )
 }

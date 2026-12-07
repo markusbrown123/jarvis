@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import { ProjectBody } from '../dash/ProjectView'
 import { useTick } from '../dash/state'
 import { useHub } from '../hub/client'
 import { ago, elapsed } from '../hub/format'
@@ -23,6 +24,9 @@ function useMissionView(): TileView[] {
   useTick(1000)
   return buildMission({ jobs, items, sessions, streams })
 }
+
+/** The project a tile is part of: real estate's two, and the client-site streams that Automaton's runs build. */
+const PROJECT_OF: Record<Tile, string> = { higgsfield: 'realestate', pipeline: 'realestate', explorer: 'automaton', automaton: 'automaton', premium: 'automaton' }
 
 const tileState = (t: TileView) => (t.needs.length ? 'needs' : t.working.length ? 'busy' : 'idle')
 
@@ -140,6 +144,7 @@ function Panel({ t }: { t: TileView }) {
         {p?.next && <p className="ms-next">Next: {p.next}</p>}
         {p && !p.next && <p className="ms-next">Every milestone on the brief is ticked.</p>}
       </div>
+      <ProjectBody project={PROJECT_OF[t.id]} compact />
       <div className="ms-cols">
         <div className="ms-col">
           <h3>

@@ -231,8 +231,34 @@ export const OBSTACLES: [number, number, number][] = [
   ...[-27, -16, -5, 5, 16, 27].map((d): [number, number, number] => [7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180), 0.45]),
 ]
 
+/**
+ * The garage behind the house (garage.tsx, docs/GARAGE.md): a hall 22 m wide
+ * and 26 m deep against the back wall, entered through a portal cut in it.
+ * The data file places things as [right, deep]: metres to the right of the
+ * centre line as you face into the hall, and metres in from its near wall.
+ */
+export const GARAGE = { half: 11, z0: 15.9, depth: 26, height: 8, wall: 0.5, portal: { half: 3.6, h: 4.1 } }
+/** Hall-local [right, deep] → world [x, z]. */
+export const hallToWorld = (right: number, deep: number): [number, number] => [-right, GARAGE.z0 + deep]
+/** Solid things in the garage (cars, cases, the bench), as circles like OBSTACLES; filled by garage.tsx. */
+export const SOLIDS: [number, number, number][] = []
+
+/** Can someone stand here in the garage, or in the portal that leads to it? */
+function garageWalkable(x: number, z: number, body: number) {
+  const g = GARAGE
+  const inHall = Math.abs(x) < g.half - body && z > g.z0 + body && z < g.z0 + g.depth - body
+  // The portal runs from just inside the house's back wall to the hall's near face.
+  const inPortal = Math.abs(x) < g.portal.half - body && z > HOUSE.r - 0.5 && z <= g.z0 + body
+  return inHall || inPortal
+}
+
+/** Is a floor point on the garage's ground (its walls included), `pad` metres out? The estate keeps clear of it. */
+export const inGarageFootprint = (x: number, z: number, pad = 0) =>
+  Math.abs(x) < GARAGE.half + GARAGE.wall + pad && z > HOUSE.r - 0.6 - pad && z < GARAGE.z0 + GARAGE.depth + GARAGE.wall + pad
+
 /** Can someone stand here? Inside, out through the open bay, and on the terrace. */
 export function walkable(x: number, z: number, body = 0.3) {
+  if (garageWalkable(x, z, body)) return true
   const r = Math.hypot(x, z)
   const a = houseAngle(x, z)
   const R = HOUSE.r

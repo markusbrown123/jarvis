@@ -196,7 +196,7 @@ export function LabelProjector() {
     frame.current++
     // The HUD is in the way too: a label never sits under a panel.
     if (frame.current % 30 === 1)
-      hud.current = [...document.querySelectorAll('.st-panels > *, .st-bar, .st-top > *, .st-dock')].map((el) => {
+      hud.current = [...document.querySelectorAll('.st-panels > *, .st-bar, .st-top > *, .st-dock, .ms-bar5 > *, .mr-station > *, .st-talk, .tk')].map((el) => {
         const r = el.getBoundingClientRect()
         return [r.left, r.top, r.right, r.bottom]
       })

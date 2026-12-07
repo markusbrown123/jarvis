@@ -1,0 +1,17 @@
+{
+  "motto": "Never stop building",
+  "cars": [
+    { "model": "supercar", "colour": "#0b0d12", "pos": [-3.4, 6.5], "rotation": 0, "label": "Slot 1 — placeholder supercar" },
+    { "model": "coupe", "colour": "#8c1d24", "pos": [-3.4, 12.8], "rotation": 0, "label": "Slot 2 — placeholder coupe" },
+    { "model": "suv", "colour": "#2a2f3a", "pos": [-3.4, 19.1], "rotation": 0, "label": "Slot 3 — placeholder SUV" },
+    { "model": "coupe", "colour": "#d8dbe0", "pos": [3.4, 6.5], "rotation": 0, "label": "Slot 4 — placeholder coupe" },
+    { "model": "supercar", "colour": "#1f3f7a", "pos": [3.4, 12.8], "rotation": 0, "label": "Slot 5 — placeholder supercar" },
+    { "model": "supercar", "colour": "#c78a12", "pos": [0, 22.2], "rotation": 180, "label": "Hero slot — placeholder supercar" }
+  ],
+  "cases": [
+    { "colour": "#b3202a", "label": "Suit 1 — placeholder" },
+    { "colour": "#c9a227", "label": "Suit 2 — placeholder" },
+    { "colour": "#1d4e89", "label": "Suit 3 — placeholder" },
+    { "colour": "#3d3d46", "label": "Suit 4 — placeholder" }
+  ]
+}

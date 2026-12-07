@@ -4,7 +4,8 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
-import { ESTATE, HOUSE } from './layout'
+import { GARAGE_GROUND_GLSL, GARAGE_OPEN } from './garage'
+import { ESTATE, HOUSE, inGarageFootprint } from './layout'
 import { SKY } from './sky'
 import { cliffEdge, coastMaterial, ground, lawnNorm } from './coastland'
 import { GARDEN } from './garden'
@@ -42,14 +43,15 @@ const EDGE = new THREE.Color(0.7, 0.85, 1.6)
  * face — there it's within the walls and under the house's roof, so from
  * outside nothing changes — and nothing there casts a shadow into the room.
  */
-const INSIDE = `length(vEstateW.xz) < ${(HOUSE.r + 0.45).toFixed(2)} && vEstateW.y < ${(HOUSE.ceiling + 0.4).toFixed(2)}`
+const INSIDE = `(length(vEstateW.xz) < ${(HOUSE.r + 0.45).toFixed(2)} && vEstateW.y < ${(HOUSE.ceiling + 0.4).toFixed(2)}) || (${GARAGE_GROUND_GLSL('vEstateW')})`
 function outsideOnly<M extends THREE.Material>(m: M): M {
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vEstateW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvEstateW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.uniforms.uGarage = GARAGE_OPEN
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vEstateW;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEstateW;\nuniform float uGarage;')
       .replace('void main() {', `void main() {\n  if (${INSIDE}) discard;`)
   }
   m.customProgramCacheKey = () => 'estate-outside-only'
@@ -190,6 +192,7 @@ function planting(drive: THREE.Vector3[]) {
   const r = rng(71)
   const clear = (x: number, z: number, pad: number) => {
     if (Math.hypot(x, z) < 22 + pad) return false
+    if (inGarageFootprint(x, z, pad + 1)) return false
     for (const [wx, wz, wr] of ESTATE.wings) if (Math.hypot(x - wx, z - wz) < wr + pad) return false
     const h = ESTATE.helipad
     if (Math.hypot(x - h.x, z - h.z) < h.r + 2 + pad) return false
@@ -263,7 +266,7 @@ function planting(drive: THREE.Vector3[]) {
     shrubs.push({ x, z, s: 0.6 + r() * 0.5, yaw: r() * 6.28 })
   }
   // And the house's own garden (lair.glb's), less any under the pavilions.
-  const free = (x: number, z: number) => !ESTATE.wings.some(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) < wr + 1) && Math.hypot(x - 1, z - 17) > 3.5
+  const free = (x: number, z: number) => !inGarageFootprint(x, z, 1) && !ESTATE.wings.some(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) < wr + 1) && Math.hypot(x - 1, z - 17) > 3.5
   const garden = GARDEN.trees.filter(([x, z]) => free(x, z)).map(([x, z, top]) => ({ x, z, s: top / 6.5, yaw: r() * 6.28 }))
   for (const [x, z, w] of GARDEN.shrubs) if (free(x, z)) shrubs.push({ x, z, s: w / 2, yaw: r() * 6.28 })
   return { palms, cypress, broad: [...broad, ...garden], shrubs }

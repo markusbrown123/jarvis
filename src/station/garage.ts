@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react'
+import * as THREE from 'three'
+import { TOUCH, type Graphics } from '../hub/client'
+import { GARAGE, hallToWorld } from './layout'
+
+/**
+ * The garage's data and the few things the rest of the station needs to know
+ * about it (docs/GARAGE.md): what stands where (public/garage/cars.json),
+ * its light strips, its quality levels, and how it opens onto the house.
+ */
+
+// ---------------------------------------------------------------- cars.json
+
+export type CarEntry = { model: string; colour: string; pos: [number, number]; rotation: number; label: string; scale: number; lift: number }
+export type CaseEntry = { colour: string; label: string }
+export type GarageData = { motto: string; cars: CarEntry[]; cases: CaseEntry[] }
+
+export const NO_GARAGE_DATA: GarageData = { motto: '', cars: [], cases: [] }
+
+const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const objects = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object') : [])
+
+/** A model is one of the built-in placeholders, or a .glb served from this site. */
+export const BUILT_IN = ['coupe', 'supercar', 'suv'] as const
+export const isGlb = (model: string) => model.startsWith('/') && !model.startsWith('//') && model.toLowerCase().endsWith('.glb')
+
+/** The file, read defensively: whatever is wrong with an entry, the garage still draws. */
+export function parseGarage(raw: unknown): GarageData {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const cars = objects(o.cars).map((c): CarEntry => {
+    const p = Array.isArray(c.pos) ? c.pos : []
+    const model = str(c.model, 'coupe')
+    return {
+      model: isGlb(model) || (BUILT_IN as readonly string[]).includes(model) ? model : 'coupe',
+      colour: str(c.colour ?? c.color, '#1a1c22'),
+      pos: [clamp(num(p[0], 0), -GARAGE.half + 1.4, GARAGE.half - 1.4), clamp(num(p[1], 6), 1.6, GARAGE.depth - 1.6)],
+      rotation: num(c.rotation, 0),
+      label: str(c.label, 'Car'),
+      scale: clamp(num(c.scale, 1), 0.1, 10),
+      lift: clamp(num(c.lift, 0), -2, 2),
+    }
+  })
+  const cases = objects(o.cases).map((c): CaseEntry => ({ colour: str(c.colour ?? c.color, ''), label: str(c.label, 'Suit') }))
+  return { motto: str(o.motto, ''), cars: cars.slice(0, 24), cases: cases.slice(0, CASES.length) }
+}
+
+/** Read once when the garage mounts; reload the page after editing the file. */
+export function useGarageData() {
+  const [data, setData] = useState(NO_GARAGE_DATA)
+  useEffect(() => {
+    let live = true
+    fetch('/garage/cars.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => live && setData(parseGarage(j)))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+  return data
+}
+
+// ---------------------------------------------------------------- the hall's fixed plan
+
+/** The dropped ceiling: black acoustic tiles, with the light panels and the luminous section set in it. */
+export const CEIL = 6.4
+export const STRIP_Y = CEIL - 0.03
+/** A ceiling light panel (metres: `wid` across the hall, `len` along it); `k` scales how hard it lights the probes and the floor. */
+export type Strip = { right: number; deep: number; len: number; wid: number; k: number; tone: 'cool' | 'cyan' }
+/** The one big luminous section over the aisle, with dark beams running down its length. */
+export const LUMINOUS = { right: 0, deep: 12.6, wid: 12, len: 14 }
+export const BEAMS = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]
+export const STRIPS: Strip[] = [
+  { ...LUMINOUS, k: 0.22, tone: 'cool' },
+  // A row of bright panels down each side wall, and a pair over the entry.
+  ...[-8.4, 8.4].flatMap((right) => [7, 12.5, 18].map((deep): Strip => ({ right, deep, len: 2.4, wid: 0.9, k: 1, tone: 'cool' }))),
+  ...[-3, 3].map((right): Strip => ({ right, deep: 1.8, len: 2.4, wid: 0.9, k: 1, tone: 'cool' })),
+]
+
+/** Wall sconces: which wall (by the side it is on: left/right as you face in, far or near), and how far along it. */
+export type Sconce = { wall: 'left' | 'right' | 'far' | 'near'; at: number }
+export const SCONCE_Y = 2.1
+export const SCONCES: Sconce[] = [
+  ...[7.9, 12.5, 17.1].map((at): Sconce => ({ wall: 'left', at })),
+  ...[3.5, 8, 12.5].map((at): Sconce => ({ wall: 'right', at })),
+  ...[-6.5, 6.5].map((at): Sconce => ({ wall: 'far', at })),
+  ...[-4.4, 4.4].map((at): Sconce => ({ wall: 'near', at })),
+]
+
+/** The equipment corner: stacks of tyres (right, deep, how many), and crates and drums. */
+export const TYRE_STACKS: [number, number, number][] = [
+  [-6.4, 25.0, 5],
+  [-7.2, 25.0, 4],
+  [-8.0, 25.0, 3],
+  [-6.7, 23.9, 2],
+  [-9.0, 23.8, 4],
+]
+export const DRUMS: [number, number][] = [
+  [-6.1, 22.4],
+  [-6.9, 22.2],
+]
+export const CRATES: [number, number, number][] = [
+  [-9.4, 22.2, 0],
+  [-9.5, 22.2, 1],
+]
+
+/** The far end fades to black from here (metres in) over this far: the Batcave's deep dark. */
+export const FAR_DARK = { from: 18.5, span: 7.5, floor: 0.035 }
+
+/** The suit cases along the left wall (metres in) and the tool wall after them. */
+export const CASES = [5.6, 10.2, 14.8, 19.4]
+export const TOOLS = { deep: 23.5, width: 4.4 }
+/** The workbench zone's bounds (right, deep) and the island's place in it. */
+export const BENCH = { right0: 5.2, right1: 10.8, deep0: 13.2, deep1: 25.3, island: [8.0, 19.2] as [number, number] }
+export const HERO: [number, number] = [0, 22.2]
+export const DOOR = { half: 4, h: 5.6 }
+
+/** Where the cars are, in the world, and what they are called: for looking at one walking. Filled by garage.tsx. */
+export const CAR_SPOTS: { x: number; z: number; label: string }[] = []
+
+export const stripWorld = (s: Strip): [number, number] => hallToWorld(s.right, s.deep)
+
+// ---------------------------------------------------------------- quality
+
+export type GarageQuality = { tex: 'low' | 'high' | 'ultra'; probe: number; shafts: number; dust: number; detail: 0 | 1 | 2; holo: 0 | 1 | 2 }
+/** The levels the station's Low / High / Ultra choose (a computer's Low takes High's maps, as the house's does). */
+export const GQ: Record<Graphics, GarageQuality> = {
+  low: { tex: TOUCH ? 'low' : 'high', probe: 64, shafts: 0, dust: 0, detail: 0, holo: 0 },
+  high: { tex: 'high', probe: 128, shafts: 4, dust: 60, detail: 1, holo: 1 },
+  ultra: { tex: 'ultra', probe: 256, shafts: 8, dust: 140, detail: 2, holo: 2 },
+}
+
+// ---------------------------------------------------------------- opening onto the house
+
+/** 1 while the garage is up: the house's back wall is open and the rear pavilion is gone. */
+export const GARAGE_OPEN = { value: 0 }
+
+/**
+ * Cut the portal through the house's back wall (the concrete there is baked
+ * into lair.glb, so it is cut where it is drawn). Wraps whatever the material
+ * already does to its shader.
+ */
+export function cutPortal<M extends THREE.Material>(m: M): M {
+  const before = m.onBeforeCompile.bind(m)
+  const key = m.customProgramCacheKey.bind(m)
+  m.onBeforeCompile = (sh, r) => {
+    before(sh, r)
+    sh.uniforms.uGarage = GARAGE_OPEN
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPortalW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPortalW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPortalW;\nuniform float uGarage;')
+      .replace('void main() {', `void main() {\n  if (uGarage > 0.5 && abs(vPortalW.x) < ${GARAGE.portal.half.toFixed(2)} && vPortalW.y < ${GARAGE.portal.h.toFixed(2)}) discard;`)
+  }
+  m.customProgramCacheKey = () => key() + '|portal'
+  m.needsUpdate = true
+  return m
+}
+
+/** Where the estate's rear pavilion, its link to the house and anything else on the hall's ground is not drawn (estate.tsx). */
+export const GARAGE_GROUND_GLSL = (p: string) => `uGarage > 0.5 && ${p}.y < 11.5 && (
+  distance(${p}.xz, vec2(3.0, 29.0)) < 14.6 || distance(${p}.xz, vec2(5.0, 31.5)) < 13.0 ||
+  (abs(${p}.x) < ${(GARAGE.half + GARAGE.wall + 0.1).toFixed(2)} && ${p}.z > 14.4 && ${p}.z < ${(GARAGE.z0 + GARAGE.depth + GARAGE.wall + 0.1).toFixed(2)}))`
+
+/** Shades a surface to near-black towards the hall's far end (FAR_DARK). Wraps whatever the material already does to its shader. */
+export function darkEnd<M extends THREE.Material>(m: M): M {
+  const before = m.onBeforeCompile.bind(m)
+  const key = m.customProgramCacheKey.bind(m)
+  const z0 = GARAGE.z0 + FAR_DARK.from
+  m.onBeforeCompile = (sh, r) => {
+    before(sh, r)
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFarW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFarW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFarW;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n  gl_FragColor.rgb *= mix(1.0, ${FAR_DARK.floor.toFixed(3)}, smoothstep(${z0.toFixed(2)}, ${(z0 + FAR_DARK.span).toFixed(2)}, vFarW.z));`)
+  }
+  m.customProgramCacheKey = () => key() + '|dark-end'
+  return m
+}
+
+/**
+ * The hall is lit by its own light, never by the sun or moon: the house's
+ * patch of three.js's lighting (houselight.ts) is told every point is in the
+ * dark as far as the sun goes.
+ */
+export function noSun<M extends THREE.Material>(m: M): M {
+  const before = m.onBeforeCompile.bind(m)
+  const key = m.customProgramCacheKey.bind(m)
+  m.onBeforeCompile = (sh, r) => {
+    before(sh, r)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n#define houseLight(p, L) 0.0')
+  }
+  m.customProgramCacheKey = () => key() + '|nosun'
+  return m
+}

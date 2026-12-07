@@ -42,6 +42,7 @@ import { planSendNow } from './lib/sendnow'
 import { isRepeat } from './lib/sendguard'
 import { probeCapabilities } from './lib/capabilities'
 import { watchOption } from './lib/optionmute'
+import { hasStarted, keepAwake } from './lib/keepalive'
 import { env } from './config'
 import { setUpdateMode } from './lib/updatemode'
 
@@ -1130,6 +1131,7 @@ export default function App() {
     } catch {
       /* private mode: he just waits for the start screen after a reload */
     }
+    keepAwake()
 
     // His only start-up: a greeting, in whichever voice is configured — held
     // until his voice is released if Chrome is still holding it, and, while
@@ -1274,7 +1276,8 @@ export default function App() {
     } catch {
       /* no storage */
     }
-    if (resume || new URLSearchParams(window.location.search).has('autostart')) {
+    // A phone that has been started once comes straight back too: its first tap, if sound needs one, retries the power-up.
+    if (resume || (TOUCH && hasStarted()) || new URLSearchParams(window.location.search).has('autostart')) {
       void powerOn()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -26,6 +26,7 @@ import { Mission } from './missioncontrol'
 import { MoneyRail } from './moneyrail'
 import { WisprFlow } from './wispr'
 import './station.css'
+import './clean.css'
 
 /**
  * JARVIS Station: the 3D control room, with live panels over it — business
@@ -173,6 +174,8 @@ function ModeControls({ children }: { children: ReactNode }) {
   const setMode = useStation((s) => s.setMode)
   const focus = useStation((s) => s.focus)
   const toggleFocus = useStation((s) => s.toggleFocus)
+  const clean = useStation((s) => s.clean)
+  const toggleClean = useStation((s) => s.toggleClean)
   return (
     <div className="st-center">
       <button className={`st-talkbtn${mode === 'talk' ? ' on' : ''}`} onClick={() => setMode('talk')} aria-pressed={mode === 'talk'} title="Back to the Talk conversation (J)">
@@ -186,11 +189,14 @@ function ModeControls({ children }: { children: ReactNode }) {
         <button className={`m-focus${focus ? ' on' : ''}`} onClick={toggleFocus} aria-pressed={focus} title="Focus: just the chat and what is running (F)">
           Focus
         </button>
+        <button className={`m-clean${clean ? ' on' : ''}`} onClick={toggleClean} aria-pressed={clean} title="Clean view: the room and the sea as a film, with only the chat on screen (C)">
+          Clean
+        </button>
         {(
           [
             ['walk', 'Walk', 'Get up and walk the station, first person (Shift+F)'],
-            ['command', 'Command', 'Panels and details, for working (C)'],
-            ['cinematic', 'Cinematic', 'The whole station, live, camera drifting (C)'],
+            ['command', 'Command', 'Panels and details, for working'],
+            ['cinematic', 'Cinematic', 'The whole station, live, camera drifting (Shift+C)'],
           ] as [Mode, string, string][]
         ).map(([m, label, title]) => (
           <button key={m} className={`m-${m}${mode === m ? ' on' : ''}`} onClick={() => setMode(m)} title={title}>
@@ -454,6 +460,7 @@ function TalkPanel() {
   const phase = useStore((s) => s.phase)
   const caption = useStore((s) => s.caption)
   const tool = useStore((s) => s.activeTool)
+  const clean = useStation((s) => s.clean && s.intro === 'done')
   const c = useStore((s) => s.controls)
   const body = useRef<HTMLDivElement>(null)
   const asked = useStore((s) => s.surveys.length)
@@ -491,7 +498,7 @@ function TalkPanel() {
         <span className={`st-talk-state p-${phase}`}>
           <i />
           {PHASE_WORD[phase] ?? phase}
-          {phase === 'tooling' && tool ? ` · ${tool.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')}` : ''}
+          {phase === 'tooling' && tool && !clean ? ` · ${tool.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')}` : ''}
         </span>
       </header>
       {tab === 'code' && <DeskCode />}
@@ -560,6 +567,7 @@ export function Station() {
   const mode = useStation((s) => s.mode)
   const intro = useStation((s) => s.intro !== 'done')
   const focus = useStation((s) => s.focus && s.intro === 'done')
+  const clean = useStation((s) => s.clean && s.intro === 'done')
   // With a selection open the right column makes room for its detail.
   const selected = useStation((s) => Boolean(s.selected))
   // Going into one of the desk's screens, or back out: the HUD steps aside.
@@ -568,7 +576,7 @@ export function Station() {
   useStreamsLive()
   // The room's quiet sound, from the first click or key; it plays in every view.
   useEffect(startAmbient, [])
-  // J: Talk. F: Focus. Shift+F: Walk (F again sits back down). C: Cinematic / Command. R: reset the view. L: Connections View.
+  // J: Talk. F: Focus. Shift+F: Walk (F again sits back down). C: Clean view. Shift+C: Cinematic / Command. R: reset the view. L: Connections View.
   // In the Talk chat a plain F is typed into the message box (see Composer), so there the button does it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -578,7 +586,10 @@ export function Station() {
       const st = useStation.getState()
       // In one of the desk's screens the keys belong to its page.
       if (st.screen) return
-      if (e.key === 'c') st.setMode(st.mode === 'cinematic' ? 'command' : 'cinematic')
+      if (e.key.toLowerCase() === 'c') {
+        if (e.shiftKey) st.setMode(st.mode === 'cinematic' ? 'command' : 'cinematic')
+        else st.toggleClean()
+      }
       else if (e.key === 'j') st.setMode('talk')
       else if (e.key.toLowerCase() === 'f') {
         if (st.mode === 'walk') st.setMode('talk')
@@ -592,13 +603,18 @@ export function Station() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // The music sync panel lives outside the station; its CSS hides it while the view is clean (the sync itself keeps running).
+  useEffect(() => {
+    document.body.classList.toggle('clean-view', clean)
+    return () => document.body.classList.remove('clean-view')
+  }, [clean])
   // The panels are a HUD over the room. (Placed inside the 3D scene they
   // blank the frame once the reflective floor is on.)
   return (
-    <div className={`station is-${mode}${focus ? ' is-focus' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
+    <div className={`station is-${mode}${focus ? ' is-focus' : ''}${clean ? ' is-clean' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
       <ModelSync />
       <StationScene graphics={graphics} />
-      {!focus && <LabelLayer />}
+      {!focus && !clean && <LabelLayer />}
       {focus && (
         <div className="st-focus">
           <TalkPanel />
@@ -621,16 +637,16 @@ export function Station() {
       {!focus && mode === 'talk' && (
         <>
           <TalkPanel />
-          <TaskSidebar />
+          {!clean && <TaskSidebar />}
         </>
       )}
-      {!focus && (mode === 'command' || mode === 'talk') && <MoneyRail where="station" />}
-      {!focus && (mode === 'command' || mode === 'talk') && <Mission />}
+      {!focus && !clean && (mode === 'command' || mode === 'talk') && <MoneyRail where="station" />}
+      {!focus && !clean && (mode === 'command' || mode === 'talk') && <Mission />}
       {mode === 'cinematic' && <CineStrip />}
       {mode === 'walk' && <WalkHud />}
       <TopHud />
       <ViewBar />
-      {!focus && <Dock captionOnly={mode === 'talk' || mode === 'walk'} />}
+      {!focus && !clean && <Dock captionOnly={mode === 'talk' || mode === 'walk'} />}
       <IntroOverlay />
       {/* Out of a screen: its page powers off like a monitor, then the camera pulls back. */}
       {screen === 'out' && <div className="screen-off" aria-hidden />}

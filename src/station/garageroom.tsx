@@ -1,0 +1,625 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { Sparkles } from '@react-three/drei'
+import * as THREE from 'three'
+import type { Graphics } from '../hub/client'
+import { OUTDOOR } from './environment'
+import { BENCH, CAR_SPOTS, CASES, CEIL, darkEnd, GARAGE_OPEN, GQ, HERO, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, useGarageData, type CarEntry, type GarageQuality } from './garage'
+import { Car, Suit } from './garagecars'
+import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehall'
+import { LIGHT, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
+import { GARAGE, hallToWorld, SOLIDS } from './layout'
+import { motion } from './shared'
+import { SKY_STATE } from './sky'
+import { useStation } from './stationStore'
+
+/**
+ * The garage behind the house, Batcave and Tony Stark's workshop in one, for
+ * motivation (docs/GARAGE.md). A hall behind the house's back wall with a
+ * long vehicle bay on polished dark concrete, a lit display wall of tools and
+ * suit cases, a holographic workbench round an arc reactor, steel trusses and
+ * strip lights under a high roof, haze, and a big roll-up door. What stands
+ * in it comes from public/garage/cars.json.
+ *
+ * It is lit without a single real light: light probes per zone, emissive
+ * strips, a floor that mirrors the strips analytically, light-pool decals.
+ * From the desk it is behind the camera and not drawn; Focus hides it.
+ */
+
+// ---------------------------------------------------------------- small canvases
+
+function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  draw(c.getContext('2d')!)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+/** A soft round fall-off: light pools and contact shadows. */
+const falloff = () =>
+  canvasTexture(128, 128, (g) => {
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+    r.addColorStop(0, 'rgba(255,255,255,1)')
+    r.addColorStop(0.45, 'rgba(255,255,255,0.45)')
+    r.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = r
+    g.fillRect(0, 0, 128, 128)
+  })
+
+/** A schematic for the bench's screens and the hologram's blueprint: grids, rings, traces, labels. */
+function schematic(seed: number, w = 512, h = 288) {
+  return canvasTexture(w, h, (g) => {
+    g.fillStyle = '#021219'
+    g.fillRect(0, 0, w, h)
+    g.strokeStyle = 'rgba(70,220,255,0.18)'
+    g.lineWidth = 1
+    const line = (x0: number, y0: number, x1: number, y1: number) => {
+      g.beginPath()
+      g.moveTo(x0, y0)
+      g.lineTo(x1, y1)
+      g.stroke()
+    }
+    for (let x = 0; x < w; x += 24) line(x, 0, x, h)
+    for (let y = 0; y < h; y += 24) line(0, y, w, y)
+    g.strokeStyle = 'rgba(90,235,255,0.9)'
+    g.lineWidth = 2
+    const cx = w * (0.3 + 0.1 * (seed % 3))
+    for (const r of [26, 48, 72, 100]) {
+      g.beginPath()
+      g.arc(cx, h / 2, r, 0.3 * seed, 0.3 * seed + 4.6)
+      g.stroke()
+    }
+    g.beginPath()
+    for (let x = w * 0.55; x < w - 16; x += 4) g.lineTo(x, h * 0.35 + Math.sin(x * 0.05 + seed) * 22 + Math.sin(x * 0.17 * seed) * 6)
+    g.stroke()
+    g.fillStyle = 'rgba(90,235,255,0.85)'
+    for (let i = 0; i < 9; i++) g.fillRect(w * 0.55 + i * 24, h - 60 - ((i * 37 * seed) % 40), 14, 40 + ((i * 37 * seed) % 40))
+    g.font = '600 15px "IBM Plex Mono", monospace'
+    g.fillText(`ARC-0${seed}  ·  OUTPUT ${(2.4 + seed * 0.35).toFixed(2)} GJ`, 18, 28)
+    g.fillText('STABILITY 99.' + (60 + seed * 7), w * 0.55, h - 14)
+  })
+}
+
+// ---------------------------------------------------------------- light shafts
+
+const shaftVert = /* glsl */ `
+varying vec3 vN;
+varying vec3 vV;
+varying float vH;
+void main() {
+  #ifdef USE_INSTANCING
+    mat4 im = instanceMatrix;
+  #else
+    mat4 im = mat4(1.0);
+  #endif
+  vec4 mv = modelViewMatrix * im * vec4(position, 1.0);
+  vN = normalize(normalMatrix * mat3(im) * normal);
+  vV = normalize(-mv.xyz);
+  vH = uv.y;
+  gl_Position = projectionMatrix * mv;
+}`
+const shaftFrag = /* glsl */ `
+uniform vec3 uColour;
+uniform float uFlip;
+varying vec3 vN;
+varying vec3 vV;
+varying float vH;
+void main() {
+  float f = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
+  float h = mix(vH, 1.0 - vH, uFlip);
+  gl_FragColor = vec4(uColour * f * pow(h, 1.4), 1.0);
+}`
+
+/** Open cones of light: soft where they face you, gone at the edges, fading away from the fixture. */
+function shaftMaterial(colour: THREE.Color, k: number, flip = 0) {
+  return new THREE.ShaderMaterial({
+    vertexShader: shaftVert,
+    fragmentShader: shaftFrag,
+    uniforms: { uColour: { value: colour.clone().multiplyScalar(k) }, uFlip: { value: flip } },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  })
+}
+
+function Shafts({ count }: { count: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const mat = useMemo(() => shaftMaterial(LIGHT.cool, 0.05), [])
+  const geo = useMemo(() => new THREE.CylinderGeometry(0.1, 1.5, 6, 24, 1, true), [])
+  useEffect(() => {
+    const m = ref.current
+    if (!m) return
+    const stride = Math.ceil(STRIPS.length / count)
+    const picked = STRIPS.filter((p, i) => i % stride === 0 && p.tone === 'cool' && p.wid < 5)
+    m.count = picked.length
+    picked.forEach((s, i) => {
+      const [x, z] = stripWorld(s)
+      m.setMatrixAt(i, new THREE.Matrix4().setPosition(x, CEIL - 3, z))
+    })
+    m.instanceMatrix.needsUpdate = true
+  }, [count])
+  useEffect(() => () => (mat.dispose(), geo.dispose()), [mat, geo])
+  return <instancedMesh ref={ref} args={[geo, mat, STRIPS.length]} frustumCulled={false} renderOrder={3} />
+}
+
+// ---------------------------------------------------------------- decals: light pools and contact shadows
+
+function Decals({ cars }: { cars: CarEntry[] }) {
+  const tex = useMemo(falloff, [])
+  const pool = useMemo(
+    () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    [tex],
+  )
+  const blob = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, color: '#000', transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), [tex])
+  const geo = useMemo(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), [])
+  const pools = useRef<THREE.InstancedMesh>(null)
+  const blobs = useRef<THREE.InstancedMesh>(null)
+
+  useEffect(() => {
+    const m = pools.current
+    if (!m) return
+    const list: { x: number; z: number; sx: number; sz: number; c: THREE.Color }[] = []
+    const add = (right: number, deep: number, sx: number, sz: number, c: THREE.Color, k: number) => {
+      const [x, z] = hallToWorld(right, deep)
+      list.push({ x, z, sx, sz, c: c.clone().multiplyScalar(k) })
+    }
+    for (const s of STRIPS) add(s.right, s.deep, s.wid + 3.2, s.len + 2.2, s.tone === 'cyan' ? LIGHT.cyan : LIGHT.cool, s.wid > 5 ? 0.05 : 0.09)
+    for (const d of CASES) add(-GARAGE.half + 2.6, d, 3.6, 3.6, LIGHT.amber, 0.11)
+    add(BENCH.island[0], BENCH.island[1], 7.5, 8.5, LIGHT.cyan, 0.2)
+    add(HERO[0], HERO[1], 7, 7, LIGHT.cool, 0.12)
+    add(0, 0.8, 8, 2.4, LIGHT.cyan, 0.12)
+    m.count = list.length
+    list.forEach((d, i) => {
+      m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(d.x, 0.02, d.z), new THREE.Quaternion(), new THREE.Vector3(d.sx, 1, d.sz)))
+      m.setColorAt(i, d.c)
+    })
+    m.instanceMatrix.needsUpdate = true
+    if (m.instanceColor) m.instanceColor.needsUpdate = true
+  }, [])
+
+  useEffect(() => {
+    const m = blobs.current
+    if (!m) return
+    m.count = cars.length
+    cars.forEach((c, i) => {
+      const [x, z] = hallToWorld(c.pos[0], c.pos[1])
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (-c.rotation * Math.PI) / 180)
+      m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 0.025, z), q, new THREE.Vector3(2.9 * c.scale, 1, 6.2 * c.scale)))
+    })
+    m.instanceMatrix.needsUpdate = true
+  }, [cars])
+  useEffect(() => () => (tex.dispose(), pool.dispose(), blob.dispose(), geo.dispose()), [tex, pool, blob, geo])
+
+  return (
+    <>
+      <instancedMesh ref={pools} args={[geo, pool, 40]} frustumCulled={false} renderOrder={1} />
+      <instancedMesh ref={blobs} args={[geo, blob, 24]} frustumCulled={false} renderOrder={2} />
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- the ceiling
+
+/** The black acoustic ceiling, and the one big luminous section of white panels set in it. */
+function Ceiling({ probe }: { probe: THREE.Texture }) {
+  const parts = useMemo(() => {
+    const grid = canvasTexture(256, 256, (g) => {
+      g.fillStyle = '#15171b'
+      g.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 2200; i++) {
+        g.fillStyle = i % 3 ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.05)'
+        g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5)
+      }
+      g.fillStyle = '#2d3037'
+      for (const o of [0, 128]) {
+        g.fillRect(o - 1.5, 0, 3, 256)
+        g.fillRect(0, o - 1.5, 256, 3)
+      }
+    })
+    grid.wrapS = grid.wrapT = THREE.RepeatWrapping
+    grid.repeat.set((2 * GARAGE.half) / 1.2, GARAGE.depth / 1.2)
+    const white = canvasTexture(256, 128, (g) => {
+      const f = g.createLinearGradient(0, 0, 0, 128)
+      f.addColorStop(0, '#f4f7ff')
+      f.addColorStop(0.5, '#ffffff')
+      f.addColorStop(1, '#eef2fb')
+      g.fillStyle = f
+      g.fillRect(0, 0, 256, 128)
+      g.fillStyle = '#8d97a8'
+      g.fillRect(0, 0, 256, 3)
+      g.fillRect(0, 0, 3, 128)
+    })
+    white.wrapS = white.wrapT = THREE.RepeatWrapping
+    white.repeat.set(LUMINOUS.wid / 1.2, LUMINOUS.len / 0.6)
+    const black = noSun(darkEnd(new THREE.MeshStandardMaterial({ map: grid, roughness: 0.95, metalness: 0, envMap: probe, envMapIntensity: 0.5 })))
+    const lit = new THREE.MeshBasicMaterial({ map: white, color: new THREE.Color(1.4, 1.45, 1.6), toneMapped: false })
+    const down = (w: number, l: number) => new THREE.PlaneGeometry(w, l).rotateX(Math.PI / 2)
+    return { grid, white, black, lit, tiles: down(2 * GARAGE.half, GARAGE.depth), section: down(LUMINOUS.wid, LUMINOUS.len) }
+  }, [probe])
+  useEffect(() => () => (parts.grid.dispose(), parts.white.dispose(), parts.black.dispose(), parts.lit.dispose(), parts.tiles.dispose(), parts.section.dispose()), [parts])
+  const [lx, lz] = hallToWorld(LUMINOUS.right, LUMINOUS.deep)
+  return (
+    <>
+      <mesh geometry={parts.tiles} material={parts.black} position={[0, CEIL, GARAGE.z0 + GARAGE.depth / 2]} />
+      <mesh geometry={parts.section} material={parts.lit} position={[lx, CEIL - 0.012, lz]} />
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- blue LED parking outlines
+
+const SLOT_W = 2.5
+const SLOT_L = 5.4
+
+/** One glowing blue outline on the floor under each car in cars.json, like the slots in a private car gallery. */
+function Slots({ cars }: { cars: CarEntry[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const haloRef = useRef<THREE.InstancedMesh>(null)
+  const parts = useMemo(() => {
+    const t = 0.07
+    const shape = new THREE.Shape()
+    shape.moveTo(-SLOT_W / 2, -SLOT_L / 2)
+    shape.lineTo(SLOT_W / 2, -SLOT_L / 2)
+    shape.lineTo(SLOT_W / 2, SLOT_L / 2)
+    shape.lineTo(-SLOT_W / 2, SLOT_L / 2)
+    const hole = new THREE.Path()
+    hole.moveTo(-SLOT_W / 2 + t, -SLOT_L / 2 + t)
+    hole.lineTo(-SLOT_W / 2 + t, SLOT_L / 2 - t)
+    hole.lineTo(SLOT_W / 2 - t, SLOT_L / 2 - t)
+    hole.lineTo(SLOT_W / 2 - t, -SLOT_L / 2 + t)
+    shape.holes.push(hole)
+    const frame = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2)
+    const pad = 0.9
+    const halo = new THREE.PlaneGeometry(SLOT_W + 2 * pad, SLOT_L + 2 * pad).rotateX(-Math.PI / 2)
+    const tex = canvasTexture(Math.round((SLOT_W + 2 * pad) * 100), Math.round((SLOT_L + 2 * pad) * 100), (g) => {
+      g.strokeStyle = '#3d74ff'
+      g.shadowColor = '#2f66ff'
+      g.lineWidth = 5
+      for (const blur of [34, 18]) {
+        g.shadowBlur = blur
+        g.strokeRect(pad * 100, pad * 100, SLOT_W * 100, SLOT_L * 100)
+      }
+    })
+    const line = new THREE.MeshBasicMaterial({ color: LIGHT.blue.clone().multiplyScalar(4.2), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+    const glow = new THREE.MeshBasicMaterial({ map: tex, color: LIGHT.blue.clone().multiplyScalar(0.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })
+    return { frame, halo, tex, line, glow }
+  }, [])
+  useEffect(() => () => (parts.frame.dispose(), parts.halo.dispose(), parts.tex.dispose(), parts.line.dispose(), parts.glow.dispose()), [parts])
+  useEffect(() => {
+    // The hero's turntable is round: no rectangle round it.
+    const list = cars.filter((c) => Math.hypot(c.pos[0] - HERO[0], c.pos[1] - HERO[1]) > 1.2)
+    for (const m of [ref.current, haloRef.current]) {
+      if (!m) continue
+      m.count = list.length
+      list.forEach((c, i) => {
+        const [x, z] = hallToWorld(c.pos[0], c.pos[1])
+        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (-c.rotation * Math.PI) / 180)
+        m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, m === ref.current ? 0.032 : 0.03, z), q, new THREE.Vector3(c.scale, 1, c.scale)))
+      })
+      m.instanceMatrix.needsUpdate = true
+    }
+  }, [cars])
+  return (
+    <>
+      <instancedMesh ref={haloRef} args={[parts.halo, parts.glow, 24]} frustumCulled={false} renderOrder={2} />
+      <instancedMesh ref={ref} args={[parts.frame, parts.line, 24]} frustumCulled={false} renderOrder={3} />
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- wall sconces
+
+/** Small lights along the walls, each throwing a soft cone up and down the charcoal. */
+function Sconces({ glows }: { glows: Glows }) {
+  const bodies = useRef<THREE.InstancedMesh>(null)
+  const slits = useRef<THREE.InstancedMesh>(null)
+  const washes = useRef<THREE.InstancedMesh>(null)
+  const parts = useMemo(() => {
+    const cone = canvasTexture(128, 256, (g) => {
+      const img = g.createImageData(128, 256)
+      for (let y = 0; y < 256; y++) {
+        const t = 1 - y / 255
+        const hw = 0.16 + 0.8 * Math.pow(t, 0.8)
+        for (let x = 0; x < 128; x++) {
+          const u = (x - 63.5) / 64 / hw
+          const v = Math.pow(1 - t, 1.8) * Math.exp(-u * u * 2.4)
+          const k = Math.round(255 * v)
+          img.data.set([k, k, k, 255], (y * 128 + x) * 4)
+        }
+      }
+      g.putImageData(img, 0, 0)
+    })
+    const wash = new THREE.MeshBasicMaterial({ map: cone, color: new THREE.Color(0.55, 0.68, 0.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    const body = new THREE.MeshBasicMaterial({ color: '#07080a' })
+    return { cone, wash, body, bodyGeo: new THREE.BoxGeometry(0.12, 0.4, 0.1), slitGeo: new THREE.BoxGeometry(0.09, 0.022, 0.012), washGeo: new THREE.PlaneGeometry(1.3, 2.3) }
+  }, [])
+  useEffect(() => () => (parts.cone.dispose(), parts.wash.dispose(), parts.body.dispose(), parts.bodyGeo.dispose(), parts.slitGeo.dispose(), parts.washGeo.dispose()), [parts])
+  useEffect(() => {
+    const [b, sl, w] = [bodies.current, slits.current, washes.current]
+    if (!b || !sl || !w) return
+    const up = new THREE.Vector3(0, 1, 0)
+    SCONCES.forEach((c, i) => {
+      const [x, z] = c.wall === 'left' ? hallToWorld(-GARAGE.half, c.at) : c.wall === 'right' ? hallToWorld(GARAGE.half, c.at) : c.wall === 'far' ? hallToWorld(c.at, GARAGE.depth) : hallToWorld(c.at, 0)
+      const yaw = c.wall === 'left' ? -Math.PI / 2 : c.wall === 'right' ? Math.PI / 2 : c.wall === 'far' ? Math.PI : 0
+      const q = new THREE.Quaternion().setFromAxisAngle(up, yaw)
+      const n = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
+      const at = (d: number, y: number) => new THREE.Vector3(x, y, z).addScaledVector(n, d)
+      const one = new THREE.Vector3(1, 1, 1)
+      b.setMatrixAt(i, new THREE.Matrix4().compose(at(0.05, SCONCE_Y), q, one))
+      sl.setMatrixAt(i * 2, new THREE.Matrix4().compose(at(0.06, SCONCE_Y + 0.211), q, one))
+      sl.setMatrixAt(i * 2 + 1, new THREE.Matrix4().compose(at(0.06, SCONCE_Y - 0.211), q, one))
+      w.setMatrixAt(i * 2, new THREE.Matrix4().compose(at(0.014, SCONCE_Y + 0.22 + 1.15), q, one))
+      w.setMatrixAt(i * 2 + 1, new THREE.Matrix4().compose(at(0.014, SCONCE_Y - 0.22 - 1.15), q, new THREE.Vector3(1, -1, 1)))
+    })
+    for (const m of [b, sl, w]) m.instanceMatrix.needsUpdate = true
+  }, [])
+  return (
+    <>
+      <instancedMesh ref={bodies} args={[parts.bodyGeo, parts.body, SCONCES.length]} frustumCulled={false} />
+      <instancedMesh ref={slits} args={[parts.slitGeo, glows.cool, SCONCES.length * 2]} frustumCulled={false} />
+      <instancedMesh ref={washes} args={[parts.washGeo, parts.wash, SCONCES.length * 2]} frustumCulled={false} renderOrder={1} />
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- the workbench's hologram
+
+function Holo({ glows, level, x, z }: { glows: Glows; level: GarageQuality['holo']; x: number; z: number }) {
+  const rings = useRef<THREE.Group>(null)
+  const frame = useRef<THREE.Group>(null)
+  const sweep = useRef<THREE.Mesh>(null)
+  const wire = useMemo(() => new THREE.MeshBasicMaterial({ color: LIGHT.cyan.clone().multiplyScalar(1.8), wireframe: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
+  const sheet = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ map: schematic(5, 1024, 576), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
+    return m
+  }, [])
+  const beam = useMemo(() => shaftMaterial(LIGHT.cyan, 0.16, 1), [])
+  useEffect(() => () => (wire.dispose(), sheet.map?.dispose(), sheet.dispose(), beam.dispose()), [wire, sheet, beam])
+  useFrame((st) => {
+    const t = st.clock.elapsedTime * motion()
+    rings.current?.children.forEach((c, i) => (c.rotation.z = t * (0.6 + i * 0.45) * (i % 2 ? -1 : 1)))
+    if (frame.current) frame.current.rotation.y = t * 0.35
+    if (sweep.current) sweep.current.position.y = 0.2 + ((t * 0.3) % 1) * 1.7
+  })
+  return (
+    <group position={[x, 0.95, z]}>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.002} material={glows.cyan}>
+        <circleGeometry args={[0.26, 32]} />
+      </mesh>
+      <group ref={rings} rotation-x={-Math.PI / 2} position-y={0.004}>
+        <mesh material={glows.cyan}>
+          <ringGeometry args={[0.36, 0.4, 48, 1, 0.2, 5.4]} />
+        </mesh>
+        <mesh material={glows.cyan}>
+          <ringGeometry args={[0.5, 0.53, 48, 1, 0, 3.6]} />
+        </mesh>
+        <mesh material={glows.cool}>
+          <ringGeometry args={[0.64, 0.66, 64, 1, 0.4, 5.0]} />
+        </mesh>
+      </group>
+      <mesh position-y={0.9} material={beam}>
+        <cylinderGeometry args={[0.55, 0.1, 1.8, 24, 1, true]} />
+      </mesh>
+      {level > 0 && (
+        <group position-y={1.25}>
+          <group ref={frame}>
+            <mesh material={wire}>
+              <icosahedronGeometry args={[0.46, 1]} />
+            </mesh>
+            <mesh rotation-x={1.1} material={wire}>
+              <torusGeometry args={[0.72, 0.012, 6, 64]} />
+            </mesh>
+            <mesh rotation-x={-0.6} rotation-y={0.5} material={wire}>
+              <torusGeometry args={[0.92, 0.01, 6, 64]} />
+            </mesh>
+            {level > 1 && (
+              <>
+                <mesh position-y={-0.1} material={sheet}>
+                  <planeGeometry args={[1.8, 1.0]} />
+                </mesh>
+                <mesh position-y={-0.1} rotation-y={Math.PI / 2} material={sheet}>
+                  <planeGeometry args={[1.8, 1.0]} />
+                </mesh>
+              </>
+            )}
+          </group>
+          {level > 1 && (
+            <mesh ref={sweep} rotation-x={-Math.PI / 2} position-y={-1} material={glows.cyan}>
+              <ringGeometry args={[0.98, 1.0, 64]} />
+            </mesh>
+          )}
+        </group>
+      )}
+    </group>
+  )
+}
+
+// ---------------------------------------------------------------- the hall
+
+const PART_MATERIAL = (zone: Zone, glows: Glows, kind: HallPart['kind']): THREE.Material => {
+  switch (kind) {
+    case 'concrete':
+    case 'wall':
+    case 'steel':
+    case 'dark':
+    case 'carbon':
+    case 'rubber':
+    case 'tyre':
+    case 'glass':
+      return zone[kind]
+    default:
+      return glows[kind]
+  }
+}
+
+const DEFAULT_SUITS = ['#b3202a', '#c9a227', '#1d4e89', '#3d3d46']
+
+function carSolids(cars: CarEntry[]) {
+  const out: [number, number, number][] = []
+  for (const c of cars) {
+    const [x, z] = hallToWorld(c.pos[0], c.pos[1])
+    const a = (-c.rotation * Math.PI) / 180
+    for (const k of [-1.4, 0, 1.4]) out.push([x + Math.sin(a) * k * c.scale, z + Math.cos(a) * k * c.scale, 1.0 * c.scale])
+  }
+  return out
+}
+
+export function Garage({ graphics }: { graphics: Graphics }) {
+  const q = GQ[graphics]
+  const focus = useStation((s) => s.focus)
+  const gl = useThree((s) => s.gl)
+  const data = useGarageData()
+  const tex = useGarageTextures(q.tex)
+
+  const probes = useMemo(() => makeProbes(gl, q.probe), [gl, q.probe])
+  useEffect(() => () => probes.dispose(), [probes])
+  const zones = useMemo(() => {
+    const z = { bay: makeZone(tex, probes.probes.bay), wall: makeZone(tex, probes.probes.wall), bench: makeZone(tex, probes.probes.bench) } satisfies Record<ZoneName, Zone>
+    return z
+  }, [tex, probes])
+  useEffect(() => () => Object.values(zones).forEach((z) => z.dispose()), [zones])
+  const glows = useMemo(makeGlows, [])
+  const accent = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d1a23a', metalness: 1, roughness: 0.28, envMap: probes.probes.wall, envMapIntensity: 1.6 }), [probes])
+
+  const parts = useMemo(() => buildHall(), [])
+  useEffect(() => () => parts.forEach((p) => p.geometry.dispose()), [parts])
+  const floorGeo = useMemo(floorGeometry, [])
+  const floorMat = useMemo(() => makeFloor(tex.concrete, probes.probes.bay, graphics === 'low' ? 0.7 : 1), [tex, probes, graphics])
+  const shell = useMemo(() => {
+    const roof = new THREE.MeshStandardMaterial({ color: '#1a1d23', roughness: 0.5, metalness: 0.7 })
+    const wall = new THREE.MeshStandardMaterial({ color: '#2c2f35', roughness: 0.92 })
+    OUTDOOR.add(roof)
+    OUTDOOR.add(wall)
+    return { roof, wall }
+  }, [])
+  useEffect(
+    () => () => {
+      OUTDOOR.delete(shell.roof)
+      OUTDOOR.delete(shell.wall)
+      shell.roof.dispose()
+      shell.wall.dispose()
+    },
+    [shell],
+  )
+
+  // The house's back wall is open and the rear pavilion gone for as long as this is up.
+  useEffect(() => {
+    GARAGE_OPEN.value = focus ? 0 : 1
+    return () => {
+      GARAGE_OPEN.value = 0
+    }
+  }, [focus])
+
+  // What can't be walked through, and what the cars are called.
+  useEffect(() => {
+    SOLIDS.length = 0
+    SOLIDS.push(...hallSolids(), ...carSolids(data.cars))
+    CAR_SPOTS.length = 0
+    for (const c of data.cars) {
+      const [x, z] = hallToWorld(c.pos[0], c.pos[1])
+      CAR_SPOTS.push({ x, z, label: c.label })
+    }
+    return () => {
+      SOLIDS.length = 0
+      CAR_SPOTS.length = 0
+    }
+  }, [data])
+
+  // The skylights follow the sky.
+  const skyAt = useRef(-1e9)
+  useFrame((st) => {
+    if (st.clock.elapsedTime - skyAt.current < 1) return
+    skyAt.current = st.clock.elapsedTime
+    const a = SKY_STATE.ambient
+    glows.sky.color.setRGB(0.02 + a.r * 0.7, 0.04 + a.g * 0.7, 0.09 + a.b * 0.7)
+  })
+
+  const L = GARAGE.depth
+  const T = GARAGE.wall
+  const H = GARAGE.height
+  const cx = GARAGE.z0 + L / 2
+  const motto = data.motto
+  const sign = useMemo(() => {
+    if (!motto) return null
+    const t = canvasTexture(2048, 256, (g) => {
+      g.clearRect(0, 0, 2048, 256)
+      g.font = '700 150px "Barlow Condensed", "Rajdhani", sans-serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.shadowColor = 'rgba(70,220,255,0.9)'
+      g.shadowBlur = 26
+      g.fillStyle = '#c8f6ff'
+      g.fillText(motto.toUpperCase().split('').join(' '), 1024, 132, 1980)
+    })
+    return t
+  }, [motto])
+  useEffect(() => () => sign?.dispose(), [sign])
+  const screens = useMemo(() => [2, 3, 4].map((i) => schematic(i)), [])
+  useEffect(() => () => screens.forEach((t) => t.dispose()), [screens])
+
+  const [bx, bz] = hallToWorld(BENCH.island[0], BENCH.island[1])
+
+  return (
+    <group visible={!focus}>
+      {parts.map((p) => (
+        <mesh key={`${p.zone}${p.kind}`} geometry={p.geometry} material={PART_MATERIAL(zones[p.zone], glows, p.kind)} renderOrder={p.kind === 'glass' ? 4 : 0} />
+      ))}
+      <mesh geometry={floorGeo} material={floorMat} />
+
+      {/* Outside: the hall's dark shell, taking the real sun and moon. */}
+      <mesh position={[GARAGE.half + T + 0.02, (H + 0.3) / 2, cx]} rotation-y={Math.PI / 2} material={shell.wall}>
+        <planeGeometry args={[L + 2 * T, H + 0.3]} />
+      </mesh>
+      <mesh position={[-(GARAGE.half + T + 0.02), (H + 0.3) / 2, cx]} rotation-y={-Math.PI / 2} material={shell.wall}>
+        <planeGeometry args={[L + 2 * T, H + 0.3]} />
+      </mesh>
+      <mesh position={[0, (H + 0.3) / 2, GARAGE.z0 + L + T + 0.02]} material={shell.wall}>
+        <planeGeometry args={[2 * (GARAGE.half + T), H + 0.3]} />
+      </mesh>
+      <mesh position={[0, H + 0.32, cx]} rotation-x={-Math.PI / 2} material={shell.roof}>
+        <planeGeometry args={[2 * (GARAGE.half + T), L + 2 * T]} />
+      </mesh>
+
+      {sign && (
+        <mesh position={[0, 5.85, GARAGE.z0 + L - 0.06]} rotation-y={Math.PI}>
+          <planeGeometry args={[9, 1.125]} />
+          <meshBasicMaterial map={sign} transparent toneMapped={false} color={new THREE.Color(2.2, 2.2, 2.2)} depthWrite={false} />
+        </mesh>
+      )}
+      {screens.map((t, i) => {
+        const [x, z] = hallToWorld(GARAGE.half - 0.07, 16.4 + i * 2.8)
+        return (
+          <mesh key={i} position={[x, 1.78, z]} rotation-y={Math.PI / 2}>
+            <planeGeometry args={[2.1, 1.18]} />
+            <meshBasicMaterial map={t} toneMapped={false} color={new THREE.Color(1.6, 1.6, 1.6)} />
+          </mesh>
+        )
+      })}
+
+      {data.cases.map((c, i) => {
+        const [x, z] = hallToWorld(-GARAGE.half + 0.55, CASES[i])
+        return (
+          <group key={i} position={[x, 0.35, z]} rotation-y={-Math.PI / 2}>
+            <Suit colour={c.colour || DEFAULT_SUITS[i % DEFAULT_SUITS.length]} zone={zones.wall} glows={glows} accent={accent} detail={q.detail} />
+          </group>
+        )
+      })}
+      {data.cars.map((c, i) => (
+        <Car key={i} entry={c} zone={zones.bay} glows={glows} probe={probes.probes.bay} detail={q.detail} />
+      ))}
+      <Holo glows={glows} level={q.holo} x={bx} z={bz} />
+
+      <Ceiling probe={probes.probes.bay} />
+      <Slots cars={data.cars} />
+      <Sconces glows={glows} />
+      <Decals cars={data.cars} />
+      {q.shafts > 0 && <Shafts count={q.shafts} />}
+      {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 5, 22]} position={[0, 3.2, cx]} size={1.4} speed={0.06} opacity={0.22} color="#bfe6ff" noise={1} />}
+    </group>
+  )
+}

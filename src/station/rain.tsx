@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { HOUSE } from './layout'
+import { GARAGE, HOUSE } from './layout'
 import { ROOF_GLSL, ROOM } from './houselight'
 import { SKY, SKY_STATE } from './sky'
 
@@ -38,6 +38,8 @@ void main() {
   // Only as much as is falling, and none under the roof.
   float amount = max(uRain, uSnow);
   float under = p.y < ${(HOUSE.ceiling + 0.6).toFixed(2)} && length(p.xz) < houseRoofEdge(atan(-p.z, p.x)) ? 1.0 : 0.0;
+  // ...nor under the garage's roof.
+  if (p.y < ${(GARAGE.height + 0.7).toFixed(1)} && abs(p.x) < ${(GARAGE.half + GARAGE.wall).toFixed(1)} && p.z > ${(HOUSE.r + 0.2).toFixed(1)} && p.z < ${(GARAGE.z0 + GARAGE.depth + GARAGE.wall).toFixed(1)}) under = 1.0;
   vShow = step(fract(aSeed.x * 7.13 + aSeed.z * 3.7), amount) * (1.0 - under) * step(${HOUSE.sea.toFixed(1)}, p.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`
