@@ -6,6 +6,7 @@ import { useHub } from '../hub/client'
 import { cameraFor, seatCamera } from './layout'
 import { cleanDrives, useStation } from './stationStore'
 import { keepInRoom } from './keepinroom'
+import { IDLE_POSE } from './idlecine'
 
 /**
  * The camera. Orbit with damping; presets fly smoothly to a zone (or back
@@ -54,8 +55,9 @@ export function CameraRig() {
       controls.update()
     } else if (controls && controls !== had.current && mode === 'talk') {
       // Fresh controls (after the opening flight, or back out of a screen)
-      // start at the origin; aim them where the camera already looks.
-      controls.target.copy(target)
+      // start at the origin; aim them where the camera already looks (after the idle cinematic: where they looked before it).
+      controls.target.copy(IDLE_POSE.target ?? target)
+      IDLE_POSE.target = null
       controls.update()
     }
     had.current = controls
@@ -103,7 +105,7 @@ export function CameraRig() {
 export function TalkFraming() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const size = useThree((s) => s.size)
-  const talk = useStation((s) => s.mode === 'talk' && s.intro === 'done' && !s.screen)
+  const talk = useStation((s) => s.mode === 'talk' && s.intro === 'done' && !s.screen && s.idleCine !== 'on')
   const shown = useRef(0)
   const applied = useRef<string>('')
   // Eased, so the picture glides over as the panel comes in.
@@ -194,7 +196,7 @@ export function Controls() {
   const intro = useStation((s) => s.intro !== 'done')
   // ...and so does going into one of the desk's screens (ScreenFlight).
   const screen = useStation((s) => s.screen !== null)
-  // ...and so does Clean view's film camera (cinema.tsx).
+  // ...and so does the idle cinematic's camera (cinema.tsx).
   const clean = useStation(cleanDrives)
   const reduced = useHub((s) => s.prefs.reducedMotion)
   const cinematic = mode === 'cinematic'

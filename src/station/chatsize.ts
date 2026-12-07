@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 
 const KEY = 'jarvis.chat.size.v1'
-const IDLE_MS = 12000
 const MIN_W = 340
 const MIN_H = 220
 
@@ -43,42 +42,12 @@ function maxHeight(top: number, width: number, left: number): number {
 
 /**
  * The chat's size: dragged by its right edge, bottom edge or corner (a double
- * click on a grip puts it back), remembered in this browser, and shrunk to a
- * short strip over the room when nobody has touched it for a while: the pointer
- * is away, nothing is focused, JARVIS is quiet and no key has been pressed. Any
- * of those brings it back to its full size.
+ * click on a grip puts it back) and remembered in this browser. It only changes
+ * when it is dragged: it never shrinks or resizes by itself.
  */
-export function useChatSize(ref: RefObject<HTMLElement | null>, busy: boolean, ping: unknown) {
+export function useChatSize(ref: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState<Size>(load)
   const [dragging, setDragging] = useState(false)
-  const [idle, setIdle] = useState(false)
-  const last = useRef(Date.now())
-  const held = useRef({ hover: false, focus: false, drag: false, busy })
-  held.current.busy = busy
-
-  const bump = useCallback(() => {
-    last.current = Date.now()
-    setIdle(false)
-  }, [])
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      const h = held.current
-      if (h.hover || h.focus || h.drag || h.busy) last.current = Date.now()
-      else if (Date.now() - last.current > IDLE_MS) setIdle(true)
-    }, 1000)
-    window.addEventListener('keydown', bump, true)
-    return () => {
-      clearInterval(id)
-      window.removeEventListener('keydown', bump, true)
-    }
-  }, [bump])
-  useEffect(bump, [bump, busy, ping])
-
-  const hold = (key: 'hover' | 'focus', on: boolean) => {
-    held.current[key] = on
-    bump()
-  }
 
   const grip = (edge: Edge) => ({
     onPointerDown(e: ReactPointerEvent) {
@@ -90,7 +59,6 @@ export function useChatSize(ref: RefObject<HTMLElement | null>, busy: boolean, p
       const sy = e.clientY
       const maxW = Math.max(MIN_W, window.innerWidth - box.left - rightKeepOut())
       let next = size
-      held.current.drag = true
       setDragging(true)
       const move = (ev: PointerEvent) => {
         const clamp = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)))
@@ -104,10 +72,8 @@ export function useChatSize(ref: RefObject<HTMLElement | null>, busy: boolean, p
         window.removeEventListener('pointermove', move)
         window.removeEventListener('pointerup', up)
         window.removeEventListener('pointercancel', up)
-        held.current.drag = false
         setDragging(false)
         save(next)
-        bump()
       }
       window.addEventListener('pointermove', move)
       window.addEventListener('pointerup', up)
@@ -121,12 +87,9 @@ export function useChatSize(ref: RefObject<HTMLElement | null>, busy: boolean, p
   })
 
   return {
-    idle,
     dragging,
     sized: size.w !== undefined,
     vars: { ...(size.w !== undefined && { '--chat-w': `${size.w}px` }), ...(size.h !== undefined && { '--chat-h': `${size.h}px` }) } as Record<string, string>,
     grip,
-    hover: (on: boolean) => hold('hover', on),
-    focus: (on: boolean) => hold('focus', on),
   }
 }

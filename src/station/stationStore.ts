@@ -98,7 +98,7 @@ type StationStore = {
   toggleFocus: () => void
   /**
    * Clean view (C): the room, the sea and the sky kept whole and shown like a film, with only a slim
-   * top bar, the chat and the Talk and Walk buttons over it (cinema.tsx drives the camera). It sits
+   * top bar, the chat and the Talk and Walk buttons over it (it never takes the camera). It sits
    * on Talk and Walk, so Command or Cinematic leaves it; Focus and it exclude each other.
    */
   clean: boolean
@@ -106,6 +106,15 @@ type StationStore = {
   idleClean: boolean
   setClean: (on: boolean, idle?: boolean) => void
   toggleClean: () => void
+  /**
+   * The idle cinematic (idlecine.ts, cinema.tsx): 'on' while the UI is out and the camera runs its shots,
+   * 'back' while the camera eases to where it was (the UI is already back), then 'off'. Never remembered.
+   */
+  idleCine: 'off' | 'on' | 'back'
+  setIdleCine: (s: 'off' | 'on' | 'back') => void
+  /** The idle cinematic is between two shots: the picture dips to black and back. */
+  idleDip: boolean
+  setIdleDip: (on: boolean) => void
   toggleConnections: () => void
   fly: (v: View) => void
   push: (e: Omit<StationEvent, 'id' | 'at'>) => void
@@ -122,9 +131,9 @@ type StationStore = {
 
 let seq = 0
 
-/** Clean view has the camera (cinema.tsx): sat at the desk, past the opening, not in a screen. */
+/** The idle cinematic has the camera (cinema.tsx), until it has eased back to where it was. */
 // Markus, Dec 7: Clean only declutters. It never takes the camera; the cinematic drift is the separate Cinematic button.
-export const cleanDrives = (_s: StationStore) => false
+export const cleanDrives = (s: StationStore) => s.idleCine !== 'off'
 
 export type Mode = 'talk' | 'command' | 'cinematic' | 'walk'
 export type DeskTab = 'talk' | 'code' | 'ideas'
@@ -254,6 +263,10 @@ export const useStation = create<StationStore>((set, get) => ({
     set({ clean: on, idleClean: on && idle })
   },
   toggleClean: () => get().setClean(!get().clean),
+  idleCine: 'off',
+  setIdleCine: (idleCine) => set(idleCine === 'on' ? { idleCine } : { idleCine, idleDip: false }),
+  idleDip: false,
+  setIdleDip: (idleDip) => set({ idleDip }),
   walk: { hint: null, locked: false },
   setWalk: (w) => {
     const cur = get().walk

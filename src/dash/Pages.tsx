@@ -6,6 +6,7 @@ import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
 import { setWindowHours, windowHours } from '../lib/chatmemory'
 import { AFK_CHOICES, afkLabel, afkSeconds, setAfkSeconds } from '../lib/afk'
+import { IDLE_CINE_CHOICES, idleCineOn, idleCineSeconds, setIdleCineOn, setIdleCineSeconds } from '../lib/idlecine'
 import { BEAT_OFFSET_MAX, beatOffsetMs, setBeatOffsetMs, shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
 import { timingSummary, type Stat } from '../lib/metrics'
 import { Empty } from './shared'
@@ -258,6 +259,8 @@ export function Settings() {
   const controls = useStore((x) => x.controls)
   const [chatHours, setChatHours] = useState(windowHours)
   const [afk, setAfk] = useState(afkSeconds)
+  const [cineOn, setCineOn] = useState(idleCineOn)
+  const [cineSecs, setCineSecs] = useState(idleCineSeconds)
   const diagnostics = useDiagnostics()
   const t = timingSummary()
   const level = micLevel()
@@ -312,6 +315,35 @@ export function Settings() {
               {AFK_CHOICES.map((n) => (
                 <option key={n} value={n}>
                   {afkLabel(n)} — the station turns Clean by itself after this long with no movement, key or voice
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={cineOn}
+              onChange={(e) => {
+                setIdleCineOn(e.target.checked)
+                setCineOn(idleCineOn())
+              }}
+            />
+            Idle cinematic — after a while with no input the station fades its panels, slides in black bars and sweeps the camera round the room and the house; any key, movement, touch or JARVIS speaking brings it all back
+          </label>
+          <label className="field">
+            <span>Idle cinematic delay</span>
+            <select
+              className="input"
+              value={cineSecs}
+              disabled={!cineOn}
+              onChange={(e) => {
+                setIdleCineSeconds(Number(e.target.value))
+                setCineSecs(idleCineSeconds())
+              }}
+            >
+              {IDLE_CINE_CHOICES.map((n) => (
+                <option key={n} value={n}>
+                  {afkLabel(n)} with no mouse, key, touch, hand or voice activity
                 </option>
               ))}
             </select>

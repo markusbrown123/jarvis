@@ -28,6 +28,7 @@ import { Mission } from './missioncontrol'
 import { MoneyRail } from './moneyrail'
 import { CleanTimer } from './cleantimer'
 import { useChatSize } from './chatsize'
+import { useIdleCine } from './idlecine'
 import { MusicButton } from '../ui/BeatDock'
 import { DeskRgbButton } from '../ui/DeskRgb'
 import { RoomLightButton } from '../ui/RoomLight'
@@ -533,7 +534,7 @@ function TalkPanel() {
   const shown = turns.slice(-14)
   const tab = useStation((s) => s.desk.tab)
   const focused = useStation((s) => s.focus)
-  const size = useChatSize(panel, phase !== 'dormant' && phase !== 'offline' || asked > 0 || needsOpen || tab !== 'talk', turns.length)
+  const size = useChatSize(panel)
   // A panel that grows or shrinks keeps its newest message in view when it was already looking at it.
   useEffect(() => {
     const el = body.current
@@ -556,13 +557,9 @@ function TalkPanel() {
   return (
     <section
       ref={panel}
-      className={`st-talk${tab === 'talk' ? ' chat' : ' wide'}${tab === 'talk' && size.sized ? ' sw' : ''}${tab === 'talk' && size.idle ? ' idle' : ''}${size.dragging ? ' dragging' : ''}`}
+      className={`st-talk${tab === 'talk' ? ' chat' : ' wide'}${tab === 'talk' && size.sized ? ' sw' : ''}${size.dragging ? ' dragging' : ''}`}
       style={tab === 'talk' && !focused ? size.vars : undefined}
       aria-label="The desk"
-      onPointerEnter={() => size.hover(true)}
-      onPointerLeave={() => size.hover(false)}
-      onFocus={() => size.focus(true)}
-      onBlur={() => size.focus(false)}
     >
       <header className="st-talk-head">
         <nav className="st-desk-tabs" role="tablist" aria-label="At the desk">
@@ -678,6 +675,23 @@ export function Station() {
   const selected = useStation((s) => Boolean(s.selected))
   // Going into one of the desk's screens, or back out: the HUD steps aside.
   const screen = useStation((s) => s.screen?.phase ?? null)
+  // The idle cinematic: the UI fades out under black bars while the camera runs its shots (idlecine.ts, cinema.tsx).
+  const idleCine = useStation((s) => s.idleCine === 'on')
+  const idleDip = useStation((s) => s.idleDip)
+  useIdleCine()
+  const root = useRef<HTMLDivElement>(null)
+  // The chat, panels, top bar, rails and music prompt fade out (and back in) as web animations, so their own transitions and animations are left alone.
+  useEffect(() => {
+    if (!idleCine || !root.current) return
+    const els = [...root.current.children, ...document.querySelectorAll('.beatdock, .beatprompt')].filter((el) => !el.classList.contains('station-canvas') && !el.classList.contains('st-idle-fx'))
+    const fades = els.map((el) => el.animate([{ opacity: 0 }], { duration: 700, easing: 'ease', fill: 'forwards' }))
+    return () => {
+      for (const f of fades) {
+        f.reverse()
+        f.finished.then(() => f.cancel(), () => {})
+      }
+    }
+  }, [idleCine])
   // The projects he's building, for their pads (projectpads.tsx).
   useStreamsLive()
   // The room's quiet sound, from the first click or key; it plays in every view.
@@ -760,7 +774,7 @@ export function Station() {
   // The panels are a HUD over the room. (Placed inside the 3D scene they
   // blank the frame once the reflective floor is on.)
   return (
-    <div className={`station is-${mode}${focus ? ' is-focus' : ''}${clean ? ' is-clean' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
+    <div ref={root} className={`station is-${mode}${focus ? ' is-focus' : ''}${clean ? ' is-clean' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}${idleCine ? ' idle-cine' : ''}${idleDip ? ' idle-dip' : ''}`}>
       <ModelSync />
       <StationScene graphics={graphics} />
       {!focus && !clean && <LabelLayer />}
@@ -799,6 +813,11 @@ export function Station() {
       <IntroOverlay />
       {/* Out of a screen: its page powers off like a monitor, then the camera pulls back. */}
       {screen === 'out' && <div className="screen-off" aria-hidden />}
+      <div className="st-idle-fx" aria-hidden>
+        <i className="st-idle-dip" />
+        <i className="st-idle-bar top" />
+        <i className="st-idle-bar bottom" />
+      </div>
       {mode === 'command' && <HintIcon className="st-hint" text="Drag to orbit · click a system · R reset · L links · C cinematic · J talk · F walk" />}
     </div>
   )
