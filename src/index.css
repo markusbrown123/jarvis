@@ -395,73 +395,69 @@ kbd {
    itself amber, then violet, then green as the phase moves underneath it —
    while every explicitly accented panel holds still. A panel is a record of a
    moment; it should stop changing colour once it has landed. */
-.panel-default { --accent: var(--interface); }
-.panel-amber  { --accent: #ffb547; }
-.panel-violet { --accent: #c77dff; }
-.panel-green  { --accent: #5affc8; }
-.panel-red    { --accent: #ff6b6b; }
+.panel-default { --accent: #0a84ff; }
+.panel-amber  { --accent: #ff9f0a; }
+.panel-violet { --accent: #bf5af2; }
+.panel-green  { --accent: #30d158; }
+.panel-red    { --accent: #ff453a; }
+
+/* Liquid glass ---------------------------------------------------------------
+   Panels and blades share one Mac-style surface: frosted translucent fill with
+   backdrop blur and saturation, a fine light edge, large radius, soft shadow,
+   the system font in sentence case. Sizes inside are in em so one rule set
+   serves the 13px side-column panels and the blades, whose base size grows from
+   laptop to big monitor. */
+.panel,
+.bl {
+  --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
+  --g-text: rgba(255, 255, 255, 0.94);
+  --g-2: rgba(255, 255, 255, 0.64);
+  --g-3: rgba(255, 255, 255, 0.42);
+  --g-fill: rgba(255, 255, 255, 0.07);
+  --g-fill-hi: rgba(255, 255, 255, 0.13);
+  --g-line: rgba(255, 255, 255, 0.09);
+  --g-hi: color-mix(in srgb, var(--accent) 55%, white);
+  font-family: var(--sys);
+  font-size: 13px;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--g-text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.025) 40%),
+    rgba(24, 28, 42, 0.6);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 20px;
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
 
 .panel {
   position: relative;
   width: 100%;
-  /* Bounded so a stray image or a run of markup can't balloon into a
+  /* Sized by its content, and bounded so a run of markup can't balloon into a
      screen-height rectangle. */
   max-height: 46vh;
   overflow: hidden;
-  padding: 14px 16px;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--accent) 9%, transparent),
-    color-mix(in srgb, var(--accent) 3%, transparent)
-  );
-  backdrop-filter: blur(7px);
+  padding: 16px 18px 18px;
+  border-radius: 18px;
   transform-origin: top center;
-  overflow: hidden;
-}
-
-/* Bracket corners rather than a full border — instrument markings, not boxes. */
-.pk {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--accent);
-  opacity: 0.85;
-}
-.pk-tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-.pk-tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
-.pk-bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
-.pk-br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
-
-/* The scan wipe — a thin bright band travelling down the card once as it
-   lands. An earlier version filled the whole panel and washed the content out;
-   the point is a scan line passing over, not a flash. */
-.p-wipe {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 34%;
-  transform-origin: top;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in srgb, var(--accent) 12%, transparent) 70%,
-    color-mix(in srgb, var(--accent) 55%, transparent) 100%
-  );
-  pointer-events: none;
 }
 
 .p-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .p-title {
-  font-size: 8px;
-  letter-spacing: 0.3em;
-  opacity: 0.62;
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--g-text);
 }
 
 /* The design system JARVIS composes with. These class names live in three
@@ -516,27 +512,56 @@ kbd {
 
 /* rows -------------------------------------------------------------------- */
 
+.p-body > * + * { margin-top: 16px; }
+
+/* An inset list: rows share one rounded fill, divided by hairlines. */
 .hud-rows {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  background: var(--g-fill);
+  border-radius: 14px;
+  overflow: hidden;
 }
 
-.hud-row {
+.hud-row,
+.hud-choice {
+  position: relative;
   display: flex;
-  gap: 10px;
-  align-items: baseline;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 11px 14px;
 }
+
+.p-body > .hud-row,
+.p-body > .hud-choice,
+.hud-grid > .hud-choice {
+  background: var(--g-fill);
+  border-radius: 12px;
+}
+
+.hud-row + .hud-row::before,
+.hud-choice + .hud-choice::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 0;
+  height: 1px;
+  background: var(--g-line);
+}
+.hud-grid > .hud-choice::before { content: none; }
 
 .hud-idx {
   flex: 0 0 auto;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 9px;
-  opacity: 0.45;
-  padding-top: 2px;
+  min-width: 1.4em;
+  text-align: center;
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+  color: var(--g-3);
 }
 
 .hud-main {
@@ -548,29 +573,63 @@ kbd {
 }
 
 .hud-label {
-  font-size: 12.5px;
+  font-weight: 500;
   line-height: 1.35;
-  color: #e8f8ff;
-  /* Fully visible: wrap rather than clip. */
+  color: var(--g-text);
   overflow-wrap: anywhere;
 }
 
 .hud-sub {
-  font-size: 10.5px;
-  line-height: 1.35;
-  opacity: 0.5;
-  white-space: normal;
+  font-size: 0.88em;
+  line-height: 1.4;
+  color: var(--g-2);
   overflow-wrap: anywhere;
 }
 
 .hud-tag {
   flex: 0 0 auto;
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.42;
-  padding-top: 3px;
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--g-2);
+  background: var(--g-fill-hi);
+  border-radius: 999px;
+  padding: 2px 9px;
 }
+
+/* A clickable option. The letter sits in a round badge; a pick fills the row
+   with the accent and a check, and the rest of the group steps back. */
+.hud-choice {
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease, opacity 160ms ease;
+}
+.hud-choice:hover { background-color: var(--g-fill-hi); }
+.hud-choice:active { background-color: rgba(255, 255, 255, 0.2); }
+.hud-choice:focus-visible { outline: 2px solid var(--g-hi); outline-offset: -2px; }
+.hud-choice > .hud-idx {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  min-width: 0;
+  border-radius: 50%;
+  background: var(--g-fill-hi);
+  color: var(--g-text);
+  font-weight: 600;
+}
+.hud-choice.is-picked {
+  background-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  cursor: default;
+}
+.hud-choice.is-picked > .hud-idx { background: var(--accent); color: #fff; }
+.hud-choice.is-picked::after {
+  content: '✓';
+  margin-left: auto;
+  font-weight: 700;
+  color: #fff;
+}
+.is-answered .hud-choice:not(.is-picked) { opacity: 0.4; pointer-events: none; }
 
 /* media ------------------------------------------------------------------- */
 
@@ -579,23 +638,21 @@ kbd {
   width: 100%;
   max-height: 300px;
   object-fit: cover;
-  /* Pull photographs slightly toward the interface palette so they don't
-     fight the surrounding cyan. */
-  filter: saturate(0.85) contrast(1.05);
+  border-radius: 14px;
 }
 
 .hud-caption {
   display: block;
   margin-top: 8px;
-  font-size: 10px;
-  opacity: 0.5;
+  font-size: 0.85em;
+  color: var(--g-2);
 }
 
 /* Web media -----------------------------------------------------------------
 
    Everything below shows something JARVIS found rather than something he made:
    image-search thumbnails, a clip, a YouTube result. It is loaded through the
-   bridge proxy (see rewriteMedia in src/ui/Panels.tsx), so as far as the page
+   bridge proxy (see rewriteMedia in src/ui/sanitise.ts), so as far as the page
    is concerned it all comes from localhost.
 
    Two constraints shape the lot of it. The panel is a fixed column with
@@ -610,7 +667,7 @@ kbd {
   /* auto-fill rather than a fixed count: the same markup has to work in the
      280px left column and the 620px wide slot under the reactor. */
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
@@ -620,9 +677,7 @@ kbd {
   min-width: 0;
 }
 
-.hud-gallery > * {
-  min-width: 0;
-}
+.hud-gallery > * { min-width: 0; }
 
 .hud-thumb {
   display: block;
@@ -631,11 +686,9 @@ kbd {
      grid of tiles rather than a ragged mosaic. */
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-  /* Matches .hud-img — pulls photographs toward the interface palette so they
-     don't fight the surrounding cyan. */
-  filter: saturate(0.85) contrast(1.05);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--g-fill);
 }
 
 /* A thumbnail leading a row is a tile beside the text, not the row's content —
@@ -653,7 +706,7 @@ kbd {
   max-width: 100%;
   max-height: 300px;
   background: #000;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 14px;
   /* Controls are the whole point of a player. */
   pointer-events: auto;
 }
@@ -666,7 +719,7 @@ kbd {
   width: 100%;
   max-width: 100%;
   aspect-ratio: 16 / 9;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 14px;
   background: #000;
   overflow: hidden;
   pointer-events: auto;
@@ -692,55 +745,50 @@ kbd {
   min-width: 0;
 }
 
-.hud-figure > .hud-caption {
-  margin-top: 6px;
-}
+.hud-figure > .hud-caption { margin-top: 6px; }
 
 .hud-figure > img,
-.hud-figure > video {
-  max-width: 100%;
-}
+.hud-figure > video { max-width: 100%; }
 
 /* figures ----------------------------------------------------------------- */
 
 .hud-metric {
   display: block;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 40px;
-  line-height: 1;
-  color: #eafaff;
-  text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 65%, transparent);
+  font-size: 3em;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--g-text);
 }
 
 .hud-unit {
   display: block;
-  margin-top: 6px;
-  font-size: 9px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  opacity: 0.5;
+  margin-top: 4px;
+  font-size: 0.9em;
+  color: var(--g-2);
 }
 
 .hud-note {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.55;
-  opacity: 0.8;
-  color: #dff4ff;
+  font-size: 1em;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .hud-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
+  gap: 10px;
 }
 
 /* Progress bar — width comes from a --v custom property, the one inline style
    allowed through the sanitiser. */
 .hud-bar {
   position: relative;
-  height: 2px;
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  height: 6px;
+  border-radius: 999px;
+  background: var(--g-fill-hi);
   overflow: hidden;
 }
 .hud-bar::after {
@@ -748,22 +796,27 @@ kbd {
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--v, 0) * 100%);
+  border-radius: 999px;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
 }
 
 /* Shown instead of a blank rectangle when a panel arrives with nothing in it. */
 .p-empty {
   margin: 0;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  opacity: 0.35;
+  color: var(--g-3);
 }
 
-.hud-dim { opacity: 0.45; }
+.hud-dim { opacity: 0.55; }
 .hud-hot {
-  color: var(--accent);
-  text-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--g-hi);
+  font-weight: 600;
+}
+/* On a row or option, hot is a quiet selected state rather than coloured text. */
+.hud-row.hud-hot,
+.hud-choice.hud-hot {
+  background-color: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: inherit;
+  font-weight: inherit;
 }
 
 @media (max-width: 1400px) {
@@ -1531,25 +1584,17 @@ kbd {
   flex-direction: column;
   overflow: hidden;
   padding: 0;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--accent) 11%, rgba(4, 12, 18, 0.94)),
-    color-mix(in srgb, var(--accent) 4%, rgba(2, 8, 12, 0.96))
-  );
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
-  backdrop-filter: blur(14px);
-  box-shadow:
-    0 24px 70px rgba(0, 0, 0, 0.62),
-    0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent) inset;
+  --accent: #0a84ff;
+  font-size: clamp(14px, 0.35vw + 10px, 17px);
   transform-origin: center center;
 }
 
-/* Only the front blade gets the accent glow; the ones behind read as paper. */
+/* Only the front blade is lifted; the ones behind sit flatter. */
 .bl-front {
   box-shadow:
-    0 26px 80px rgba(0, 0, 0, 0.7),
-    0 0 34px -10px color-mix(in srgb, var(--accent) 46%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent) inset;
+    0 28px 80px rgba(0, 0, 0, 0.5),
+    0 2px 10px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 /* Sizes are about how the content is meant to be consumed.
@@ -1561,50 +1606,80 @@ kbd {
 .bl-full    { width: 92vw;              height: 88vh }
 .bl-expanded { width: 94vw; height: 92vh }
 
+/* Markup blades take the height of their content (scrolling past a cap) and a
+   width that grows with the screen, so a two-option question is a small card on
+   a laptop and a comfortable one on a big monitor, never a tall empty sheet. */
+.bl-fit { height: auto; max-height: min(86vh, 900px) }
+.bl-fit.bl-compact { width: clamp(300px, 26vw, 460px) }
+.bl-fit.bl-tall    { width: clamp(340px, 32vw, 540px) }
+.bl-fit.bl-wide    { width: clamp(360px, 44vw, 800px) }
+.bl-fit.bl-full    { width: 92vw; height: 88vh; max-height: none }
+.bl-fit.bl-expanded { width: 94vw; height: 92vh; max-height: none }
+
 .bl-head {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px 9px 14px;
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  gap: 12px;
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--g-line);
 }
 
+/* Traffic lights: close, back where it started, full screen. The glyphs show
+   when the pointer is over the group, as on a Mac window. */
+.bl-lights { display: flex; gap: 8px; flex: 0 0 auto }
+
+.bl-light {
+  appearance: none;
+  position: relative;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: 0.5px solid rgba(0, 0, 0, 0.28);
+  border-radius: 50%;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* A larger target than the dot, for a pointer or a hand that is not exact. */
+.bl-light::after { content: ''; position: absolute; inset: -4px }
+.bl-light::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.58);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.bl-lights:hover .bl-light:not(:disabled)::before { opacity: 1 }
+.bl-light-close { background: #ff5f57 }
+.bl-light-close::before { content: '×'; font-size: 12px }
+.bl-light-reset { background: #febc2e }
+.bl-light-reset::before { content: '↺' }
+.bl-light-expand { background: #28c840 }
+.bl-light-expand::before { content: '⤢' }
+.bl-expanded .bl-light-expand::before { content: '⤡' }
+.bl-light:disabled { background: rgba(255, 255, 255, 0.22); cursor: default }
+.bl-light:focus-visible { outline: 2px solid var(--g-hi); outline-offset: 2px }
+/* Blades behind the front one, like an inactive window, go grey. */
+.bl:not(.bl-front) .bl-light:not(:disabled) { filter: grayscale(1) opacity(0.6) }
+
 .bl-title {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: color-mix(in srgb, var(--accent) 92%, white);
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Balances the lights so the title sits in the true centre. */
+  padding-right: 67px;
+  text-align: center;
+  font-size: 0.93em;
+  font-weight: 600;
+  color: var(--g-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.bl-kind {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  opacity: 0.45;
-  margin-right: auto;
-}
-
-.bl-acts { display: flex; gap: 4px }
-
-.bl-btn {
-  pointer-events: auto;
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
-  background: transparent;
-  color: color-mix(in srgb, var(--accent) 80%, white);
-  font: inherit;
-  font-size: 11px;
-  line-height: 1;
-  padding: 4px 7px;
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
-}
-.bl-btn:hover {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 46%, transparent);
 }
 
 .bl-body {
@@ -1639,24 +1714,26 @@ kbd {
 .bl-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 14px;
 }
 .bl-thumb {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.bl-markup { padding: 14px 16px; text-transform: none; letter-spacing: normal }
+.bl-markup { padding: 18px 18px 20px; text-transform: none; letter-spacing: normal }
 
 .bl-note {
+  margin: 0;
   padding: 22px;
-  opacity: 0.6;
+  color: var(--g-2);
   text-transform: none;
   letter-spacing: normal;
-  font-size: 12px;
+  font-size: 0.95em;
 }
 
 .bl-hint {
@@ -1667,21 +1744,28 @@ kbd {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  opacity: 0.42;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(24, 28, 42, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  font: 12px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.6);
   pointer-events: none;
 }
 .bl-hint kbd {
   font: inherit;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  padding: 1px 5px;
 }
 
-/* The body scrollbar inside a blade, matched to the reader view's own. */
+/* The body scrollbar inside a blade. */
 .bl-body::-webkit-scrollbar { width: 9px }
 .bl-body::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  background: rgba(255, 255, 255, 0.26);
   border-radius: 9px;
 }
 
@@ -1699,10 +1783,8 @@ kbd {
 }
 .bl-slot > .bl { pointer-events: auto }
 
-/* Dragged by the header, so the body stays selectable. */
 .bl-head { cursor: grab; user-select: none }
 .bl-head:active { cursor: grabbing }
-.bl-btn { cursor: pointer }
 
 .bl-grip {
   position: absolute;
@@ -1714,9 +1796,9 @@ kbd {
   /* Two hairlines, the usual visual shorthand for a resize corner. */
   background:
     linear-gradient(135deg, transparent 0 46%,
-      color-mix(in srgb, var(--accent) 60%, transparent) 46% 54%, transparent 54%),
+      rgba(255, 255, 255, 0.5) 46% 54%, transparent 54%),
     linear-gradient(135deg, transparent 0 68%,
-      color-mix(in srgb, var(--accent) 40%, transparent) 68% 76%, transparent 76%);
+      rgba(255, 255, 255, 0.34) 68% 76%, transparent 76%);
   opacity: 0.55;
   touch-action: none;
   z-index: 2;

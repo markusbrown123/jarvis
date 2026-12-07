@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { useStore, type Panel } from '../store'
-import { sanitisePanelHtml } from './sanitise'
+import { sanitisePanelHtml, tidyTitle } from './sanitise'
+import { pickChoice, prepareChoices } from './choice'
 
 /**
  * Heads-up display panels.
@@ -128,7 +129,10 @@ const Card = memo(function Card({ panel }: { panel: Panel }) {
   // callback ref this re-queried every image on every render of the card.
   useEffect(() => {
     watchMedia(body.current)
+    prepareChoices(body.current)
   }, [html])
+
+  const sendText = useStore((s) => s.controls.sendText)
 
   return (
     <motion.section
@@ -143,21 +147,8 @@ const Card = memo(function Card({ panel }: { panel: Panel }) {
       // layout projection re-measures continuously and fights the container.
       // The gap between cards is fixed, so there is nothing to animate.
     >
-      <span className="pk pk-tl" />
-      <span className="pk pk-tr" />
-      <span className="pk pk-bl" />
-      <span className="pk pk-br" />
-
-      {/* The scan wipe — a band that travels the height of the card once. */}
-      <motion.span
-        className="p-wipe"
-        initial={{ y: '-100%', opacity: 0.9 }}
-        animate={{ y: '300%', opacity: 0 }}
-        transition={{ duration: 0.7, ease: 'easeOut' }}
-      />
-
       <header className="p-head">
-        <span className="p-title">{panel.title}</span>
+        <span className="p-title">{tidyTitle(panel.title)}</span>
       </header>
 
       {/* Sanitised above; `stagger` is handled in CSS so it applies to whatever
@@ -168,6 +159,10 @@ const Card = memo(function Card({ panel }: { panel: Panel }) {
         <div
           ref={body}
           className={panel.anim === 'stagger' ? 'p-body p-stagger' : 'p-body'}
+          onClick={(e) => pickChoice(e.target, sendText)}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && pickChoice(e.target, sendText)) e.preventDefault()
+          }}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}

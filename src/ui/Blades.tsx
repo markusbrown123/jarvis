@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, type Blade } from '../store'
 import { BRIDGE_HTTP_URL } from '../config'
-import { sanitisePanelHtml } from './sanitise'
+import { sanitisePanelHtml, tidyTitle } from './sanitise'
+import { pickChoice, prepareChoices } from './choice'
 import { isBlocked } from '../lib/blocked'
 import { frameSpan, palmScroll, peaceScroll, pinchCount } from '../lib/hands'
 import * as camera from '../lib/camera'
@@ -158,6 +159,25 @@ const CameraView = memo(function CameraView() {
   return <video ref={el} className="bl-camera" autoPlay playsInline muted />
 })
 
+/** Model-authored markup gets exactly the treatment panel markup gets: one sanitiser. */
+const Markup = memo(function Markup({ html }: { html: string }) {
+  const el = useRef<HTMLDivElement>(null)
+  const sendText = useStore((s) => s.controls.sendText)
+  const clean = useMemo(() => sanitisePanelHtml(html), [html])
+  useEffect(() => prepareChoices(el.current), [clean])
+  return (
+    <div
+      ref={el}
+      className="bl-markup p-body"
+      onClick={(e) => pickChoice(e.target, sendText)}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && pickChoice(e.target, sendText)) e.preventDefault()
+      }}
+      dangerouslySetInnerHTML={{ __html: clean }}
+    />
+  )
+})
+
 const Body = memo(function Body({ blade }: { blade: Blade }) {
   if (blade.kind === 'camera') return <CameraView />
 
@@ -222,16 +242,7 @@ const Body = memo(function Body({ blade }: { blade: Blade }) {
     )
   }
 
-  if (blade.kind === 'markup' && blade.html) {
-    // Model-authored markup gets exactly the treatment panel markup gets.
-    // There is one sanitiser, and this is it.
-    return (
-      <div
-        className="bl-markup p-body"
-        dangerouslySetInnerHTML={{ __html: sanitisePanelHtml(blade.html) }}
-      />
-    )
-  }
+  if (blade.kind === 'markup' && blade.html) return <Markup html={blade.html} />
 
   return <p className="bl-note">Nothing to show.</p>
 })
@@ -513,6 +524,7 @@ function Card({
         ref={shell}
         className={
           `bl bl-${blade.size}` +
+          (blade.kind === 'markup' ? ' bl-fit' : '') +
           (expanded ? ' bl-expanded' : '') +
           (focused ? ' bl-front' : '')
         }
@@ -530,49 +542,39 @@ function Card({
           if (!focused) onFocus()
         }}
       >
-        <span className="pk pk-tl" />
-        <span className="pk pk-tr" />
-        <span className="pk pk-bl" />
-        <span className="pk pk-br" />
-
         <header className="bl-head" onPointerDown={onHeadDown}>
-          <span className="bl-title">{blade.title}</span>
-          <span className="bl-kind">{blade.kind}</span>
-          <span className="bl-acts">
-            {(size || pos.x || pos.y) && !expanded && (
-              <button
-                className="bl-btn"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setSize(null)
-                  setPos({ x: 0, y: 0 })
-                }}
-                title="Back where it started"
-              >
-                ⤾
-              </button>
-            )}
+          <span className="bl-lights">
             <button
-              className="bl-btn"
-              onClick={(e) => {
-                e.stopPropagation()
-                onExpand()
-              }}
-              title={expanded ? 'Shrink (E)' : 'Full screen (E)'}
-            >
-              {expanded ? '⤡' : '⤢'}
-            </button>
-            <button
-              className="bl-btn"
+              className="bl-light bl-light-close"
               onClick={(e) => {
                 e.stopPropagation()
                 onClose()
               }}
               title="Close (X)"
-            >
-              ✕
-            </button>
+              aria-label="Close"
+            />
+            <button
+              className="bl-light bl-light-reset"
+              disabled={expanded || !(size || pos.x || pos.y)}
+              onClick={(e) => {
+                e.stopPropagation()
+                setSize(null)
+                setPos({ x: 0, y: 0 })
+              }}
+              title="Back where it started"
+              aria-label="Back where it started"
+            />
+            <button
+              className="bl-light bl-light-expand"
+              onClick={(e) => {
+                e.stopPropagation()
+                onExpand()
+              }}
+              title={expanded ? 'Shrink (E)' : 'Full screen (E)'}
+              aria-label={expanded ? 'Shrink' : 'Full screen'}
+            />
           </span>
+          <span className="bl-title">{tidyTitle(blade.title)}</span>
         </header>
 
         <div className="bl-body" ref={body} onPointerDown={onBodyDown}>

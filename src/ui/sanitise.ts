@@ -198,6 +198,7 @@ const ALLOWED_CLASSES = new Set([
   'hud-tag', 'hud-metric', 'hud-unit', 'hud-note', 'hud-img', 'hud-caption',
   'hud-grid', 'hud-bar', 'hud-dim', 'hud-hot',
   'hud-gallery', 'hud-thumb', 'hud-video', 'hud-embed', 'hud-figure',
+  'hud-choice',
 ])
 
 function narrowClasses(root: Element) {
@@ -280,4 +281,11 @@ export function sanitisePanelHtml(html: string): string {
   rewriteEmbeds(doc.body)
   hardenMedia(doc.body)
   return doc.body.innerHTML
+}
+
+/** The model tends to shout titles ("YOUR DECISION"); the interface speaks in sentence case. */
+export function tidyTitle(title: string): string {
+  const t = title.trim()
+  if (t.length > 3 && t === t.toUpperCase() && /[A-Z]{2}/.test(t)) return t[0] + t.slice(1).toLowerCase()
+  return t
 }

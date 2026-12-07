@@ -25,7 +25,7 @@ class name that is not on this list, so an invented one silently loses its
 styling and the row lands as unformatted text.
   .hud-rows            vertical list container
   .hud-row             one row: put .hud-idx, .hud-main, .hud-tag inside
-  .hud-idx             leading index or glyph, dim and monospaced
+  .hud-idx             leading index or letter (a round badge inside a .hud-choice)
   .hud-main            the row's text column
   .hud-label           primary line (clamped to 2 lines)
   .hud-sub             secondary line, dimmed
@@ -44,6 +44,23 @@ styling and the row lands as unformatted text.
   .hud-video           a <video> player, full width of the panel
   .hud-embed           16:9 wrapper for an <iframe>; put the iframe inside it
   .hud-figure          an image or video with its .hud-caption grouped beneath
+  .hud-choice          CLICKABLE option. Put it on a .hud-row, with the answer's
+                       letter in .hud-idx. Clicking it sends that letter (or, with
+                       no .hud-idx, the .hud-label text) into the conversation as
+                       if the user had typed it, highlights it, and locks the rest.
+
+ASKING THE USER TO DECIDE — make it a quiz card, not prose. One short question in
+a .hud-note, then the options as clickable rows. Do not add "say A or B": the
+user can just click (or still speak). Keep it to the question and its options.
+<p class="hud-note">Step 1 of 14: the sample demo property.</p>
+<div class="hud-rows">
+  <div class="hud-row hud-choice"><span class="hud-idx">A</span><span class="hud-main"><span class="hud-label">Keep the sample</span><span class="hud-sub">Use it as outreach demo material. Recommended.</span></span></div>
+  <div class="hud-row hud-choice"><span class="hud-idx">B</span><span class="hud-main"><span class="hud-label">Take down the sample</span><span class="hud-sub">Remove it from the site and previews.</span></span></div>
+</div>
+
+The panel is Mac-style frosted glass that sizes to its content: no scanlines, no
+monospace, no spaced capitals. Write titles and text in sentence case. Do not
+add counters, kind tags or decoration of your own; whitespace does the work.
 
 PICTURES AND VIDEO — these work. Use them.
   - Images from the web render. Image-search results, article thumbnails,
@@ -142,7 +159,7 @@ A short readout:
 const schema = {
   title: z
     .string()
-    .describe('Short heading for the panel, two to four words. e.g. "SEARCH RESULTS", "INBOX".'),
+    .describe('Short heading for the panel, two to four words, in sentence case. e.g. "Search results", "Inbox".'),
   html: z
     .string()
     .describe(
@@ -259,7 +276,7 @@ answers the question beats three that surround it.`
 const bladeSchema = {
   title: z
     .string()
-    .describe('Two to four words naming what this is, e.g. "REUTERS" or "MARK VII".'),
+    .describe('Two to four words naming what this is, in sentence case, e.g. "Reuters" or "Mark VII".'),
   kind: z
     .enum(['article', 'image', 'gallery', 'video', 'embed', 'markup', 'camera'])
     .describe('What is being opened. See the tool description.'),
@@ -373,7 +390,7 @@ export function displayServer(emitRaw, emitBladeRaw) {
          */
         emitBlade({
           id: `p${Date.now().toString(36)}-${(seq++).toString(36)}`,
-          title: String(args.title ?? '').trim() || 'DISPLAY',
+          title: String(args.title ?? '').trim() || 'Display',
           kind: 'markup',
           html: args.html,
           size: args.slot === 'wide' ? 'wide' : 'compact',
