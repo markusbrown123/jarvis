@@ -51,6 +51,8 @@ One paying agent. Before that: three test listings, and a delivery time of under
 - Nothing is sent to an agent or posted without Markus.
 
 ## Status
+2026-12-07 (early morning) — Checked, nothing paid, nothing sent: (1) the transition stitch (`edit.build_transitions`, default in `walkthrough.py`) passes all 14 tests (about 2 min, ffmpeg) and cuts the demo property's ten stills and nine transitions into a free crossfade DRAFT, 44.2 s in 16:9 and 9:16, at `out/demo-property/stitch-draft/`; it carries no AI label yet (the label item below is still open) and is not a walkthrough until the Kling pairs exist; the other session's Kling run owns that spend and its folder was not touched. (2) The lead scan re-ran clean on its 18 public seed rows (same rows, scores unchanged; `leads/` is git-ignored); the public Rumson source has no new agents, so the list stops at 18 of 20 until another seed source is added. NYC and Miami research is already saved (`RESEARCH_APT_WALKTHROUGHS.md`, `RESEARCH_TOWER_EXPLORER.md`, `TOWER_RESEARCH.md`).
+
 2026-12-07 (morning) — Demo-property stills DONE: ten consistent stills of the fictional house bought inside Markus's 15-credit cap (15.0 credits, about $0.74, all ledgered), labelled copies and contact sheet made; next is the Kling pairs for the demo walk (about 56-60 credits, price first, needs his yes and cap).
 
 2026-12-07 (late) — Luxury real estate lead engine built and tested, not yet searching: needs JARVIS restarted, then Markus saying "set up the real estate leads" (about $1 a week cap). Its previews show the sample walkthrough once the demo-property cut is approved and dropped in; until then they say it is being made. Details in `engine/README.md`.
