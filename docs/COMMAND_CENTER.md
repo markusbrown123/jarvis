@@ -169,7 +169,7 @@ failed, cyan healthy, grey dashed not connected.
 Keys (never while typing): `0` station · `1`–`9` sections · `[` `]` collapse panels · `I`
 voice view · in the station `J` talk, `F` focus, `Shift+F` walk (then `W A S D`, `E`), `C` clean view, `Shift+C` cinematic, `R` reset view, `L` connections ·
 `⌘K` command palette · `Space` talk · `Enter` finish speaking ·
-`M` mic on/off · `Esc` stand down · `D` diagnostics · `T` audio test.
+`M` mic on/off · `Esc` stand down · `T` audio test. The live voice diagnostics panel has no key: switch it on in Settings (Voice), off by default and remembered per browser.
 
 ## Where the data comes from
 

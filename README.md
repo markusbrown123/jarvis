@@ -253,7 +253,6 @@ chose.
 | "Hey Jarvis" (or Stop / Esc) | Interrupt him mid-sentence; nothing else does |
 | **V** | Cycle the browser voice |
 | **Escape** | Stand down |
-| **D** | Live diagnostics panel |
 | **T** | One-line audio self-test |
 
 ---
@@ -335,7 +334,7 @@ npm run bridge:writes
 
 ## Troubleshooting
 
-**I can't hear him, or he can't hear me.** Press **D** for the diagnostics panel
+**I can't hear him, or he can't hear me.** Switch on the diagnostics panel in Settings
 — it states plainly whether he is hearing you and whether he is producing sound.
 Press **T** for a one-line audio self-test.
 

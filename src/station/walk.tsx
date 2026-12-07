@@ -28,7 +28,7 @@ import { SCREENS, useStation } from './stationStore'
  * does that instead; Q and Tab never do.
  *
  * While walking these keys belong to walking: they're taken before the
- * app's own shortcuts (D is diagnostics, E expands panels) see them.
+ * app's own shortcuts (E expands panels) see them.
  */
 
 const EYE = 1.65

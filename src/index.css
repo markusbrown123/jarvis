@@ -1494,7 +1494,7 @@ kbd {
 }
 
 /* ---------------------------------------------------------------------------
-   Diagnostics overlay (press D)
+   Diagnostics overlay (switched on in Settings)
 
    Deliberately plain and deliberately ugly: it is an instrument, not part of
    the interface, and it should never be mistaken for one on camera.

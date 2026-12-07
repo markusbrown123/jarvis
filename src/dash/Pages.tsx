@@ -17,6 +17,7 @@ import { PhonePanel } from './Phone'
 import { MemoryPanel } from './Memory'
 import { HealthPanel } from './Health'
 import { UpdateModeButton } from '../ui/UpdateMode'
+import { setDiagnostics, useDiagnostics } from '../lib/diagnostics'
 
 export function Needs() {
   const s = useHub((x) => x.state)
@@ -257,6 +258,7 @@ export function Settings() {
   const controls = useStore((x) => x.controls)
   const [chatHours, setChatHours] = useState(windowHours)
   const [afk, setAfk] = useState(afkSeconds)
+  const diagnostics = useDiagnostics()
   const t = timingSummary()
   const level = micLevel()
   const rb = s?.projects.roblox
@@ -333,7 +335,11 @@ export function Settings() {
             <StatRow name="End of speech → first words" s={t.firstText} target="—" />
             <StatRow name="End of speech → voice starts" s={t.firstSound} target="1.5–2.5s" />
           </div>
-          <p className="fine keys-hint">Keys: 0 station · 1–9 views · Space talk · Enter finish speaking · M mic on/off · Esc stand down · D diagnostics · T audio test · ⌘K commands</p>
+          <label className="check">
+            <input type="checkbox" checked={diagnostics} onChange={(e) => setDiagnostics(e.target.checked)} />
+            Show the live voice diagnostics panel — whether he is hearing you and whether he is producing sound. Off by default, remembered on this browser
+          </label>
+          <p className="fine keys-hint">Keys: 0 station · 1–9 views · Space talk · Enter finish speaking · M mic on/off · Esc stand down · T audio test · ⌘K commands</p>
         </section>
 
         <MemoryPanel />
@@ -446,7 +452,7 @@ export function Settings() {
               {s?.usage.sources.hooks ? `received ${ago(s.usage.sources.hooks)}` : 'not connected'}
             </div>
           </div>
-          <p className="fine">Project paths and links live in ~/.jarvis/projects.json. Press D for live voice diagnostics.</p>
+          <p className="fine">Project paths and links live in ~/.jarvis/projects.json.</p>
         </section>
       </div>
     </div>

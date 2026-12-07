@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
+import { useDiagnostics } from '../lib/diagnostics'
 import { micLevel, micName } from '../lib/audio'
 
 /**
@@ -13,7 +14,7 @@ import { micLevel, micName } from '../lib/audio'
  * developer toy, it is the instrument that turns "it doesn't work" into a
  * specific, answerable fact.
  *
- * Press D to show it. It polls rather than subscribing, because the two
+ * Shown only while it is switched on in Settings. It polls rather than subscribing, because the two
  * diagnostic records are plain mutable objects written from outside React —
  * that is deliberate, since the whole point is to observe the loop without
  * changing its timing.
@@ -57,22 +58,9 @@ function Row({ k, v, bad }: { k: string; v: string; bad?: boolean }) {
 }
 
 export function Diagnostics() {
-  const [open, setOpen] = useState(false)
+  const open = useDiagnostics()
   const [, tick] = useState(0)
   const phase = useStore((s) => s.phase)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      if (e.key === 'd' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault()
-        setOpen((o) => !o)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -93,7 +81,7 @@ export function Diagnostics() {
 
   return (
     <div className="diag" aria-live="polite">
-      <div className="diag-head">DIAGNOSTICS · D to close</div>
+      <div className="diag-head">Diagnostics</div>
 
       <div className="diag-verdict">
         <span className={earsOk ? 'diag-ok' : 'diag-bad'}>
@@ -122,7 +110,7 @@ export function Diagnostics() {
       <Row k="last drop" v={v.dropped || '—'} bad={Boolean(v.dropped)} />
       <Row k="error" v={v.lastError || '—'} bad={Boolean(v.lastError)} />
 
-      <div className="diag-sec">SPEAKING · press T to test</div>
+      <div className="diag-sec">Speaking · press T to test</div>
       <Row k="engine" v={String(t.engine ?? 'system')} />
       <Row k="voice" v={String(t.voice || '—')} />
       <Row k="handed to OS" v={String(t.spoken ?? 0)} />
