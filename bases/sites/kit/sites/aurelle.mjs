@@ -16,6 +16,8 @@ export default {
   name,
   origins: [],
   accent: property.theme.palette.accent,
+  // the chat panel matches the page: light on a light palette
+  theme: (([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b > 150)(property.theme.palette.bg.match(/\w\w/g).map((h) => parseInt(h, 16))) ? 'light' : 'dark',
   greeting: `Hi, I can answer questions about ${name}: the residences, what's available, prices, the amenities, or arranging a private tour.`,
   suggestions: ['Which floors are available?', 'Tell me about the penthouse', 'Arrange a private tour'],
   booking: { label: 'Book a private tour' },

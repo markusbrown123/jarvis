@@ -142,8 +142,18 @@ async function boot() {
     const widget = document.createElement('script')
     widget.src = `${kit.base}/kit/widget.js`
     widget.dataset.site = siteId
-    // on a phone the page has its own action bar along the bottom: lift the chat button clear of it
-    if ($('.lp-dock') && matchMedia('(max-width: 760px)').matches) widget.dataset.lift = '76'
+    // on a phone the page has its own action bar along the bottom: the assistant moves into it as an Ask button, so no floating
+    // bubble ever sits over a card's Inquire or over the bar itself
+    const dock = $('.lp-dock')
+    if (dock && matchMedia('(max-width: 760px)').matches) {
+      widget.dataset.launcher = 'none'
+      const ask = document.createElement('button')
+      ask.type = 'button'
+      ask.className = 'btn ghost small ask'
+      ask.textContent = raw.site?.copy?.askUs ?? 'Ask us'
+      ask.addEventListener('click', () => window.AutomatonKit?.open())
+      dock.prepend(ask)
+    }
     widget.defer = true
     document.body.append(widget)
   }

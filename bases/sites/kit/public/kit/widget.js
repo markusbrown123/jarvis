@@ -224,7 +224,12 @@ form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opac
     }
   }
 
+  // data-launcher="none": the page shows its own Ask button (e.g. in a phone action bar) and calls AutomatonKit.open()
+  const noLauncher = script?.dataset.launcher === 'none'
+  let opener = null
+  if (noLauncher) launch.style.display = 'none'
   function setOpen(open) {
+    if (open && !state.open) opener = document.activeElement
     state.open = open
     panel.hidden = !open
     launch.setAttribute('aria-expanded', String(open))
@@ -232,7 +237,8 @@ form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opac
       config()
       render()
       setTimeout(() => input.focus(), 30)
-    } else launch.focus()
+    } else if (noLauncher) opener?.focus?.()
+    else launch.focus()
   }
 
   launch.addEventListener('click', () => setOpen(!state.open))

@@ -44,13 +44,38 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
         ch,
         res: ch.classList.contains('t-res'),
         stage: $('.t-stage', el),
-        frames: $$('.t-frame', el).map((f) => ({ el: f, world: $('.t-world', f), a: Number(f.dataset.in), b: Number(f.dataset.out), w: Number(f.dataset.w), h: Number(f.dataset.h), keys: JSON.parse(f.dataset.keys || '[]'), box: null })),
+        frames: $$('.t-frame', el).map((f) => ({ el: f, world: $('.t-world', f), img: $('img', f), ready: false, a: Number(f.dataset.in), b: Number(f.dataset.out), w: Number(f.dataset.w), h: Number(f.dataset.h), keys: JSON.parse(f.dataset.keys || '[]'), box: null })),
         timed: $$('[data-in]:not(.t-frame)', el).map((t) => ({ el: t, a: Number(t.dataset.in), b: Number(t.dataset.out) })),
         shade: $('.t-shade', el),
         anchors: $$('.t-anchor', ch).map((a) => ({ el: a, at: Number(a.dataset.at) || 0 })),
         p: -1,
       }
     })
+    // media readiness: a frame whose photo has not arrived yet stays transparent, and the photo before it stays on screen until it
+    // has, so a slow image never shows as a blank band between chapters (in either direction)
+    const isReady = (img) => !img || (img.complete && img.naturalWidth > 0)
+    for (const s of scenes)
+      for (const f of s.frames) {
+        f.ready = isReady(f.img)
+        if (f.ready) continue
+        f.img.addEventListener('load', () => {
+          f.ready = true
+          s.p = -1
+          if (f.el.style.visibility === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches) f.img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' })
+          queue()
+        }, { once: true })
+      }
+    // fetch a chapter's photos a screen and a half before it arrives
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => {
+        for (const e of es)
+          if (e.isIntersecting) {
+            for (const img of $$('img[loading="lazy"]', e.target)) img.loading = 'eager'
+            io.unobserve(e.target)
+          }
+      }, { rootMargin: '150% 0px' })
+      for (const s of scenes) io.observe(s.el)
+    }
   }
   collect()
 
@@ -120,9 +145,9 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     s.p = p
     s.ch.style.setProperty('--p', p.toFixed(4))
     s.frames.forEach((f, i) => {
-      const op = i === 0 ? 1 : smooth(f.a - FADE, f.a + FADE, p)
+      const op = i === 0 ? 1 : f.ready ? smooth(f.a - FADE, f.a + FADE, p) : 0
       const next = s.frames[i + 1]
-      const covered = next && p > next.a + FADE
+      const covered = next && next.ready && p > next.a + FADE
       f.el.style.opacity = String(op)
       f.el.style.visibility = op <= 0.001 || covered ? 'hidden' : 'visible'
       if (op <= 0.001 || covered || !f.box) return
@@ -169,6 +194,7 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     }
   }
   addEventListener('scroll', queue, { passive: true })
+
   addEventListener('resize', () => {
     measure()
     queue()

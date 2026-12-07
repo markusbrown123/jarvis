@@ -454,6 +454,7 @@ html.tw-js .lp-facts .rv:nth-child(4) { transition-delay: .24s; }
 @media (max-width: 760px) {
   .lp-dock { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: min(var(--r-btn), 28px); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); box-shadow: 0 20px 40px -16px #000c; transition: transform .35s var(--ease), opacity .35s; }
   .lp-dock .btn { min-height: 46px; }
+  .lp-dock:has(.ask) { grid-template-columns: auto 1fr 1.3fr; }
   /* The action bar carries Inquire on a phone: the header keeps the brand and the menu only. */
   body:has(.lp-dock) .lp-top > a.btn.primary { display: none; }
   .lp-dock .btn.ghost { color: var(--ink); }
