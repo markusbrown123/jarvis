@@ -1,0 +1,22 @@
+{
+  "id": "sample_harbor_line_hvac",
+  "sample": true,
+  "name": "Harbor Line Heating & Air",
+  "trade": "hvac",
+  "telephone": "+16095550143",
+  "url": "https://automaton-sample-hvac.netlify.app",
+  "email": "hello@harborline-sample.example",
+  "areaServed": ["Trenton", "Hamilton", "Ewing", "Lawrenceville"],
+  "address": { "addressLocality": "Trenton", "addressRegion": "NJ" },
+  "about": "Harbor Line is a family-run heating and cooling company. We fix furnaces the same day when we can, install new systems with the price in writing before we start, and answer our own phone. This is a sample site: the business is fictional, made to show what Automaton builds for a trade business.",
+  "license": "NJ HVACR license on file (sample)",
+  "insured": true,
+  "services": [
+    { "name": "Furnace repair", "description": "Same-day diagnosis and repair for gas and oil furnaces, with the price agreed before the work starts." },
+    { "name": "AC installation", "description": "New central air and ductless systems sized to the house, installed and tested by our own crew." },
+    { "name": "Heat pump installation", "description": "High-efficiency heat pumps for homes moving off oil or electric resistance heat." },
+    { "name": "Maintenance plans", "description": "A yearly tune-up of heating and cooling, with priority booking when it is cold." },
+    { "name": "Emergency service", "description": "No heat in winter or no cooling in a heat wave: call and we send someone out." }
+  ],
+  "hoursText": ["Monday: 7:00 AM – 6:00 PM", "Tuesday: 7:00 AM – 6:00 PM", "Wednesday: 7:00 AM – 6:00 PM", "Thursday: 7:00 AM – 6:00 PM", "Friday: 7:00 AM – 6:00 PM", "Saturday: 8:00 AM – 2:00 PM", "Sunday: Closed"]
+}

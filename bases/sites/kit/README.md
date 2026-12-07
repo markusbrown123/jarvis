@@ -38,6 +38,7 @@ KIT_FAKE_MODEL=1 node dev.mjs           # canned answers, no key, no cost → ht
 ANTHROPIC_API_KEY=… node dev.mjs         # the real assistant
 npm test                                 # the API, end to end, against a stand-in model; and the explorer
 node tools/ship-browser-check.mjs        # a shipped client site end to end in real Chrome, desktop and phone width (below)
+node tools/live-check.mjs --origin https://<site>.netlify.app --kit $KIT_URL --client <id> --booking <cal link> --name "<business>"   # the same drive against a published client (real model, one test lead; admin key from the Keychain)
 # the explorer demo: http://localhost:8888/explorer/   ·   node tools/explorer.mjs check|slots|placeholders
 ```
 

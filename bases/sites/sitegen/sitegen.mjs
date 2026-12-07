@@ -110,6 +110,7 @@ function model(b, mode, now) {
     ...b,
     mode,
     preview: mode === 'preview',
+    sample: mode === 'live' && b.sample === true,
     noun: b.noun ?? c.noun,
     look: lk,
     accent: lk.pal.btn,
@@ -167,7 +168,8 @@ function head(m, { title, description, path }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(description)}">
-${m.preview ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="canonical" href="${esc(m.base + path.replace(/^\//, ''))}">
+${m.preview || m.sample ? '<meta name="robots" content="noindex, nofollow">' : ''}
+${m.preview ? '' : `<link rel="canonical" href="${esc(m.base + path.replace(/^\//, ''))}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${esc(m.base + path.replace(/^\//, ''))}">
 <meta property="og:title" content="${esc(full)}">
@@ -193,6 +195,7 @@ function header(m, path) {
   return `<body class="t-${m.look.type} th-${m.look.pal.theme} hero-${m.look.hero} sv-${m.look.services} pr-${m.look.process}${m.look.flip ? ' flip' : ''}${darkHeader(m) ? ' hdr-dark' : ''}">
 <a class="skip" href="#main">Skip to content</a>
 ${m.preview ? `<div class="preview-bar" role="note">Preview made by Automaton for ${esc(m.name.replace(/\.+$/, ''))}. Not live, and not yet approved by the owner.</div>` : ''}
+${m.sample ? `<div class="preview-bar" role="note">Sample site by Automaton. ${esc(m.name.replace(/\.+$/, ''))} is a fictional business, shown to demonstrate what a client site looks like.</div>` : ''}
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="/"><span class="mark" aria-hidden="true">${mark}</span><span class="brand-name">${esc(m.name)}</span></a>
@@ -416,7 +419,7 @@ function headers(m, kit) {
     "object-src 'none'",
     'upgrade-insecure-requests',
   ].join('; ')
-  const robots = m.preview ? '  X-Robots-Tag: noindex, nofollow\n' : ''
+  const robots = m.preview || m.sample ? '  X-Robots-Tag: noindex, nofollow\n' : ''
   if (!m.tour)
     return `/*
   Content-Security-Policy: ${csp("'self'")}
@@ -637,9 +640,9 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'assets/site.js': js,
     'favicon.svg': favicon(m),
     _headers: headers(m, kit),
-    'robots.txt': m.preview ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`,
+    'robots.txt': m.preview || m.sample ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`,
   }
-  if (!m.preview) {
+  if (!m.preview && !m.sample) {
     const pages = ['', 'services/', 'about/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
     files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${esc(m.base + p)}</loc><lastmod>${m.date}</lastmod></url>`).join('\n')}\n</urlset>\n`
   }
