@@ -326,3 +326,25 @@ test('while it is held up, the view shows it at the lips and drawing; let go, it
   assert.equal(v.pull, 0)
   assert.ok(v.out > 0)
 })
+
+test('a cigarette or cigar is taken up unlit, and stays unlit (no burn, no ash) until the lighter catches it; put away and taken up again it is a fresh one', () => {
+  for (const id of ['cigarette', 'cigar']) {
+    b.handReset()
+    b.equip(id)
+    assert.equal(b.HAND.lit, false, `${id} unlit on equip`)
+    for (let i = 0; i < 100; i++) b.handStep(0.05, ...HERE)
+    assert.equal(b.HAND.lit, false, `${id} does not light itself`)
+    assert.equal(b.HAND.len, 1, `${id} does not burn unlit`)
+    assert.equal(b.HAND.ash, 0, `${id} grows no ash unlit`)
+    // The first use is the lighter, not a draw.
+    b.activate()
+    assert.equal(b.HAND.act, 'light')
+    b.releaseUse()
+    for (let i = 0; i < 200 && b.HAND.act !== 'none'; i++) b.handStep(0.05, ...HERE)
+    assert.equal(b.HAND.lit, true, `${id} lit by the lighter`)
+    b.unequip()
+    b.equip(id)
+    assert.equal(b.HAND.lit, false, `${id} taken up again is unlit`)
+    assert.equal(b.HAND.len, 1)
+  }
+})

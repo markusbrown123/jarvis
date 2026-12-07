@@ -503,8 +503,11 @@ export function BarTable() {
 export type Cig = {
   group: THREE.Group;
   tilt: THREE.Group;
-  /** `ash` 0..1: the grey column on the burning end (HAND.ash), grown until it falls. */
-  update: (len: number, glow: number, ash?: number) => void;
+  /**
+   * `ash` 0..1: the grey column on the burning end (HAND.ash), grown until it falls. `lit`: false (the
+   * default) is a fresh one, a plain tip with no ember, char, glow or ash; true once the lighter has caught it.
+   */
+  update: (len: number, glow: number, ash?: number, lit?: boolean) => void;
   tip: THREE.Object3D;
   /** The ash column, for the piece that drops off (HandProps copies its world transform). */
   ash: THREE.Mesh;
@@ -620,15 +623,16 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
     tilt,
     tip: cherry,
     ash: column,
-    update(len, g, a = 0) {
+    update(len, g, a = 0, isLit = false) {
       const l = SHORT + LONG * len;
       tube.scale.y = l;
       // The burn line: a thin charred ring, the ember band glowing at the leaf's end, the ash column beyond it.
+      cinder.visible = cherry.visible = sprite.visible = isLit;
       cinder.scale.y = 0.5;
       cinder.position.y = l + (cigar ? 0.002 : 0.00125);
       cherry.scale.y = EMBER / (cigar ? 0.008 : 0.005);
       cherry.position.y = l + EMBER / 2 + (cigar ? 0.002 : 0.001);
-      const ashLen = ASH_MAX * clamp(a, 0, 1);
+      const ashLen = isLit ? ASH_MAX * clamp(a, 0, 1) : 0;
       column.visible = ashLen > 0.0006;
       column.position.y = l + EMBER * 0.7;
       column.scale.y = Math.max(0.0006, ashLen + EMBER * 0.3);
@@ -1158,7 +1162,7 @@ export function HandProps() {
         0,
         0.1 * (1 - lift),
       );
-      cig.update(HAND.len, glow, HAND.lit ? HAND.ash : 0);
+      cig.update(HAND.len, glow, HAND.ash, HAND.lit);
       // The ash just dropped (handStep fired 'ashfall' and zeroed HAND.ash): the piece breaks off where it was.
       if (parts.dropped.v > 0) {
         const floor = camera.position.y - 1.65;
@@ -1188,7 +1192,8 @@ export function HandProps() {
         }
         parts.dropped.v = 0;
       }
-      tipPos = cig.tip.getWorldPosition(tip);
+      // Only a lit one smokes: until the lighter catches it the tip gives off nothing.
+      if (HAND.lit) tipPos = cig.tip.getWorldPosition(tip);
     }
 
     if (!hold.cig.visible) parts.dropped.v = 0;
