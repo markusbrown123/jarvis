@@ -1,0 +1,86 @@
+--- a/bridge/hub/sitekit.mjs	2026-12-06 19:27:32
++++ b/bridge/hub/sitekit.mjs	2026-12-06 19:27:42
+@@ -52,7 +52,7 @@
+     .join('\n')
+ 
+ /** The reply, drafted by a background job onto the item. Never sent. */
+-function draft(runner, item, brief) {
++function draft(runner, item, brief, voice = 'in his voice') {
+   if (!runner) return
+   const hourAgo = Date.now() - 3600_000
+   saved.drafted = saved.drafted.filter((t) => t > hourAgo)
+@@ -66,7 +66,7 @@
+       cwd: baseDir('automaton'),
+       instructions: `${brief}
+ 
+-Write the message Markus could send, in his voice: short, warm, plain, specific to what they asked, ending with one clear next step. Use only what's written above and in BRIEF.md here (no prices or promises that aren't there). Don't send anything, don't use any tools, and don't write files. Put the message, and nothing else, between <draft> and </draft>.`,
++Write the message Markus could send, ${voice}: short, warm, plain, specific to what they asked, ending with one clear next step. Use only what's written above and in BRIEF.md here (no prices or promises that aren't there). Don't send anything, don't use any tools, and don't write files. Put the message, and nothing else, between <draft> and </draft>.`,
+       onDone: (output) => {
+         const text = /<draft>([\s\S]*?)<\/draft>/.exec(output ?? '')?.[1]?.trim()
+         const now = hub.getItem(item.id)
+@@ -86,7 +86,7 @@
+ /** A booked call, kept so its reminder can be drafted the day before. */
+ function remember(e, r) {
+   const prev = saved.bookings[r.uid]
+-  saved.bookings[r.uid] = { ...r, site: e.site }
++  saved.bookings[r.uid] = { ...r, site: e.site, ...(e.siteInfo?.client ? { client: { name: e.siteInfo.name, reminder: e.siteInfo.reminder } } : {}) }
+   if (prev && (prev.start !== r.start || r.status === 'cancelled')) {
+     const id = reminderId(prev)
+     if (hub.getItem(id)?.state === 'open') hub.upsertItem({ id, state: 'canceled' }, { fromSource: false })
+@@ -106,12 +106,12 @@
+     }
+     const id = reminderId(b)
+     if (saved.reminded[id] || reminderState(b, now, tz).state !== 'due') continue
+-    const it = reminderItem(b, getSite(b.site), { tz })
++    const it = reminderItem(b, b.client ? { reminder: b.client.reminder } : getSite(b.site), { tz })
+     hub.upsertItem({
+       id,
+       source: 'jarvis',
+       project: PROJECT[b.site] ?? 'automaton',
+-      title: it.title,
++      title: b.client ? `${b.client.name}: ${it.title}`.slice(0, 140) : it.title,
+       why: it.why,
+       instructions: it.instructions,
+       priority: 'P2',
+@@ -133,13 +133,20 @@
+   if (!r) return
+   // A paying client's progress (agreement, payment, intake form): the closing flow takes it.
+   if (['agreed', 'paid', 'intake'].includes(e.type)) return void closing.onEvent(e).catch((err) => console.warn('[hub] closing:', err.message))
+-  // An enquiry on a client's own site already went to the client; Markus just sees it happened.
+-  if (e.type === 'lead' && !PROJECT[e.site]) {
++  // A client's site only gets drafted follow-up when its package includes it; otherwise the enquiry went to the client and Markus just sees it happened.
++  const info = e.siteInfo?.client ? e.siteInfo : null
++  if (info && !info.features?.followup) {
++    if (e.type === 'lead') hub.activity({ source: 'jarvis', project: 'automaton', title: `Enquiry on ${info.name}'s site: ${r.name || r.phone || r.email}`, level: 'info' })
++    else if (e.type.startsWith('booking')) hub.activity({ source: 'jarvis', project: 'automaton', title: `${info.name}: ${e.type === 'booking_cancelled' ? 'call cancelled' : 'call booked'} by ${r.name || r.email}, ${when(r.start)}`, level: 'info' })
++    return
++  }
++  if (e.type === 'lead' && !PROJECT[e.site] && !info) {
+     hub.activity({ source: 'jarvis', project: 'automaton', title: `Enquiry on a client's site (${e.site}): ${r.name || r.phone || r.email}`, level: 'info' })
+     return
+   }
+   const project = PROJECT[e.site] ?? 'automaton'
+-  const site = LABEL[e.site] ?? e.site
++  const site = info?.name ?? LABEL[e.site] ?? e.site
++  const voice = info ? `in the voice of ${info.name}, signed by them and not by Markus` : 'in his voice'
+   if (e.type === 'lead') {
+     const who = r.name || r.phone || r.email
+     const contact = [r.phone && `Phone: ${r.phone}`, r.email && `Email: ${r.email}`].filter(Boolean).join(' · ')
+@@ -160,7 +167,8 @@
+     draft(
+       runner,
+       item,
+-      `A visitor to the ${site} website (${e.site === 'walkthroughs' ? 'listing video walkthroughs for real estate agents' : "Automaton's custom websites for trade businesses"}) left their details and wants to hear back.\n\n${item.instructions}`,
++      `A visitor to the ${site} website (${info ? `${info.name}, a client of Automaton, answering as that business` : e.site === 'walkthroughs' ? 'listing video walkthroughs for real estate agents' : "Automaton's custom websites for trade businesses"}) left their details and wants to hear back.\n\n${item.instructions}`,
++      voice,
+     )
+     return
+   }
+@@ -190,6 +198,7 @@
+         runner,
+         item,
+         `Someone booked a call from the ${site} website. Draft a short note confirming the time (${when(r.start)}) and saying what the call will cover, based on what they told us.\n\n${item.instructions}`,
++        voice,
+       )
+   }
+ }

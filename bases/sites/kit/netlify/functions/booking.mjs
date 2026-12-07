@@ -11,7 +11,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { addEvent, store } from '../../lib/store.mjs'
 import { clean, json } from '../../lib/http.mjs'
-import { getSite } from '../../lib/sites.mjs'
+import { featuresOf, webhookSecretFor } from '../../lib/sites.mjs'
+import { resolveSite } from '../../lib/clients.mjs'
 
 const STATUS = { BOOKING_CREATED: 'booked', BOOKING_RESCHEDULED: 'rescheduled', BOOKING_CANCELLED: 'cancelled' }
 
@@ -30,7 +31,10 @@ export default async (req) => {
   if (!secret) return json(503, { error: 'CAL_WEBHOOK_SECRET is not set' })
   const raw = await req.text()
   if (raw.length > 200_000) return json(413, { error: 'too large' })
-  if (!signed(raw, req.headers.get('x-cal-signature-256'), secret)) return json(401, { error: 'bad signature' })
+  const site = await resolveSite(new URL(req.url).searchParams.get('site'))
+  // A client's own Cal.com account signs with a secret worked out for that client (webhookSecretFor); the kit's own sites with the master.
+  const sig = req.headers.get('x-cal-signature-256')
+  if (!signed(raw, sig, secret) && !(site?.client && featuresOf(site).booking && signed(raw, sig, webhookSecretFor(site.id, secret)))) return json(401, { error: 'bad signature' })
 
   let hook
   try {
@@ -44,7 +48,7 @@ export default async (req) => {
   const uid = clean(p.uid ?? p.bookingId?.toString(), 120)
   if (!uid) return json(400, { error: 'no booking uid' })
 
-  const site = getSite(new URL(req.url).searchParams.get('site'))?.id ?? 'unknown'
+  const siteId = site?.id ?? 'unknown'
   const attendee = p.attendees?.[0] ?? {}
   const answers = Object.fromEntries(
     Object.entries(p.responses ?? {})
@@ -55,7 +59,7 @@ export default async (req) => {
   const prev = await bookings.get(uid, { type: 'json' })
   const booking = {
     uid,
-    site,
+    site: siteId,
     status,
     title: clean(p.title ?? p.eventTitle, 200),
     start: clean(p.startTime, 40),
@@ -71,7 +75,7 @@ export default async (req) => {
   // The same delivery twice changes nothing and tells JARVIS nothing new.
   if (prev && prev.status === status && prev.start === booking.start) return json(200, { ok: true, duplicate: true })
   await bookings.setJSON(uid, booking)
-  await addEvent(status === 'booked' ? 'booking' : `booking_${status}`, site, uid)
+  await addEvent(status === 'booked' ? 'booking' : `booking_${status}`, siteId, uid)
   return json(200, { ok: true })
 }
 

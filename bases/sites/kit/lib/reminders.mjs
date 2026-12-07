@@ -101,6 +101,7 @@ export function draftReminder(b, site, { tz = DEFAULT_TZ, signoff = 'Markus' } =
   const start = Date.parse(b.start)
   const theirZone = validZone(b.timeZone) ?? tz
   const r = site?.reminder ?? {}
+  const sender = r.signoff || signoff
   const call = r.call || 'call'
   const whenForThem = whenIn(start, theirZone)
   const whenForOwner = whenIn(start, tz)
@@ -121,7 +122,7 @@ export function draftReminder(b, site, { tz = DEFAULT_TZ, signoff = 'Markus' } =
     'If that time no longer works, use the link in your booking confirmation email to pick another, or just reply and tell me.',
     '',
     `See you then,`,
-    signoff,
+    sender,
   ].filter((l) => l !== undefined && l !== false && l !== null)
   return {
     subject: `Reminder: our ${call}, ${new Intl.DateTimeFormat('en-US', { timeZone: theirZone, weekday: 'long' }).format(start)} at ${new Intl.DateTimeFormat('en-US', { timeZone: theirZone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(start)}`,

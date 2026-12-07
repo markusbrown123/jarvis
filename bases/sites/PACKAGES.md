@@ -72,6 +72,7 @@ support; follow-up a step above that. I have not put numbers on it: there is no 
 
 ## What is real today, and what is not
 
+- **The packages are wired into the site template (2026-12-07):** `sitegen` builds a live site with the layers a package switches on, `kit/tools/ship.mjs` produces the site and the kit record for a client, the kit answers only for what the package includes, and JARVIS drafts follow-up only for the third package (`kit/README.md`, "Shipping a client site"). Tested: `kit/test/clientsite.test.mjs`, `engine/test/ship.test.mjs`, `bridge/test/sitekit-reminders.test.mjs`.
 - The assistant, booking webhook, lead capture, reminder drafting and agreement are built and tested in `kit/`; the
   Cal.com test booking passed live (2026-12-06). The kit itself is **not yet deployed** on Netlify.
 - `kit/lib/agreement.mjs` has two plans, `launch` and `premium`; the "premium" scope there is the third package. A

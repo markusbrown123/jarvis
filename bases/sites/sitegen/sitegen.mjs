@@ -21,6 +21,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { glyph, scene } from './art.mjs'
 import { accessibility, copyFor, privacyPolicy, STATES, terms } from './copy.mjs'
+import { featuresFor, siteBlock } from './kitconfig.mjs'
 import { BODY, look } from './look.mjs'
 import { voice } from './voice.mjs'
 
@@ -176,6 +177,7 @@ ${m.ogImage ? `<meta property="og:image" content="${esc(m.ogImage)}">` : ''}`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/site.js" defer></script>
+${widget(m)}
 ${schema(m)}
 </head>`
 }
@@ -248,7 +250,15 @@ const factList = (m, cls) => {
   return f.length ? `<ul class="${cls}" aria-label="At a glance">${f.map(factHtml).join('')}</ul>` : ''
 }
 const art = (m, tone) => scene(m.look, m.trade, tone ?? (m.look.pal.theme === 'dusk' ? 'dark' : 'light'))
-const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/contact/">Request an estimate</a></div>`
+const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/contact/">Request an estimate</a>${bookLink(m, 'btn btn-ghost')}</div>`
+
+// ---------------------------------------------------------------- the kit's parts (assistant, booking)
+
+/** The booking link, only on a live site whose package includes booking. */
+const bookLink = (m, cls) => (m.kit?.features.booking && m.kit.bookingUrl ? `<a class="${cls}" href="${esc(m.kit.bookingUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.kit.bookingLabel)}<span class="sr"> (opens in a new tab)</span></a>` : '')
+
+/** The assistant's script, only on a live site whose package includes it. The one external script the page loads, from the kit. */
+const widget = (m) => (m.kit?.features.assistant ? `<script src="${esc(m.kit.url)}/kit/widget.js" data-site="${esc(m.kit.site)}" data-lift="72" defer></script>` : '')
 
 // ---------------------------------------------------------------- pages
 
@@ -353,6 +363,7 @@ ${header(m, '/contact/')}
   </form>
   <div>
     <h2>Call</h2><p><a class="big-tel" href="tel:${esc(m.tel)}">${esc(m.phone)}</a></p>
+    ${bookLink(m, 'btn btn-call') ? `<h2>Book a time</h2><p>Pick a time that suits you and ${esc(m.name.replace(/\.+$/, ''))} will call you then.</p><p>${bookLink(m, 'btn btn-call')}</p>` : ''}
     ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
     ${m.areaText ? `<h2>Area</h2><p>${esc(m.areaText)}</p>` : ''}
   </div>
@@ -385,7 +396,7 @@ function headers(m, kit) {
     "default-src 'self'",
     "img-src 'self' data:",
     "style-src 'self'",
-    "script-src 'self'",
+    `script-src 'self'${kitOrigin && kit.features?.assistant ? ' ' + kitOrigin : ''}`,
     `connect-src 'self'${kitOrigin ? ' ' + kitOrigin : ''}`,
     "form-action 'self'",
     "frame-ancestors 'none'",
@@ -423,7 +434,7 @@ h1,h2,h3{font-family:var(--display);font-weight:${f.weight};letter-spacing:${f.t
 h1{font-size:clamp(2.15rem,6vw,4.1rem);max-width:18ch}h2{font-size:clamp(1.55rem,3.4vw,2.4rem)}h3{font-size:1.2rem;line-height:1.2}
 ${f.caps ? 'h1{font-size:clamp(2.6rem,9vw,6rem);max-width:14ch}h3{font-size:1.35rem}' : ''}
 p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.small{font-size:.9rem;color:var(--soft)}
-.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--card);color:var(--ink);padding:.5rem 1rem;z-index:10}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--card);color:var(--ink);padding:.5rem 1rem;z-index:10}
 .preview-bar{background:var(--deep);color:var(--on-deep);font-size:.9rem;padding:.55rem 1.25rem;text-align:center}
 .stars{color:var(--spark);margin-right:.25em}
 
@@ -558,20 +569,48 @@ const favicon = (m) =>
  */
 export const rebase = (html, root) => html.replace(/\b(href|src|action)="\/(?!\/)/g, `$1="${root.replace(/\/?$/, '/')}`)
 
-export function build(business, { mode = 'preview', outDir, kit = null, now = new Date() } = {}) {
+const HTTPS = /^https:\/\/[^\s"'<>]{4,300}$/
+
+/**
+ * The kit option as a build wants it: the package's switches (`package`: site | bot | followup, or explicit
+ * `features`), the Cal.com link when booking is on. Throws on a package that needs something it lacks.
+ */
+export function kitOption(kit) {
+  if (!kit) return null
+  const features = kit.features ?? (kit.package ? featuresFor(kit.package) : { assistant: false, booking: false, followup: false })
+  if (features.booking && !HTTPS.test(kit.bookingUrl ?? '')) throw new Error('booking is on but there is no https:// booking link (the client\'s Cal.com event)')
+  if (features.followup && !(features.assistant && features.booking)) throw new Error('follow-up needs the assistant and booking')
+  return { ...kit, url: String(kit.url ?? '').replace(/\/$/, ''), features, bookingLabel: kit.bookingLabel || 'Book a call' }
+}
+
+/**
+ * Everything a client site ships with, in one call: `build` (the option for build()) and `admin` (the body to POST
+ * to the kit's /api/admin/clients, which stores the assistant's facts and switches on the package). Nothing is sent.
+ */
+export function kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl, bookingLabel, now = new Date() }) {
+  const features = featuresFor(pkg)
+  const kit = kitOption({ url: kitUrl, site: clientId, features, bookingUrl: features.booking ? bookingUrl : undefined, bookingLabel })
+  const m = model(business, 'live', now)
+  const admin = { id: clientId, features }
+  if (features.assistant || features.booking) admin.site = siteBlock({ ...m, bookingLabel }, { bookingUrl: features.booking ? bookingUrl : undefined })
+  return { build: kit, admin }
+}
+
+export function build(business, { mode = 'preview', outDir, kit: kitIn = null, now = new Date() } = {}) {
   if (!outDir) throw new Error('outDir is required')
+  const kit = kitOption(kitIn)
   if (mode === 'live') {
     const missing = check(business)
     if (missing.length) throw new Error(`not ready to build live; still needed: ${missing.join(', ')}`)
     if (!kit?.url || !kit?.site) throw new Error('a live site needs its kit (url and site id) for the form')
   }
-  const m = model(business, mode, now)
+  const m = { ...model(business, mode, now), kit: mode === 'live' ? kit : null }
   const files = {
     'index.html': home(m),
     'services/index.html': servicesPage(m),
     'about/index.html': about(m),
     'contact/index.html': contact(m, kit),
-    'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, assistant: !!business.assistant }), 'What happens to the details you send us.'),
+    'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, assistant: !!business.assistant || !!m.kit?.features.assistant, booking: !!m.kit?.features.booking }), 'What happens to the details you send us.'),
     'terms/index.html': legal(m, 'Terms of use', '/terms/', terms(m, { date: m.date })),
     'accessibility/index.html': legal(m, 'Accessibility', '/accessibility/', accessibility(m, { date: m.date })),
     '404.html': notFound(m),

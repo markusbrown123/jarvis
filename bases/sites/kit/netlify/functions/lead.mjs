@@ -11,8 +11,7 @@
  */
 import { addEvent, store, timeKey } from '../../lib/store.mjs'
 import { allowedOrigin, callerId, clean, corsHeaders, json, readJson } from '../../lib/http.mjs'
-import { getSite } from '../../lib/sites.mjs'
-import { clientSite } from '../../lib/clients.mjs'
+import { resolveSite } from '../../lib/clients.mjs'
 
 export const deps = { fetch: (...a) => fetch(...a) }
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -58,7 +57,7 @@ export default async (req, context) => {
     }
   }
   const siteId = body.site ?? new URL(req.url).searchParams.get('site')
-  const site = getSite(siteId) ?? (await clientSite(siteId))
+  const site = await resolveSite(siteId)
   const { ok, origin } = allowedOrigin(req, site)
   const cors = ok ? corsHeaders(origin) : {}
   if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: cors })

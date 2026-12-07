@@ -6,6 +6,8 @@
  * `since` next.
  */
 import { store } from '../../lib/store.mjs'
+import { resolveSite } from '../../lib/clients.mjs'
+import { featuresOf } from '../../lib/sites.mjs'
 import { adminOk as authorised, json } from '../../lib/http.mjs'
 
 // Which store an event's record lives in: a lead, a booking, or a client (agreed, paid, intake).
@@ -24,11 +26,20 @@ export default async (req) => {
     .sort()
     .slice(0, 100)
   const out = []
+  // What each site has switched on and how its reminders read, so the follow-up drafts only for sites whose package includes them.
+  const infos = new Map()
+  const infoOf = async (id) => {
+    if (!infos.has(id)) {
+      const s = await resolveSite(id).catch(() => null)
+      infos.set(id, s ? { name: s.name, client: Boolean(s.client), features: featuresOf(s), reminder: s.reminder ?? null } : null)
+    }
+    return infos.get(id)
+  }
   for (const key of after) {
     const e = await events.get(key, { type: 'json' })
     if (!e) continue
     const record = await recordOf(e)
-    out.push({ ...e, record })
+    out.push({ ...e, record, siteInfo: ['lead', 'booking', 'booking_rescheduled', 'booking_cancelled'].includes(e.type) ? await infoOf(e.site) : undefined })
   }
   return json(200, { events: out, cursor: out.length ? out.at(-1).at : since, more: after.length === 100 })
 }

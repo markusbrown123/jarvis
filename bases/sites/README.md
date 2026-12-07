@@ -2,3 +2,4 @@
 
 - `node proposal/proposal.mjs --data proposal/example.json` writes a one-page proposal to `out/proposals/` (Print > Save as PDF); `node --test proposal/proposal.test.mjs` checks it. See `PACKAGES.md`.
 - Kit (assistant, booking, explorer): `kit/README.md`. Site generator: `sitegen/`. Explorer: `EXPLORER.md`. Render checks: `PLAYBOOK.md`.
+- Ship a client site with its package (assistant, booking, follow-up): `node kit/tools/ship.mjs --business kit/tools/example-business.json --package bot --kit https://<kit> --client <id> --booking https://cal.com/<user>/<event>` writes the site and the kit record to `out/ship/<id>/`; tests: `node --test engine/test/*.test.mjs kit/test/*.test.mjs` (see `kit/README.md`).

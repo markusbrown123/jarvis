@@ -30,13 +30,14 @@
   const host = document.createElement('div')
   host.setAttribute('data-ui', 'automaton-kit')
   const root = host.attachShadow({ mode: 'open' })
-  root.innerHTML = `<style>
+  // The styles go in as a constructed stylesheet: a site's strict Content-Security-Policy (style-src 'self') blocks inline <style>, not this.
+  const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
 button, a, input, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .kit { --accent: #c8ff00; --accent-ink: #0a0a0f; --bg: #111118; --surface: #1c1c28; --ink: #f0f0f8; --muted: #9aa1b8;
   font: 16px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
-.launch { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2147483000;
+.launch { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--lift, 0px)); z-index: 2147483000;
   display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px;
   background: var(--accent); color: var(--accent-ink); font: 600 16px/1 inherit; font-family: inherit; cursor: pointer;
   box-shadow: 0 10px 30px rgba(0,0,0,.35); /* taste-skill-ignore: it floats over the host page */ transition: transform 140ms cubic-bezier(.22,1,.36,1); }
@@ -44,7 +45,7 @@ button, a, input, textarea { touch-action: manipulation; -webkit-tap-highlight-c
 .launch:active { transform: scale(.97); }
 .launch:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .launch svg { width: 22px; height: 22px; }
-.panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); z-index: 2147483001;
+.panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--lift, 0px) + 64px); z-index: 2147483001;
   width: min(400px, calc(100vw - 32px)); height: min(620px, calc(100dvh - 120px)); display: grid; grid-template-rows: auto 1fr auto;
   background: var(--bg); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); /* taste-skill-ignore: a floating dialog */
   transform-origin: bottom right; animation: pop 220ms cubic-bezier(.22,1,.36,1); }
@@ -81,13 +82,19 @@ form.lead input, form.lead textarea { background: var(--bg); }
 form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; } /* taste-skill-ignore: hidden trap field */
 .err { color: #fca5a5; font-size: 14px; }
 .foot { padding: 0 16px 10px; font-size: 12.5px; color: var(--muted); }
+@media (min-width: 768px) { .kit { --lift: 0px !important; } }
 @media (max-width: 520px) {
   .panel { inset: 0; width: 100vw; height: 100dvh; border-radius: 0; bottom: 0; right: 0; }
   .launch[aria-expanded="true"] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .panel, .launch, .typing i { animation: none; transition: none; } }
-</style>
-<div class="kit">
+
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.grow { flex: 1; }
+.kit.light { --bg: #ffffff; --surface: #f1f2f6; --ink: #15161d; --muted: #565b6e; }
+.kit.light header .x:hover { background: rgba(0,0,0,.06); }
+`
+  const MARKUP = `<div class="kit">
   <button class="launch" type="button" aria-expanded="false" aria-controls="kit-panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
     <span>Ask us</span>
@@ -96,11 +103,17 @@ form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opac
     <header><div><b class="name">…</b><span>Answers right away · a person follows up</span></div><button class="x" type="button" aria-label="Close chat">×</button></header>
     <div class="log" aria-live="polite"></div>
     <div>
-      <form class="ask"><label style="flex:1"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Your question</span><input name="q" autocomplete="off" maxlength="600" placeholder="Ask a question…" enterkeyhint="send" /></label><button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+      <form class="ask"><label class="grow"><span class="hide">Your question</span><input name="q" autocomplete="off" maxlength="600" placeholder="Ask a question…" enterkeyhint="send" /></label><button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
       <p class="foot">An AI assistant answers from this business's own information. Don't share passwords or card details.</p>
     </div>
   </section>
 </div>`
+  if ('adoptedStyleSheets' in root && typeof CSSStyleSheet !== 'undefined') {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(CSS)
+    root.adoptedStyleSheets = [sheet]
+    root.innerHTML = MARKUP
+  } else root.innerHTML = `<style>${CSS}</style>${MARKUP}`
 
   const $ = (s) => root.querySelector(s)
   const launch = $('.launch'),
@@ -110,11 +123,25 @@ form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opac
     input = $('input[name=q]')
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
+  // Dark or white text, whichever reads better on the site's accent colour.
+  const readableOn = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#0a0a0f' : '#ffffff'
+  }
+
   function render() {
     const cfg = state.cfg
     if (cfg) {
       $('.name').textContent = cfg.name
-      if (cfg.accent) root.querySelector('.kit').style.setProperty('--accent', cfg.accent)
+      const kit = root.querySelector('.kit')
+      // A site with its own fixed bar along the bottom of a phone (a call button) lifts the launcher clear of it.
+      const lift = Math.min(Number(script?.dataset.lift) || 0, 200)
+      if (lift) kit.style.setProperty('--lift', `${lift}px`)
+      kit.classList.toggle('light', cfg.theme === 'light')
+      if (cfg.accent) {
+        kit.style.setProperty('--accent', cfg.accent)
+        kit.style.setProperty('--accent-ink', readableOn(cfg.accent))
+      }
     }
     const parts = []
     parts.push(`<div class="msg bot">${esc(cfg?.greeting ?? 'Hi, ask me anything.')}</div>`)

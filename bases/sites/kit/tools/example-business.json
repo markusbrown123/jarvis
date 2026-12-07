@@ -1,0 +1,16 @@
+{
+  "id": "pl_example_hvac",
+  "name": "Example Heating & Cooling",
+  "trade": "hvac",
+  "telephone": "+16095550101",
+  "url": "https://example-hvac.example",
+  "email": "owner@example-hvac.example",
+  "areaServed": ["Trenton", "Hamilton"],
+  "address": { "addressLocality": "Trenton", "addressRegion": "NJ" },
+  "about": "Fictional business for testing the ship tool.",
+  "services": [
+    { "name": "Furnace repair", "description": "Furnaces repaired." },
+    { "name": "AC installation", "description": "New air conditioners installed." }
+  ],
+  "hoursText": ["Monday: 7:00 AM – 6:00 PM", "Sunday: Closed"]
+}

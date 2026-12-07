@@ -8,6 +8,31 @@
  * A client record also stands in for a site (for the lead form) once it has origins.
  */
 import { store } from './store.mjs'
+import { getSite } from './sites.mjs'
+
+const text = (v, max) => (typeof v === 'string' ? v.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '')
+const one = (v, max) => text(v, max).replace(/\s+/g, ' ')
+const https = (v) => (/^https:\/\/[^\s"'<>]{4,300}$/.test(String(v ?? '')) ? String(v) : '')
+
+/**
+ * What a client's site may carry for the assistant and booking: its approved facts, greeting, suggestions,
+ * look, booking link and reminder wording. Everything is trimmed and bounded; anything else is dropped.
+ * A field left out of `raw` is left out of the result, so an update changes only what it names.
+ */
+export function cleanSiteBlock(raw = {}) {
+  const out = {}
+  if (raw.facts !== undefined) out.facts = text(raw.facts, 12_000)
+  if (raw.greeting !== undefined) out.greeting = one(raw.greeting, 300)
+  if (raw.suggestions !== undefined) out.suggestions = (Array.isArray(raw.suggestions) ? raw.suggestions : []).map((x) => one(x, 60)).filter(Boolean).slice(0, 4)
+  if (raw.accent !== undefined) out.accent = /^#[0-9a-f]{6}$/i.test(raw.accent) ? raw.accent.toLowerCase() : ''
+  if (raw.theme !== undefined) out.theme = raw.theme === 'light' ? 'light' : 'dark'
+  if (raw.booking !== undefined) out.booking = { url: https(raw.booking?.url), label: one(raw.booking?.label, 40) || 'Book a call' }
+  if (raw.reminder !== undefined) out.reminder = { call: one(raw.reminder?.call, 80), covers: one(raw.reminder?.covers, 300), bring: one(raw.reminder?.bring, 300), signoff: one(raw.reminder?.signoff, 80) }
+  return out
+}
+
+/** The three things a package switches on. */
+export const cleanFeatures = (raw = {}) => ({ assistant: raw?.assistant === true, booking: raw?.booking === true, followup: raw?.followup === true })
 
 const S = () => store('clients')
 
@@ -33,6 +58,7 @@ export async function clientSite(id) {
   const c = await getClient(id)
   if (!c?.origins?.length) return null
   return {
+    ...cleanSiteBlock(c.site),
     id: c.id,
     name: c.name,
     origins: c.origins,
@@ -40,5 +66,11 @@ export async function clientSite(id) {
     contact: c.contact ?? {},
     notifyEmail: c.notifyEmail ?? null,
     client: true,
+    features: cleanFeatures(c.features),
   }
+}
+
+/** A built-in site, or a published client's. */
+export async function resolveSite(id) {
+  return getSite(id) ?? (await clientSite(id))
 }

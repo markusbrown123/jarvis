@@ -79,6 +79,22 @@ npm test                                 # the API, end to end, against a stand-
 
 Have a lawyer read `lib/agreement.mjs` and the client-site privacy policy and terms (`../sitegen/copy.mjs`) once before the first real client: they're careful plain-language templates, not legal advice.
 
+## Shipping a client site with the assistant, booking and follow-up
+
+A client's site needs no code in the kit: its package, the assistant's facts and its booking link live on its client record, so a new client never means a new deploy. The three packages are `site` (form only), `bot` (assistant and booking) and `followup` (those, and JARVIS drafts the replies and reminders); `PACKAGES.md` says what each is, prices are Markus's.
+
+```
+node tools/ship.mjs --business tools/example-business.json --package bot --kit https://<kit>.netlify.app --client <client-id> --booking https://cal.com/<their-user>/<event>
+```
+
+That writes `out/ship/<client-id>/site/` (the live site, one widget script on every page when the package has the assistant, a booking link that opens in a new tab, a Content-Security-Policy that allows that one script from the kit and nothing else, a privacy page that says what the assistant and Cal.com do with what visitors type) and `admin.json`: the body to POST to `/api/admin/clients` with the admin key (`features` and `site`, which holds the facts written out of the same business record, the greeting, the booking link and the reminder wording). Nothing is sent. `bot` and `followup` need the client's own Cal.com event link, one Cal.com account per client; the build refuses without it.
+
+- The kit stops answering for a package that lacks it: `/api/chat` and `/api/site` say 404 without the assistant, and no booking link is offered without booking. Changing a client's package is one admin call; the page picks up the assistant and its look from `/api/site`, but the booking link in the page itself and the Content-Security-Policy are built in, so adding the assistant or booking to a live site means rebuilding it with `ship.mjs`.
+- Each client's Cal.com webhook posts to `/api/booking?site=<client-id>` and signs with a secret worked out from `CAL_WEBHOOK_SECRET` (`webhookSecretFor` in `lib/sites.mjs`), so every client's calendar has its own secret and none is stored.
+- The feed tags every lead and booking with the site's name, its switches and its reminder wording, so JARVIS drafts follow-up only for sites whose package includes it, in that business's voice and signed by it (`../../../bridge/hub/sitekit.mjs`, patch in `bridge-patch/clientsites.patch`). A site without follow-up shows only as a line in the activity log.
+- JARVIS's close flow (`bridge/hub/closing.mjs`) builds the live site with whatever package is on the client's kit record.
+- Where the drafts finally go for a client (Markus's Needs list now; the separate client Gmail and Telegram he asked for are a later milestone) is not decided in code yet.
+
 ## What it costs to run
 
 The assistant is Claude Opus 5.5 at low effort ($4 per million input tokens, $20 per million

@@ -9,7 +9,7 @@
  * changes underneath the client.
  */
 import { randomBytes } from 'node:crypto'
-import { getClient, putClient } from '../../lib/clients.mjs'
+import { cleanFeatures, cleanSiteBlock, getClient, putClient } from '../../lib/clients.mjs'
 import { PLANS } from '../../lib/agreement.mjs'
 import { adminOk, clean, json, readJson } from '../../lib/http.mjs'
 
@@ -39,6 +39,9 @@ export default async (req) => {
     if (b.notifyEmail !== undefined) c.notifyEmail = clean(b.notifyEmail, 254).toLowerCase() || null
     if (b.thanks !== undefined) c.thanks = clean(b.thanks, 300)
     if (b.status !== undefined) c.status = clean(b.status, 40)
+    // The assistant, booking and follow-up a client's package switches on, and what the assistant knows: not part of the agreement, so changeable any time.
+    if (b.features !== undefined) c.features = cleanFeatures(b.features)
+    if (b.site !== undefined) c.site = { ...(c.site ?? {}), ...cleanSiteBlock(b.site) }
     if (!c.acceptance) {
       if (b.plan && PLANS[b.plan]) c.plan = b.plan
       if (cents(b.oneTimeCents) !== null) c.oneTimeCents = b.oneTimeCents

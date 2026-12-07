@@ -12,7 +12,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { cleanMessages, reply } from '../../lib/bot.mjs'
 import { allowedOrigin, callerId, corsHeaders, json, readJson } from '../../lib/http.mjs'
-import { bookingFor, getSite } from '../../lib/sites.mjs'
+import { bookingFor, featuresOf } from '../../lib/sites.mjs'
+import { resolveSite } from '../../lib/clients.mjs'
 import { store } from '../../lib/store.mjs'
 
 const PER_VISITOR = Number(process.env.KIT_CHAT_PER_VISITOR) || 40
@@ -39,13 +40,14 @@ export default async (req, context) => {
       return json(err.status ?? 400, { error: err.message })
     }
   }
-  const site = getSite(body.site ?? url.searchParams.get('site'))
+  const site = await resolveSite(body.site ?? url.searchParams.get('site'))
   const { ok, origin } = allowedOrigin(req, site)
   const cors = ok ? corsHeaders(origin) : {}
   if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: cors })
   if (req.method !== 'POST') return json(405, { error: 'POST only' }, cors)
   if (!site) return json(404, { error: 'unknown site' }, cors)
   if (!ok) return json(403, { error: 'not from this site' })
+  if (!featuresOf(site).assistant) return json(404, { error: 'this site has no assistant' }, cors)
 
   const messages = cleanMessages(body.messages)
   if (!messages) return json(400, { error: 'messages: user/assistant text turns, ending with the visitor' }, cors)
