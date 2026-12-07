@@ -22,6 +22,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 FPS = 30
 ASPECTS = {"16x9": (1920, 1080), "9x16": (1080, 1920)}
@@ -42,13 +43,53 @@ def font_file() -> str | None:
 
 
 def captions_available() -> bool:
-    """Captions need a font file and an ffmpeg built with drawtext (libfreetype);
-    Homebrew's slim builds lack it, so check instead of failing mid-render."""
+    """Captions are PNGs drawn with Pillow and laid on with ffmpeg's `overlay`
+    filter, so they need no drawtext/libfreetype/libass (this Mac's Homebrew
+    ffmpeg has none of them). Needs a font file, Pillow and `overlay`."""
     if font_file() is None:
+        return False
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
         return False
     out = subprocess.run(["ffmpeg", "-hide_banner", "-filters"],
                          capture_output=True, text=True).stdout
-    return " drawtext " in out
+    return " overlay " in out
+
+
+def caption_png(text: str, frame_h: int, dst: pathlib.Path,
+                boxed: bool = False) -> tuple[int, int]:
+    """White text with a soft drop shadow (or on a dark box) on a transparent
+    PNG sized to the text; returns (width, height). Font is 4% of frame height."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    size = max(12, round(frame_h * 0.040))
+    font = ImageFont.truetype(font_file(), size)
+    l, t, r, b = font.getbbox(text)
+    m = max(8, size // 3)
+    w, h = (r - l) + 2 * m, (b - t) + 2 * m
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if boxed:
+        ImageDraw.Draw(img).rectangle([0, 0, w, h], fill=(0, 0, 0, 140))
+    else:
+        sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).text((m - l + 2, m - t + 2), text, font=font, fill=(0, 0, 0, 150))
+        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(1.5)))
+    ImageDraw.Draw(img).text((m - l, m - t), text, font=font, fill=(255, 255, 255, 255))
+    img.save(dst)
+    return w, h
+
+
+def caption_graph(base_chain: str, duration: float, w: int, h: int, caption_from: float) -> str:
+    """filter_complex joining input 0 (the picture) and input 1 (the caption PNG,
+    looped): fades in at caption_from, out over the last second, bottom left."""
+    pad = round(h * 0.055)
+    margin = max(8, max(12, round(h * 0.040)) // 3)
+    fade_in = 0.4
+    fade_out = max(duration - 1.0, caption_from + fade_in + 0.1)
+    return (f"[0:v]{base_chain}[v];"
+            f"[1:v]format=rgba,fade=t=in:st={caption_from:.2f}:d={fade_in}:alpha=1,"
+            f"fade=t=out:st={fade_out:.2f}:d=1:alpha=1[c];"
+            f"[v][c]overlay=x={pad - margin}:y=H-{pad - margin}-h:shortest=1,format=yuv420p")
 
 
 def probe_duration(path: pathlib.Path) -> float:
@@ -59,34 +100,27 @@ def probe_duration(path: pathlib.Path) -> float:
     return float(out)
 
 
-def esc(text: str) -> str:
-    """Escape for ffmpeg drawtext."""
-    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’")
+def video_chain(w: int, h: int) -> str:
+    return ",".join([f"scale={w}:{h}:force_original_aspect_ratio=increase",
+                     f"crop={w}:{h}", f"fps={FPS}", "format=yuv420p"])
 
 
-def video_chain(duration: float, w: int, h: int, caption: str | None,
-                caption_from: float = 0.0) -> str:
-    chain = [
-        f"scale={w}:{h}:force_original_aspect_ratio=increase",
-        f"crop={w}:{h}",
-        f"fps={FPS}",
-    ]
-    if caption and captions_available():
-        ff = font_file()
-        pad = round(h * 0.055)
-        size = round(h * 0.040)
-        # on from caption_from, faded out over the last second of the shot
-        fade = max(duration - 1.0, caption_from + 0.1)
-        alpha = (f"if(lt(t,{caption_from:.2f}),0,if(lt(t,{fade:.2f}),1,"
-                 f"max(0,1-(t-{fade:.2f}))))")
-        chain.append(
-            f"drawtext=fontfile={ff}:text='{esc(caption)}'"
-            f":fontcolor=white:fontsize={size}"
-            f":x={pad}:y=h-{pad}-text_h"
-            f":shadowcolor=black@0.55:shadowx=2:shadowy=2"
-            f":alpha='{alpha}'")
-    chain.append("format=yuv420p")
-    return ",".join(chain)
+def encode(src_args: list[str], dst: pathlib.Path, duration: float, w: int, h: int,
+           caption: str | None, caption_from: float = 0.0) -> None:
+    """One shot to a captioned, normalised clip. src_args are the ffmpeg input
+    options for input 0."""
+    base = ["ffmpeg", "-y", "-loglevel", "error", *src_args]
+    tail = ["-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(FPS), str(dst)]
+    if not (caption and captions_available()):
+        subprocess.run([*base, "-vf", video_chain(w, h), *tail], check=True)
+        return
+    with tempfile.TemporaryDirectory() as td:
+        png = pathlib.Path(td) / "caption.png"
+        caption_png(caption, h, png)
+        graph = caption_graph(video_chain(w, h).removesuffix(",format=yuv420p"),
+                              duration, w, h, caption_from)
+        subprocess.run([*base, "-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}",
+                        "-i", str(png), "-filter_complex", graph, *tail], check=True)
 
 
 def normalise(src: pathlib.Path, dst: pathlib.Path, duration: float,
@@ -94,23 +128,15 @@ def normalise(src: pathlib.Path, dst: pathlib.Path, duration: float,
               caption_from: float = 0.0) -> None:
     """Take `duration` seconds from `start`, fit to w x h by centre crop,
     caption, re-encode."""
-    cmd = ["ffmpeg", "-y", "-loglevel", "error",
-           "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{duration:.3f}",
-           "-vf", video_chain(duration, w, h, caption, caption_from),
-           "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
-           "-r", str(FPS), str(dst)]
-    subprocess.run(cmd, check=True)
+    encode(["-ss", f"{start:.3f}", "-i", str(src), "-t", f"{duration:.3f}"],
+           dst, duration, w, h, caption, caption_from)
 
 
 def hold(still: pathlib.Path, dst: pathlib.Path, duration: float,
          w: int, h: int, caption: str | None) -> None:
     """A still photo held for `duration` seconds, for a photo no transition touches."""
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", str(FPS),
-         "-t", f"{duration:.3f}", "-i", str(still),
-         "-vf", video_chain(duration, w, h, caption),
-         "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
-         "-r", str(FPS), str(dst)], check=True)
+    encode(["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(still)],
+           dst, duration, w, h, caption)
 
 
 def concat(parts: list[pathlib.Path], dst: pathlib.Path) -> None:
@@ -202,16 +228,21 @@ def sequence(shots: list[dict], ps: list[dict]) -> list[dict]:
 
 def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                       outdir: pathlib.Path, draft_fill: bool = False,
-                      captions: bool = True) -> dict:
+                      captions: bool = True, provenance_rows: list[dict] | None = None,
+                      no_holds: bool = False) -> dict:
     """Stitch transition clips (clips/t-NN.mp4, from `transitions.py run`) in
     listing order into the 16:9 and 9:16 cuts, hard cuts where the plan has no
     transition. A missing clip stops the cut, unless draft_fill: then a free
     crossfade stands in and the files are named *-draft.mp4 so a preview can't
-    pass for the finished cut."""
+    pass for the finished cut. Every model clip must also pass qc.gate_transitions
+    (real generated move by its pixels, paid job in the ledger); one that fails
+    makes the whole cut a draft, so a crossfade or zoom is never a walkthrough."""
     import transitions
     shots = listing["shots"]
     ps = transitions.pairs(listing, photos)
     parts = sequence(shots, ps)
+    if no_holds:
+        parts = [p for p in parts if p["kind"] == "clip"]
     outdir.mkdir(parents=True, exist_ok=True)
     work = outdir / "work"
     work.mkdir(exist_ok=True)
@@ -232,6 +263,12 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                 "reason": f"no transition clip for {missing} in {clips}; "
                           "paid ones come from `transitions.py run --go`, or pass draft_fill for a free preview"}
 
+    import qc
+    gate = qc.gate_transitions([p for p in ps if srcs[p["index"]][1] == "model"], clips,
+                               listing["listing_id"], rows=provenance_rows)
+    for i, c in gate["clips"].items():
+        if not c["pass"]:
+            srcs[i] = (srcs[i][0], "draft")
     draft = any(kind == "draft" for _, kind in srcs.values())
     suffix = "-draft" if draft else ""
     use_captions = captions and captions_available()
@@ -251,7 +288,8 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                          "src": photos / shot["file"], "start": 0.0, "dur": HOLD_S,
                          "caption": shot["room"].title(), "caption_from": 0.0})
 
-    results = {"ok": True, "draft": draft, "captions": use_captions, "outputs": {},
+    results = {"ok": True, "draft": draft, "walkthrough": not draft, "gate": gate,
+               "captions": use_captions, "outputs": {},
                "segments": [{"label": r["label"], "source": r["source"],
                              "duration_s": round(r["dur"], 2),
                              "index": r["part"]["p"]["index"] if r["part"]["kind"] == "clip" else None}
@@ -291,6 +329,8 @@ def main() -> int:
                     help="transition cut: stand in free crossfades for clips not made yet")
     ap.add_argument("--out", required=True)
     ap.add_argument("--no-captions", action="store_true")
+    ap.add_argument("--no-holds", action="store_true",
+                    help="transition cut: leave out photos no clip touches instead of holding them as stills")
     args = ap.parse_args()
 
     if args.listing:
@@ -299,7 +339,7 @@ def main() -> int:
         res = build_transitions(json.loads(pathlib.Path(args.listing).read_text()),
                                 pathlib.Path(args.photos), pathlib.Path(args.clips),
                                 pathlib.Path(args.out), draft_fill=args.draft,
-                                captions=not args.no_captions)
+                                captions=not args.no_captions, no_holds=args.no_holds)
     else:
         if not args.shots:
             ap.error("give --shots (one clip per photo) or --listing/--photos/--clips (transitions)")
@@ -309,6 +349,9 @@ def main() -> int:
     if not res["ok"]:
         print(f"edit skipped: {res['reason']}", file=sys.stderr)
         return 1
+    if args.listing and not res.get("walkthrough"):
+        print("NOT A WALKTHROUGH (draft only): " + "; ".join(res.get("gate", {}).get("reasons", [])
+              or ["transition clips missing, stood in by free crossfades"]), file=sys.stderr)
     return 0
 
 

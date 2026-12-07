@@ -39,17 +39,37 @@ KEEP = (" Keep the same room and the same furniture; add nothing, remove nothing
         "no people, no text.")
 
 
-def pairs(listing: dict, photos: pathlib.Path) -> list[dict]:
+TRAVEL = re.compile(r"\b(walk|walks|glide|glides|pass|passes|passing|through|travel|travels)\b", re.I)
+ZOOMY = re.compile(r"zoom|push[- ]?in|punch[- ]?in|scale up|ken burns", re.I)
+
+
+def prompt_problems(prompt: str) -> list[str]:
+    """A typed camera-move prompt must describe travel, never a zoom."""
+    bad = []
+    if ZOOMY.search(prompt):
+        bad.append("asks for a zoom/push-in")
+    if not TRAVEL.search(prompt):
+        bad.append("describes no travel (walk, glide, pass, through)")
+    return bad
+
+
+def pairs(listing: dict, photos: pathlib.Path, ignore_cuts: bool = False) -> list[dict]:
     shots = listing["shots"]
     out = []
     for i in range(len(shots) - 1):
         a, b = shots[i], shots[i + 1]
-        if b.get("cut_before"):
+        if b.get("cut_before") and not ignore_cuts:
             continue
         move = b.get("move") or "forward"
+        prompt = b.get("prompt")
+        if prompt:
+            bad = prompt_problems(prompt)
+            if bad:
+                raise ValueError(f"transition {i + 1} prompt {'; '.join(bad)}: {prompt!r}")
         out.append({"index": i + 1, "start": photos / a["file"], "end": photos / b["file"],
                     "from": a["room"], "to": b["room"], "move": move,
-                    "prompt": MOVES[move] + KEEP})
+                    "prompt": (prompt.rstrip() + KEEP) if prompt else (MOVES[move] + KEEP),
+                    "hard_cut_planned": bool(b.get("cut_before"))})
     return out
 
 
@@ -103,7 +123,8 @@ def cmd_plan(a, listing, ps):
         c = quote(p, a.mode, a.duration) if hf_cli_ready() else None
         total += c or 0
         print(f"  {p['index']:>2}  {p['from']} -> {p['to']}  [{p['move']}]  "
-              f"{c if c is not None else '?'} credits")
+              f"{c if c is not None else '?'} credits"
+              f"{'  (listing plans a hard cut here)' if p.get('hard_cut_planned') else ''}")
     print(f"total {total:g} credits at {a.mode} {a.duration}s = ${total * USD_PER_CREDIT:.2f} "
           f"(at ${USD_PER_CREDIT}/credit; Higgsfield Plus balance is separate, `higgsfield account status`)")
 
@@ -153,6 +174,9 @@ def cmd_run(a, listing, ps):
     d = pathlib.Path(a.out) / JOB
     d.mkdir(parents=True, exist_ok=True)
     spent = 0.0
+    logged = sum(r.get("credits") or 0 for r in ledger.rows()
+                 if r.get("listing") == listing["listing_id"] and r["model"] == JOB
+                 and r["status"] == "created")
     for p in ps:
         dst = d / f"t-{p['index']:02d}.mp4"
         if dst.exists():
@@ -165,11 +189,16 @@ def cmd_run(a, listing, ps):
             if spent + c > a.max_credits:
                 print(f"stopping: next clip ({c} credits) would pass --max-credits {a.max_credits}")
                 break
+            if a.cap_usd is not None and (logged + spent + c) * USD_PER_CREDIT > a.cap_usd + 1e-9:
+                print(f"stopping: next clip ({c} credits) would take this listing's logged spend "
+                      f"{(logged + spent) * USD_PER_CREDIT:.2f} past --cap-usd {a.cap_usd}")
+                break
             r = subprocess.run([HF_CLI, "generate", "create", JOB, *args(p, a.mode, a.duration), "--json"],
                                capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
                 sys.exit("create failed: " + (r.stderr or r.stdout)[-300:])
             (d / f"create-raw-{p['index']:02d}.txt").write_text(r.stdout)
+            (d / f"prompt-{p['index']:02d}.txt").write_text(p["prompt"] + "\n")
             job = job_id_of(r.stdout) or newest_job()
             if not job:
                 sys.exit(f"no job id in response (saved to {d}/create-raw-{p['index']:02d}.txt): " + r.stdout[:200])
@@ -207,14 +236,18 @@ def main() -> int:
     ap.add_argument("--mode", default="pro", choices=["std", "pro", "4k"])
     ap.add_argument("--duration", type=int, default=5)
     ap.add_argument("--max-credits", type=float, default=0)
+    ap.add_argument("--cap-usd", type=float, default=None,
+                    help="hard ceiling on this listing's TOTAL logged Higgsfield spend, earlier runs included")
     ap.add_argument("--clips")
-    ap.add_argument("--only", help="run just these transition indexes, e.g. 1,2,3,4,5,8,9,10")
+    ap.add_argument("--only", help="just these transition indexes, e.g. 1,2,3,4,5,8,9,10")
+    ap.add_argument("--all-pairs", action="store_true",
+                    help="plan/quote every neighbouring pair, including ones the listing marks as a hard cut")
     ap.add_argument("--go", action="store_true")
     a = ap.parse_args()
     listing = json.loads(pathlib.Path(a.listing).read_text())
     a.out = a.out or f"out/{listing['listing_id']}/transitions"
-    ps = pairs(listing, pathlib.Path(a.photos))
-    if a.only and a.cmd == "run":
+    ps = pairs(listing, pathlib.Path(a.photos), ignore_cuts=a.all_pairs)
+    if a.only:
         keep = {int(x) for x in a.only.split(",")}
         ps = [p for p in ps if p["index"] in keep]
     if a.cmd == "qc":

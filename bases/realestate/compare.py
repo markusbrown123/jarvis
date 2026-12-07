@@ -18,6 +18,7 @@ import argparse
 import json
 import pathlib
 import shutil
+import tempfile
 import subprocess
 import sys
 
@@ -47,15 +48,20 @@ def side_by_side(entries: list[dict], index: int, dst: pathlib.Path) -> bool:
 
     tile_w, tile_h = 640, 360
     ff = edit.font_file()
+    tmp = tempfile.TemporaryDirectory()
     inputs, filters, labels = [], [], []
     for i, (label, path) in enumerate(clips):
         inputs += ["-i", str(path)]
-        cap = (f",drawtext=fontfile={ff}:text='{edit.esc(label)}':x=14:y=12"
-               f":fontsize=26:fontcolor=white:box=1:boxcolor=black@0.55"
-               f":boxborderw=10") if ff else ""
-        filters.append(
-            f"[{i}:v]scale={tile_w}:{tile_h}:force_original_aspect_ratio=increase,"
-            f"crop={tile_w}:{tile_h},fps=30,setsar=1{cap}[v{i}]")
+        base = (f"scale={tile_w}:{tile_h}:force_original_aspect_ratio=increase,"
+                f"crop={tile_w}:{tile_h},fps=30,setsar=1")
+        if ff:
+            png = pathlib.Path(tmp.name) / f"label-{i}.png"
+            edit.caption_png(label, 600, png, boxed=True)
+            inputs += ["-i", str(png)]
+            filters.append(f"[{2 * i}:v]{base}[b{i}];[{2 * i + 1}:v]format=rgba[l{i}];"
+                           f"[b{i}][l{i}]overlay=14:12[v{i}]")
+        else:
+            filters.append(f"[{i}:v]{base}[v{i}]")
         labels.append(f"[v{i}]")
     filters.append(f"{''.join(labels)}hstack=inputs={len(clips)}[out]")
 

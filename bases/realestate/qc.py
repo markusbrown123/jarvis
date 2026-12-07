@@ -136,6 +136,41 @@ def check_transition(clip: pathlib.Path, start: pathlib.Path, end: pathlib.Path,
     return r
 
 
+def gate_transitions(ps: list[dict], clips: pathlib.Path, listing_id: str,
+                     rows: list[dict] | None = None, model: str = "kling_o3_flf") -> dict:
+    """The walkthrough gate. A cut may be called a walkthrough only if EVERY
+    transition clip (1) is a real generated move by its pixels: not a crossfade
+    of the two stills, not a zoom/pan of one still (clipkind.py), and (2) has a
+    logged paid job for this listing and transition in the spend ledger. A file
+    named t-NN.mp4 proves nothing. Returns {"ok", "clips": {index: {...}}, "reasons"}."""
+    import clipkind
+    import ledger
+    rows = ledger.rows() if rows is None else rows
+    paid = {r["shot"] for r in rows if r.get("listing") == listing_id and r.get("model") == model
+            and r.get("job_id") and r.get("status") in ("created", "completed", "ok")}
+    out, reasons = {}, []
+    for p in ps:
+        i = p["index"]
+        clip = clips / f"t-{i:02d}.mp4"
+        if not clip.exists():
+            out[i] = {"kind": "missing", "pass": False}
+            reasons.append(f"t-{i:02d}: no clip")
+            continue
+        r = clipkind.classify(clip, p["start"], p["end"])
+        r["provenance"] = i in paid
+        why = []
+        if r["kind"] in ("crossfade", "zoom", "unreadable"):
+            why.append(f"is a {r['kind']}, not a generated camera move "
+                       f"(dissolve {r.get('dissolve_frac')}, zoom-fit {r.get('zoom_frac')})")
+        if not r["provenance"]:
+            why.append("no paid job logged for it in spend.jsonl")
+        r["pass"] = not why
+        r["why"] = why
+        out[i] = r
+        reasons += [f"t-{i:02d}: {w}" for w in why]
+    return {"ok": not reasons and bool(out), "clips": out, "reasons": reasons}
+
+
 def run(plan: dict, shotdir: pathlib.Path) -> dict:
     mpath = shotdir / "manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
