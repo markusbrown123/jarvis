@@ -1,8 +1,12 @@
 /**
  * Beat tracking for the floor pads: fed one analyser spectrum per frame, it
  * finds the hits in three bands (spectral flux against an adaptive
- * threshold), estimates the tempo from how those hits repeat, and runs a beat
- * clock locked to them that ticks every quarter of a beat.
+ * threshold). The kick and bass band (40 to 150 Hz) carries the tempo: its
+ * hits must last about 80 ms (a key click or a knock is gone sooner), and
+ * the tempo is only believed when those hits repeat at a steady 60 to 200
+ * BPM over several seconds and the spectrum looks like music, not a voice.
+ * A beat clock locked to the kicks ticks every quarter of a beat; the mid and
+ * high hits are only reported while that clock runs.
  *
  * Nothing here touches the browser: it takes magnitudes and a time, so it can
  * be tested with made-up spectra. Audio never leaves the page and is never
@@ -35,30 +39,47 @@ export interface BeatFrame {
 }
 
 const BAND_HZ: [number, number][] = [
-  [40, 180],
-  [180, 2200],
+  [40, 150],
+  [150, 2200],
   [2200, 10000],
 ]
 const KEYS = ['bass', 'mid', 'high'] as const
-/** How much each band's hits count towards the tempo: the kick carries it. */
-const TEMPO_WEIGHT = [1, 0.8, 0.55]
+/** Two hits in one band closer than this are one: the kick's is long, so a decaying thump is not counted twice. */
+const REFRACTORY = [0.25, 0.09, 0.09]
+/** A kick must still be sounding this long after it started; clicks, knocks and key presses are over sooner. */
+const MIN_HIT = 0.08
+/** The rise of a hit starts about a frame before the frame it peaks in. */
+const RISE_LEAD = 0.02
+/** Of its rise above the level before it, how much a kick must still hold when MIN_HIT is up. */
+const HOLD = 0.2
+/** A kick is bass-led: its band may sit this far (of full scale) under the mids, no more. Voices and clicks sit further under. */
+const BASS_UNDER = 0.2
+/** Hits kept for the regularity check, and how far back they count (seconds). */
+const HIT_KEEP = 24
+const HIT_SPAN = 8
+const MIN_HITS = 5
+/** How steady the kicks must be: this share of the gaps between them must land on the eighth-note grid of the tempo, within this slack. */
+const STEADY = 0.7
+const GRID_SLACK = 0.15
+const GRID_SLACK_MIN = 0.04
+/** How long a key press keeps the detector shut, and the pause it needs before it stops holding a lock for it (seconds). */
+const KEY_HOLD = 1.5
 
 /** The onset strength is kept at this resolution for the tempo search. */
 const HOP = 0.02
 const HISTORY = 400
-/** One octave, so half and double time fold into a single answer. */
-const MIN_BPM = 80
-const MAX_BPM = 160
+/** The tempos that count; the prior pulls half and double time towards the middle. */
+const MIN_BPM = 60
+const MAX_BPM = 200
 const PRIOR_BPM = 120
 const ESTIMATE_EVERY = 0.5
-const MIN_HISTORY_BINS = 130
+/** Four seconds of kicks before any tempo is believed. */
+const MIN_HISTORY_BINS = 200
 /** The fine tempo search around the autocorrelation's pick: how far either side (a share of it) and the step in BPM. */
 const REFINE_SPAN = 0.04
 const REFINE_STEP = 0.1
 const LOCK_CONF = 0.2
 const UNLOCK_CONF = 0.08
-/** Two hits in one band closer than this are one. */
-const REFRACTORY = 0.09
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const wrap = (x: number, period: number) => x - period * Math.round(x / period)
@@ -75,6 +96,11 @@ interface Band {
   f2: number
   t1: number
   lastHit: number
+  /** The band's raw level last frame, and the frame before. */
+  lv1: number
+  lv2: number
+  /** A kick that has peaked and has to still be sounding MIN_HIT after it began. */
+  pend: { t: number; strength: number; pre: number; peak: number; led: boolean } | null
 }
 
 export class BeatTracker {
@@ -99,6 +125,13 @@ export class BeatTracker {
   private anchor = 0
   private tick = 0
   private quiet = 0
+  /** Confirmed kicks, newest last (seconds, on the clock of `push`). */
+  private hits: number[] = []
+  /** The last time a frame was ignored because a key was down. */
+  private keyAt = -10
+  private musical = true
+  /** Slow averages of the raw level in the three bands: what the room's spectrum looks like. */
+  private slow = [0, 0, 0]
   /** How far behind a hit its spot in the onset history falls: a quarter of the analyser's window, found by measuring click tracks in Chrome. */
   private lag: number
 
@@ -118,6 +151,9 @@ export class BeatTracker {
       f2: 0,
       t1: 0,
       lastHit: -1,
+      lv1: 0,
+      lv2: 0,
+      pend: null,
     }))
     this.bands.forEach((b) => (b.hi = Math.max(b.hi, b.lo + 1)))
   }
@@ -138,6 +174,9 @@ export class BeatTracker {
     this.bpm = 0
     this.locked = false
     this.quiet = 0
+    this.hits.length = 0
+    this.keyAt = -10
+    this.slow.fill(0)
     for (const b of this.bands) {
       b.mean = 0.02
       b.dev = 0.01
@@ -146,10 +185,13 @@ export class BeatTracker {
       b.level = 0
       b.f1 = b.f2 = 0
       b.lastHit = -1
+      b.lv1 = b.lv2 = 0
+      b.pend = null
     }
   }
 
-  push(spectrum: ArrayLike<number>, now: number): BeatFrame {
+  /** `ignore`: a key is being pressed, so this frame's clicks are not music: no hit is taken from it and nothing is learned from it. */
+  push(spectrum: ArrayLike<number>, now: number, ignore = false): BeatFrame {
     if (this.last < 0 || now - this.last > 1) {
       this.reset()
       this.prev.set(spectrum as Uint8Array)
@@ -163,20 +205,27 @@ export class BeatTracker {
     const settled = age > 1.2
     const onset: Bands = { bass: 0, mid: 0, high: 0 }
     const level: Bands = { bass: 0, mid: 0, high: 0 }
-    let odf = 0
     let loudest = 0
+    if (ignore) this.keyAt = now
+
+    const raw = this.bands.map((b) => {
+      let sum = 0
+      for (let i = b.lo; i < b.hi; i++) sum += spectrum[i]
+      return sum / (b.hi - b.lo) / 255
+    })
+    // What the room sounds like over a second or two: music leans on the low end, a voice or a click does not.
+    const sa = 1 - Math.exp(-dt / 1.5)
+    for (let k = 0; k < 3; k++) this.slow[k] += (raw[k] - this.slow[k]) * sa
+    const musical = this.slow[0] >= this.slow[1] - BASS_UNDER && this.slow[2] <= this.slow[1] + 0.1
 
     this.bands.forEach((b, k) => {
-      let sum = 0
       let flux = 0
       for (let i = b.lo; i < b.hi; i++) {
-        const c = spectrum[i]
-        sum += c
-        const d = c - this.prev[i]
+        const d = spectrum[i] - this.prev[i]
         if (d > 0) flux += d
       }
       const n = b.hi - b.lo
-      const lv = sum / n / 255
+      const lv = raw[k]
       flux = flux / n / 255
 
       // Where the room's own noise sits, and how loud the music gets.
@@ -187,9 +236,27 @@ export class BeatTracker {
       level[KEYS[k]] = norm
       loudest = Math.max(loudest, norm)
 
+      if (ignore) {
+        b.pend = null
+        b.f1 = b.f2 = 0
+        b.t1 = now
+        b.lv2 = b.lv1
+        b.lv1 = lv
+        return
+      }
+
+      // A kick that has peaked is only a kick if it is still sounding when MIN_HIT is up.
+      const p = b.pend
+      if (p && now - p.t >= MIN_HIT - RISE_LEAD) {
+        b.pend = null
+        const held = Math.max(lv, b.lv1) >= p.pre + HOLD * (p.peak - p.pre)
+        if (held && p.led && p.t > this.keyAt) {
+          this.kick(p.t, p.strength)
+          if (this.locked && musical) onset.bass = p.strength
+        }
+      }
+
       const over = flux - b.mean
-      const tempoOver = Math.max(0, over) / (b.dev + 0.01)
-      if (settled) odf += TEMPO_WEIGHT[k] * Math.min(tempoOver, 8)
       const a = 1 - Math.exp(-dt / (Math.min(1.2, 0.2 + age * 0.6)))
       b.mean += (flux - b.mean) * a
       b.dev += (Math.abs(over) - b.dev) * a
@@ -197,27 +264,30 @@ export class BeatTracker {
       // A hit is a peak of flux over its threshold, found a frame late so
       // the strength is the top of it, and stamped with the peak's own time.
       const thr = b.mean + (5.2 - 3 * s) * b.dev + (0.05 - 0.035 * s)
-      if (settled && b.f1 > thr && b.f1 >= b.f2 && b.f1 >= flux && b.t1 - b.lastHit > REFRACTORY) {
+      if (settled && b.f1 > thr && b.f1 >= b.f2 && b.f1 >= flux && b.t1 - b.lastHit > REFRACTORY[k]) {
         const strength = clamp01(0.4 + (0.6 * (b.f1 - thr)) / thr)
-        onset[KEYS[k]] = strength
         b.lastHit = b.t1
-        if (k === 0) this.lock(b.t1 - this.lag, strength)
+        if (k === 0) b.pend = { t: b.t1, strength, pre: b.lv2, peak: Math.max(b.lv1, lv), led: raw[0] >= raw[1] - BASS_UNDER }
+        else if (this.locked && musical) onset[KEYS[k]] = strength
       }
       b.f2 = b.f1
       b.f1 = flux
       b.t1 = now
+      b.lv2 = b.lv1
+      b.lv1 = lv
     })
     this.prev.set(spectrum as Uint8Array)
     this.last = now
     this.quiet = loudest < 0.04 ? this.quiet + dt : 0
 
     if (settled && this.firstBin < 0) this.firstBin = this.bins
-    this.bin(now, dt, odf)
+    this.bin(now)
     if (now >= this.nextEstimate) {
       this.nextEstimate = now + ESTIMATE_EVERY
       this.estimate(now)
     }
     if (this.quiet > 2) this.locked = false
+    this.musical = musical
 
     let ticks = 0
     let beat = false
@@ -239,6 +309,39 @@ export class BeatTracker {
     return { level, onset, bpm: this.locked ? this.bpm : 0, locked: this.locked, ticks, beat, phase, silent: this.quiet > 1 }
   }
 
+  /** A kick that held for MIN_HIT: it feeds the tempo search and nudges the clock. */
+  private kick(t: number, strength: number) {
+    this.hits.push(t)
+    if (this.hits.length > HIT_KEEP) this.hits.shift()
+    const i = Math.floor((t - this.t0) / HOP)
+    this.stamp(i - 1, 0.5 * strength)
+    this.stamp(i, strength)
+    this.stamp(i + 1, 0.5 * strength)
+    this.lock(t - this.lag, strength)
+  }
+
+  /** Add to the onset history at bin `i`, if that bin is still in it. */
+  private stamp(i: number, v: number) {
+    if (i < 0 || i < this.bins - HISTORY + 1 || i > this.bins) return
+    if (i === this.bins) this.accum += v
+    else this.ring[i % HISTORY] += v
+  }
+
+  /** Whether the kicks of the last few seconds repeat at this tempo: the gaps between them are whole multiples of half a beat. */
+  private steady(period: number, now: number) {
+    const hits = this.hits.filter((h) => now - h < HIT_SPAN)
+    if (hits.length < MIN_HITS || hits[hits.length - 1] - hits[0] < 3) return false
+    const grid = period / 2
+    const slack = Math.max(GRID_SLACK_MIN, GRID_SLACK * grid)
+    let on = 0
+    for (let i = 1; i < hits.length; i++) {
+      const g = hits[i] - hits[i - 1]
+      const m = Math.round(g / grid)
+      if (m >= 1 && m <= 8 && Math.abs(g - m * grid) <= slack) on++
+    }
+    return on >= STEADY * (hits.length - 1)
+  }
+
   /** A kick landing near the clock's beat nudges the clock towards it. */
   private lock(t: number, strength: number) {
     if (!this.locked || strength < 0.6 || this.bpm <= 0) return
@@ -247,22 +350,22 @@ export class BeatTracker {
     if (Math.abs(e) < period * 0.15) this.anchor += e * 0.1
   }
 
-  /** Share this frame's strength out over the bins its interval covers, so a frame rate that does not divide the bin size leaves no pattern of its own in the history. */
-  private bin(now: number, dt: number, odf: number) {
-    let t = now - dt
+  /** Close the bins that are over; the kicks stamped into them are the onset history. */
+  private bin(now: number) {
     for (;;) {
       const edge = this.t0 + (this.bins + 1) * HOP
-      this.accum += (odf * (Math.min(now, edge) - Math.max(t, edge - HOP))) / HOP
       if (now < edge) return
       this.ring[this.bins % HISTORY] = this.accum
       this.accum = 0
       this.bins++
-      t = edge
     }
   }
 
   private estimate(now: number) {
     if (this.firstBin < 0) return
+    // Typing is not music, but it is not the music stopping either: hold what there is.
+    if (now - this.keyAt < KEY_HOLD) return
+    if (!this.musical) return this.weaken()
     const n = Math.min(this.bins - this.firstBin, HISTORY)
     if (n < MIN_HISTORY_BINS) return
     const x = new Float32Array(n)
@@ -299,9 +402,10 @@ export class BeatTracker {
     this.conf = r[best]
     // Chance alone puts a peak of about 2.5 / sqrt(n) in the autocorrelation of noise: a lock has to clear that.
     if (this.conf < (this.locked ? UNLOCK_CONF : Math.max(LOCK_CONF, 3 / Math.sqrt(n)))) return this.weaken()
-    this.weak = 0
 
     const bpm = this.refine(x, n, 60 / (lag * HOP))
+    if (!this.steady(60 / bpm, now)) return this.weaken()
+    this.weak = 0
     if (!this.bpm) {
       this.bpm = bpm
     } else if (Math.abs(bpm - this.bpm) / this.bpm < 0.04) {

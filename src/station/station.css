@@ -2165,7 +2165,7 @@
 }
 .station.is-focus .st-sub,
 .station.is-focus .st-quality,
-.station.is-focus .st-mode button:not(.m-focus) {
+.station.is-focus .st-mode button:not(.m-focus):not(.m-music) {
   display: none;
 }
 .station.is-focus .st-top {

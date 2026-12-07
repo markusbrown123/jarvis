@@ -1,4 +1,4 @@
-// node --test src/lib/beat.test.mjs — the beat tracker finds the tempo of made-up drum spectra, locks its clock to the kicks and ticks every quarter beat; silence and steady noise give no clock.
+// node --test src/lib/beat.test.mjs — the beat tracker finds the tempo of made-up drum spectra from the kicks, locks its clock to them and ticks every quarter beat; silence, steady noise, key clicks, knocks, a voice and uneven thumps give no clock.
 import assert from 'node:assert/strict'
 import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
@@ -29,7 +29,7 @@ function spectrum(t, bpm, rand, { kick = true, noise = 14 } = {}) {
   const since = (every, offset = 0) => (((t - offset) % every) + every) % every
   if (kick) {
     const k = since(beat)
-    if (k < 0.12) for (let i = 1; i < 5; i++) out[i] = Math.max(out[i], 235 * Math.exp(-k / 0.05))
+    if (k < 0.3) for (let i = 1; i < 5; i++) out[i] = Math.max(out[i], 235 * Math.exp(-k / 0.09))
   }
   const sn = since(beat * 2, beat)
   if (sn < 0.1) for (let i = 6; i < 40; i++) out[i] = Math.max(out[i], 200 * Math.exp(-sn / 0.04))
@@ -80,11 +80,14 @@ test('ticks four times a beat, and the beat lands on the kick', () => {
   }
 })
 
-test('reports hits per band: the kick is bass, the hats are highs', () => {
-  const { frames } = run(120, 8)
-  const sum = (k) => frames.reduce((n, f) => n + (f.onset[k] > 0 ? 1 : 0), 0)
-  assert.ok(sum('bass') > 8 && sum('bass') < 20, `bass hits ${sum('bass')}`)
-  assert.ok(sum('high') > 8, `high hits ${sum('high')}`)
+test('reports hits per band once the music is found: the kick is bass, the hats are highs', () => {
+  const { frames } = run(120, 20)
+  const early = frames.slice(0, 120)
+  const late = frames.slice(-600)
+  const sum = (fs, k) => fs.reduce((n, f) => n + (f.onset[k] > 0 ? 1 : 0), 0)
+  assert.equal(sum(early, 'bass') + sum(early, 'high'), 0, 'nothing before the tempo is found')
+  assert.ok(sum(late, 'bass') > 14 && sum(late, 'bass') < 24, `bass hits ${sum(late, 'bass')}`)
+  assert.ok(sum(late, 'high') > 14, `high hits ${sum(late, 'high')}`)
 })
 
 test('silence and steady noise never start a clock', () => {
@@ -141,4 +144,106 @@ test('sensitivity: a faint loop is caught high and missed low', () => {
     return hits
   }
   assert.ok(faint(1) > faint(0), `high ${faint(1)} vs low ${faint(0)}`)
+})
+
+// What a key press looks like in the analyser: a click across the whole spectrum, gone in about a frame.
+function click(t, at, rand) {
+  const out = new Uint8Array(BINS)
+  const k = t - at
+  for (let i = 0; i < BINS; i++) out[i] = 55 + rand() * 14
+  if (k >= 0 && k < 0.025) for (let i = 1; i < 300; i++) out[i] = Math.max(out[i], 200)
+  return out
+}
+
+function feed(tracker, seconds, make, { from = 100, ignore = () => false } = {}) {
+  const rand = rng(21)
+  const frames = []
+  for (let t = from; t < from + seconds; t += 1 / 60) frames.push(tracker.push(make(t, rand), t, ignore(t)))
+  return frames
+}
+
+test('key clicks, even at a steady tempo, never start a clock or a hit', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const frames = feed(tracker, 20, (t, rand) => click(t, Math.floor(t * 2) / 2, rand))
+  assert.equal(frames.filter((f) => f.locked).length, 0)
+  assert.equal(frames.reduce((n, f) => n + f.onset.bass + f.onset.mid + f.onset.high, 0), 0)
+})
+
+test('a short bass thump (a knock) is not a kick', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const frames = feed(tracker, 20, (t, rand) => {
+    const out = new Uint8Array(BINS)
+    for (let i = 0; i < BINS; i++) out[i] = 55 + rand() * 14
+    const k = (((t % 0.5) + 0.5) % 0.5)
+    if (k < 0.04) for (let i = 1; i < 4; i++) out[i] = 230
+    return out
+  })
+  assert.equal(frames.filter((f) => f.locked).length, 0)
+})
+
+test('a voice (mids and highs, no bass) at a syllable rhythm never locks', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const frames = feed(tracker, 20, (t, rand) => {
+    const out = new Uint8Array(BINS)
+    const on = Math.sin(t * 2 * Math.PI * 2.1) > 0.2
+    for (let i = 0; i < BINS; i++) out[i] = 40 + rand() * 10
+    if (on) for (let i = 4; i < 60; i++) out[i] = 170 + rand() * 30
+    return out
+  })
+  assert.equal(frames.filter((f) => f.locked).length, 0)
+})
+
+test('kicks at uneven gaps do not make a tempo', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const gaps = [0.61, 0.97, 0.43, 1.1, 0.7, 0.52, 1.3, 0.8, 0.47, 0.93, 1.2, 0.66, 0.58, 1.05, 0.84, 0.5, 1.15, 0.72, 0.9, 0.55, 1.0, 0.63, 0.88, 1.25]
+  const at = []
+  let acc = 100.5
+  for (const gap of gaps) at.push((acc += gap))
+  const frames = feed(tracker, 20, (t, rand) => {
+    const out = new Uint8Array(BINS)
+    for (let i = 0; i < BINS; i++) out[i] = 55 + rand() * 14
+    for (const a of at) {
+      const k = t - a
+      if (k >= 0 && k < 0.3) for (let i = 1; i < 5; i++) out[i] = Math.max(out[i], 235 * Math.exp(-k / 0.09))
+    }
+    return out
+  })
+  assert.equal(frames.filter((f) => f.locked).length, 0)
+})
+
+test('typing over music neither breaks the lock nor adds hits', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const rand = rng(4)
+  const typed = (t) => t > 112 && t < 124 && Math.floor(t * 7) % 2 === 0
+  const frames = []
+  for (let t = 100; t < 130; t += 1 / 60) {
+    const spec = spectrum(t, 120, rand)
+    if (typed(t)) for (let i = 1; i < 300; i++) spec[i] = Math.max(spec[i], 190)
+    frames.push(tracker.push(spec, t, typed(t)))
+  }
+  assert.ok(frames.at(-1).locked)
+  assert.ok(Math.abs(frames.at(-1).bpm - 120) < 4, `bpm ${frames.at(-1).bpm}`)
+})
+
+test('the tempo range is 60 to 200: a slow and a fast loop are both found', () => {
+  for (const bpm of [66, 170]) {
+    const { frames } = run(bpm, 16)
+    const last = frames.at(-1)
+    assert.ok(last.locked, `${bpm}: locked`)
+    assert.ok(Math.abs(last.bpm - bpm) < bpm * 0.04 || Math.abs(last.bpm - bpm * 2) < bpm * 0.08 || Math.abs(last.bpm - bpm / 2) < bpm * 0.04, `${bpm}: got ${last.bpm.toFixed(1)}`)
+  }
+})
+
+test('the kick is its own onset: two thumps closer than 250 ms are one', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const rand = rng(8)
+  let bass = 0
+  for (let t = 100; t < 120; t += 1 / 60) {
+    const spec = spectrum(t, 120, rand)
+    const d = (((t - 0.14) % 0.5) + 0.5) % 0.5
+    if (d < 0.3) for (let i = 1; i < 5; i++) spec[i] = Math.max(spec[i], 235 * Math.exp(-d / 0.09))
+    const f = tracker.push(spec, t)
+    if (t > 110) bass += f.onset.bass > 0 ? 1 : 0
+  }
+  assert.ok(bass <= 21, `bass hits ${bass} in 10 s at 2 beats a second`)
 })

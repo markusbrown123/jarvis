@@ -10,7 +10,7 @@ import { useStore } from '../store'
  * hits for the pads, and a kick on every beat (stronger on the first of the
  * bar) that the pads and the drones' lights are locked to.
  *
- * Off by default, and fully automatic: one switch, no tempo to type. The
+ * On by default, and fully automatic: one switch, no tempo to type. The
  * preferred source is a tab's (or the system's) audio, which he shares with
  * the browser when he switches it on: clean, whatever the room is doing. The
  * fallback is the microphone, opened a second time with echo cancellation,
@@ -19,16 +19,19 @@ import { useStore } from '../store'
  * a muted mic stays muted. The sound is analysed here and thrown away: no
  * recording, nothing sent anywhere.
  *
- * The tempo (80 to 160, half and double time folded in) and the beat's phase
- * are found continuously from the music and followed as it drifts. It stands
- * down while he talks to JARVIS, while JARVIS answers (his own voice is not
- * music), while the mic is muted and while Option is held, and the pulses
- * fade out.
+ * The tempo (60 to 200) and the beat's phase are found from the kick and
+ * bass (40 to 150 Hz) and followed as the music drifts; nothing counts as a
+ * beat until those kicks have repeated at a steady tempo for several seconds
+ * (beat.ts), so typing, a knock or a voice does not start it. The pads and
+ * lights follow the kick through a quarter-beat clock; the highs stay with the
+ * outer pads. It stands down while he talks to JARVIS, while JARVIS answers
+ * (his own voice is not music), while the mic is muted and while Option is
+ * held, and ignores the instant of every key press; the pulses fade out.
  */
 
 export type MusicStatus = 'off' | 'muted' | 'opening' | 'denied' | 'blocked' | 'paused' | 'listening' | 'quiet'
 
-const KEY = 'jarvis.musicSync.v3'
+const KEY = 'jarvis.musicSync.v4'
 const FFT = 1024
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x))
@@ -46,9 +49,9 @@ function load(): Saved {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null
     if (raw) return { on: raw.on === true, hidden: raw.hidden === true, mic: raw.mic === true }
   } catch {
-    /* unreadable or blocked — start off */
+    /* unreadable or blocked — start on, like a first visit */
   }
-  return { on: false, hidden: false, mic: false }
+  return { on: true, hidden: false, mic: false }
 }
 
 interface MusicSync extends Saved {
@@ -252,6 +255,8 @@ export async function shareAudio(): Promise<void> {
 
 let raf = 0
 let altDown = false
+/** The last key press (seconds, performance.now()/1000): its click is not music. */
+let typedAt = -10
 let wasListening = false
 let lastT = 0
 let lastNote = 0
@@ -269,10 +274,12 @@ const KICK_FALL = 5
 const FLASH_FALL = 9
 const SENSITIVITY = 0.5
 /** How long nothing may be heard before it is called out, and how long a stream may be digital silence before it is opened afresh. */
+const TYPING_HOLD = 0.25
 const QUIET_AFTER = 3
 const DEAD_AFTER = 4
 
 function onKey(e: KeyboardEvent) {
+  if (e.type === 'keydown') typedAt = performance.now() / 1000
   if (e.key === 'Alt') altDown = e.type === 'keydown'
 }
 
@@ -396,7 +403,7 @@ function step(now: number) {
     }
 
     tracker.sensitivity = SENSITIVITY
-    const f = tracker.push(spectrum, t)
+    const f = tracker.push(spectrum, t, t - typedAt < TYPING_HOLD)
     if (level > 0.08 && !f.silent) heardAt = t
     const hearing = t - heardAt < 1.5
     locked = f.locked && hearing
@@ -412,12 +419,13 @@ function step(now: number) {
       }
       kick = Math.exp(-f.phase * KICK_FALL)
       flash = Math.exp(-f.phase * FLASH_FALL)
-      // The bands keep their own colour: bass in the middle, highs outside, brightest on the beat.
-      for (const k of KEYS) target[k] = Math.max(f.level[k] * gain * (0.35 + 0.65 * kick), f.onset[k] * f.level[k] * gain * 0.6)
+      // Bass and mids ride the kick; the highs keep their own hits, for the outer pads.
+      for (const k of ['bass', 'mid'] as const) target[k] = Math.max(f.level[k] * gain * (0.35 + 0.65 * kick), f.onset[k] * f.level[k] * gain * 0.6)
+      target.high = Math.max(target.high * Math.exp(-dt * 8), f.onset.high * Math.max(f.level.high, 0.4) * gain)
     } else {
-      // No tempo yet (or none to find): follow the hits themselves.
+      // No tempo yet, or none to find: a lone hit is not music, so nothing moves.
       const fall = Math.exp(-dt * 5)
-      for (const k of KEYS) target[k] = Math.max(target[k] * fall, f.onset[k] * Math.max(f.level[k], 0.4) * gain)
+      for (const k of KEYS) target[k] *= fall
     }
     if (!hearing && t > graceUntil) status = 'quiet'
   } else {
