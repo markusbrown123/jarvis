@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { Blob } from './floor'
@@ -279,15 +280,59 @@ function SculptureLight({ on }: { on: boolean }) {
   )
 }
 
+/**
+ * The bronze Batman statue left of the portal: Markus's photo of the public statue, made 3D
+ * (public/station/hf/batman.glb, Hunyuan3D), 2.3 m tall with its own round base, on a dark stone drum.
+ */
+const BATMAN = '/station/hf/batman.glb'
+const BATMAN_H = 2.3
+const DRUM = { r: 0.82, h: 0.42 }
+
+function BatmanStatue() {
+  const { scene } = useGLTF(BATMAN, false)
+  const { model, mats } = useMemo(() => {
+    const m = scene.clone(true)
+    const box = new THREE.Box3().setFromObject(m)
+    const k = BATMAN_H / (box.max.y - box.min.y)
+    m.scale.setScalar(k)
+    m.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k)
+    const mats: THREE.MeshStandardMaterial[] = []
+    m.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      // Cast bronze: its own colours, more metal, a soft sheen; the room's reflections and its spot do the rest.
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone()
+      mat.metalness = 0.75
+      mat.roughness = 0.38
+      mat.metalnessMap = null
+      mat.roughnessMap = null
+      mat.envMapIntensity = 1.3
+      mat.emissiveMap = mat.map
+      mat.emissive.set('#ffffff')
+      mesh.material = mat
+      mesh.castShadow = true
+      mats.push(mat)
+    })
+    return { model: m, mats }
+  }, [scene])
+  useEffect(() => () => mats.forEach((x) => x.dispose()), [mats])
+  useFrame(() => {
+    for (const x of mats) x.emissiveIntensity = 0.12 * LAMP.ceiling
+  })
+  return <primitive object={model} />
+}
+
 function Sculptures({ inside }: { inside: boolean }) {
   const plinth = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e9e8e4', roughness: 0.4, metalness: 0.05, envMapIntensity: 0.6 }), [])
   const band = useMemo(() => new THREE.MeshStandardMaterial({ color: '#b8924c', roughness: 0.3, metalness: 0.9 }), [])
+  const stone = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#17181b', roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2 }), [])
   useEffect(
     () => () => {
       plinth.dispose()
       band.dispose()
+      stone.dispose()
     },
-    [plinth, band],
+    [plinth, band, stone],
   )
   return (
     <>
@@ -296,7 +341,23 @@ function Sculptures({ inside }: { inside: boolean }) {
           <SculptureLight on={inside} />
         </group>
       ))}
-      {SCULPTURES.map((p, i) => (
+      {SCULPTURES.map((p, i) =>
+        i === 0 ? (
+          <group key={p.deg} position={[p.x, 0, p.z]} rotation-y={Math.atan2(-p.x, -p.z)} visible={inside}>
+            <Blob radius={1.4} position={[0, 0, 0]} opacity={0.6} />
+            <mesh position={[0, DRUM.h / 2, 0]} material={stone}>
+              <cylinderGeometry args={[DRUM.r, DRUM.r + 0.03, DRUM.h, 64]} />
+            </mesh>
+            <mesh position={[0, DRUM.h + 0.006, 0]} material={band}>
+              <cylinderGeometry args={[DRUM.r + 0.01, DRUM.r + 0.01, 0.012, 64]} />
+            </mesh>
+            <group position-y={DRUM.h + 0.012}>
+              <Suspense fallback={null}>
+                <BatmanStatue />
+              </Suspense>
+            </group>
+          </group>
+        ) : (
         <group key={p.deg} position={[p.x, 0, p.z]} rotation-y={Math.atan2(-p.x, -p.z)} visible={inside}>
           <Blob radius={1.0} position={[0, 0, 0]} opacity={0.6} />
           <mesh position={[0, 0.25, 0]} material={plinth}>
@@ -312,7 +373,8 @@ function Sculptures({ inside }: { inside: boolean }) {
             <Companion toy={TOYS[i].toy} wave={TOYS[i].wave} />
           </group>
         </group>
-      ))}
+        ),
+      )}
     </>
   )
 }
