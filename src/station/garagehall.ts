@@ -549,15 +549,17 @@ export function hallSolids() {
     const [x1, z1] = hallToWorld(r1, d1)
     out.push([x0, z0, x1, z1, rad])
   }
-  for (const c of CASES) line(c.right - 0.9, c.deep + 0.6, c.right + 0.9, c.deep + 0.6, 0.6)
-  line(-HW + 0.4, TOOLS.deep - 1.1, -HW + 0.4, TOOLS.deep + 1.1, 0.45)
-  line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5)
-  line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42)
   // A box (rounded by `r`) round a footprint `wr` across by `wd` deep, so its corners stop you where they are seen.
   const box = (right: number, deep: number, wr: number, wd: number, r: number) => {
     const [x, z] = hallToWorld(right, deep)
     out.push([x, z, 1, 0, wr / 2 - r, wd / 2 - r, r])
   }
+  // The armour case from its back to its glass, post to post.
+  for (const c of CASES) box(c.right, c.deep + 0.57, 2.5, 1.14, 0.05)
+  // The roller chest under the tool wall, and the two red roller cabinets by the entrance.
+  box(-HW + 0.4, TOOLS.deep, 0.8, 2.27, 0.05)
+  box(-(HW - 0.45), 1.525, 0.68, 1.7, 0.05)
+  line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42)
   // The arcade cabinet from its back to the front of its control deck; you stand at the deck to play.
   box(ARCADE.right, ARCADE.deep + 0.175, 0.84, 1.15, 0.05)
   // The lift's posts, to the edge of their base plates; its lowered arms can be stepped over.
