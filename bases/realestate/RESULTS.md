@@ -24,6 +24,7 @@ Each model has a shortest clip it will generate (Seedance 4s, Kling 3s, Runway 2
 | ffmpeg Ken Burns (control), synthetic demo frames | 0.955 | 0.906 | 1.9x | 0 | measured (re-scored 2026-11-11) |
 | ffmpeg Ken Burns (control), **real photos** (Penfield House test set) | 0.989 | 0.346 | 2.5x | 0 | measured 2026-11-11 |
 | Runway Gen-4 Turbo, **real photos** (Penfield, shots 1/3/4 only) | 0.886 (0.862-0.924) | 0.231 (control, same 3 shots: 0.186) | 1.3x | 0 | measured 2026-12-06, $0.75 actually spent |
+| Higgsfield Kling o3 start/end frame (pro, 5 s), **real photos** (Ridge Rd, 9 clips scored of 10 bought) | 0.921 (0.795-0.972) | 0.40 | 1.2-2.2x | 8 of 9 ("ends off-photo"; 1 also "opens off-photo") | measured 2026-12-06 at full-frame SSIM; at 128 px 6 of 9 land at 0.97+ (see below). 62.5 credits = $3.06 |
 | Seedance 2.0 Fast | — | — | — | — | simulated — no key |
 | Kling 3.0 Pro | — | — | — | — | simulated — no key |
 | Runway Gen-4 Turbo | — | — | — | — | simulated — no key |
@@ -76,3 +77,30 @@ Markus's correction: single-photo motion (every row above) is not a walkthrough.
 Quote for the Penfield set, `kling_o3_flf`, 5 s (from `higgsfield generate cost`, matches the method doc): std 5, pro 6.25, 4k 30 credits per clip. Eight transitions (one hard cut before the bedrooms) at pro: 50 credits = $2.45 at $0.049/credit, of the 554.8 on the account. A three-clip trial is 18.75 credits, about $0.92. Compare Runway single-image: $0.15 per 3 s clip with no end frame.
 
 Still missing for a verdict: the paid trial (needs Markus's yes), then his eyes on whether the moves read as one walk.
+
+
+## Second model scored: Kling o3 start/end frame on Ridge Rd (2026-12-06, free QC; clips already bought)
+
+Ridge Rd's 117 Ridge Rd listing photos, internal test only (client folder, not in git). Higgsfield `kling_o3_flf`, pro, 5 s, 1764x1176, nine clips scored with `python3 transitions.py qc` (t-07 was still rendering in a background run; rerun `qc` to add it). Control is the free ffmpeg crossfade of the same pairs (`transitions.py control`).
+
+| Clip | Opening SSIM | Closing SSIM (full frame) | Closing SSIM (128 px) | Jump | QC flag |
+|---|---:|---:|---:|---:|---|
+| t-01 exterior to entry | 0.795 | 0.696 | 0.888 | 2.2x | opens and ends off-photo |
+| t-02 | 0.944 | 0.809 | 0.896 | 1.6x | ends off |
+| t-03 | 0.878 | 0.764 | 0.852 | 1.7x | ends off |
+| t-04 | 0.972 | 0.740 | 0.968 | 1.3x | ends off |
+| t-05 | 0.959 | 0.745 | 0.994 | 1.5x | ends off |
+| t-06 (not used in the tour) | 0.944 | 0.757 | 0.832 | 1.2x | ends off |
+| t-08 | 0.940 | 0.780 | 0.985 | 1.4x | ends off |
+| t-09 | 0.947 | 0.842 | 0.997 | 1.8x | ends off |
+| t-10 | 0.912 | 0.914 | 0.998 | 1.8x | clean |
+| **Crossfade control, all ten pairs** | 0.988-0.992 | 0.986-0.991 | | 175-1429x (meaningless, see above) | every clip |
+
+How to read it:
+
+- **Every Kling clip is smooth.** Jump ratio 1.2-2.2x on all nine, no morph spikes; Runway's single-image trial was 1.3x. The camera really travels (drift 0.32-0.50 against a crossfade that holds still).
+- **The closing numbers overstate the miss.** The 0.85 floor was set against the crossfade, which lands on the exact photo pixels. Looking at the last frame next to the target photo for t-04 and t-10, they are the same room, same furniture, with the framing shifted a few percent; full-frame SSIM punishes that hard. Scored at 128 px (blur out the small shift), t-04, t-05, t-08, t-09 and t-10 land at 0.97-1.00, t-01, t-02 and t-03 at 0.85-0.90, and only t-06 (0.83) is a visible miss: it ends on the powder room from a closer, different angle (mirror smaller and offset, light fixture missing).
+- **Opening SSIM 0.92 mean vs Runway's 0.886** is not like-for-like (different photos, and Kling has the photo as its first frame by design); t-01 (0.795) is the outlier, a visible zoom-in on the facade.
+- **Cost.** 10 clips bought = 62.5 credits = $3.06 (balance 554.8 -> 492.3, matches the ledger). $0.31 per 5 s clip against Runway's $0.15 per 3 s with no end frame; per second of finished walkthrough Kling is about $0.061 vs Runway $0.05, and only Kling delivers a room-to-room move.
+- **Not yet answered:** Markus's eyes on the clips (do the moves read as one walk, does the room stay the room). These numbers say the clips are smooth and mostly land; they cannot say they look good. Cut for him: `out/ridge-rd/cut-kling/walkthrough-16x9-draft.mp4`.
+- **Suggested change, not made:** the closing check should compare at low resolution (or after aligning), otherwise it flags nine good clips of nine. Left alone because it changes the QC contract that `tests/` pins; say if you want it.
