@@ -1,31 +1,34 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { EASELS, RUG, standAt, type Standing } from './artplan'
+import { COUCH, PLINTHS, RUG, standAt } from './artplan'
 import { useStation } from './stationStore'
 import { LAMP } from '../lib/roomlight'
 
 /**
- * Markus's floor-standing pieces (artplan.ts EASELS, RUG), from his own images in
- * public/station/art at their own proportions: the two money canvases on dark timber easels either
- * side of the garage portal, and the KEEP OFF rug on the gallery floor. Like the wall pictures
- * (art.tsx) they carry their own emissive map, scaled by the room's light, since the room has no
- * real lights. Hidden in Command, as the rest of the house's art.
+ * The gallery's floor pieces (artplan.ts RUG, COUCH, PLINTHS), facing the art wall: the gorilla couch
+ * (Markus's model, life size, about 1.85 m tall), the
+ * KEEP OFF rug from Markus's image under its front edge, and Bearbricks on two walnut plinths either
+ * side, a large and a small on each, wearing Markus's own pictures. Like the wall pictures (art.tsx)
+ * the images carry their own emissive map, scaled by the room's light. Hidden in Command.
  */
 
+/** Rotation that turns a group's +z towards the room's centre; add PI to face the wall. */
 const facing = (x: number, z: number) => Math.atan2(-x, -z)
-/** How far back the easel leans, and the ledge the canvas stands on. */
-const LEAN = 0.17
-const LEDGE = 0.92
 
-type Mats = { wood: THREE.Material; frame: THREE.Material; edge: THREE.Material }
+/** The Bearbricks' skins (Markus's images), two per plinth, and their heights in metres: large, small. */
+const SKINS = ['money-pop.jpg', 'art1.jpg', 'ghost.jpg', 'kaws-comfort.jpg']
+const BRICK_H = [0.72, 0.3]
+
+type Mats = { edge: THREE.Material; walnut: THREE.Material; brass: THREE.Material }
 
 function useMats(): Mats {
   const m = useMemo<Mats>(
     () => ({
-      wood: new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.62, metalness: 0.02 }),
-      frame: new THREE.MeshStandardMaterial({ color: '#0d0d0f', roughness: 0.4, metalness: 0.35 }),
       edge: new THREE.MeshStandardMaterial({ color: '#0f3313', roughness: 1 }),
+      walnut: new THREE.MeshStandardMaterial({ color: '#3a2618', roughness: 0.5, metalness: 0.02 }),
+      brass: new THREE.MeshStandardMaterial({ color: '#b8924c', roughness: 0.3, metalness: 0.9 }),
     }),
     [],
   )
@@ -33,63 +36,12 @@ function useMats(): Mats {
   return m
 }
 
-function useGlow(k: number) {
+function Glow({ tex, k, roughness = 0.5, offset = false }: { tex: THREE.Texture; k: number; roughness?: number; offset?: boolean }) {
   const ref = useRef<THREE.MeshStandardMaterial>(null)
   useFrame(() => {
     if (ref.current) ref.current.emissiveIntensity = k * LAMP.ceiling
   })
-  return ref
-}
-
-function Easel({ piece, tex, mats }: { piece: Standing; tex: THREE.Texture; mats: Mats }) {
-  const img = tex.image as { width: number; height: number }
-  const w = piece.w
-  const h = (w * img.height) / img.width
-  const p = standAt(piece)
-  const face = useGlow(0.62)
-  // The easel is cut to its canvas: the mast stops just over the top edge.
-  const LEG = LEDGE + h + 0.02
-  const spread = 0.34
-  // Front legs splay out from the head; the back leg props it.
-  const legTilt = Math.atan2(spread, LEG)
-  return (
-    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z)}>
-      <group rotation-x={-LEAN}>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * spread * 0.5, LEG / 2, 0]} rotation-z={s * legTilt} material={mats.wood}>
-            <boxGeometry args={[0.04, LEG + 0.04, 0.03]} />
-          </mesh>
-        ))}
-        {/* Mast up the middle, head block, ledge with its lip. */}
-        <mesh position={[0, (LEG + 0.14) / 2, -0.025]} material={mats.wood}>
-          <boxGeometry args={[0.045, LEG + 0.14, 0.028]} />
-        </mesh>
-        <mesh position={[0, LEDGE - 0.02, 0.04]} material={mats.wood}>
-          <boxGeometry args={[Math.max(0.8, w * 0.6), 0.03, 0.09]} />
-        </mesh>
-        <mesh position={[0, LEDGE + 0.005, 0.08]} material={mats.wood}>
-          <boxGeometry args={[Math.max(0.8, w * 0.6), 0.03, 0.012]} />
-        </mesh>
-        <mesh position={[0, LEDGE + h + 0.08, 0.0]} material={mats.wood}>
-          <boxGeometry args={[0.12, 0.05, 0.07]} />
-        </mesh>
-        {/* The canvas, in a thin black float frame. */}
-        <group position={[0, LEDGE + h / 2 + 0.02, 0.035]}>
-          <mesh material={mats.frame}>
-            <boxGeometry args={[w + 0.05, h + 0.05, 0.035]} />
-          </mesh>
-          <mesh position={[0, 0, 0.0185]}>
-            <planeGeometry args={[w, h]} />
-            <meshStandardMaterial ref={face} map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.62} roughness={0.55} metalness={0} envMapIntensity={0.25} />
-          </mesh>
-        </group>
-      </group>
-      {/* Back leg. */}
-      <mesh position={[0, LEG * 0.46, -0.42]} rotation-x={0.28} material={mats.wood}>
-        <boxGeometry args={[0.035, LEG * 0.95, 0.03]} />
-      </mesh>
-    </group>
-  )
+  return <meshStandardMaterial ref={ref} map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={k} roughness={roughness} metalness={0} envMapIntensity={0.2} polygonOffset={offset} polygonOffsetFactor={offset ? -1 : 0} />
 }
 
 function Rug({ tex, mats }: { tex: THREE.Texture; mats: Mats }) {
@@ -97,7 +49,6 @@ function Rug({ tex, mats }: { tex: THREE.Texture; mats: Mats }) {
   const w = RUG.w
   const d = (w * img.height) / img.width
   const p = standAt(RUG)
-  const face = useGlow(0.32)
   return (
     <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z)}>
       <mesh position={[0, 0.007, 0]} material={mats.edge}>
@@ -105,13 +56,93 @@ function Rug({ tex, mats }: { tex: THREE.Texture; mats: Mats }) {
       </mesh>
       <mesh position={[0, 0.0145, 0]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial ref={face} map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.32} roughness={0.95} metalness={0} envMapIntensity={0.15} polygonOffset polygonOffsetFactor={-1} />
+        <Glow tex={tex} k={0.32} roughness={0.95} offset />
       </mesh>
     </group>
   )
 }
 
-const FILES = [...EASELS.map((e) => e.file), RUG.file]
+/** The gorilla couch: Markus's model (public/station/hf/gorilla.glb, 1.1 m tall as made), set at life size, front to the wall. */
+const GORILLA = '/station/hf/gorilla.glb'
+const GORILLA_H = 1.85
+
+function GorillaCouch() {
+  const p = standAt(COUCH)
+  const { scene } = useGLTF(GORILLA, false)
+  const model = useMemo(() => {
+    const m = scene.clone(true)
+    const box = new THREE.Box3().setFromObject(m)
+    const k = GORILLA_H / (box.max.y - box.min.y)
+    m.scale.setScalar(k)
+    m.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k)
+    return m
+  }, [scene])
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z) + Math.PI}>
+      <primitive object={model} />
+    </group>
+  )
+}
+
+/** A Bearbrick `h` metres tall, feet at the origin, in one of Markus's pictures. */
+function Bearbrick({ h, tex, x }: { h: number; tex: THREE.Texture; x: number }) {
+  const paint = <Glow tex={tex} k={0.45} roughness={0.35} />
+  return (
+    <group position={[x, 0, 0]} scale={h}>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.1, 0.15, 0]}>
+          <boxGeometry args={[0.17, 0.3, 0.2]} />
+          {paint}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.34, 0]}>
+        <boxGeometry args={[0.4, 0.1, 0.22]} />
+        {paint}
+      </mesh>
+      <mesh position={[0, 0.51, 0]}>
+        <boxGeometry args={[0.36, 0.26, 0.21]} />
+        {paint}
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.245, 0.5, 0]} rotation-z={k * 0.08}>
+          <boxGeometry args={[0.11, 0.27, 0.13]} />
+          {paint}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.79, 0]} scale={[0.27, 0.2, 0.23]}>
+        <sphereGeometry args={[1, 28, 18]} />
+        {paint}
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.17, 0.97, 0]} rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.075, 0.075, 0.06, 20]} />
+          {paint}
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function Plinth({ at, skins, mats }: { at: { deg: number; r: number }; skins: THREE.Texture[]; mats: Mats }) {
+  const p = standAt(at)
+  const top = 0.42
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z) + Math.PI}>
+      <mesh position={[0, top / 2, 0]} material={mats.walnut}>
+        <boxGeometry args={[0.6, top, 0.46]} />
+      </mesh>
+      <mesh position={[0, top + 0.006, 0]} material={mats.brass}>
+        <boxGeometry args={[0.62, 0.012, 0.48]} />
+      </mesh>
+      <group position={[0, top + 0.012, 0]}>
+        <Bearbrick h={BRICK_H[0]} tex={skins[0]} x={-0.08} />
+        <Bearbrick h={BRICK_H[1]} tex={skins[1]} x={0.2} />
+      </group>
+    </group>
+  )
+}
+
+const FILES = [RUG.file, ...SKINS]
 
 function Pieces() {
   const gl = useThree((s) => s.gl)
@@ -124,12 +155,14 @@ function Pieces() {
     }
   }, [loaded, gl])
   const mats = useMats()
+  const skins = loaded.slice(1)
   return (
     <group visible={inside}>
-      {EASELS.map((e, i) => (
-        <Easel key={e.id} piece={e} tex={loaded[i]} mats={mats} />
+      <Rug tex={loaded[0]} mats={mats} />
+      <GorillaCouch />
+      {PLINTHS.map((at, i) => (
+        <Plinth key={i} at={at} skins={skins.slice(i * 2, i * 2 + 2)} mats={mats} />
       ))}
-      <Rug tex={loaded[EASELS.length]} mats={mats} />
     </group>
   )
 }

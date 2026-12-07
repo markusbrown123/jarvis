@@ -5,32 +5,35 @@ export type Piece = { id: string; file: string; w: number; y: number; at: Spot; 
 
 /** `w` is the width in metres; the height follows the image's own proportions. `y` is the centre's height. */
 export const REAL_ART: Piece[] = [
-  { id: 'monogram', file: 'art1.jpg', w: 2.3, y: 2.15, at: { wall: 'house', deg: 196.4 }, replaces: 'faces' },
-  { id: 'eagle', file: 'art3.jpeg', w: 3.0, y: 2.0, at: { wall: 'house', deg: 208.7 }, replaces: 'gotham' },
-  { id: 'comfort', file: 'kaws-comfort.jpg', w: 1.7, y: 1.95, at: { wall: 'house', deg: 220.9 }, replaces: 'companion' },
-  { id: 'head', file: 'art2.jpeg', w: 1.9, y: 2.2, at: { wall: 'house', deg: 233.2 }, replaces: 'page' },
+  // The gallery wall, hung salon-style: sizes and gaps differ, centres step up and down. The crumpled
+  // $100 is the main piece, 5 m wide; the pop-art $100 is the second wide piece at the wall's end;
+  // Comfort hangs over the head, a stacked pair.
+  { id: 'ghost', file: 'ghost.jpg', w: 0.95, y: 1.75, at: { wall: 'house', deg: 186.9 } },
+  { id: 'monogram', file: 'art1.jpg', w: 1.3, y: 2.75, at: { wall: 'house', deg: 192.7 }, replaces: 'faces' },
+  { id: 'money-crumpled', file: 'money-crumpled.jpg', w: 5.0, y: 2.25, at: { wall: 'house', deg: 206.5 }, replaces: 'gotham' },
+  { id: 'comfort', file: 'kaws-comfort.jpg', w: 0.95, y: 3.0, at: { wall: 'house', deg: 219.8 }, replaces: 'companion' },
+  { id: 'eagle', file: 'art3.jpeg', w: 1.7, y: 2.6, at: { wall: 'house', deg: 226.5 } },
+  { id: 'head', file: 'art2.jpeg', w: 0.8, y: 1.4, at: { wall: 'house', deg: 219.8 }, replaces: 'page' },
+  { id: 'money-pop', file: 'money-pop.jpg', w: 3.0, y: 2.15, at: { wall: 'house', deg: 237.0 } },
   { id: 'tension', file: 'kaws-tension-no-2.jpg', w: 1.9, y: 3.0, at: { wall: 'garage', right: 8.7 } },
-  // The graffiti ghost canvas: the gallery wall's glass end, between the pillar and the monogram.
-  { id: 'ghost', file: 'ghost.jpg', w: 1.25, y: 1.95, at: { wall: 'house', deg: 187.4 } },
 ]
-
-/**
- * Pieces that stand on the floor (decor.tsx). The two money canvases on easels flanking the garage
- * portal, each between the portal and its companion sculpture, facing the console, so they read
- * from the console and from the garage mouth; the KEEP OFF rug on the gallery floor in front of
- * the four wall pieces, its text upright to someone coming from the console.
- * `deg`/`r` as on the house wall (HOUSE: from +X towards -Z). Images keep their own proportions.
- */
-export type Standing = { id: string; file: string; w: number; deg: number; r: number }
-export const EASELS: Standing[] = [
-  { id: 'money-pop', file: 'money-pop.jpg', w: 1.5, deg: 251, r: 13.3 },
-  { id: 'money-crumpled', file: 'money-crumpled.jpg', w: 1.4, deg: 289, r: 13.3 },
-]
-export const RUG: Standing = { id: 'keep-off', file: 'rug-keepoff.jpg', w: 2.6, deg: 214.8, r: 11.4 }
-export const standAt = (p: Standing) => {
-  const a = (p.deg * Math.PI) / 180
-  return { x: p.r * Math.cos(a), z: -p.r * Math.sin(a) }
-}
 
 /** The drawn pieces (artwork.ts ids) that give up their slot on the house wall. */
 export const REPLACED: string[] = REAL_ART.flatMap((p) => (p.replaces ? [p.replaces] : []))
+
+/**
+ * The gallery's seating (decor.tsx), facing the wall: the gorilla couch, the KEEP OFF rug under its
+ * front edge, and Bearbricks on two walnut plinths either side of it, a large and a small on each.
+ * `deg`/`r` as on the house wall (HOUSE: from +X towards -Z). Clear of the turntable at 200 degrees.
+ */
+export type Standing = { id: string; file: string; w: number; deg: number; r: number }
+export const RUG: Standing = { id: 'keep-off', file: 'rug-keepoff.jpg', w: 2.6, deg: 218, r: 11.3 }
+export const COUCH = { deg: 218, r: 10.0 }
+export const PLINTHS = [
+  { deg: 209.4, r: 10.2 },
+  { deg: 226.6, r: 10.2 },
+]
+export const standAt = (p: { deg: number; r: number }) => {
+  const a = (p.deg * Math.PI) / 180
+  return { x: p.r * Math.cos(a), z: -p.r * Math.sin(a) }
+}
