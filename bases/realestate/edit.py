@@ -136,23 +136,61 @@ def probe_duration(path: pathlib.Path) -> float:
     return float(out)
 
 
-def video_chain(w: int, h: int) -> str:
+def video_chain(w: int, h: int, pan: tuple[float, float, float] | None = None) -> str:
+    """Fit the picture to w x h. Centre crop by default; with pan=(x0, x1, seconds) the
+    crop window instead slides from x0 to x1 (0 = left edge, 1 = right edge of the
+    spare width) with a smoothstep ease, so a 9:16 cut gets a camera move of its own."""
+    if pan is None:
+        return ",".join([f"scale={w}:{h}:force_original_aspect_ratio=increase",
+                         f"crop={w}:{h}", f"fps={FPS}", "format=yuv420p"])
+    x0, x1, dur = pan
+    p = f"(t/{max(dur, 0.1):.3f})"
+    ease = f"({p}*{p}*(3-2*{p}))"
     return ",".join([f"scale={w}:{h}:force_original_aspect_ratio=increase",
-                     f"crop={w}:{h}", f"fps={FPS}", "format=yuv420p"])
+                     f"crop={w}:{h}:x='(iw-{w})*({x0:.4f}+({x1 - x0:.4f})*{ease})':y=0",
+                     f"fps={FPS}", "format=yuv420p"])
+
+
+PAN_SPAN = 0.30          # how much of the spare width the portrait window slides over one clip
+PAN_LIMITS = (0.05, 0.95)
+
+
+def plan_pans(rows: list[dict]) -> list[tuple[float, float]]:
+    """A 9:16 window path per row, in order. Each row is {"dir": -1|0|1 (preferred
+    direction, 0 = no preference), "joined": bool (starts on the previous row's last
+    frame, so the window must too)}. With no preference the window ping-pongs, so
+    consecutive rooms do not all drift the same way; a move that would leave the
+    frame turns round instead."""
+    paths, cursor, last = [], 0.5, -1
+    for r in rows:
+        d = r.get("dir") or -last
+        start = cursor if r.get("joined") else 0.5 - d * PAN_SPAN / 2
+        end = start + d * PAN_SPAN
+        if not PAN_LIMITS[0] <= end <= PAN_LIMITS[1]:
+            d = -d
+            start = cursor if r.get("joined") else 0.5 - d * PAN_SPAN / 2
+            end = start + d * PAN_SPAN
+        end = min(max(end, PAN_LIMITS[0]), PAN_LIMITS[1])
+        paths.append((round(start, 4), round(end, 4)))
+        cursor, last = end, d
+    return paths
 
 
 def encode(src_args: list[str], dst: pathlib.Path, duration: float, w: int, h: int,
-           caption: str | None, caption_from: float = 0.0, label: str | None = None) -> None:
+           caption: str | None, caption_from: float = 0.0, label: str | None = None,
+           pan: tuple[float, float] | None = None) -> None:
     """One shot to a captioned, normalised clip. src_args are the ffmpeg input
     options for input 0. `label` is the AI-disclosure tag, burned in for the
-    whole clip (never skipped: if it can't be drawn, this raises)."""
+    whole clip (never skipped: if it can't be drawn, this raises). `pan` =
+    (x0, x1): slide the crop window from x0 to x1 over the clip (see video_chain)."""
+    chain = video_chain(w, h, (*pan, duration) if pan else None)
     base = ["ffmpeg", "-y", "-loglevel", "error", *src_args]
     tail = ["-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(FPS), str(dst)]
     use_caption = bool(caption and captions_available())
     if label and not captions_available():
         raise RuntimeError("label requested but overlays are unavailable (need Pillow, a font file, ffmpeg overlay)")
     if not (use_caption or label):
-        subprocess.run([*base, "-vf", video_chain(w, h), *tail], check=True)
+        subprocess.run([*base, "-vf", chain, *tail], check=True)
         return
     with tempfile.TemporaryDirectory() as td:
         inputs, nxt = [], 1
@@ -167,25 +205,27 @@ def encode(src_args: list[str], dst: pathlib.Path, duration: float, w: int, h: i
             label_png(label, w, h, lpng)
             inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(lpng)]
             label_in = nxt
-        graph = caption_graph(video_chain(w, h).removesuffix(",format=yuv420p"),
+        graph = caption_graph(chain.removesuffix(",format=yuv420p"),
                               duration, w, h, caption_from, caption_in, label_in)
         subprocess.run([*base, *inputs, "-filter_complex", graph, *tail], check=True)
 
 
 def normalise(src: pathlib.Path, dst: pathlib.Path, duration: float,
               w: int, h: int, caption: str | None, start: float = 0.0,
-              caption_from: float = 0.0, label: str | None = None) -> None:
-    """Take `duration` seconds from `start`, fit to w x h by centre crop,
-    caption, re-encode."""
+              caption_from: float = 0.0, label: str | None = None,
+              pan: tuple[float, float] | None = None) -> None:
+    """Take `duration` seconds from `start`, fit to w x h (centre crop, or a
+    sliding window with `pan`), caption, re-encode."""
     encode(["-ss", f"{start:.3f}", "-i", str(src), "-t", f"{duration:.3f}"],
-           dst, duration, w, h, caption, caption_from, label)
+           dst, duration, w, h, caption, caption_from, label, pan)
 
 
 def hold(still: pathlib.Path, dst: pathlib.Path, duration: float,
-         w: int, h: int, caption: str | None, label: str | None = None) -> None:
+         w: int, h: int, caption: str | None, label: str | None = None,
+         pan: tuple[float, float] | None = None) -> None:
     """A still photo held for `duration` seconds, for a photo no transition touches."""
     encode(["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(still)],
-           dst, duration, w, h, caption, 0.0, label)
+           dst, duration, w, h, caption, 0.0, label, pan)
 
 
 def concat(parts: list[pathlib.Path], dst: pathlib.Path) -> None:
@@ -275,10 +315,21 @@ def sequence(shots: list[dict], ps: list[dict]) -> list[dict]:
     return parts
 
 
+def yaw_dir(shots: list[dict], i: int) -> int:
+    """Which way the camera turns from shot i to shot i+1 (clockwise yaw = right = +1),
+    0 when the listing has no headings or the turn is under 10 degrees."""
+    try:
+        d = (shots[i + 1]["geo"]["yaw"] - shots[i]["geo"]["yaw"] + 180) % 360 - 180
+    except (KeyError, IndexError, TypeError):
+        return 0
+    return 0 if abs(d) < 10 else (1 if d > 0 else -1)
+
+
 def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                       outdir: pathlib.Path, draft_fill: bool = False,
                       captions: bool = True, provenance_rows: list[dict] | None = None,
-                      no_holds: bool = False, label: str | None = None) -> dict:
+                      no_holds: bool = False, label: str | None = None,
+                      portrait_pan: bool = True) -> dict:
     """Stitch transition clips (clips/t-NN.mp4, from `transitions.py run`) in
     listing order into the 16:9 and 9:16 cuts, hard cuts where the plan has no
     transition. A missing clip stops the cut, unless draft_fill: then a free
@@ -289,7 +340,12 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
 
     `label` (default: the listing's own "label", set for AI-made sample homes) is
     burned into every segment of both cuts, held stills included, so no frame of
-    a sample leaves without it."""
+    a sample leaves without it.
+
+    The 9:16 cut is not a centre crop of the 16:9 one: its crop window slides
+    across the frame as its own camera move (plan_pans), continuous across the
+    joins where one clip ends on the still the next begins on. portrait_pan=False
+    gives the old static centre crop."""
     import transitions
     label = label if label is not None else listing.get("label")
     if label and not captions_available():
@@ -351,16 +407,25 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                              "duration_s": round(r["dur"], 2),
                              "index": r["part"]["p"]["index"] if r["part"]["kind"] == "clip" else None}
                             for r in rows]}
+    pans = plan_pans([{"dir": yaw_dir(shots, r["part"]["p"]["index"] - 1) if r["part"]["kind"] == "clip" else 0,
+                       "joined": r["part"]["kind"] == "clip" and r["part"]["joined"]} for r in rows])
+    if portrait_pan:
+        results["portrait"] = {"mode": "own-move", "span": PAN_SPAN,
+                               "windows": [{"segment": r["label"], "from": a, "to": b}
+                                           for r, (a, b) in zip(rows, pans)]}
+    else:
+        results["portrait"] = {"mode": "centre-crop"}
     for name, (w, h) in ASPECTS.items():
         files = []
         for n, r in enumerate(rows):
             dst = work / f"{name}-{n:02d}.mp4"
             cap = r["caption"] if use_captions else None
+            pan = pans[n] if (portrait_pan and h > w) else None
             if r["source"] == "hold":
-                hold(r["src"], dst, r["dur"], w, h, cap, label)
+                hold(r["src"], dst, r["dur"], w, h, cap, label, pan)
             else:
                 normalise(r["src"], dst, r["dur"], w, h, cap, start=r["start"],
-                          caption_from=r["caption_from"], label=label)
+                          caption_from=r["caption_from"], label=label, pan=pan)
             files.append(dst)
         final = outdir / f"walkthrough-{name}{suffix}.mp4"
         concat(files, final)
@@ -378,7 +443,8 @@ MIN_SEGMENT_SCORE = 7.0   # the audit score a window needs before it may go in a
 
 
 def build_cutplan(plan: dict, base: pathlib.Path, outdir: pathlib.Path,
-                  min_score: float = MIN_SEGMENT_SCORE, label: str | None = None) -> dict:
+                  min_score: float = MIN_SEGMENT_SCORE, label: str | None = None,
+                  portrait_pan: bool = True) -> dict:
     """A cut made of audited windows of the bought clips, joined by motion-blur
     whips / speed-ramp match joins done here in ffmpeg (joins.py), never a
     dissolve. plan = {"listing_id", "label", "clips": dir, "segments": [{"clip":
@@ -416,13 +482,24 @@ def build_cutplan(plan: dict, base: pathlib.Path, outdir: pathlib.Path,
     use_captions = captions_available()
     results = {"ok": True, "walkthrough": True, "label": label or None, "min_score": min_score,
                "outputs": {}, "segments": [{**s, "frames": i["frames"]} for s, (_, i) in zip(segs, prepared)]}
+    def whip_dir(j):
+        return {"right": 1, "left": -1}.get((j or {}).get("dir"), 0) if (j or {}).get("kind") == "whip" else 0
+
+    pans = plan_pans([{"dir": whip_dir(s.get("join_next")),
+                       "joined": n > 0 and (segs[n - 1].get("join_next") or {}).get("kind") == "match"}
+                      for n, s in enumerate(segs)])
+    results["portrait"] = ({"mode": "own-move", "span": PAN_SPAN,
+                            "windows": [{"segment": f"{s['clip']} {s['in']}-{s['out']}", "from": a, "to": b}
+                                        for s, (a, b) in zip(segs, pans)]}
+                           if portrait_pan else {"mode": "centre-crop"})
     for name, (w, h) in ASPECTS.items():
         files = []
         for n, ((src, info), s) in enumerate(zip(prepared, segs)):
             dur = info["frames"] / info["fps"]
             dst = work / f"{name}-{n:02d}.mp4"
             cap = s.get("caption") if use_captions else None
-            normalise(src, dst, dur, w, h, cap, start=0.0, caption_from=min(0.3, dur / 3), label=label)
+            normalise(src, dst, dur, w, h, cap, start=0.0, caption_from=min(0.3, dur / 3), label=label,
+                      pan=pans[n] if (portrait_pan and h > w) else None)
             files.append(dst)
         final = outdir / f"walkthrough-{name}.mp4"
         concat(files, final)
@@ -451,6 +528,8 @@ def main() -> int:
                     "(default: the listing json's \"label\", if it has one)")
     ap.add_argument("--cutplan", help="cut of audited clip windows joined by whips: the plan json "
                     "(see build_cutplan); needs --out")
+    ap.add_argument("--portrait-centre", action="store_true",
+                    help="9:16 as a static centre crop of the frame (the old behaviour) instead of its own sliding-window move")
     ap.add_argument("--min-score", type=float, default=MIN_SEGMENT_SCORE)
     ap.add_argument("--no-holds", action="store_true",
                     help="transition cut: leave out photos no clip touches instead of holding them as stills")
@@ -458,7 +537,8 @@ def main() -> int:
 
     if args.cutplan:
         res = build_cutplan(json.loads(pathlib.Path(args.cutplan).read_text()), pathlib.Path.cwd(),
-                            pathlib.Path(args.out), min_score=args.min_score, label=args.label)
+                            pathlib.Path(args.out), min_score=args.min_score, label=args.label,
+                            portrait_pan=not args.portrait_centre)
         if not res["ok"]:
             print(f"cut skipped: {res['reason']}", file=sys.stderr)
             return 1
@@ -470,7 +550,7 @@ def main() -> int:
                                 pathlib.Path(args.photos), pathlib.Path(args.clips),
                                 pathlib.Path(args.out), draft_fill=args.draft,
                                 captions=not args.no_captions, no_holds=args.no_holds,
-                                label=args.label)
+                                label=args.label, portrait_pan=not args.portrait_centre)
     else:
         if not args.shots:
             ap.error("give --shots (one clip per photo) or --listing/--photos/--clips (transitions)")

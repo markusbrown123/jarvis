@@ -245,5 +245,57 @@ class T(unittest.TestCase):
         self.assertIn("label", r["reason"])
 
 
+class PortraitPan(unittest.TestCase):
+    """The 9:16 cut has its own camera move: a sliding crop window, not a centre crop."""
+
+    def test_plan_pans_pingpong_and_stay_in_frame(self):
+        paths = edit.plan_pans([{"joined": False}, {"joined": True}, {"joined": True}, {"joined": True}])
+        for a, b in paths:
+            self.assertTrue(0.05 <= a <= 0.95 and 0.05 <= b <= 0.95)
+            self.assertAlmostEqual(abs(b - a), edit.PAN_SPAN, places=3)
+        self.assertEqual([paths[i][1] for i in range(3)], [paths[i + 1][0] for i in range(3)])
+        self.assertNotEqual(paths[0][1] > paths[0][0], paths[1][1] > paths[1][0])
+
+    def test_plan_pans_follow_yaw_and_turn_round_at_the_edge(self):
+        right = edit.plan_pans([{"dir": 1}])[0]
+        left = edit.plan_pans([{"dir": -1}])[0]
+        self.assertGreater(right[1], right[0])
+        self.assertLess(left[1], left[0])
+        run = edit.plan_pans([{"dir": 1, "joined": True}] * 4)
+        self.assertTrue(all(0.05 <= b <= 0.95 for _, b in run))
+
+    def test_yaw_dir(self):
+        shots = [{"geo": {"yaw": 0}}, {"geo": {"yaw": 40}}, {"geo": {"yaw": 42}}, {}]
+        self.assertEqual([edit.yaw_dir(shots, i) for i in range(4)], [1, 0, 0, 0])
+        self.assertEqual(edit.yaw_dir([{"geo": {"yaw": 350}}, {"geo": {"yaw": 10}}], 0), 1)
+
+    def test_portrait_window_slides_and_landscape_is_untouched(self):
+        import tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            img = Image.new("RGB", (640, 360))
+            img.putdata([(int(x / 640 * 255), 0, 0) for _ in range(360) for x in range(640)])
+            for n in (1, 2):
+                img.save(d / f"{n:02d}.png")
+            lst = {"listing_id": "t", "shots": [{"file": "01.png", "room": "a"}, {"file": "02.png", "room": "b"}]}
+            own = edit.build_transitions(lst, d, d / "clips", d / "own", draft_fill=True)
+            ctr = edit.build_transitions(lst, d, d / "clips", d / "ctr", draft_fill=True, portrait_pan=False)
+            self.assertEqual(own["portrait"]["mode"], "own-move")
+            self.assertEqual(ctr["portrait"]["mode"], "centre-crop")
+
+            def red(path, t):
+                f = d / "f.png"
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(t), "-i", path, "-frames:v", "1",
+                                "-vf", "crop=100:100:in_w/2-50:in_h/2-50", str(f)], check=True)
+                return sum(p[0] for p in Image.open(f).convert("RGB").getdata()) / 10000
+
+            p_own, p_ctr = own["outputs"]["9x16"]["path"], ctr["outputs"]["9x16"]["path"]
+            self.assertGreater(red(p_own, 4.5) - red(p_own, 0.1), 10)       # window slid right
+            self.assertAlmostEqual(red(p_ctr, 4.5), red(p_ctr, 0.1), delta=3)  # centre crop is static
+            self.assertEqual(subprocess.run(["cmp", own["outputs"]["16x9"]["path"], ctr["outputs"]["16x9"]["path"]],
+                                            capture_output=True).returncode, 0)  # 16:9 byte-identical
+
+
 if __name__ == "__main__":
     unittest.main()
