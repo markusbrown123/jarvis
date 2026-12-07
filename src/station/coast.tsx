@@ -82,6 +82,8 @@ function landGeometry(na: number, nr: number) {
   return g
 }
 
+/** Daytime body colours of the dots on the coast road (linear, dark so they read against the tarmac). */
+const BODIES = [[0.05, 0.05, 0.06], [0.45, 0.45, 0.47], [0.02, 0.02, 0.03], [0.5, 0.1, 0.08], [0.12, 0.18, 0.3]]
 function rng(seed: number) {
   let s = seed
   return () => (s = (s * 16807) % 2147483647) / 2147483647
@@ -372,9 +374,9 @@ export function Coast({ graphics }: { graphics: Graphics }) {
     return mesh
   }, [built, mats])
 
-  // Traffic after dark, kept faint: a few soft points of light gliding
-  // along the road, white headlights one way and red tail lights the other,
-  // each with its own slow twinkle.
+  // Traffic: a few dots gliding along the road, dark bodies by day. After
+  // dark about two thirds of them are out, as white headlights one way and
+  // red tail lights the other, each with its own slow twinkle.
   const cars = useMemo(() => {
     const N = Math.min(16, Math.floor(built.lane.length / 90))
     const g = new THREE.BufferGeometry()
@@ -383,7 +385,7 @@ export function Coast({ graphics }: { graphics: Graphics }) {
     const r = rng(77)
     const list = Array.from({ length: N }, (_, i) => {
       const dir = i % 2 ? 1 : -1
-      return { at: r() * built.lane.length, dir, speed: 12 + r() * 8, rgb: dir > 0 ? [0.7, 0.65, 0.55] : [0.8, 0.04, 0.03], rate: 1.2 + r() * 1.8, phase: r() * 6.28 }
+      return { at: r() * built.lane.length, dir, speed: 12 + r() * 8, rgb: dir > 0 ? [0.7, 0.65, 0.55] : [0.8, 0.04, 0.03], body: BODIES[Math.floor(r() * BODIES.length)], rate: 1.2 + r() * 1.8, phase: r() * 6.28 }
     })
     return { g, list }
   }, [built])
@@ -392,14 +394,18 @@ export function Coast({ graphics }: { graphics: Graphics }) {
     // The lights come on as it gets dark.
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.5) / 4))
     mats.dots.opacity = dusk
-    mats.cars.opacity = dusk
+    mats.cars.opacity = 0.85 + 0.15 * dusk
     mats.glass.emissiveIntensity = dusk * 1.6
-    if (dusk <= 0) return
     const p = cars.g.attributes.position as THREE.BufferAttribute
     const col = cars.g.attributes.color as THREE.BufferAttribute
     const T = clock.elapsedTime
     const L = built.lane
+    const out = dusk > 0.6 ? Math.ceil((cars.list.length * 2) / 3) : cars.list.length
     cars.list.forEach((c, i) => {
+      if (i >= out) {
+        p.setXYZ(i, 0, -1e5, 0)
+        return
+      }
       // The road's points are about 1.6 m apart.
       c.at = (c.at + (c.dir * c.speed * Math.min(dt, 0.1)) / 1.6 + L.length) % L.length
       const a = L[Math.floor(c.at)]
@@ -407,7 +413,7 @@ export function Coast({ graphics }: { graphics: Graphics }) {
       const t = c.at % 1
       p.setXYZ(i, a.x + (b.x - a.x) * t, Math.max(a.y, b.y) + 1.0, a.z + (b.z - a.z) * t)
       const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(T * c.rate + c.phase)) * (0.8 + 0.2 * Math.sin(T * 7.3 + c.phase * 3))
-      col.setXYZ(i, c.rgb[0] * k, c.rgb[1] * k, c.rgb[2] * k)
+      col.setXYZ(i, c.body[0] + (c.rgb[0] * k - c.body[0]) * dusk, c.body[1] + (c.rgb[1] * k - c.body[1]) * dusk, c.body[2] + (c.rgb[2] * k - c.body[2]) * dusk)
     })
     p.needsUpdate = true
     col.needsUpdate = true
