@@ -28,6 +28,8 @@ Nothing is ever emailed or texted from here.
 | `public/walkthroughs/` | The listing walkthrough page for agents (its sample tour is made from illustrations, `tools/rooms.py`). |
 | `public/explorer/` | The premium property explorer: scroll a tower, hover a floor, cutaway plan, room views, all from `property.json`. Demo: Calder Tower (fictional). The Calder explorer's Walk this residence opens it (`walk/tower.mjs`). `tools/walk.mjs scaffold|plan|stage` swaps in real photos and Kling clips (`plan` writes a tour's Kling pair list and quote commands). See `../EXPLORER.md`. |
 | `public/explorer/tower/` | The tower website: a cinematic scroll landing page for any tower file (`?p=aurelle`), climb, floor hover cards, plans, ledger, rooms, walk, booking. `tools/tower-site.mjs check|build`, `tools/tower-browser-check.mjs`. See `../EXPLORER.md`. |
+| `public/shared/` | What the tower site and the client template share, and nothing else: the inquiry form (`inquiry.mjs`: markup, checks, the `/api/lead` payload, sending, error and success states), the responsive menu (`nav.mjs`), the gallery lightbox (`gallery.mjs`) and their structural CSS (`parts.css`, styled by the host page's variables). `test/shared.test.mjs`. |
+| `public/studio/`, `studio/` | The premium client template: home, services, project index, case studies, contact, all from one `site.json` (brand, palette, fonts, nav, copy, images, projects, inquiry destination). Sample: Hollis Ward (fictional, `studio/sample/site.json`, kit site `studio-sample`). `node tools/studio-site.mjs check|build [--data …] [--out …]`, `test/studio.test.mjs`, `node tools/studio-journey-check.mjs` (Chromium at 1440 and 390 against `dev.mjs`). See `../TEMPLATE.md`. |
 | `public/explorer/walk/` | Walk mode: floors, then room to room with arrow keys or WASD, from `walk/tours.json`. `tools/walk.mjs stage|check`, `tools/walk-browser-check.mjs`. See `../EXPLORER.md`. |
 | `tools/explorer.mjs`, `tools/explorer-placeholders.mjs` | `check`, `slots`, `placeholders` for an explorer's data and images. No key needed. |
 | `sites/calder.mjs`, `lib/explorer-facts.mjs` | The demo's assistant, its facts written out of the explorer's `property.json`. |
@@ -44,6 +46,8 @@ npm test                                 # the API, end to end, against a stand-
 node tools/ship-browser-check.mjs        # a shipped client site end to end in real Chrome, desktop and phone width (below)
 node tools/live-check.mjs --origin https://<site>.netlify.app --kit $KIT_URL --client <id> --booking <cal link> --name "<business>"   # the same drive against a published client (real model, one test lead; admin key from the Keychain)
 # the explorer demo: http://localhost:8888/explorer/   ·   node tools/explorer.mjs check|slots|placeholders
+node tools/tower-journey-check.mjs --base http://localhost:8888    # the tower website's visitor journey (headless; test leads stay in dev memory)
+node tools/studio-site.mjs build && node tools/studio-journey-check.mjs --base http://localhost:8888   # the client template: rebuild, then its journey
 ```
 
 ## Put it live (Markus, at the Mac)

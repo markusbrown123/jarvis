@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "sample": true,
+  "sampleNote": "Sample client: Hollis Ward is a fictional studio made by Automaton to show this template. The projects, copy and contact details are placeholders, and every photograph is an AI-generated concept image.",
+  "base": "/studio/",
+  "lang": "en",
+  "brand": {
+    "name": "Hollis Ward",
+    "descriptor": "Architecture & Build",
+    "tagline": "Houses, extensions and small buildings, designed and built by one team.",
+    "location": "Hudson Valley, New York"
+  },
+  "theme": {
+    "palette": {
+      "paper": "#f3efe7",
+      "surface": "#e9e3d7",
+      "ink": "#1d1b18",
+      "muted": "#5f5a51",
+      "line": "rgba(29, 27, 24, .16)",
+      "accent": "#3f5a3c",
+      "accentInk": "#f6f3ec",
+      "night": "#171512"
+    },
+    "fonts": {
+      "display": "\"Bricolage Grotesque\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+      "body": "\"Hanken Grotesk\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+      "mono": "\"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+      "files": [
+        { "family": "Bricolage Grotesque", "src": "fonts/bricolage.woff2", "weight": "300 800" },
+        { "family": "Hanken Grotesk", "src": "fonts/hanken.woff2", "weight": "300 800" },
+        { "family": "JetBrains Mono", "src": "fonts/jetbrains-mono.woff2", "weight": "400 700" }
+      ]
+    },
+    "radius": "3px"
+  },
+  "nav": [
+    { "label": "Work", "page": "work" },
+    { "label": "Services", "page": "services" },
+    { "label": "Studio", "page": "home", "hash": "studio" },
+    { "label": "Contact", "page": "contact" }
+  ],
+  "cta": { "label": "Start a project", "page": "contact" },
+  "contact": {
+    "email": "hello@holliswardstudio.example",
+    "phone": "",
+    "area": "Projects across the Hudson Valley and the Catskills",
+    "hours": "Monday to Friday, 9 to 5",
+    "reply": "We answer every inquiry within two working days."
+  },
+  "inquiry": {
+    "site": "studio-sample",
+    "endpoint": "/api/lead",
+    "topicLabel": "Type of project",
+    "other": "Something else",
+    "copy": {
+      "messagePlaceholder": "Where is the site, what would you like to build, and roughly when?",
+      "okBody": "We read every inquiry ourselves and reply within two working days."
+    }
+  },
+  "images": {
+    "meadow": { "src": "img/meadow.jpg", "small": "img/meadow-960.jpg", "alt": "A long, low concrete and charred-timber house set into a meadow slope at dawn, with mist in the valley behind" },
+    "meadowLiving": { "src": "img/meadow-living.jpg", "small": "img/meadow-living-960.jpg", "alt": "The living room of the meadow house: a long window onto grasses and mist, a board-formed concrete wall, an oak floor and a fire" },
+    "detail": { "src": "img/detail.jpg", "small": "img/detail-960.jpg", "alt": "Detail where board-formed concrete meets charred timber cladding and a slim bronze window frame, in low morning light" },
+    "loft": { "src": "img/loft.jpg", "small": "img/loft-960.jpg", "alt": "A converted brick warehouse loft with tall steel windows, a white oak floor, a folded steel stair and a long oak kitchen island" },
+    "cabin": { "src": "img/cabin.jpg", "small": "img/cabin-960.jpg", "alt": "A small silver-larch writing studio among birch trees at dusk, its one large window glowing warm" },
+    "townhouse": { "src": "img/townhouse.jpg", "small": "img/townhouse-960.jpg", "alt": "A brick and glass rear extension opening onto a small planted garden, with a terrazzo kitchen inside" }
+  },
+  "home": {
+    "title": "Quiet buildings, made to last.",
+    "lede": "We design and build houses, extensions and small buildings, with one team from the first sketch to the last coat of oil.",
+    "image": "meadow",
+    "featured": "meadow-house",
+    "statement": "One team draws it, prices it and builds it, so the building you approve on paper is the building you live in.",
+    "studioTitle": "Small enough to know every joint",
+    "studioBody": "Hollis Ward is an architect and a builder working as one studio. We take on a handful of projects a year, keep them close to home, and stay on each one from the survey to the handover.",
+    "workTitle": "Selected work",
+    "servicesTitle": "What we take on",
+    "processTitle": "How a project runs",
+    "process": [
+      { "name": "Site visit", "body": "We walk the site with you, talk through what you need and say honestly whether we are the right team." },
+      { "name": "Design", "body": "Sketches, then drawings and a model, priced as we go so the design never runs ahead of the budget." },
+      { "name": "Permits and price", "body": "We prepare the permit set and a fixed build price, line by line, before anything is built." },
+      { "name": "Build", "body": "Our own crew builds it, with a weekly walk-through and a single person to call." },
+      { "name": "Handover", "body": "A finished building, a maintenance guide and a visit after the first year." }
+    ],
+    "faqTitle": "Questions people ask first",
+    "faq": [
+      { "q": "Do you only build what you design?", "a": "Mostly. We occasionally build another architect's design when it suits how we work; ask and we will say." },
+      { "q": "How early should we get in touch?", "a": "As early as you like. A site visit before you buy land or commit to a plan often saves the most." },
+      { "q": "Where do you work?", "a": "Within about ninety minutes of the studio, so we can be on site every week." },
+      { "q": "What does a project cost?", "a": "It depends on the site and the brief, so we price each one after the first visit rather than quote a rate per square foot." }
+    ],
+    "ctaTitle": "Have a site, or a plan for one?",
+    "ctaBody": "Tell us where it is and what you have in mind. We reply within two working days."
+  },
+  "services": [
+    {
+      "slug": "new-houses",
+      "name": "New houses",
+      "summary": "A whole house, from the first site walk to the keys.",
+      "body": "We place the house on the land first, then design it room by room around how you live, and build it with our own crew.",
+      "includes": ["Site and sun study", "Design, drawings and a physical model", "Permit set and fixed build price", "Construction and handover"],
+      "image": "meadow"
+    },
+    {
+      "slug": "extensions",
+      "name": "Extensions and renovations",
+      "summary": "More room, more light, without losing what you like about the house.",
+      "body": "Rear and side extensions, kitchens opened to the garden, and the careful repair of older houses.",
+      "includes": ["Measured survey of the existing house", "Design options with rough prices", "Structural and permit drawings", "Build, with the house kept liveable where we can"],
+      "image": "townhouse"
+    },
+    {
+      "slug": "conversions",
+      "name": "Conversions",
+      "summary": "Barns, warehouses and outbuildings made into homes and studios.",
+      "body": "We keep the structure that gives an old building its character and bring the rest up to how a home should work today.",
+      "includes": ["Condition survey", "Design around the existing frame", "Insulation, heating and services", "Build and fit-out"],
+      "image": "loft"
+    },
+    {
+      "slug": "small-buildings",
+      "name": "Small buildings",
+      "summary": "Studios, cabins and garden rooms, built to the same standard as a house.",
+      "body": "A room of your own at the end of the garden or in the trees: insulated, heated and made to last.",
+      "includes": ["Siting and design", "Foundations that suit the ground", "Prefabrication in our workshop where it helps", "Installation and finish"],
+      "image": "cabin"
+    }
+  ],
+  "projects": [
+    {
+      "slug": "meadow-house",
+      "title": "Meadow House",
+      "category": "New houses",
+      "service": "new-houses",
+      "place": "Columbia County",
+      "scope": "Design and build",
+      "summary": "A single-storey house set into a meadow slope, so the roof sits at the height of the grass.",
+      "cover": "meadow",
+      "gallery": ["meadow", "meadowLiving", "detail"],
+      "brief": "A retired couple wanted one level to live on, a view of the valley from every main room, and a house that would need little looking after.",
+      "approach": "We cut the house into the slope and kept it to one long bar, with the living rooms along the glass to the south and the bedrooms behind. The walls are board-formed concrete inside and out; the timber is charred, so it needs no paint.",
+      "outcome": "One floor, one material palette and a deep roof that shades the glass in summer and lets the low winter sun in.",
+      "facts": [
+        { "label": "Type", "value": "New house" },
+        { "label": "Materials", "value": "Board-formed concrete, charred larch, oak" }
+      ]
+    },
+    {
+      "slug": "warehouse-loft",
+      "title": "Warehouse Loft",
+      "category": "Conversions",
+      "service": "conversions",
+      "place": "Hudson",
+      "scope": "Design and build",
+      "summary": "The top floor of a brick warehouse made into one open home around a folded steel stair.",
+      "cover": "loft",
+      "gallery": ["loft"],
+      "brief": "Keep the brick, the beams and the big windows; add a kitchen, two bedrooms and a way up to the roof.",
+      "approach": "The new rooms are timber boxes that stop short of the old walls, so the brick and the windows stay whole. A folded steel stair leads to a mezzanine study.",
+      "outcome": "One long room with the light from both ends, and every original window kept.",
+      "facts": [
+        { "label": "Type", "value": "Conversion" },
+        { "label": "Materials", "value": "Existing brick, steel, white oak" }
+      ]
+    },
+    {
+      "slug": "birch-studio",
+      "title": "Birch Studio",
+      "category": "Small buildings",
+      "service": "small-buildings",
+      "place": "Ulster County",
+      "scope": "Design, workshop build and install",
+      "summary": "A writing studio among birch trees, one room and one window.",
+      "cover": "cabin",
+      "gallery": ["cabin"],
+      "brief": "A quiet room for writing, warm enough for winter, out of sight of the house.",
+      "approach": "Built in panels in our workshop and assembled on a few concrete pads, so no tree roots were cut. Larch cladding left to weather to silver.",
+      "outcome": "One room, one picture window facing the trees, and a stove for the winter.",
+      "facts": [
+        { "label": "Type", "value": "Small building" },
+        { "label": "Materials", "value": "Larch, spruce frame, concrete pads" }
+      ]
+    },
+    {
+      "slug": "garden-extension",
+      "title": "Garden Extension",
+      "category": "Extensions and renovations",
+      "service": "extensions",
+      "place": "Kingston",
+      "scope": "Design and build",
+      "summary": "A brick and glass kitchen extension that opens a terraced house to its garden.",
+      "cover": "townhouse",
+      "gallery": ["townhouse"],
+      "brief": "A dark galley kitchen at the back of an old brick townhouse, and a garden nobody used.",
+      "approach": "A brick extension in the same brick as the house, with a wide sliding door and a roof light over the kitchen counter.",
+      "outcome": "The kitchen moved to the garden, and the house now has a room that gets the afternoon sun.",
+      "facts": [
+        { "label": "Type", "value": "Extension" },
+        { "label": "Materials", "value": "Reclaimed brick, terrazzo, oak" }
+      ]
+    }
+  ],
+  "seo": {
+    "home": "Hollis Ward: architecture and build in the Hudson Valley (sample)",
+    "description": "A sample site for an architecture and build studio, made with the Automaton premium template."
+  }
+}

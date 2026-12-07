@@ -2,14 +2,36 @@
 // page's own copy, section order and scroll chapters). Pure functions, no DOM, so the browser mounts the
 // same markup the build tool prerenders for search engines and for a visitor with scripts off.
 import { indexProperty, floorSummary, totals, makeFormat, fill, imageryLabel, isFullFloor } from '../model.mjs'
+import { renderInquiry } from '../../shared/inquiry.mjs'
 
-export const SECTIONS = ['hero', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit']
+export const SECTIONS = ['hero', 'architecture', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'neighbourhood', 'visit', 'inquiry']
 export const FACTS = ['residences', 'floors', 'available', 'from', 'area', 'beds', 'top']
 
 export const LP_COPY = {
   navTower: 'The tower',
   navRooms: 'Rooms',
   navVisit: 'Visit',
+  navArchitecture: 'Architecture',
+  navNeighbourhood: 'Neighbourhood',
+  navInquire: 'Inquire',
+  menuOpen: 'Menu',
+  heroResidences: 'Explore residences',
+  architectureEyebrow: 'The architecture',
+  neighbourhoodEyebrow: 'The neighbourhood',
+  inquiryEyebrow: 'Inquire',
+  inquiryTitle: 'Ask about a residence',
+  inquiryLede: 'Tell us which floor interests you. A member of the sales team replies within one business day, with plans, pricing and a time to visit.',
+  inquiryTopic: 'Residence',
+  inquiryOr: 'Prefer to talk first?',
+  inquireUnit: 'Inquire about this residence',
+  inquire: 'Inquire',
+  details: 'Details',
+  priceOnRequest: 'Price on request',
+  pendingNote: 'Pricing and availability for this floor are confirmed on request.',
+  resPlan: 'Plan',
+  resRooms: 'Rooms',
+  resExplore: 'Explore the floor',
+  quickActions: 'Quick actions',
   heroCta: 'Explore the tower',
   scrollCue: 'Scroll to rise',
   priceFrom: 'From',
@@ -67,7 +89,8 @@ export const LP_COPY = {
 }
 
 export const DEFAULT_SITE = {
-  sections: SECTIONS,
+  // a file with no section list keeps the original page; architecture, neighbourhood and inquiry are opted into
+  sections: ['hero', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit'],
   facts: ['residences', 'floors', 'from', 'area'],
 }
 
@@ -194,6 +217,11 @@ export function buildModel(raw, { system = 'ft', links, asset = (x) => x } = {})
   })
 
   const amenities = (p.amenities ?? []).map((a, i) => ({ n: pad2(i + 1), name: a.name, level: a.level, blurb: a.blurb ?? '' }))
+  // what the inquiry form offers: every residence that is not sold, top floor first, with its price only when the file has one
+  const topics = units
+    .filter((u) => u.status !== 'sold')
+    .sort((a, b) => b.level - a.level)
+    .map((u) => ({ value: u.id, label: `${c.floor} ${u.level} · ${u.name} · ${u.status === 'available' && u.price != null ? f.priceShort(u.price) : u.status === 'available' ? c.priceOnRequest : f.status(u.status)}` }))
 
   const planCtx = Object.fromEntries(plans.map((pl) => [pl.key, { name: pl.name, beds: pl.beds, baths: pl.baths, area: f.area(pl.area), view: pl.view, count: pl.count, available: pl.available, from: pl.from != null ? f.priceShort(pl.from) : '', levelFrom: pl.levelMin, levelTo: pl.levelMax }]))
   const top = (() => {
@@ -228,14 +256,15 @@ export function buildModel(raw, { system = 'ft', links, asset = (x) => x } = {})
     return u ?? plans[0]?.rep ?? units[0]
   })()
 
-  const sections = (site.sections ?? SECTIONS).filter((s) => SECTIONS.includes(s))
+  // a section whose content the file does not have is left out, so its number is not skipped
+  const sections = (site.sections ?? SECTIONS).filter((s) => SECTIONS.includes(s) && (s !== 'architecture' || site.architecture) && (s !== 'neighbourhood' || site.neighbourhood))
   const num = Object.fromEntries(sections.filter((s) => !['hero', 'facts'].includes(s)).map((s, i) => [s, pad2(i + 1)]))
   const hasRooms = plans.some((pl) => pl.rooms.length)
   const seo = {
     title: site.seo?.title ?? (concept ? `${P.name}: concept demo of the Automaton tower website` : `${P.name}${P.location ? `, ${P.location}` : ''}`),
     description: site.seo?.description ?? fillPath(c.towerLede, vars) + ` ${P.name}${P.location ? `, ${P.location}` : ''}.`,
   }
-  return { raw, ix, p, P, f, c, site, tot, vars, concept, full: isFullFloor(raw), plans, ledger, stack, amenities, chapters, facts, walkUnit, num, walkHref: walkUnit ? lk.walk(walkUnit.id) : null, walkRoomHref: walkUnit ? lk.walk(walkUnit.id, walkUnit.rooms.find((r) => r.image)?.id) : null, sections, hasRooms, fromPrice, top, asset, links: lk, label: imageryLabel(p), seo, textCtx }
+  return { raw, ix, p, P, f, c, site, tot, vars, concept, full: isFullFloor(raw), plans, ledger, stack, amenities, chapters, facts, walkUnit, num, walkHref: walkUnit ? lk.walk(walkUnit.id) : null, walkRoomHref: walkUnit ? lk.walk(walkUnit.id, walkUnit.rooms.find((r) => r.image)?.id) : null, sections, hasRooms, fromPrice, top, asset, links: lk, label: imageryLabel(p), seo, textCtx, topics, architecture: site.architecture ?? null, neighbourhood: site.neighbourhood ?? null, amenityImage: site.amenityImage ?? null }
 }
 
 // -------------------------------------------------------------------------------- render
@@ -251,19 +280,24 @@ function statusChip(m, s) {
 export function renderHeader(m) {
   const c = m.c
   const has = (s) => m.sections.includes(s)
+  const form = has('inquiry')
   const nav = [
+    has('architecture') && ['architecture', c.navArchitecture],
     has('tower') && ['tower', c.navTower],
     has('residences') && ['residences', c.navResidences],
-    has('rooms') && m.hasRooms && ['rooms', c.navRooms],
+    has('rooms') && m.hasRooms && !form && ['rooms', c.navRooms],
     has('amenities') && m.amenities.length && ['amenities', c.navAmenities],
-    has('visit') && ['visit', c.navVisit],
+    has('neighbourhood') && ['neighbourhood', c.navNeighbourhood],
+    has('visit') && !form && ['visit', c.navVisit],
+    form && ['inquiry', c.navInquire],
   ].filter(Boolean)
   return `<header class="lp-top" id="lp-top">
   <a class="brand" href="#top" aria-label="${esc(m.P.name)}"><b>${esc(m.P.name)}</b><span>${esc(m.P.location ?? '')}</span></a>
-  <nav aria-label="${esc(c.menu)}">${nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('')}</nav>
+  <nav id="lp-nav" data-nav aria-label="${esc(c.menu)}">${nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('')}</nav>
   <div class="seg unit-toggle" role="group" aria-label="Units"><button type="button" data-act="units" data-v="ft" aria-pressed="true">${esc(c.ft)}</button><button type="button" data-act="units" data-v="m" aria-pressed="false">${esc(c.m)}</button></div>
   <button type="button" class="btn ghost small hide-sm" data-act="tour">${esc(c.tour)}</button>
-  <button type="button" class="btn primary small" data-act="book">${esc(c.book)}</button>
+  ${form ? `<a class="btn primary small" href="#inquiry">${esc(c.navInquire)}</a>` : `<button type="button" class="btn primary small" data-act="book">${esc(c.book)}</button>`}
+  <button type="button" class="lp-menu" data-nav-toggle="(max-width: 1000px)" aria-controls="lp-nav" aria-expanded="false"><span class="sr">${esc(c.menuOpen)}</span><i></i><i></i></button>
 </header>`
 }
 
@@ -287,7 +321,7 @@ export function renderHero(m) {
       <p class="eyebrow plain">${esc(fill(c.heroEyebrow, m.vars))}</p>
       <h1>${words(fill(c.heroTitle, m.vars))}</h1>
       <p class="lede">${esc(fill(c.heroSub, m.vars))}</p>
-      <div class="cta"><a class="btn primary" href="#tower">${esc(c.heroCta)}</a><button type="button" class="btn ghost" data-act="tour">${esc(c.tour)}</button></div>
+      <div class="cta">${m.sections.includes('residences') && m.sections.includes('inquiry') ? `<a class="btn primary" href="#residences">${esc(c.heroResidences)}</a><a class="btn ghost" href="#tower">${esc(c.heroCta)}</a>` : `<a class="btn primary" href="#tower">${esc(c.heroCta)}</a><button type="button" class="btn ghost" data-act="tour">${esc(c.tour)}</button>`}</div>
     </div>
     <p class="lp-cue" id="lp-cue" aria-hidden="true"><span>${esc(c.scrollCue)}</span><i></i></p>
     ${m.concept ? `<p class="lp-tag">${esc(c.conceptTag)}</p>` : ''}
@@ -353,7 +387,7 @@ export function renderPlans(m) {
     <ul class="spec num"><li>${esc(m.f.beds(pl.beds))}</li><li>${esc(m.f.baths(pl.baths))}</li><li>${esc(m.f.area(pl.area))}</li>${m.full ? `<li>${esc(c.wholeFloor)}</li>` : ''}</ul>
     ${pl.view ? `<p class="view"><span>${esc(c.facing)}</span> ${esc(pl.view)}</p>` : ''}
     ${pl.blurb ? `<p class="blurb">${esc(pl.blurb)}</p>` : ''}
-    <div class="lp-plan-foot">${from}<div class="cta"><a class="btn primary small" href="${esc(pl.rep ? m.links.explorer(pl.rep.id) : '#')}">${esc(c.planExplore)}</a>${pl.rep ? `<a class="btn ghost small" href="${esc(m.links.walk(pl.rep.id))}">${esc(c.walk)}</a>` : ''}</div></div>
+    <div class="lp-plan-foot">${from}<div class="cta"><a class="btn primary small" href="${esc(pl.rep ? m.links.explorer(pl.rep.id) : '#')}">${esc(c.planExplore)}</a>${pl.rep && m.sections.includes('inquiry') ? `<a class="btn ghost small" href="#inquiry" data-act="inquire" data-unit="${esc(pl.rep.id)}">${esc(c.inquire)}</a>` : pl.rep ? `<a class="btn ghost small" href="${esc(m.links.walk(pl.rep.id))}">${esc(c.walk)}</a>` : ''}</div></div>
   </div>
 </article>`
     })
@@ -368,7 +402,7 @@ export function renderLedger(m, filter = 'all') {
   const c = m.c
   const rows = m.ledger
     .map(
-      (r) => `<tr data-plan="${esc(r.typeKey)}" data-s="${esc(r.status)}"><th scope="row" class="num">${esc(pad2(r.level))}</th><td class="nm">${esc(r.name)}</td><td class="num hide-sm">${esc(m.f.beds(r.beds))} · ${esc(m.f.baths(r.baths))}</td><td class="num hide-sm">${esc(m.f.area(r.area))}</td><td class="hide-md">${esc(r.view ?? '')}</td><td class="pr num">${r.status === 'available' && r.price != null ? esc(m.f.price(r.price)) : statusChip(m, r.status)}</td><td class="go"><a href="${esc(r.href)}" aria-label="${esc(`${c.ledgerOpen}: ${c.floor} ${r.level}, ${r.name}`)}">${esc(c.ledgerOpen)}<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></a></td></tr>`,
+      (r) => `<tr data-plan="${esc(r.typeKey)}" data-s="${esc(r.status)}"><th scope="row" class="num">${esc(pad2(r.level))}</th><td class="nm">${esc(r.name)}</td><td class="num hide-sm">${esc(m.f.beds(r.beds))} · ${esc(m.f.baths(r.baths))}</td><td class="num hide-sm">${esc(m.f.area(r.area))}</td><td class="hide-md">${esc(r.view ?? '')}</td><td class="pr num">${r.status === 'available' && r.price != null ? esc(m.f.price(r.price)) : r.status === 'available' ? `<span class="por">${esc(c.priceOnRequest)}</span>` : statusChip(m, r.status)}</td><td class="go"><a href="${esc(r.href)}" data-act="res" data-unit="${esc(r.id)}" aria-haspopup="dialog" aria-label="${esc(`${c.details}: ${c.floor} ${r.level}, ${r.name}`)}">${esc(c.details)}<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></a></td></tr>`,
     )
     .join('')
   const chips = [['all', c.ledgerAll], ...m.plans.map((pl) => [pl.key, pl.name])]
@@ -424,7 +458,7 @@ export function renderAmenities(m) {
   const c = m.c
   return `<section class="lp-sec lp-amenities" id="amenities" data-sec="amenities" aria-labelledby="lp-am-title">
   <div class="lp-head rv">${eyebrow(m.num.amenities, c.amenitiesEyebrow)}<h2 id="lp-am-title">${esc(c.amenitiesTitle)}</h2>${c.amenitiesLede ? `<p class="lede">${esc(c.amenitiesLede)}</p>` : ''}</div>
-  <ol class="lp-am">${m.amenities.map((a) => `<li class="rv"><span class="lv num">${esc(pad2(a.level))}</span><div><h3>${esc(a.name)}</h3><p>${esc(a.blurb)}</p></div><span class="lvl num">${esc(`${c.level} ${a.level}`)}</span></li>`).join('')}</ol>
+  <div class="lp-am-wrap${m.amenityImage ? ' has-fig' : ''}">${m.amenityImage ? figure(m, m.amenityImage, 'lp-am-fig rv') : ''}<ol class="lp-am">${m.amenities.map((a) => `<li class="rv"><span class="lv num">${esc(pad2(a.level))}</span><div><h3>${esc(a.name)}</h3><p>${esc(a.blurb)}</p></div><span class="lvl num">${esc(`${c.level} ${a.level}`)}</span></li>`).join('')}</ol></div>
 </section>`
 }
 
@@ -449,12 +483,76 @@ export function renderFooter(m) {
 </footer>`
 }
 
-const RENDER = { hero: renderHero, facts: renderFacts, tower: renderTower, residences: renderPlans, ledger: renderLedger, rooms: renderRooms, walk: renderWalk, amenities: renderAmenities, visit: renderVisit }
+const figure = (m, img, cls = '') => (img?.src ? `<figure class="lp-fig ${cls}"><a href="${esc(m.asset(img.src))}" data-gallery="tower" data-caption="${esc(img.caption ?? img.alt ?? '')}"><img src="${esc(m.asset(img.small ?? img.src))}"${img.small ? ` srcset="${esc(m.asset(img.small))} 960w, ${esc(m.asset(img.src))} 2000w" sizes="${esc(img.sizes ?? '(max-width: 900px) 100vw, 60vw')}"` : ''} alt="${esc(img.alt ?? '')}" width="${img.size?.[0] ?? 2000}" height="${img.size?.[1] ?? 1131}" loading="lazy" decoding="async"></a>${img.caption ? `<figcaption>${esc(img.caption)}</figcaption>` : ''}</figure>` : '')
+
+/** Architecture: the building at eye level, what it is made of, and how big it is. From `site.architecture`. */
+export function renderArchitecture(m) {
+  const a = m.architecture
+  if (!a) return ''
+  const c = m.c
+  const mats = (a.materials ?? []).map((x) => `<li><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}</li>`).join('')
+  return `<section class="lp-sec lp-arch" id="architecture" data-sec="architecture" aria-labelledby="lp-arch-title">
+  ${figure(m, a.image, 'lp-arch-fig rv')}
+  <div class="lp-arch-copy rv">${eyebrow(m.num.architecture, a.eyebrow ?? c.architectureEyebrow)}<h2 id="lp-arch-title">${esc(fillPath(a.title, m.textCtx))}</h2>${a.body ? `<p class="lede">${esc(fillPath(a.body, m.textCtx))}</p>` : ''}${mats ? `<ul class="lp-mats">${mats}</ul>` : ''}</div>
+</section>`
+}
+
+/** Neighbourhood: what is around the building, in a few lines, with one picture. From `site.neighbourhood`. */
+export function renderNeighbourhood(m) {
+  const n = m.neighbourhood
+  if (!n) return ''
+  const c = m.c
+  const places = (n.places ?? []).map((x) => `<li class="rv"><h3>${esc(x.name)}</h3>${x.note ? `<p>${esc(x.note)}</p>` : ''}</li>`).join('')
+  return `<section class="lp-sec lp-hood" id="neighbourhood" data-sec="neighbourhood" aria-labelledby="lp-hood-title">
+  <div class="lp-head rv">${eyebrow(m.num.neighbourhood, n.eyebrow ?? c.neighbourhoodEyebrow)}<h2 id="lp-hood-title">${esc(fillPath(n.title, m.textCtx))}</h2>${n.body ? `<p class="lede">${esc(fillPath(n.body, m.textCtx))}</p>` : ''}</div>
+  ${figure(m, n.image, 'lp-hood-fig rv')}
+  ${places ? `<ul class="lp-places">${places}</ul>` : ''}
+</section>`
+}
+
+/** The inquiry: the shared form, posting to the kit's lead endpoint, with the residences as the topic list. */
+export function renderInquirySection(m) {
+  const c = m.c
+  const site = m.p.booking?.site ?? m.P.id
+  const endpoint = `${(m.p.booking?.kit ?? '').replace(/\/$/, '')}/api/lead`
+  return `<section class="lp-inquiry" id="inquiry" data-sec="inquiry" aria-labelledby="lp-inq-title">
+  <div class="lp-inquiry-in">
+    <div class="lp-inquiry-copy rv">${eyebrow(m.num.inquiry, c.inquiryEyebrow)}<h2 id="lp-inq-title">${esc(c.inquiryTitle)}</h2><p class="lede">${esc(c.inquiryLede)}</p>
+      <p class="lp-or">${esc(c.inquiryOr)}</p><div class="cta"><button type="button" class="btn ghost small" data-act="tour">${esc(c.tour)}</button><button type="button" class="btn ghost small" data-act="book">${esc(c.book)}</button></div></div>
+    <div class="lp-inquiry-form rv">${renderInquiry({ id: 'lp-iq', site, endpoint, topics: m.topics, topicLabel: c.inquiryTopic, contact: m.P.contact?.email ?? m.P.contact?.phone ?? '', copy: m.site.inquiryCopy ?? {} })}</div>
+  </div>
+</section>`
+}
+
+/** One residence's details, for the dialog the ledger, plan cards and floor cards open. */
+export function renderResidence(m, unitId) {
+  const u = m.ix.units.get(String(unitId))
+  if (!u) return ''
+  const c = m.c
+  const open = u.status === 'available'
+  const price = open && u.price != null ? `<p class="lp-res-price num"><span>${esc(c.priceFrom)}</span><b>${esc(m.f.price(u.price))}</b></p>` : open ? `<p class="lp-res-price"><b>${esc(c.priceOnRequest)}</b></p><p class="lp-res-note">${esc(c.pendingNote)}</p>` : `<p class="lp-res-price">${statusChip(m, u.status)}</p>`
+  const rooms = (u.rooms ?? []).map((r) => `<li><span>${esc(r.name)}</span>${r.size ? `<span class="num">${esc(m.f.dims(r.size))}</span>` : ''}</li>`).join('')
+  const canInquire = u.status !== 'sold' && m.sections.includes('inquiry')
+  return `<div class="lp-res-head"><p class="eyebrow plain num">${esc(`${c.floor} ${u.level}`)}${m.full ? ` · ${esc(c.wholeFloor)}` : ''}${u.elevation != null ? ` · ${esc(c.elevation)} ${esc(m.f.elev(u.elevation))}` : ''}</p><h2 id="lp-res-title">${esc(u.name)}</h2></div>
+${price}
+<ul class="spec num"><li>${esc(m.f.beds(u.beds))}</li><li>${esc(m.f.baths(u.baths))}</li><li>${esc(m.f.area(u.area))}</li></ul>
+${u.view ? `<p class="view"><span>${esc(c.facing)}</span> ${esc(u.view)}</p>` : ''}
+${u.image ? `<figure class="lp-res-plan"><img src="${esc(m.asset(u.image))}" alt="${esc(u.alt ?? `${c.resPlan}: ${u.name}`)}" loading="lazy" decoding="async"><figcaption>${esc(c.resPlan)} · ${esc(c.imageNote)}</figcaption></figure>` : ''}
+${rooms ? `<div class="lp-res-rooms"><p class="eyebrow plain">${esc(c.resRooms)}</p><ul class="num">${rooms}</ul></div>` : ''}
+<div class="cta">${canInquire ? `<a class="btn primary" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquireUnit)}</a>` : ''}<a class="btn ghost" href="${esc(m.links.explorer(u.id))}">${esc(c.resExplore)}</a>${m.full ? `<a class="btn ghost" href="${esc(m.links.walk(u.id))}">${esc(c.walk)}</a>` : ''}</div>`
+}
+
+const RENDER = { hero: renderHero, architecture: renderArchitecture, facts: renderFacts, tower: renderTower, residences: renderPlans, ledger: renderLedger, rooms: renderRooms, walk: renderWalk, amenities: renderAmenities, neighbourhood: renderNeighbourhood, visit: renderVisit, inquiry: renderInquirySection }
 
 /** The whole page body (what goes inside #app). */
 export function renderPage(m) {
   const body = m.sections.map((s) => RENDER[s]?.(m) ?? '').join('\n')
-  return `<a class="skip" href="#main">${esc(m.c.skip)}</a>\n${renderHeader(m)}\n<main id="main">\n${body}\n</main>\n${renderFooter(m)}`
+  const c = m.c
+  const extra = m.sections.includes('inquiry')
+    ? `<nav class="lp-dock" aria-label="${esc(c.quickActions)}">${m.sections.includes('residences') ? `<a class="btn ghost small" href="#residences">${esc(c.navResidences)}</a>` : ''}<a class="btn primary small" href="#inquiry">${esc(c.navInquire)}</a></nav>
+<dialog class="lp-res" id="lp-res" aria-labelledby="lp-res-title"><button type="button" class="lp-res-x" data-act="res-close" aria-label="${esc(c.close)}">×</button><div class="lp-res-body"></div></dialog>`
+    : ''
+  return `<a class="skip" href="#main">${esc(c.skip)}</a>\n${renderHeader(m)}\n<main id="main">\n${body}\n</main>\n${renderFooter(m)}\n${extra}`
 }
 
 // -------------------------------------------------------------------------------- checks

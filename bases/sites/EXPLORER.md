@@ -279,7 +279,13 @@ a Call use the kit exactly as the explorer does.
 The `site` block (all optional; `validateSite` reports mistakes):
 
 ```
-site.sections   order and choice of: hero facts tower residences ledger rooms walk amenities visit   (a client can drop or reorder them)
+site.sections   order and choice of: hero architecture facts tower residences ledger rooms walk amenities neighbourhood visit inquiry
+                (a client can drop or reorder them; a section whose data is missing is left out)
+site.architecture   {title, body ({floors} filled in), image {src, small, alt}, materials [{name, text}]}: the eye-level entrance and facade
+site.amenityImage   {src, small, alt}: a picture beside the amenities list
+site.neighbourhood  {title, body, image, places [{name, text}]}
+                with `inquiry` in sections the header's Book a Call becomes Inquire, plan cards and ledger rows get Inquire and Details (a residence
+                sheet), the form lists every unsold residence with its price or "Price on request", and phones get a Residences / Inquire bar
 site.facts      which numbers open the page: residences floors available from area beds top
 site.chapters   [{levels:[3,14], eyebrow, title, body}] one per band of floors; {plan.A.name} {plan.A.area} {plan.A.beds} {plan.A.view} {from} {top} are
                 filled from the same file, so copy and data cannot disagree; check warns when floors have no chapter
@@ -299,6 +305,12 @@ check scrolls the whole page at all three widths and fails on any block left hid
 **Making one for a client:** copy the Aurelle folder, replace `property.json` (types, floors, theme, copy, `site`), run `tools/explorer.mjs placeholders --data …`
 so they see a working site at no render cost, `tools/tower-site.mjs check`, then replace the placeholder images with approved renders (see Image slots). Set
 `disclosure` honestly; `tower-site.mjs build` omits `noindex` and adds `ApartmentComplex` data only when `disclosure.concept` is false.
+
+**Aurelle as an architectural editorial (2026-12-07):** hero (Explore residences) → architecture (entrance render, materials) → facts → the climb →
+plans with Inquire → ledger with Details and Price on request → rooms → walk → amenities with the lounge → neighbourhood (the quay) → the inquiry form,
+which posts to the kit's `/api/lead` as site `aurelle` with the chosen residence first in the message. Scrolling is native (the eased scroll is off).
+The hero holds the lobby frame while the architecture section slides over it. `node tools/tower-journey-check.mjs` drives it: 34 checks at 1440 and
+390, reduced motion and scripts off. Calder keeps its original page (its file has no `site.sections`).
 
 Not done: a cutaway's Close and Back to tower go to the explorer's own hero, not back to this page; no real renders yet (every image is a drawn placeholder,
 labelled Illustrative on the page); Chrome only; the prerendered page is not deployed anywhere.

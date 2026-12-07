@@ -15,8 +15,8 @@
   "disclosure": {
     "imagery": "placeholder",
     "concept": true,
-    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower picture is an AI-generated concept image; the room and plan pictures are still illustrated placeholders, not photographs or renders of a real building.",
-    "label": "Concept demo · fictional building · AI-generated exterior, illustrated interiors"
+    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the residents' lounge and the quay are AI-generated concept images; the room and plan pictures are still illustrated placeholders, not photographs or renders of a real building.",
+    "label": "Concept demo · fictional building · AI-generated exterior and amenity views, illustrated interiors"
   },
   "booking": {
     "site": "aurelle"
@@ -852,14 +852,16 @@
   "site": {
     "sections": [
       "hero",
-      "tower",
+      "architecture",
       "facts",
+      "tower",
       "residences",
       "ledger",
       "rooms",
       "walk",
       "amenities",
-      "visit"
+      "neighbourhood",
+      "inquiry"
     ],
     "facts": [
       "residences",
@@ -931,6 +933,72 @@
         "title": "Above every residence",
         "body": "A terrace and lounge at the crown, for residents."
       }
-    ]
+    ],
+    "architecture": {
+      "title": "A stone base, a glass tower, one home to a floor",
+      "body": "At street level the tower stands on a podium of honed travertine with a double-height lobby behind bronze-framed glass. Above it rise {floors} levels of low-iron glass, setting back into a stepped crown.",
+      "image": {
+        "src": "img/entrance.jpg",
+        "small": "img/entrance-960.jpg",
+        "size": [
+          2000,
+          1131
+        ],
+        "alt": "The entrance of Aurelle Tower at blue hour, seen at eye level from the motor court: a travertine podium, a double-height lobby lit warm behind bronze-framed glass, a slim stone canopy and palms in stone planters",
+        "caption": "The motor court and lobby at blue hour. AI-generated concept image."
+      },
+      "materials": [
+        {
+          "name": "Honed travertine",
+          "note": "The podium, the canopy and the lobby floor"
+        },
+        {
+          "name": "Bronze-finish frames",
+          "note": "The lobby glazing and the entrance doors"
+        },
+        {
+          "name": "Low-iron glass",
+          "note": "Floor to ceiling on every residence floor"
+        }
+      ]
+    },
+    "amenityImage": {
+      "src": "img/lounge.jpg",
+      "small": "img/lounge-960.jpg",
+      "size": [
+        2000,
+        1131
+      ],
+      "alt": "The Residents’ Club lounge at dusk: low sofas and a long stone bar in front of floor-to-ceiling windows over the harbor",
+      "caption": "The Residents’ Club on level 2. AI-generated concept image."
+    },
+    "neighbourhood": {
+      "title": "On the water at Meridian Quay",
+      "body": "The tower stands where the quay meets the marina. The promenade runs past the motor court, and the harbor is the view from every residence floor.",
+      "image": {
+        "src": "img/quay.jpg",
+        "small": "img/quay-960.jpg",
+        "size": [
+          2000,
+          1131
+        ],
+        "alt": "Aurelle Tower seen across the marina from the quay promenade at early blue hour, with moored sailboats and a lit café terrace",
+        "caption": "The quay promenade at blue hour. AI-generated concept image."
+      },
+      "places": [
+        {
+          "name": "The quay promenade",
+          "note": "A stone waterfront walk that passes the tower’s motor court."
+        },
+        {
+          "name": "The marina",
+          "note": "Small-boat moorings below the eastern residences."
+        },
+        {
+          "name": "The harbor",
+          "note": "Open water to the south-east, the view from the Meridian homes."
+        }
+      ]
+    }
   }
 }

@@ -8,8 +8,9 @@ import automaton from '../sites/automaton.mjs'
 import walkthroughs from '../sites/walkthroughs.mjs'
 import calder from '../sites/calder.mjs'
 import aurelle from '../sites/aurelle.mjs'
+import studioSample from '../sites/studio-sample.mjs'
 
-const SITES = { automaton, walkthroughs, calder, aurelle }
+const SITES = { automaton, walkthroughs, calder, aurelle, 'studio-sample': studioSample }
 
 export const getSite = (id) => (typeof id === 'string' && Object.hasOwn(SITES, id) ? SITES[id] : null)
 

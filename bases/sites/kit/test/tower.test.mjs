@@ -80,7 +80,7 @@ test('the rendered page: one h1, sections in the file order, every link goes to 
   const html = renderPage(m)
   assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1)
   const order = [...html.matchAll(/data-sec="(\w+)"/g)].map((x) => x[1]).filter((v, i, a) => a.indexOf(v) === i)
-  assert.deepEqual(order, ['hero', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit', 'footer'])
+  assert.deepEqual(order, ['hero', 'architecture', 'facts', 'tower', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'neighbourhood', 'inquiry', 'footer'])
   const ids = new Set(m.ledger.map((r) => r.id))
   for (const [, id] of html.matchAll(/href="\.\.\/\?p=aurelle#\/u\/([\w-]+)(?:\/[\w-]+)?"/g)) assert.ok(ids.has(id), `link to unknown unit ${id}`)
   for (const [, id] of html.matchAll(/href="\.\.\/walk\/#\/aurelle-([\w-]+)/g)) assert.ok(ids.has(id), `walk link to unknown unit ${id}`)
@@ -143,6 +143,59 @@ test('a building with several residences per floor (Calder) builds too', () => {
 })
 
 test('every section name the tool accepts has a renderer', () => {
-  const html = renderPage(model())
+  const raw = aurelle()
+  raw.site.sections = SECTIONS
+  const html = renderPage(model(raw))
   for (const s of SECTIONS) assert.ok(html.includes(`data-sec="${s}"`), `section ${s} missing`)
+})
+
+test('the editorial path: hero to residences, every residence has details and an inquiry route', () => {
+  const m = model()
+  const html = renderPage(m)
+  assert.match(html, /<a class="btn primary" href="#residences">Explore residences<\/a>/)
+  // every ledger row opens that residence's details
+  for (const r of m.ledger) assert.ok(html.includes(`data-act="res" data-unit="${r.id}"`), `no details for ${r.id}`)
+  // the form offers every residence that is not sold, and posts to the kit's lead endpoint for this site
+  const notSold = m.ledger.filter((r) => r.status !== 'sold').length
+  assert.equal((html.match(/<option value="[\w-]+"/g) ?? []).length, notSold)
+  assert.match(html, /<form class="iq" id="lp-iq" data-site="aurelle" data-endpoint="\/api\/lead"/)
+  // the phone action bar and the dialog shell are there
+  assert.match(html, /class="lp-dock"/)
+  assert.match(html, /<dialog class="lp-res" id="lp-res"/)
+})
+
+test('a residence with no price shows Price on request, never an invented number', async () => {
+  const { renderResidence } = await import('../public/explorer/tower/landing.mjs')
+  const raw = aurelle()
+  const fl = raw.floors.find((f) => f.status === 'available' && f.price != null)
+  delete fl.price
+  const m = model(raw)
+  const u = [...m.ix.units.values()].find((x) => x.level === fl.level)
+  const html = renderResidence(m, u.id)
+  assert.match(html, /Price on request/)
+  assert.match(html, /data-act="inquire"/)
+  assert.ok(!/\$\d/.test(html.replace(/Elevation[^<]*/, '')), 'a price appeared')
+  assert.match(renderPage(m), /<span class="por">Price on request<\/span>/)
+})
+
+test('a sold residence is not offered in the form and its details have no inquire button', async () => {
+  const { renderResidence } = await import('../public/explorer/tower/landing.mjs')
+  const m = model()
+  const sold = m.ledger.find((r) => r.status === 'sold')
+  assert.ok(sold)
+  assert.ok(!renderPage(m).includes(`<option value="${sold.id}"`))
+  assert.ok(!renderResidence(m, sold.id).includes('data-act="inquire"'))
+})
+
+test('a file without the new blocks keeps the original page (Calder)', () => {
+  const raw = load('property.json')
+  const html = renderPage(buildModel(raw, { links: makeLinks({ propertyId: raw.property.id }) }))
+  assert.ok(!html.includes('data-sec="architecture"'))
+  assert.ok(!html.includes('data-sec="inquiry"'))
+  assert.ok(html.includes('data-sec="visit"'))
+})
+
+test('the served tower page is the current prerender (rebuild with tools/tower-site.mjs build --out public/explorer/tower)', () => {
+  const served = readFileSync(new URL('../public/explorer/tower/index.html', import.meta.url), 'utf8')
+  assert.equal(served, buildStatic(aurelle(), { key: 'aurelle' }))
 })

@@ -2,8 +2,10 @@
 // adds the scroll climb, the floor hover cards, reveal-on-scroll and the booking buttons.
 // `?p=aurelle` opens ../aurelle/property.json; `?theme=slate` previews a theme overlay from ../themes/.
 import { merge, fill } from '../model.mjs'
-import { buildModel, makeLinks, renderPage, renderFacts, renderChapters, renderPlans, renderLedger, renderRooms, renderRoomGrid, esc } from './landing.mjs'
-import { startSmooth } from './smooth.mjs'
+import { buildModel, makeLinks, renderPage, renderFacts, renderChapters, renderPlans, renderLedger, renderRooms, renderRoomGrid, renderResidence, esc } from './landing.mjs'
+import { mountInquiry, setTopic } from '../../shared/inquiry.mjs'
+import { mountNav } from '../../shared/nav.mjs'
+import { mountGallery } from '../../shared/gallery.mjs'
 
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -26,7 +28,9 @@ const WHICH = (() => {
   const d = script?.dataset.default
   return d && /^[\w-]+$/.test(d) ? d : null
 })()
-const DATA = new URL(script?.dataset.property ?? (WHICH ? `../${WHICH}/property.json` : '../property.json'), script ? new URL(script.src) : import.meta.url)
+// a prerendered page names its own file; ?p= for another tower overrides it (and then the page is rendered fresh)
+const ASKED = params.get('p') && WHICH === params.get('p') ? `../${WHICH}/property.json` : null
+const DATA = new URL(ASKED ?? script?.dataset.property ?? (WHICH ? `../${WHICH}/property.json` : '../property.json'), script ? new URL(script.src) : import.meta.url)
 const EXPLORER = new URL('../', import.meta.url)
 
 async function load() {
@@ -83,7 +87,8 @@ async function boot() {
   let m = buildModel(raw, { system, links, asset })
   applyTheme(m.p.theme)
   const app = $('#app')
-  const adopt = app.hasAttribute('data-prerendered') && app.children.length > 0 && !params.has('theme')
+  const prerenderedFor = script?.dataset.property ? new URL(script.dataset.property, script.src).href : null
+  const adopt = app.hasAttribute('data-prerendered') && app.children.length > 0 && !params.has('theme') && (!prerenderedFor || prerenderedFor === DATA.href)
   if (!adopt) {
     app.innerHTML = renderPage(m)
     document.title = m.seo.title
@@ -91,8 +96,40 @@ async function boot() {
   }
   app.removeAttribute('data-prerendered')
   app.classList.remove('loading')
+  const hasForm = !!$('#lp-iq')
   let ledgerFilter = 'all'
   let roomsPlan = null
+
+  // ------------------------------------------------------------------ residence details and inquiring about one
+  const resDlg = typeof HTMLDialogElement !== 'undefined' ? $('#lp-res') : null
+  let resOpener = null
+  let resUnit = null
+  function openResidence(id, opener) {
+    resOpener = opener
+    resUnit = id
+    $('.lp-res-body', resDlg).innerHTML = renderResidence(m, id)
+    if (!resDlg.open) resDlg.showModal()
+    $('.lp-res-body', resDlg).scrollTop = 0
+  }
+  resDlg?.addEventListener('close', () => {
+    resUnit = null
+    if (resOpener?.isConnected) resOpener.focus()
+  })
+  resDlg?.addEventListener('click', (e) => {
+    if (e.target === resDlg) resDlg.close()
+  })
+  function inquireAbout(id) {
+    const f = $('#lp-iq')
+    if (!f) return
+    resOpener = null
+    if (resDlg?.open) resDlg.close()
+    if ($('#lp-card')) $('#lp-card').hidden = true
+    if (f.hidden) f.nextElementSibling?.querySelector('button')?.click()
+    setTopic(f, id)
+    $('#inquiry').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    // focus once the scroll has landed, without a second jump
+    setTimeout(() => f.elements.name?.focus({ preventScroll: true }), reduced ? 0 : 700)
+  }
 
   // ------------------------------------------------------------------ booking and assistant (the kit)
   const kit = { base: (raw.booking?.kit ?? '').replace(/\/$/, ''), cfg: null }
@@ -102,6 +139,8 @@ async function boot() {
     const widget = document.createElement('script')
     widget.src = `${kit.base}/kit/widget.js`
     widget.dataset.site = siteId
+    // on a phone the page has its own action bar along the bottom: lift the chat button clear of it
+    if ($('.lp-dock') && matchMedia('(max-width: 760px)').matches) widget.dataset.lift = '76'
     widget.defer = true
     document.body.append(widget)
   }
@@ -299,7 +338,7 @@ async function boot() {
 ${price}${other}
 <ul class="spec num"><li>${esc(m.f.beds(u.beds))}</li><li>${esc(m.f.baths(u.baths))}</li><li>${esc(m.f.area(u.area))}</li></ul>
 ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
-<div class="cta"><a class="btn primary small" href="${esc(fl.href)}">${esc(m.c.stepInside)}</a>${touchy ? '<button type="button" class="btn ghost small" data-act="card-close">' + esc(m.c.close) + '</button>' : `<button type="button" class="btn ghost small" data-act="tour-unit" data-unit="${esc(u.id)}">${esc(m.c.tour)}</button>`}</div>`
+<div class="cta"><a class="btn primary small" href="${esc(fl.href)}">${esc(m.c.stepInside)}</a>${hasForm && u.status !== 'sold' ? `<a class="btn ghost small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(m.c.inquire)}</a>` : touchy ? '' : `<button type="button" class="btn ghost small" data-act="tour-unit" data-unit="${esc(u.id)}">${esc(m.c.tour)}</button>`}${touchy ? `<button type="button" class="btn ghost small lp-card-x" data-act="card-close" aria-label="${esc(m.c.close)}">×</button>` : ''}</div>`
     }
     const cardHtml = (fl) => {
       if (fl.kind === 'amenity') return `<p class="eyebrow plain num">${esc(`${m.c.amenityFloor} · ${m.c.floor} ${fl.level}`)}</p><h3>${esc(fl.name)}</h3><p class="blurb">${esc(fl.blurb)}</p>`
@@ -515,6 +554,7 @@ ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` 
       tower.frame()
     }
     if ($('.lp-facts')) swap('facts', renderFacts(m))
+    if (resDlg?.open && resUnit) $('.lp-res-body', resDlg).innerHTML = renderResidence(m, resUnit)
   }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]')
@@ -525,6 +565,15 @@ ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` 
     else if (act === 'book') book(null)
     else if (act === 'tour-unit') tour(m.ix.units.get(t.dataset.unit))
     else if (act === 'card-close') ($('#lp-card').hidden = true)
+    else if (act === 'res') {
+      if (!resDlg) return
+      e.preventDefault()
+      openResidence(t.dataset.unit, t)
+    } else if (act === 'res-close') resDlg?.close()
+    else if (act === 'inquire') {
+      e.preventDefault()
+      inquireAbout(t.dataset.unit)
+    }
     else if (act === 'ledger-filter') {
       ledgerFilter = t.dataset.v
       applyLedgerFilter()
@@ -537,8 +586,19 @@ ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` 
   $$('.unit-toggle button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === system)))
   if (system !== 'ft') setSystem(system)
   queue()
-  // inertial wheel scroll: only with a mouse and without reduced motion; everything else stays native
-  startSmooth()
+  // scrolling stays native in both directions (no wheel hijack): the pinned scenes are driven by the scroll position
+
+  // ------------------------------------------------------------------ menu, gallery, inquiry, the phone action bar
+  mountNav(document)
+  mountGallery(app)
+  const form = $('#lp-iq')
+  if (form) mountInquiry(form, { copy: raw.site?.inquiryCopy ?? {} })
+  const dock = $('.lp-dock')
+  const inq = $('#inquiry')
+  if (dock && inq && 'IntersectionObserver' in window) {
+    // the bar steps aside only while the inquiry form itself is on screen
+    new IntersectionObserver(([e]) => dock.classList.toggle('off', e.isIntersecting)).observe(inq)
+  }
   // a deep link such as #residences lands after the layout is final
   if (/^#[\w-]+$/.test(location.hash)) setTimeout(() => $(location.hash)?.scrollIntoView(), 80)
 }
