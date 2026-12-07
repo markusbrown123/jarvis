@@ -24,6 +24,8 @@ import { useStore } from '../store'
 
 const KEY = 'jarvis.ambient.v1'
 const DEFAULT_LEVEL = 0.05
+/** Whole bed trimmed down (Markus, Dec 7: after the waves, wind and rain were raised). The slider still sets the level. */
+const MASTER_TRIM = 0.55
 /** How far it drops while he speaks. */
 const DUCK = 0.35
 
@@ -377,7 +379,7 @@ function apply() {
   const r = rig
   if (!r) return
   const quiet = current.muted || current.level === 0
-  r.master.gain.setTargetAtTime(quiet ? 0 : current.level, r.ctx.currentTime, 0.15)
+  r.master.gain.setTargetAtTime(quiet ? 0 : current.level * MASTER_TRIM, r.ctx.currentTime, 0.15)
   r.duck.gain.setTargetAtTime(speaking ? DUCK : 1, r.ctx.currentTime, 0.4)
   // Nothing to compute while it can't be heard.
   if (quiet && r.ctx.state === 'running') {
