@@ -193,7 +193,6 @@ export function WalkControls() {
     if (bar.hint) {
       hint = bar.hint
       act.current = bar.e
-      actQ.current = bar.q
     } else if (looked?.screen !== undefined) {
       const mon = looked.screen
       hint = `E  ·  use the ${(st.screenSlots[mon] ?? SCREENS[mon]).name} screen`

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { DRAG_S, doorTarget, HAND, handReset, handStep, SIP_COST, SIP_S } from './balconystate'
+import { actSeconds, doorTarget, HAND, handReset, handStep, SIP_COST, SIP_S } from './balconystate'
 import { glowDot } from './coastland'
 import { HOUSE, SLIDER, TABLE } from './layout'
 import { SKY } from './sky'
@@ -293,7 +293,7 @@ export function HandProps() {
     const sipping = HAND.act === 'sip'
     const dragging = HAND.act === 'drag'
     const sp = sipping ? HAND.t / SIP_S : 0
-    const dp = dragging ? HAND.t / DRAG_S : 0
+    const dp = dragging ? HAND.t / actSeconds('drag', HAND.smoke) : 0
 
     // The glass: lifted to the mouth, tipped, and the level goes down as it is drunk.
     hold.glass.visible = HAND.glass
@@ -306,17 +306,17 @@ export function HandProps() {
     }
 
     // The cigarette: raised to the lips, a long pull that brightens the ember, lowered while the smoke comes out.
-    hold.cig.visible = HAND.cig
+    hold.cig.visible = !!HAND.smoke && !HAND.released
     let glow = 0.25 + 0.08 * Math.sin(time * 3.1)
     let tipPos = null as THREE.Vector3 | null
-    if (HAND.cig) {
+    if (hold.cig.visible) {
       const lift = smooth(0, 0.15, dp) - smooth(0.55, 0.7, dp)
       const pull = smooth(0.17, 0.25, dp) * (1 - smooth(0.38, 0.45, dp))
       glow += pull * 0.9
       hold.cig.position.set(0.17 - 0.13 * lift, -0.22 + 0.11 * lift, -0.38 + 0.2 * lift)
       cig.group.rotation.set(0, 0.35 * (1 - lift), 0)
       cig.tilt.rotation.set(-Math.PI / 2 + 0.35 + 0.55 * lift, 0, 0.1 * (1 - lift))
-      cig.update(HAND.cigLen - 0.15 * smooth(0.2, 0.4, dp), glow)
+      cig.update(HAND.len - 0.15 * smooth(0.2, 0.4, dp), glow)
       tipPos = cig.tip.getWorldPosition(tip)
     }
 

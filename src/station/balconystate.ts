@@ -63,6 +63,9 @@ export const SMOKES: Record<Smoke, Spec> = {
   vape: { drag: 4.2, cost: 0, burn: 0, ash: 0, butt: 0, light: 0.6 },
 }
 const SECONDS = { sip: 2.9, flick: 0.6, toss: 0.95, pour: 3.4 }
+/** Seconds for a sip, and for a draw on a cigarette (a cigar or vape: actSeconds). */
+export const SIP_S = SECONDS.sip
+export const DRAG_S = SMOKES.cigarette.drag
 
 export const actSeconds = (a: Act, s: Smoke | null): number => {
   if (a === 'drag') return SMOKES[s ?? 'cigarette'].drag
