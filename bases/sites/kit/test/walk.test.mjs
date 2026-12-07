@@ -189,3 +189,36 @@ test('walk.mjs scaffold rewrites only the named tour and leaves the file alone w
   assert.equal(after.tours.find((t) => t.id === 'ridge-rd').nodes.length, 11)
   assert.deepEqual(after.towers, JSON.parse(before).towers)
 })
+
+import { klingNote } from '../tools/walk-lib.mjs'
+
+test('klingNote names Kling once real clips are staged, and says how many when it is a mix', () => {
+  const draft = "Built from photos. The video transitions are free draft crossfades, not Kling clips."
+  assert.match(klingNote(draft, 10, 10), /are Kling start\/end-frame clips/)
+  assert.doesNotMatch(klingNote(draft, 10, 10), /free draft/)
+  const mix = klingNote(draft, 3, 10)
+  assert.match(mix, /3 of 10 video transitions are Kling/)
+  assert.match(klingNote(mix, 10, 10), /are Kling start\/end-frame clips/)
+  assert.doesNotMatch(klingNote(mix, 10, 10), /3 of 10/)
+  assert.equal(klingNote(draft, 0, 10), draft)
+})
+
+test('stage copies Kling clips over drafts and rewrites the disclosure note', () => {
+  const d = mkdtempSync(join(tmpdir(), 'walkstage-'))
+  const inbox = join(d, 'Inbox/ridge-rd')
+  mkdirSync(join(inbox, 'walkthrough/work'), { recursive: true })
+  const kling = join(d, 'kling')
+  mkdirSync(kling)
+  const src = JSON.parse(readF(fileURLToPath(new URL('../public/explorer/walk/tours.json', import.meta.url)), 'utf8'))
+  const t = src.tours.find((x) => x.id === 'ridge-rd')
+  const clips = Object.values(t.clips)
+  writeFileSync(join(d, 'tours.json'), JSON.stringify({ tours: [t] }))
+  for (const c of clips) writeFileSync(join(inbox, 'walkthrough/work', `draft-t-${c.match(/t-(\d+)/)[1]}.mp4`), 'draft')
+  writeFileSync(join(kling, `t-${clips[0].match(/t-(\d+)/)[1]}.mp4`), 'kling')
+  const out = execFileSync('node', [fileURLToPath(new URL('../tools/walk.mjs', import.meta.url)), 'stage', '--data', join(d, 'tours.json'), '--inbox', join(d, 'Inbox'), '--kling', kling], { encoding: 'utf8' })
+  assert.match(out, new RegExp(`1 Kling, ${clips.length - 1} free draft`))
+  assert.equal(readF(join(d, clips[0]), 'utf8'), 'kling')
+  assert.equal(readF(join(d, clips[1]), 'utf8'), 'draft')
+  const after = JSON.parse(readF(join(d, 'tours.json'), 'utf8')).tours[0]
+  assert.match(after.disclosure.note, new RegExp(`1 of ${clips.length} video transitions are Kling`))
+})

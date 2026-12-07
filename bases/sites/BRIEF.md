@@ -26,7 +26,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - [x] Bot, booking and follow-up added to the client site template, so each premium site can ship with them — `sitegen` builds a site with a package's layers, `kit/tools/ship.mjs` writes the site and the kit record, the kit and JARVIS honour the package (follow-up only for the third), tested; see `kit/README.md`
 - [x] Explorer walk mode: click a floor, then walk room to room with arrow keys or WASD (Street View style) over Markus's two properties — Ridge Rd from the real listing photos plus the free draft transition clips, Furman St as labelled placeholders until its photos arrive; `kit/public/explorer/walk/`, `EXPLORER.md`; 7 unit tests and a Chrome drive pass, no paid calls, not deployed
 - [x] Link walk mode into the Calder tower explorer: Walk this residence on the floor plan and in each room view opens the walk (`walk/tower.mjs`, `#/calder-21A/primary`), all 74 residences valid, back link returns to the same room; 60 kit tests and a 39-step Chrome pass at desktop and phone width; no paid calls, not deployed
-- [ ] Swap in the Kling clips and the real Furman St photos (ready: `walk.mjs stage` prefers Kling over drafts, `walk.mjs scaffold furman-st` builds the tour from the photos; the Kling run needs Markus's yes and a cap, the Furman photos need his signed-in Chrome or the files) (waiting on Markus)
+- [ ] Swap in the Kling clips and the real Furman St photos (ready: `walk.mjs stage` prefers Kling over drafts, `walk.mjs scaffold furman-st` builds the tour from the photos; the Kling run needs Markus's yes and a cap, the Furman photos need his signed-in Chrome or the files; 2026-12-07: `walk.mjs status` now shows what is on disk and the exact paid command, and `stage` rewrites the disclosure note to say Kling by itself) (waiting on Markus)
 - [ ] Deploy the kit to Netlify and run `ship.mjs` for one sample client end to end with the browser (render the widget and booking link at phone and desktop widths on the built site; only unit tests and a static build have been run so far)
 - [ ] Add a middle plan (assistant and booking, no follow-up) to `kit/lib/agreement.mjs` and the admin function, with tests, once Markus sets the three prices and the names
 - [ ] Decide and build where follow-up drafts go for client sites (emailed to the owner to approve, Markus's Needs list, or an approve page): `PACKAGES.md`
@@ -41,7 +41,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
-2026-12-07 — Calder tower now leads into walk mode (floor, residence, room, then walk, and back); the real Furman St photos and the paid Kling clips are the only walk-mode items left, both waiting on Markus; not deployed.
+2026-12-07 — Walk mode is ready for both swaps: `walk.mjs status` (free) shows photos and Kling clips per tour and the exact paid command, `stage` puts Kling over drafts and updates the disclosure note, 70 kit tests pass; the Ridge Rd Kling run (about $3.06 inside his $4 cap) and the Furman St photos both wait on Markus; not deployed.
 
 ## From Markus
 - 2026-12-07: Markus (Dec 6): client follow-up drafts go to a new separate, strictly professional business Gmail made for clients, and also to a separate client-facing Telegram, not tied to his personal accounts. He also approved up to 4 dollars for the Ridge Rd room-to-room transitions.

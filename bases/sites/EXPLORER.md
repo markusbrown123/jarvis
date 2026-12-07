@@ -169,7 +169,10 @@ Video transitions for a residence go in `property.json` as `"walk": {"clips": {"
 **Swapping in the real thing, when it exists.**
 - Kling clips (paid, needs Markus's yes and a cap; the run is `bases/realestate/transitions.py run --go`, never started from here):
   once they are in `bases/realestate/out/<listing id>/transitions/kling_o3_flf/t-NN.mp4`, `node tools/walk.mjs stage` copies those
-  over the free drafts (it says how many of each), and `tours.json`'s disclosure note is edited to say Kling.
+  over the free drafts (it says how many of each) and rewrites the tour's disclosure note to say Kling (all, or "N of M"). `node tools/walk.mjs status`
+  (free) shows, per tour, the photos and Kling clips on disk and prints the exact paid command. Ridge Rd: the listing json is
+  `~/RealEstate/Inbox/ridge-rd/walkthrough/listing.json`, listing id `ridge-rd` so clips land where `stage` looks; `transitions.py plan`
+  quotes 10 transitions, 62.5 credits, about $3.06 (inside his $4 cap), though the tour only uses 8 of them (no t-06, t-07).
 - Furman St photos: put them in `~/RealEstate/Inbox/furman-st/`, run `node tools/walk.mjs scaffold furman-st` (one room per photo,
   in file order, replaces the drawn placeholders) then `stage`; look at each photo and write its name, alt text and blurb; the
   check warns until the `needsNaming` flags are gone. The folder is empty today, and Zillow blocks the download, so this needs his

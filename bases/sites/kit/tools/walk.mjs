@@ -3,6 +3,7 @@
 //
 //   node tools/walk.mjs check [--data public/explorer/walk/tours.json]   validate every tour and report which images and clips are on disk
 //   node tools/walk.mjs stage [--inbox ~/RealEstate/Inbox]               copy each tour's photos and transition clips into walk/media/ (Kling clips win over the free drafts)
+//   node tools/walk.mjs status                                           free: photos and Kling clips on disk per tour, and the exact paid command (never run)
 //   node tools/walk.mjs scaffold <tour id> [--inbox ...]                 rebuild a placeholder tour from the photos that arrived in its inbox folder (rooms still to be named)
 //
 // The photos and clips of a real listing stay out of git: walk/media/ is ignored, so a clone shows a "photos not on this machine" card.
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { validateTour } from '../public/explorer/walk/nav.mjs'
 import { indexProperty } from '../public/explorer/model.mjs'
 import { unitTour, walkable } from '../public/explorer/walk/tower.mjs'
-import { clipSource, scaffoldTour } from './walk-lib.mjs'
+import { clipSource, klingNote, scaffoldTour } from './walk-lib.mjs'
 
 const KIT = fileURLToPath(new URL('..', import.meta.url))
 const argv = process.argv.slice(2)
@@ -54,6 +55,7 @@ function check() {
 }
 
 function stage() {
+  let changed = false
   for (const t of tours) {
     const src = t.source?.inbox && join(inbox, t.source.inbox)
     if (!src || !existsSync(src)) {
@@ -83,7 +85,35 @@ function stage() {
         used[c.kind]++
       }
     }
-    console.log(`${t.id}: staged ${n} files from ${src}; clips: ${used.kling} Kling, ${used.draft} free draft${used.kling ? ' (the disclosure note in tours.json still says drafts; update it)' : ''}`)
+    const total = Object.keys(t.clips ?? {}).length
+    if (t.disclosure && used.kling) {
+      const note = klingNote(t.disclosure.note ?? '', used.kling, total)
+      if (note !== t.disclosure.note) {
+        t.disclosure.note = note
+        changed = true
+      }
+    }
+    console.log(`${t.id}: staged ${n} files from ${src}; clips: ${used.kling} Kling, ${used.draft} free draft${used.kling ? ' (disclosure note updated)' : ''}`)
+  }
+  if (changed) writeFileSync(dataPath, JSON.stringify(file, null, 2) + '\n')
+}
+
+// Free: what is ready for each tour and the exact paid command, which this tool never runs.
+function status() {
+  for (const t of tours) {
+    const src = t.source?.inbox && join(inbox, t.source.inbox)
+    const photos = src && existsSync(src) ? readdirSync(src).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).length : 0
+    const listing = src && join(src, 'walkthrough/listing.json')
+    const kling = join(REALESTATE, 'out', t.id, 'transitions/kling_o3_flf')
+    const num = (rel) => rel.match(/t-(\d+)\.mp4$/)?.[1]
+    const clips = Object.values(t.clips ?? {})
+    const have = clips.filter((c) => existsSync(join(kling, `t-${num(c)}.mp4`))).length
+    const needs = t.nodes.some((n) => n.needsNaming) || t.needsNaming
+    console.log(`${t.id}: ${photos} photos in ${src ?? '(no inbox)'}; ${have} of ${clips.length} Kling clips in ${kling}${needs ? '; rooms still need naming' : ''}`)
+    if (!photos) console.log('  next: photos needed (Furman: Zillow blocks the download, so his signed-in Chrome or the files by hand)')
+    else if (have < clips.length && listing && existsSync(listing))
+      console.log(`  paid, needs Markus's yes and a cap (never run from here): cd ../../realestate && python3 transitions.py run --listing ${listing} --photos ${src} --max-credits <cap> --go   (free quote: replace run with plan)`)
+    else if (have < clips.length) console.log(`  no listing.json yet in ${listing}; the inbox makes one when it renders the free draft`)
   }
 }
 
@@ -103,7 +133,8 @@ function scaffold() {
 if (cmd === 'check') check()
 else if (cmd === 'scaffold') scaffold()
 else if (cmd === 'stage') stage()
+else if (cmd === 'status') status()
 else {
-  console.log('usage: node tools/walk.mjs check|stage|scaffold <tour id>')
+  console.log('usage: node tools/walk.mjs check|stage|status|scaffold <tour id>')
   process.exit(2)
 }

@@ -12,6 +12,14 @@ export function clipSource(num, { kling, work }, exists) {
   return null
 }
 
+/** The disclosure note after staging: names Kling when real clips were copied, keeps the rest of the wording. */
+export function klingNote(note, kling, total) {
+  if (!kling) return note
+  const said = kling >= total ? 'The video transitions are Kling start/end-frame clips (Higgsfield).' : `${kling} of ${total} video transitions are Kling start/end-frame clips (Higgsfield); the rest are free draft crossfades.`
+  const old = /The video transitions are free draft crossfades, not Kling clips\.|\d+ of \d+ video transitions are Kling[^.]*\.|The video transitions are Kling start\/end-frame clips \(Higgsfield\)\./
+  return old.test(note) ? note.replace(old, said) : `${note} ${said}`.trim()
+}
+
 /**
  * A tour for photos that have just arrived: one room per photo, in file order, walked straight through.
  * Names and descriptions are placeholders for someone to fill in after looking at each photo, and the tour
