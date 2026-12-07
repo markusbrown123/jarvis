@@ -361,11 +361,13 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
         </ConsoleGuard>
       )}
       {!clean && <Foundry />}
-      <ConsoleGuard what="drones">
-        <Suspense fallback={null}>
-          <Drones />
-        </Suspense>
-      </ConsoleGuard>
+      {!clean && (
+        <ConsoleGuard what="drones">
+          <Suspense fallback={null}>
+            <Drones />
+          </Suspense>
+        </ConsoleGuard>
+      )}
       <ConsoleGuard what="robot">
         <Suspense fallback={null}>
           <Robot />

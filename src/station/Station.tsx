@@ -603,6 +603,37 @@ export function Station() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // AFK: after about 4 minutes with no pointer, key, touch or voice activity the view turns Clean (no drones in it);
+  // any input, or Walk mode, brings the normal view back. Never touches the microphone or speech.
+  useEffect(() => {
+    const IDLE_MS = 4 * 60_000
+    let timer = 0
+    const arm = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const st = useStation.getState()
+        if (!st.clean && st.intro === 'done' && !st.screen && st.mode === 'talk') st.setClean(true, true)
+      }, IDLE_MS)
+    }
+    const wake = () => {
+      const st = useStation.getState()
+      if (st.idleClean) st.setClean(false)
+      arm()
+    }
+    const events = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel'] as const
+    for (const n of events) window.addEventListener(n, wake, { passive: true })
+    // A voice turn (heard or answered) counts as activity too; so does stepping into Walk mode.
+    const off = useStation.subscribe((s, prev) => {
+      if (s.idleClean && s.mode === 'walk') s.setClean(false)
+      if (s.events !== prev.events && s.events.at(-1)?.kind === 'voice') wake()
+    })
+    arm()
+    return () => {
+      window.clearTimeout(timer)
+      for (const n of events) window.removeEventListener(n, wake)
+      off()
+    }
+  }, [])
   // The music sync panel lives outside the station; its CSS hides it while the view is clean (the sync itself keeps running).
   useEffect(() => {
     document.body.classList.toggle('clean-view', clean)
