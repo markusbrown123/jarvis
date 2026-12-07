@@ -144,7 +144,7 @@ function row(g: CanvasRenderingContext2D, y: number, state: string, label: strin
  * takes you in.
  * When what it shows changes it flickers and a scan line wipes down it.
  */
-function Monitor({ mount, tex, slotKey, accent, pinned }: { mount: THREE.Object3D; tex: THREE.Texture; slotKey: string; accent: string; pinned: boolean }) {
+function Monitor({ mount, tex, slotKey, accent, pinned, width: SCREEN_W }: { mount: THREE.Object3D; tex: THREE.Texture; slotKey: string; accent: string; pinned: boolean; width: number }) {
   // Writes depth so depth of field knows the screen is here, not the room behind it.
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }), [tex])
   const casing = useMemo(() => new THREE.MeshStandardMaterial({ color: '#16130f', metalness: 0.75, roughness: 0.5 }), [])
@@ -778,7 +778,7 @@ function projectsView(tiles: TileView[] | null, err: string | null): View {
         const n = t.progress.total
         const sw = bw / n
         for (let k = 0; k < n; k++) {
-          g.fillStyle = k < t.progress.done ? accent : '#2a2622'
+          g.fillStyle = k < t.progress.done ? GREEN : '#2a2622'
           g.fillRect(bx + k * sw, y + 58, Math.max(2, sw - 3), 8)
         }
         g.fillStyle = MUTED
@@ -952,7 +952,7 @@ function StreamsFeed() {
   return null
 }
 
-function DeskScreen({ index, mount }: { index: number; mount: THREE.Object3D }) {
+function DeskScreen({ index, mount, width }: { index: number; mount: THREE.Object3D; width: number }) {
   const slot = useStation((s) => s.screenSlots[index])
   const pinned = useStation((s) => s.pins[index] !== null)
   const hub = useHub((s) => s.state)
@@ -976,16 +976,16 @@ function DeskScreen({ index, mount }: { index: number; mount: THREE.Object3D }) 
   const sig = view.kind === 'job' ? JSON.stringify({ ...view.v, sig: img?.src ?? '' }) : view.sig
   const draw = view.kind === 'job' ? drawJob(view.v, img) : view.draw
   const tex = useCanvasTex(W, H, draw, [sig])
-  return <Monitor mount={mount} tex={tex} slotKey={slot?.key ?? ''} accent={view.kind === 'job' ? view.v.accent : view.accent} pinned={pinned} />
+  return <Monitor mount={mount} tex={tex} slotKey={slot?.key ?? ''} accent={view.kind === 'job' ? view.v.accent : view.accent} pinned={pinned} width={width} />
 }
 
 /** The console's four monitors, by mount (mon_0..3). */
-export function DeskScreens({ mounts }: { mounts: (THREE.Object3D | undefined | null)[] }) {
+export function DeskScreens({ mounts, width = SCREEN_W }: { mounts: (THREE.Object3D | undefined | null)[]; width?: number }) {
   return (
     <>
       <ScreenDriver />
       <StreamsFeed />
-      {mounts.map((m, i) => m && <DeskScreen key={i} index={i} mount={m} />)}
+      {mounts.map((m, i) => m && <DeskScreen key={i} index={i} mount={m} width={width} />)}
     </>
   )
 }

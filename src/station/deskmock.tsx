@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
+import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { useStore } from '../store'
 import { useHub } from '../hub/client'
 import { ago } from '../hub/format'
 import { reactorState, useCanvasTex } from './shared'
 import { useStation } from './stationStore'
+import { Blob } from './floor'
 import { DECK_TOP, DESK_MOCK, DESK_MOCK_PLAN } from './layout'
 import { AMBER, DeskScreens, DIM, fileUrl, fit, H, INK, message, MUTED, screen, STEEL, W, wrap, type Draw } from './monitors'
 
@@ -113,55 +115,6 @@ function mountAt(name: string, seat: [number, number], r: number, a: number, y: 
 
 // ---------------------------------------------------------------- the chairs
 
-/** A clean task chair: slim shell back with headrest, thin arms, five-star base; faces −z. */
-function TaskChair({ m, at }: { m: Mats; at: [number, number, number] }) {
-  return (
-    <group position={at}>
-      {/* five-star base, column */}
-      {[0, 72, 144, 216, 288].map((d) => (
-        <group key={d} rotation-y={rad(d)}>
-          <mesh material={m.metal} position={[0, 0.07, 0.17]} castShadow>
-            <boxGeometry args={[0.045, 0.035, 0.34]} />
-          </mesh>
-          <mesh material={m.metal} position={[0, 0.03, 0.33]}>
-            <sphereGeometry args={[0.03, 12, 8]} />
-          </mesh>
-        </group>
-      ))}
-      <mesh material={m.metal} position-y={0.27}>
-        <cylinderGeometry args={[0.03, 0.035, 0.38, 16]} />
-      </mesh>
-      {/* seat */}
-      <mesh material={m.leather} position={[0, 0.5, 0]} castShadow>
-        <boxGeometry args={[0.54, 0.09, 0.52]} />
-      </mesh>
-      {/* back, a little reclined, and headrest */}
-      <group position={[0, 0.54, 0.25]} rotation-x={-0.16}>
-        <mesh material={m.metal} position={[0, 0.36, 0.02]}>
-          <boxGeometry args={[0.5, 0.66, 0.03]} />
-        </mesh>
-        <mesh material={m.leather} position={[0, 0.36, -0.01]} castShadow>
-          <boxGeometry args={[0.46, 0.62, 0.05]} />
-        </mesh>
-        <mesh material={m.leather} position={[0, 0.8, 0]}>
-          <boxGeometry args={[0.3, 0.13, 0.06]} />
-        </mesh>
-      </group>
-      {/* arms */}
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh material={m.metal} position={[s * 0.29, 0.6, 0.06]}>
-            <boxGeometry args={[0.025, 0.2, 0.025]} />
-          </mesh>
-          <mesh material={m.leather} position={[s * 0.29, 0.71, 0.02]}>
-            <boxGeometry args={[0.06, 0.03, 0.28]} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  )
-}
-
 /** A low lounge chair on a dark metal sled, cognac leather, a reclined back; faces −z. */
 function LoungeChair({ m, at }: { m: Mats; at: [number, number, number] }) {
   return (
@@ -218,7 +171,7 @@ function Panel({ mount, width, draw, sig, post, m }: { mount: THREE.Object3D; wi
         <planeGeometry args={[width, h]} />
       </mesh>
       <mesh material={m.backing} position-z={-0.017}>
-        <boxGeometry args={[width + 0.03, h + 0.03, 0.022]} />
+        <boxGeometry args={[width + 0.024, h + 0.024, 0.022]} />
       </mesh>
       {post !== undefined && (
         <mesh material={m.metal} position={[0, -(post / 2), -0.05]}>
@@ -231,23 +184,59 @@ function Panel({ mount, width, draw, sig, post, m }: { mount: THREE.Object3D; wi
 
 const PHASE_WORD: Record<string, string> = { offline: 'OFFLINE', boot: 'STARTING', dormant: 'STANDING BY', standby: 'STANDING BY', waking: 'LISTENING', listening: 'LISTENING', thinking: 'THINKING', tooling: 'WORKING', speaking: 'SPEAKING' }
 
-/** The conversation: what JARVIS is doing now and the last few turns. */
+/**
+ * His voice as a waveform: the reactor's level, sampled while he listens or
+ * speaks (a faint flat line otherwise), mirrored about the centre line.
+ */
+function useVoiceTrace(on: boolean) {
+  const [trace, setTrace] = useState<number[]>(() => Array(72).fill(0))
+  useEffect(() => {
+    if (!on) return void setTrace(Array(72).fill(0))
+    const t = setInterval(() => setTrace((p) => [...p.slice(1), reactorState().level]), 90)
+    return () => clearInterval(t)
+  }, [on])
+  return trace
+}
+
+function drawWave(g: CanvasRenderingContext2D, trace: number[], y: number, color: string) {
+  const n = trace.length
+  const x0 = 120
+  const w = W - 240
+  const step = w / n
+  g.fillStyle = color
+  trace.forEach((v, i) => {
+    // Taper towards the ends so it reads as a voice line, not a bar chart.
+    const env = Math.sin((Math.PI * (i + 0.5)) / n)
+    const h = Math.max(2, Math.min(1, v * 1.6) * 90 * env)
+    g.globalAlpha = 0.35 + 0.65 * env
+    g.fillRect(x0 + i * step, y - h, Math.max(2, step * 0.45), h * 2)
+  })
+  g.globalAlpha = 1
+}
+
+/** The conversation: what JARVIS is doing now, his voice, and the last few turns. */
 function ConversationScreen({ mount, width, post, m }: { mount: THREE.Object3D; width: number; post?: number; m: Mats }) {
   const phase = useStore((s) => s.phase)
   const turns = useStore((s) => s.turns)
-  const last = turns.slice(-4)
+  const live = phase === 'listening' || phase === 'waking' || phase === 'speaking'
+  const trace = useVoiceTrace(live)
+  const last = turns.slice(-3)
   const color = reactorState().color.getStyle()
-  const sig = JSON.stringify([phase, color, last.map((t) => [t.id, t.text.length])])
+  const sig = JSON.stringify([phase, color, last.map((t) => [t.id, t.text.length]), live ? trace : 0])
   const draw = screen('JARVIS', STEEL, (g) => {
     g.textAlign = 'right'
     g.font = '600 40px "Barlow Condensed", sans-serif'
     g.fillStyle = color
-    g.fillText(PHASE_WORD[phase] ?? String(phase).toUpperCase(), W - 40, 80)
+    g.fillText(PHASE_WORD[phase] ?? String(phase).toUpperCase(), W - 70, 80)
+    g.beginPath()
+    g.arc(W - 48, 66, 9, 0, Math.PI * 2)
+    g.fill()
     g.textAlign = 'left'
-    if (!last.length) return message(g, 'No conversation yet', ['Talk or type from the chair; the last few turns show here.'])
-    let y = 160
+    drawWave(g, trace, H - 120, color)
+    if (!last.length) return message(g, 'No conversation yet', ['Talk or type from the chair; the last few turns show here.'], 220)
+    let y = 165
     for (const t of last) {
-      if (y > H - 40) break
+      if (y > H - 230) break
       g.fillStyle = t.role === 'user' ? AMBER : STEEL
       g.font = '600 28px "Barlow Condensed", sans-serif'
       g.fillText(t.role === 'user' ? 'YOU' : 'JARVIS', 40, y)
@@ -377,50 +366,272 @@ function useSit() {
 
 // ---------------------------------------------------------------- A: the wraparound
 
+/** Walnut: deep brown with long flowing grain and darker streaks, laid along the desk. */
+function walnutTex() {
+  const c = document.createElement('canvas')
+  c.width = 1024
+  c.height = 256
+  const g = c.getContext('2d')!
+  const base = g.createLinearGradient(0, 0, 0, 256)
+  base.addColorStop(0, '#3b2418')
+  base.addColorStop(0.5, '#4a2e1e')
+  base.addColorStop(1, '#362116')
+  g.fillStyle = base
+  g.fillRect(0, 0, 1024, 256)
+  let seed = 23
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 160; i++) {
+    const y0 = rnd() * 256
+    const amp = 2 + rnd() * 9
+    const f = 0.004 + rnd() * 0.01
+    const ph = rnd() * 6
+    g.strokeStyle = rnd() < 0.6 ? `rgba(22, 12, 7, ${0.12 + rnd() * 0.3})` : `rgba(120, 78, 48, ${0.08 + rnd() * 0.16})`
+    g.lineWidth = 0.5 + rnd() * 2.2
+    g.beginPath()
+    for (let x = 0; x <= 1024; x += 8) {
+      const y = y0 + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3.1 + ph * 2) * amp * 0.3
+      if (x) g.lineTo(x, y)
+      else g.moveTo(x, y)
+    }
+    g.stroke()
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(0.55, 1.4)
+  t.anisotropy = 8
+  return t
+}
+
+/** A soft warm halo on the floor round a circle of radius `r` (the dais's uplight), drawn once. */
+function haloTex(inner: number, outer: number) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(256, 256, (inner / outer) * 256, 256, 256, 256)
+  grad.addColorStop(0, 'rgba(255, 196, 130, 0.85)')
+  grad.addColorStop(0.25, 'rgba(255, 180, 110, 0.35)')
+  grad.addColorStop(1, 'rgba(255, 170, 100, 0)')
+  g.fillStyle = grad
+  g.beginPath()
+  g.arc(256, 256, 256, 0, Math.PI * 2)
+  g.arc(256, 256, (inner / outer) * 256, 0, Math.PI * 2, true)
+  g.fill()
+  return new THREE.CanvasTexture(c)
+}
+
+function useMatsA() {
+  return useMemo(() => {
+    const wood = walnutTex()
+    return {
+      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#6a5244', roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.14, metalness: 0, envMapIntensity: 0.45 }),
+      walnutSide: new THREE.MeshPhysicalMaterial({ map: wood, color: '#d0ac92', roughness: 0.46, clearcoat: 0.55, clearcoatRoughness: 0.18, envMapIntensity: 0.5 }),
+      brass: new THREE.MeshPhysicalMaterial({ color: '#b48a52', metalness: 1, roughness: 0.28, clearcoat: 0.3 }),
+      chrome: new THREE.MeshPhysicalMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.14 }),
+      leather: new THREE.MeshPhysicalMaterial({ color: '#33200f', envMapIntensity: 0.6, roughness: 0.46, sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color('#5a3a28'), clearcoat: 0.15, clearcoatRoughness: 0.5 }),
+      seam: new THREE.MeshStandardMaterial({ color: '#24150d', roughness: 0.7 }),
+      pad: new THREE.MeshPhysicalMaterial({ color: '#1f1814', roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#6e5646') }),
+      glass: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.04, transmission: 1, thickness: 0.006, ior: 1.5, transparent: true, opacity: 0.35 }),
+      whisky: new THREE.MeshPhysicalMaterial({ color: '#b0641e', roughness: 0.1, transmission: 0.6, transparent: true, opacity: 0.85 }),
+      warm: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc58a').multiplyScalar(1.4), toneMapped: false }),
+      shade: new THREE.MeshStandardMaterial({ color: '#2a2018', metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }),
+      halo: new THREE.MeshBasicMaterial({ map: haloTex(3.3, 4.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+      stand: new THREE.MeshStandardMaterial({ color: '#111111', metalness: 0.8, roughness: 0.35 }),
+    }
+  }, [])
+}
+type MatsA = ReturnType<typeof useMatsA>
+
+/** A rounded, beveled arc slab (arcSlab with a softer edge). */
+function softArc(r0: number, r1: number, a0: number, a1: number, h: number, bevel: number) {
+  const s = new THREE.Shape()
+  const th = (a: number) => Math.PI / 2 - rad(a)
+  s.moveTo(r1 * Math.cos(th(a0)), r1 * Math.sin(th(a0)))
+  s.absarc(0, 0, r1, th(a0), th(a1), true)
+  s.lineTo(r0 * Math.cos(th(a1)), r0 * Math.sin(th(a1)))
+  s.absarc(0, 0, r0, th(a1), th(a0), false)
+  const geo = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.001, h - 2 * bevel), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 96 })
+  geo.rotateX(-Math.PI / 2)
+  geo.translate(0, bevel, 0)
+  return geo
+}
+
+/**
+ * A tall-back executive chair in dark cognac leather, seen mostly from behind:
+ * a five-star chrome base on casters, a padded seat, a tall back of stitched
+ * horizontal channels with a headrest roll, padded arms on chrome supports.
+ */
+function ExecChair({ m, at }: { m: MatsA; at: [number, number, number] }) {
+  return (
+    <group position={at}>
+      {[0, 72, 144, 216, 288].map((d) => (
+        <group key={d} rotation-y={rad(d + 36)}>
+          <mesh material={m.chrome} position={[0, 0.075, 0.17]} rotation-x={Math.PI / 2 - 0.12} castShadow>
+            <capsuleGeometry args={[0.018, 0.3, 4, 12]} />
+          </mesh>
+          <mesh material={m.seam} position={[0, 0.03, 0.33]}>
+            <sphereGeometry args={[0.03, 14, 10]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh material={m.chrome} position-y={0.11}>
+        <cylinderGeometry args={[0.05, 0.06, 0.05, 24]} />
+      </mesh>
+      <mesh material={m.chrome} position-y={0.29}>
+        <cylinderGeometry args={[0.026, 0.03, 0.34, 20]} />
+      </mesh>
+      <RoundedBox args={[0.32, 0.03, 0.3]} radius={0.012} position={[0, 0.465, 0]} material={m.stand} />
+      {/* seat */}
+      <RoundedBox args={[0.6, 0.12, 0.56]} radius={0.055} smoothness={6} position={[0, 0.53, -0.02]} material={m.leather} castShadow />
+      {/* back: a shell and its stitched channels, reclined a little */}
+      <group position={[0, 0.58, 0.25]} rotation-x={-0.12}>
+        <RoundedBox args={[0.54, 0.5, 0.1]} radius={0.05} smoothness={6} position={[0, 0.27, 0.035]} material={m.leather} castShadow />
+        <RoundedBox args={[0.58, 0.5, 0.1]} radius={0.06} smoothness={6} position={[0, 0.66, 0.035]} material={m.leather} castShadow />
+        {[0.16, 0.34, 0.52, 0.7].map((y) => (
+          <RoundedBox key={y} args={[0.48, 0.16, 0.06]} radius={0.028} smoothness={4} position={[0, y, -0.02]} material={m.leather} />
+        ))}
+        {/* the seam lines across the back, as seen from behind */}
+        {[0.25, 0.43, 0.61].map((y) => (
+          <mesh key={y} material={m.seam} position={[0, y, 0.081]}>
+            <boxGeometry args={[0.5, 0.004, 0.002]} />
+          </mesh>
+        ))}
+        <RoundedBox args={[0.5, 0.17, 0.13]} radius={0.065} smoothness={6} position={[0, 0.96, 0.03]} material={m.leather} castShadow />
+      </group>
+      {/* arms */}
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh material={m.chrome} position={[s * 0.36, 0.63, 0.04]}>
+            <cylinderGeometry args={[0.014, 0.014, 0.2, 12]} />
+          </mesh>
+          <mesh material={m.chrome} position={[s * 0.33, 0.55, 0.04]} rotation-z={Math.PI / 2}>
+            <cylinderGeometry args={[0.012, 0.012, 0.07, 12]} />
+          </mesh>
+          <RoundedBox args={[0.085, 0.055, 0.34]} radius={0.025} smoothness={5} position={[s * 0.36, 0.75, -0.02]} material={m.leather} castShadow />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** A small brass desk lamp: round foot, thin stem, a shallow shade glowing warm underneath. */
+function DeskLamp({ m, at }: { m: MatsA; at: [number, number, number] }) {
+  return (
+    <group position={at}>
+      <mesh material={m.brass} position-y={0.008}>
+        <cylinderGeometry args={[0.07, 0.075, 0.016, 32]} />
+      </mesh>
+      <mesh material={m.brass} position-y={0.2}>
+        <cylinderGeometry args={[0.006, 0.006, 0.38, 12]} />
+      </mesh>
+      <mesh material={m.shade} position-y={0.4}>
+        <coneGeometry args={[0.075, 0.07, 32, 1, true]} />
+      </mesh>
+      <mesh material={m.warm} position-y={0.368} rotation-x={Math.PI / 2}>
+        <circleGeometry args={[0.055, 24]} />
+      </mesh>
+      <pointLight position-y={0.33} color="#ffc58a" intensity={0.9} distance={1.4} decay={2} />
+    </group>
+  )
+}
+
+/** A heavy glass tumbler with a finger of whisky. */
+function Tumbler({ m, at }: { m: MatsA; at: [number, number, number] }) {
+  return (
+    <group position={at}>
+      <mesh material={m.glass} position-y={0.045}>
+        <cylinderGeometry args={[0.038, 0.034, 0.09, 32]} />
+      </mesh>
+      <mesh material={m.whisky} position-y={0.022}>
+        <cylinderGeometry args={[0.033, 0.031, 0.03, 32]} />
+      </mesh>
+    </group>
+  )
+}
+
+const DESK_TOP_Y = 0.74
+const DAIS_H = 0.08
+
 function DeskA() {
   const m = useMats()
+  const a = useMatsA()
   const sit = useSit()
   const plan = DESK_MOCK_PLAN.a
   const seat = plan.seat
-  const eye = 1.25
-  const top = useMemo(() => arcSlab(1.02, 1.78, -112, 112, 0.05), [])
-  const apron = useMemo(() => arcSlab(1.62, 1.66, -104, 104, 0.6), [])
-  const strip = useMemo(() => arcSlab(1.74, 1.77, -110, 110, 0.012), [])
-  const dais = useMemo(() => arcSlab(0.001, plan.r, -180, 180, 0.08), [plan.r])
-  const edge = useMemo(() => arcSlab(plan.r - 0.03, plan.r + 0.01, -180, 180, 0.085), [plan.r])
-  // The four work monitors low, a gap at the middle for the hologram; the conversation, renders and cameras over them.
-  const angles = [52, 22, -22, -52]
-  const mounts = useMemo(() => angles.map((a, i) => mountAt(`mon_${i}`, seat, 2.25, a, 1.2, eye)), [seat])
-  const upper = useMemo(() => ({ main: mountAt('main', seat, 2.55, 0, 2.28, eye), renders: mountAt('renders', seat, 2.45, -37, 2.18, eye), cams: mountAt('cams', seat, 2.45, 37, 2.18, eye) }), [seat])
+  const eye = 1.22
+  // The desk: a glossy walnut top with softened edges over a curved walnut body, a brass line along both edges of the top, warm light where the body meets the dais.
+  const top = useMemo(() => softArc(0.98, 1.84, -114, 114, 0.06, 0.018), [])
+  const body = useMemo(() => softArc(1.06, 1.76, -110, 110, DESK_TOP_Y - 0.06, 0.012), [])
+  const brassIn = useMemo(() => softArc(0.968, 0.986, -114, 114, 0.022, 0.004), [])
+  const brassOut = useMemo(() => softArc(1.836, 1.85, -114, 114, 0.014, 0.003), [])
+  const glowIn = useMemo(() => arcSlab(1.04, 1.06, -110, 110, 0.006), [])
+  const glowOut = useMemo(() => arcSlab(1.76, 1.78, -110, 110, 0.006), [])
+  const dais = useMemo(() => softArc(0.001, plan.r, -180, 180, DAIS_H, 0.02), [plan.r])
+  const trim = useMemo(() => softArc(plan.r - 0.012, plan.r + 0.004, -180, 180, DAIS_H - 0.01, 0.003), [plan.r])
+  // The four work screens low, a gap in the middle for the orb; the conversation, renders and cameras above.
+  const LOW_W = 1.14
+  const angles = [50, 20, -20, -50]
+  const mounts = useMemo(() => angles.map((ang, i) => mountAt(`mon_${i}`, seat, 2.4, ang, 1.36, eye)), [seat])
+  const upper = useMemo(() => ({ main: mountAt('main', seat, 2.62, 0, 2.36, eye), renders: mountAt('renders', seat, 2.55, -40, 2.26, eye), cams: mountAt('cams', seat, 2.55, 40, 2.26, eye) }), [seat])
+  const lowH = (LOW_W * H) / W
   return (
     <group position-y={DECK_TOP}>
+      {/* the dais: travertine, a fine brass trim, warm light spilling out round its foot */}
       <mesh geometry={dais} material={m.stone} receiveShadow />
-      <mesh geometry={edge} material={m.bronze} />
-      <group position={[seat[0], 0.08, seat[1]]}>
-        <mesh geometry={top} material={m.walnut} position-y={0.68} castShadow receiveShadow />
-        <mesh geometry={apron} material={m.metal} position-y={0.08} />
-        <mesh geometry={strip} material={m.glow} position-y={0.665} />
-        {/* the cable spine: one dark channel from the desk to the floor at the back of the apron */}
-        <mesh material={m.metal} position={[0, 0.34, -1.68]}>
-          <boxGeometry args={[0.12, 0.6, 0.05]} />
-        </mesh>
-      </group>
-      <TaskChair m={m} at={[seat[0], 0.08, seat[1] + 0.15]} />
-      <pointLight position={[seat[0], 2.9, seat[1] - 1]} color="#ffd2a0" intensity={9} distance={6} decay={2} />
-      <DeskScreens mounts={mounts} />
-      {angles.map((a) => {
-        const [x, z] = polar(seat, 2.3, a)
-        return (
-          <mesh key={a} material={m.metal} position={[x, 0.51, z]}>
-            <boxGeometry args={[0.05, 0.86, 0.05]} />
+      <mesh geometry={trim} material={a.brass} />
+      <mesh material={a.halo} rotation-x={-Math.PI / 2} position-y={0.006} renderOrder={1}>
+        <planeGeometry args={[8.2, 8.2]} />
+      </mesh>
+      <Blob radius={2.6} position={[seat[0], DAIS_H - 0.011, seat[1] - 0.9]} opacity={0.55} />
+      <Blob radius={0.55} position={[seat[0], DAIS_H - 0.01, seat[1] + 0.18]} opacity={0.7} />
+      <group position={[seat[0], DAIS_H, seat[1]]}>
+        <mesh geometry={body} material={a.walnutSide} castShadow receiveShadow />
+        <mesh geometry={top} material={a.walnut} position-y={DESK_TOP_Y - 0.06} castShadow receiveShadow />
+        <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.042} />
+        <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.037} />
+        <mesh geometry={glowIn} material={a.warm} position-y={0.002} />
+        <mesh geometry={glowOut} material={a.warm} position-y={0.002} />
+        {/* on the desk: a stitched leather pad, the lamp, a tumbler; the orb's walnut plinth with a brass ring */}
+        <group position={[polar([0, 0], 1.36, -28)[0], DESK_TOP_Y + 0.003, polar([0, 0], 1.36, -28)[1]]} rotation-y={rad(28)}>
+          <RoundedBox args={[0.72, 0.006, 0.4]} radius={0.003} material={a.pad} receiveShadow />
+          {/* the stitch line, inset from the edge */}
+          <RoundedBox args={[0.68, 0.0062, 0.36]} radius={0.003} material={a.seam} position-y={0.0002} />
+          <RoundedBox args={[0.672, 0.0066, 0.352]} radius={0.003} material={a.pad} position-y={0.0004} />
+        </group>
+        <DeskLamp m={a} at={[polar([0, 0], 1.5, -72)[0], DESK_TOP_Y, polar([0, 0], 1.5, -72)[1]]} />
+        <Tumbler m={a} at={[polar([0, 0], 1.3, 34)[0], DESK_TOP_Y, polar([0, 0], 1.3, 34)[1]]} />
+        <group position={[0, DESK_TOP_Y, -1.12]}>
+          <mesh material={a.walnut} position-y={0.085} castShadow>
+            <cylinderGeometry args={[0.2, 0.22, 0.17, 48]} />
           </mesh>
+          <mesh material={a.brass} position-y={0.172}>
+            <torusGeometry args={[0.2, 0.006, 8, 64]} />
+          </mesh>
+        </group>
+      </group>
+      <ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />
+      <pointLight position={[seat[0], 3.0, seat[1] - 0.8]} color="#ffd2a0" intensity={7} distance={6} decay={2} />
+      <spotLight position={[seat[0], 3.6, seat[1] + 1.6]} target-position={[seat[0], 0.8, seat[1] - 1.2]} angle={0.75} penumbra={0.8} color="#ffcf9e" intensity={14} distance={9} decay={2} />
+      <DeskScreens mounts={mounts} width={LOW_W} />
+      {/* slim stands: one round post per screen down to a small foot on the dais */}
+      {[...angles.map((ang) => ({ ang, r: 2.43, top: 1.36 + 0.08 - lowH / 2 })), { ang: 0, r: 2.65, top: 2.36 - 0.62 }, { ang: -40, r: 2.58, top: 2.26 - 0.45 }, { ang: 40, r: 2.58, top: 2.26 - 0.45 }].map(({ ang, r, top: y }) => {
+        const [x, z] = polar(seat, r, ang)
+        return (
+          <group key={`${ang}:${r}`} position={[x, DAIS_H, z]}>
+            <mesh material={a.stand} position-y={(y - DAIS_H) / 2}>
+              <cylinderGeometry args={[0.018, 0.018, y - DAIS_H, 16]} />
+            </mesh>
+            <mesh material={a.stand} position-y={0.006}>
+              <cylinderGeometry args={[0.11, 0.12, 0.012, 32]} />
+            </mesh>
+          </group>
         )
       })}
-      <ConversationScreen mount={upper.main} width={1.9} post={2.28 - 0.08} m={m} />
-      <RendersScreen mount={upper.renders} width={1.25} post={2.18 - 0.08} m={m} />
-      <CamerasScreen mount={upper.cams} width={1.25} post={2.18 - 0.08} m={m} />
+      <ConversationScreen mount={upper.main} width={2.0} m={m} />
+      <RendersScreen mount={upper.renders} width={1.4} m={m} />
+      <CamerasScreen mount={upper.cams} width={1.4} m={m} />
       <mesh name="desk_hit" position={[seat[0], 0.7, seat[1]]} {...sit}>
-        <cylinderGeometry args={[plan.r - 0.2, plan.r - 0.2, 1.4, 24]} />
+        <cylinderGeometry args={[2.0, 2.0, 1.4, 24]} />
         <meshBasicMaterial visible={false} />
       </mesh>
     </group>

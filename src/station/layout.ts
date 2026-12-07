@@ -113,7 +113,11 @@ export const DESK_MOCK_PLAN = {
 /** What the desk takes up on foot: the console, A's dais, or B's chair, table and media wall (an arc of circles). */
 export const DESK_SOLIDS: [number, number, number][] =
   DESK_MOCK === 'a'
-    ? [[0, 0, DESK_MOCK_PLAN.a.r]]
+    ? [
+        // A: the desk's curve (circles along the C, its open back left free to walk in to the chair) and the screens' stands behind it.
+        ...[-104, -84, -63, -42, -21, 0, 21, 42, 63, 84, 104].map((d): [number, number, number] => [1.41 * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - 1.41 * Math.cos((d * Math.PI) / 180), 0.47]),
+        ...([[50, 2.43], [20, 2.43], [-20, 2.43], [-50, 2.43], [0, 2.65], [40, 2.58], [-40, 2.58]] as const).map(([d, r]): [number, number, number] => [r * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - r * Math.cos((d * Math.PI) / 180), 0.14]),
+      ]
     : DESK_MOCK === 'b'
       ? [
           [0, DESK_MOCK_PLAN.b.seat[1] - 0.5, 1.45],
@@ -124,7 +128,7 @@ export const DESK_SOLIDS: [number, number, number][] =
 export function seatCamera(aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
   const k = Math.max(1, 1.6 / aspect)
   // The mock-ups: far enough back that every screen, both tiers, is in view from the seat.
-  if (DESK_MOCK === 'a') return { pos: [0, 2.25, -0.2 + 3.9 * k], target: [0, 1.6, -2.2] }
+  if (DESK_MOCK === 'a') return { pos: [0, 1.9, -0.2 + 3.45 * k], target: [0, 1.62, -2.6] }
   if (DESK_MOCK === 'b') return { pos: [0, 2.05, DESK_MOCK_PLAN.b.seat[1] + 3.5 * k], target: [0, 1.5, DESK_MOCK_PLAN.b.seat[1] - 3.1] }
   // Over the chair's shoulder, like the workshop shots: the chair, the desk
   // and its monitors across the lower half, the room beyond — close enough
