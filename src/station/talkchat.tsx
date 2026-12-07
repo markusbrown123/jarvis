@@ -4,6 +4,7 @@ import { useStore, type SurveyQuestion } from '../store'
 import { answerSurvey } from '../lib/brain'
 import { loadDraft, saveDraft } from '../lib/chatmemory'
 import { typing } from './shared'
+import { useStation } from './stationStore'
 import './talkchat.css'
 
 /* ------------------------------------------------------------ inline text */
@@ -301,6 +302,11 @@ export function SurveyCards() {
 
 /* --------------------------------------------------------------- composer */
 
+const editable = (el: EventTarget | null): boolean => {
+  const e = el as HTMLElement | null
+  return Boolean(e && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || e.isContentEditable || e.closest?.('dialog, [role="dialog"]')))
+}
+
 export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) => void; onSendNow: (t: string) => void; offline: boolean }): ReactNode {
   const [text, setText] = useState(loadDraft)
   const muted = useStore((s) => !s.micArmed)
@@ -324,12 +330,49 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
     if (text !== restored.current) saveDraft(text)
     restored.current = text
   }, [text])
+  const caretToEnd = useRef(false)
   useEffect(() => {
     const el = area.current
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 168)}px`
+    if (caretToEnd.current) {
+      caretToEnd.current = false
+      el.setSelectionRange(text.length, text.length)
+    }
   }, [text])
+  // Typing or pasting with no text box focused lands in this one, so a dictation tool (Wispr Flow) works without a click.
+  // It only fills the box: nothing is sent, unmuted or interrupted, and other inputs, chords and Space (push to talk) are left alone.
+  useEffect(() => {
+    if (offline) return
+    const claim = (add: string) => {
+      area.current?.focus()
+      caretToEnd.current = true
+      setText((t) => t + add)
+    }
+    const free = (e: Event) => !e.defaultPrevented && !editable(e.target) && !document.pointerLockElement && !useStation.getState().screen
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === ' ' || !free(e)) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      typing.at = performance.now()
+      claim(e.key)
+    }
+    const onPaste = (e: ClipboardEvent) => {
+      if (useStore.getState().wispr || !free(e)) return
+      const pasted = e.clipboardData?.getData('text/plain') ?? ''
+      if (!pasted) return
+      e.preventDefault()
+      typing.at = performance.now()
+      claim(pasted)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('paste', onPaste)
+    }
+  }, [offline])
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
