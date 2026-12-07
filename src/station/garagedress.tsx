@@ -79,8 +79,8 @@ export function Lifts({ cars, zone }: { cars: CarEntry[]; zone: Zone }) {
 
 type NeonSign = { text: string; colour: string; wall: 'far' | 'left'; at: number; y: number; w: number; size: number }
 const SIGNS: NeonSign[] = [
-  { text: 'THE COLLECTION', colour: '#ff5fd0', wall: 'far', at: -7.6, y: 4.35, w: 5.2, size: 150 },
-  { text: 'WORKSHOP', colour: '#ffb347', wall: 'left', at: 23.5, y: 4.2, w: 3.4, size: 150 },
+  { text: 'THE COLLECTION', colour: '#8f98a6', wall: 'far', at: -7.6, y: 4.35, w: 5.2, size: 150 },
+  { text: 'WORKSHOP', colour: '#a8865a', wall: 'left', at: 23.5, y: 4.2, w: 3.4, size: 150 },
 ]
 
 function neonTexture(s: NeonSign) {

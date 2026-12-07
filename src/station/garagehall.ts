@@ -164,11 +164,10 @@ export function buildHall(): HallPart[] {
     h.box('void', s.right, STRIP_Y + 0.03, s.deep, s.wid + 0.2, 0.05, s.len + 0.2)
   }
 
-  // ---- LED coves: purple under the ceiling and along the right wall, blue along the floor edges and the aisle
+  // ---- LED coves: dim slate under the ceiling and along the walls, a steel line along the floor edge (no lit aisle lines: a workshop, not a runway)
   for (const k of [-1, 1]) {
     h.box('purple', k * (HW - 0.3), CEIL - 0.13, L / 2, 0.06, 0.04, L - 1)
     h.box('purple', k * (HW - 0.04), 5.3, L / 2, 0.04, 0.06, L - 1.5)
-    h.box('blue', k * 1.35, 0.012, 10.8, 0.05, 0.012, 20)
   }
   h.box('blue', HW - 0.04, 0.1, L / 2, 0.04, 0.05, L - 2)
   for (const k of [-1, 1]) h.box('purple', k * (HW - 2.4), 6.15, L - 0.06, 3.6, 0.05, 0.04)

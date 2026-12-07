@@ -98,12 +98,12 @@ export const STRIP_Y = CEIL - 0.03
 /** A ceiling light panel (metres: `wid` across the hall, `len` along it); `k` scales how hard it lights the probes and the floor. */
 export type Strip = { right: number; deep: number; len: number; wid: number; k: number; tone: 'cool' | 'cyan' }
 /** The one big luminous section over the aisle, with dark beams running down its length. */
-export const LUMINOUS = { right: 0, deep: 12.6, wid: 12, len: 14 }
+export const LUMINOUS = { right: 0, deep: 12.6, wid: 3, len: 14 }
 export const BEAMS = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]
 export const STRIPS: Strip[] = [
-  { ...LUMINOUS, k: 0.22, tone: 'cool' },
+  { ...LUMINOUS, k: 0.14, tone: 'cool' },
   // A row of bright panels down each side wall, and a pair over the entry.
-  ...[-8.4, 8.4].flatMap((right) => [7, 12.5, 18].map((deep): Strip => ({ right, deep, len: 2.4, wid: 0.9, k: 1, tone: 'cool' }))),
+  ...[-8.4, 8.4].flatMap((right) => [7, 12.5, 18].map((deep): Strip => ({ right, deep, len: 2.4, wid: 0.9, k: 0.7, tone: 'cool' }))),
   ...[-3, 3].map((right): Strip => ({ right, deep: 1.8, len: 2.4, wid: 0.9, k: 1, tone: 'cool' })),
 ]
 

@@ -331,7 +331,7 @@ function Haze() {
       new THREE.ShaderMaterial({
         vertexShader: hazeVert,
         fragmentShader: hazeFrag,
-        uniforms: { uCool: { value: LIGHT.cool }, uPurple: { value: LIGHT.purple }, uBlue: { value: LIGHT.blue }, uMain: LV.main, uLed: LV.led },
+        uniforms: { uCool: { value: LIGHT.cool }, uPurple: { value: LIGHT.purple }, uBlue: { value: LIGHT.steel }, uMain: LV.main, uLed: LV.led },
         side: THREE.BackSide,
         transparent: true,
         depthWrite: false,
@@ -454,7 +454,7 @@ function Slot({ list, w, l }: { list: CarEntry[]; w: number; l: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const haloRef = useRef<THREE.InstancedMesh>(null)
   const parts = useMemo(() => {
-    const t = 0.07
+    const t = 0.035
     const shape = new THREE.Shape()
     shape.moveTo(-w / 2, -l / 2)
     shape.lineTo(w / 2, -l / 2)
@@ -478,14 +478,14 @@ function Slot({ list, w, l }: { list: CarEntry[]; w: number; l: number }) {
         g.strokeRect(pad * 100, pad * 100, w * 100, l * 100)
       }
     })
-    const line = new THREE.MeshBasicMaterial({ color: LIGHT.blue.clone().multiplyScalar(4.2), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
-    const glow = new THREE.MeshBasicMaterial({ map: tex, color: LIGHT.blue.clone().multiplyScalar(0.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })
+    const line = new THREE.MeshBasicMaterial({ color: LIGHT.steel.clone().multiplyScalar(0.5), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+    const glow = new THREE.MeshBasicMaterial({ map: tex, color: LIGHT.steel.clone().multiplyScalar(0.15), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })
     return { frame, halo, tex, line, glow }
   }, [w, l])
   useEffect(() => () => (parts.frame.dispose(), parts.halo.dispose(), parts.tex.dispose(), parts.line.dispose(), parts.glow.dispose()), [parts])
   useLevels((_, lv) => {
-    parts.line.color.copy(LIGHT.blue).multiplyScalar(4.2 * (0.01 + 0.99 * lv))
-    parts.glow.color.copy(LIGHT.blue).multiplyScalar(0.9 * lv)
+    parts.line.color.copy(LIGHT.steel).multiplyScalar(0.5 * (0.01 + 0.99 * lv))
+    parts.glow.color.copy(LIGHT.steel).multiplyScalar(0.15 * lv)
   })
   useEffect(() => {
     for (const m of [ref.current, haloRef.current]) {

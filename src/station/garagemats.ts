@@ -46,14 +46,18 @@ const WEIGHTS: Record<ZoneName, { cool: number; amber: number; cyan: number; at:
   bench: { cool: 0.5, amber: 0.2, cyan: 2.6, at: [-7, 1.6, 19] },
 }
 
+// A dark, cold workshop, not a neon club: steel-white work light, a little warm practical amber, and the
+// accent colours pulled right down to slate and steel (garage.ts LIGHTS still switches them).
 export const LIGHT = {
-  cool: new THREE.Color(0.55, 0.8, 1.0),
-  amber: new THREE.Color(1.0, 0.56, 0.16),
-  cyan: new THREE.Color(0.1, 0.85, 1.0),
+  cool: new THREE.Color(0.66, 0.72, 0.82),
+  amber: new THREE.Color(1.0, 0.6, 0.26),
+  cyan: new THREE.Color(0.32, 0.5, 0.62),
   /** The LED outline round each car's slot. */
   blue: new THREE.Color(0.16, 0.4, 1.0),
   /** The purple LED coves. */
-  purple: new THREE.Color(0.52, 0.16, 1.0),
+  purple: new THREE.Color(0.2, 0.22, 0.32),
+  /** The thin, dim lines round the car bays. */
+  steel: new THREE.Color(0.55, 0.62, 0.74),
 }
 
 /** How far on the main lights and the LEDs are (0..1, eased by garageroom.tsx), shared with the shaders. */
@@ -290,11 +294,11 @@ export type Zone = ReturnType<typeof makeZone>
 
 /** Things that glow by themselves: HDR, past the bloom threshold, never tone-mapped away. */
 export const GLOW_BASE = {
-  cool: LIGHT.cool.clone().multiplyScalar(3.4),
-  amber: LIGHT.amber.clone().multiplyScalar(2.4),
-  cyan: LIGHT.cyan.clone().multiplyScalar(3.6),
-  blue: LIGHT.blue.clone().multiplyScalar(4.2),
-  purple: LIGHT.purple.clone().multiplyScalar(4.4),
+  cool: LIGHT.cool.clone().multiplyScalar(2.6),
+  amber: LIGHT.amber.clone().multiplyScalar(1.8),
+  cyan: LIGHT.cyan.clone().multiplyScalar(1.6),
+  blue: LIGHT.steel.clone().multiplyScalar(1.2),
+  purple: LIGHT.purple.clone().multiplyScalar(1.2),
   white: new THREE.Color(1, 0.95, 0.88).multiplyScalar(3),
 }
 /** Which glow answers to which switch; the others (the hologram, the car lamps' red) stay on. */
@@ -333,7 +337,7 @@ const STRIP_RECT = STRIPS.map((s) => {
   const [x, z] = stripWorld(s)
   return new THREE.Vector4(x, z, s.wid / 2, s.len / 2)
 })
-const STRIP_COLOUR = STRIPS.map((s) => (s.tone === 'cyan' ? LIGHT.cyan : LIGHT.cool).clone().multiplyScalar(3.4 * Math.min(1, s.k * 3)))
+const STRIP_COLOUR = STRIPS.map((s) => (s.tone === 'cyan' ? LIGHT.cyan : LIGHT.cool).clone().multiplyScalar(2.6 * Math.min(1, s.k * 3)))
 
 const PLANAR_FRAG = /* glsl */ `
   vec3 V = normalize(vFloorW - cameraPosition);
