@@ -325,6 +325,8 @@ type State = {
   setConnected: (c: string[]) => void
   pushTurn: (t: Turn) => void
   appendToLastTurn: (text: string) => void
+  /** Adds to one reply by id, putting it back if the transcript was cleared mid-answer. */
+  appendToTurn: (id: string, text: string) => void
 
   applyUi: (patch: UiPatch) => void
   addOrbit: (o: OrbitObject) => void
@@ -441,6 +443,14 @@ export const useStore = create<State>((set) => ({
       const last = turns[turns.length - 1]
       if (!last || last.role !== 'jarvis') return {}
       turns[turns.length - 1] = { ...last, text: last.text + text }
+      return { turns }
+    }),
+  appendToTurn: (id, text) =>
+    set((s) => {
+      const at = s.turns.findIndex((t) => t.id === id)
+      if (at < 0) return { turns: [...s.turns.slice(-40), { id, role: 'jarvis', text }] }
+      const turns = [...s.turns]
+      turns[at] = { ...turns[at], text: turns[at].text + text }
       return { turns }
     }),
 

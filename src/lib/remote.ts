@@ -34,6 +34,7 @@ type Current = {
   quiet: boolean
   token: number
   started: boolean
+  turnId: string
 }
 
 export function createRemoteTurns(deps: RemoteDeps) {
@@ -44,10 +45,10 @@ export function createRemoteTurns(deps: RemoteDeps) {
   const begin = (ask: string): Current => {
     const phase = useStore.getState().phase
     if (phase === 'offline' || phase === 'boot') {
-      cur = { ask, quiet: true, token: -1, started: false }
+      cur = { ask, quiet: true, token: -1, started: false, turnId: '' }
       return cur
     }
-    cur = { ask, quiet: false, token: deps.takeOver(), started: false }
+    cur = { ask, quiet: false, token: deps.takeOver(), started: false, turnId: '' }
     return cur
   }
 
@@ -89,9 +90,10 @@ export function createRemoteTurns(deps: RemoteDeps) {
             s.setPhase('speaking')
             s.setActiveTool(null)
           }
-          s.pushTurn({ id: id(), role: 'jarvis', text: '' })
+          c.turnId = id()
+          s.pushTurn({ id: c.turnId, role: 'jarvis', text: '' })
         }
-        s.appendToLastTurn(ev.delta)
+        s.appendToTurn(c.turnId, ev.delta)
         break
       case 'tool':
         if (!live(c)) return

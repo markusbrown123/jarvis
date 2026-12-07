@@ -107,6 +107,8 @@ export default function App() {
   const turn = useRef(0)
   /** The request in flight, so a continuation can be joined to it. */
   const inflight = useRef<{ text: string; spokeAt: number; tools: boolean } | null>(null)
+  /** Turns Markus started on this page and still waiting on the bridge, whether or not they were stood down. */
+  const asking = useRef(0)
   /** A request abandoned while it was being prepared, waiting for the rest of
    *  the thought. `joinOnly`: only join if the new words say they belong. */
   const carry = useRef<{ text: string; at: number; joinOnly: boolean } | null>(null)
@@ -227,23 +229,27 @@ export default function App() {
     let started = false
     let filled = false
 
+    asking.current++
     try {
       const { text } = await ask(said, history.current, {
         onText: (delta) => {
-          if (stale()) return
+          // The transcript shows the whole reply even if he was stood down
+          // mid-turn (a long tool turn easily is); only voice and phase stop.
           if (!started) {
             started = true
-            timing.firstText = Date.now()
-            job.spokeAt = timing.firstText
-            store.getState().setPhase('speaking')
-            // The answer arriving is what ends the tool phase — a timer would
-            // clear the readout while a slow tool was still running.
-            store.getState().setActiveTool(null)
-            music.working(false)
+            if (!stale()) {
+              timing.firstText = Date.now()
+              job.spokeAt = timing.firstText
+              store.getState().setPhase('speaking')
+              // The answer arriving is what ends the tool phase — a timer would
+              // clear the readout while a slow tool was still running.
+              store.getState().setActiveTool(null)
+              music.working(false)
+            }
             store.getState().pushTurn({ id: turnId, role: 'jarvis', text: '' })
           }
-          store.getState().appendToLastTurn(delta)
-          spk.push(delta)
+          store.getState().appendToTurn(turnId, delta)
+          if (!stale()) spk.push(delta)
         },
         onTextEnd: () => {
           if (stale()) return
@@ -269,6 +275,9 @@ export default function App() {
           }
         },
       })
+
+      // A reply that came back whole, with nothing streamed, still goes in the transcript.
+      if (!started && text) store.getState().pushTurn({ id: turnId, role: 'jarvis', text })
 
       if (stale()) return
 
@@ -296,6 +305,7 @@ export default function App() {
         .getState()
         .setError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
+      asking.current--
       if (!stale()) {
         inflight.current = null
         speaker.current = null
@@ -809,7 +819,10 @@ export default function App() {
           s.resetUi()
           break
         case 'dash': {
-          // JARVIS moving the dashboard ("show me Turbo").
+          // JARVIS moving the dashboard ("show me Turbo"): only inside a turn
+          // Markus started here. A phone message or a finished job's report
+          // never moves the view out from under him.
+          if (!asking.current) break
           const d = (args ?? {}) as { view?: View; game?: string | null; immersive?: boolean }
           const prefs = useHub.getState().prefs
           useHub.getState().setPrefs({
