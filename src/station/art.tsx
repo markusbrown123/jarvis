@@ -54,7 +54,7 @@ function useShared(): Shared {
       fitting: new THREE.MeshStandardMaterial({ color: '#1a1a1d', metalness: 0.85, roughness: 0.3 }),
       lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd49a').multiplyScalar(1.5), toneMapped: false }),
       pool: new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-      spill: new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+      spill: new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
       poolTex,
     }
   }, [])
@@ -120,14 +120,14 @@ function Gallery({ piece, tex, shared }: { piece: Piece; tex: THREE.Texture; sha
             <boxGeometry args={[bw, bh, depth]} />
           </mesh>
         ))}
-        <mesh position={[0, 0, (PICTURE - 0.004 - s) / 2]} material={shared.bar}>
-          <boxGeometry args={[w, h, s + PICTURE + 0.004]} />
+        <mesh position={[0, 0, (PICTURE - s - 0.008) / 2]} material={shared.bar}>
+          <boxGeometry args={[w, h, s + PICTURE]} />
         </mesh>
         <mesh position={[0, 0, PICTURE]}>
           <planeGeometry args={[w, h]} />
           <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.7} roughness={0.6} metalness={0} envMapIntensity={0.25} />
         </mesh>
-        <mesh position={[0, h * 0.1, PICTURE + 0.0015]} renderOrder={2}>
+        <mesh position={[0, h * 0.1, PICTURE + 0.003]} renderOrder={2}>
           <planeGeometry args={[w, h * 0.8]} />
           <primitive object={shared.spill} attach="material" />
         </mesh>
