@@ -57,7 +57,14 @@ export function buildHand(side: 'right' | 'left', sleeve = '#1c212b'): Hand {
   const group = new THREE.Group()
   group.scale.x = side === 'left' ? -1 : 1
   const mark = (o: THREE.Object3D) => {
-    o.traverse((c) => ((c as THREE.Mesh).isMesh && (c.renderOrder = 1000), (c.frustumCulled = false)))
+    o.traverse((c) => {
+      const m = c as THREE.Mesh
+      if (m.isMesh) {
+        m.renderOrder = 1000
+        ;(m.material as THREE.Material).transparent = true
+      }
+      c.frustumCulled = false
+    })
   }
 
   // Palm: a rounded slab, a little thicker at the heel.
@@ -127,8 +134,8 @@ export function buildHand(side: 'right' | 'left', sleeve = '#1c212b'): Hand {
   group.add(thumbBase)
 
   mark(group)
-  // Clears the depth buffer just before the hand is drawn, so the room never cuts into it.
-  const clear = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.001, 0.001)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }))
+  // Clears the depth buffer just before the hand is drawn, so the room never cuts into it. In the transparent pass (the hand and what it holds are transparent-flagged too), after every transparent surface of the room, which would otherwise paint over the held item once the depth is gone.
+  const clear = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.001, 0.001)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: true }))
   clear.renderOrder = 999
   clear.frustumCulled = false
   clear.onBeforeRender = (r) => r.clearDepth()

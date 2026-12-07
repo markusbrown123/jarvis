@@ -187,14 +187,14 @@ export function SlidingDoor({ glass }: { glass: THREE.Material }) {
 
 // ---------------------------------------------------------------- the tumbler
 
-type Tumbler = {
+export type Tumbler = {
   group: THREE.Group;
   update: (level: number, shake: number, time: number) => void;
   dispose: () => void;
 };
 
 /** A rocks glass with whiskey and two ice cubes. `hand` draws it over everything, like a game's held item. */
-function buildTumbler(hand: boolean): Tumbler {
+export function buildTumbler(hand: boolean): Tumbler {
   const flags = hand ? { depthTest: false, depthWrite: false } : {};
   const shell = new THREE.MeshPhysicalMaterial({
     color: "#e3eef2",
@@ -281,11 +281,11 @@ function buildTumbler(hand: boolean): Tumbler {
 
 // ---------------------------------------------------------------- the Johnnie Walker bottle
 
-type Bottle = { group: THREE.Group; dispose: () => void };
+export type Bottle = { group: THREE.Group; dispose: () => void };
 
 /** A square-shouldered Johnnie Walker Black Label: dark glass, whisky inside, the slanted black label with gold, a black cap. Origin at the base, 0.284 m tall. `hand` draws it over everything. */
-function buildBottle(hand: boolean): Bottle {
-  const flags = hand ? { depthTest: false, depthWrite: false } : {};
+export function buildBottle(hand: boolean): Bottle {
+  const flags = hand ? { depthTest: false, depthWrite: false, transparent: true } : {};
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#3a2108",
     transparent: true,
@@ -472,7 +472,7 @@ export function BarTable() {
 
 // ---------------------------------------------------------------- in hand
 
-type Cig = {
+export type Cig = {
   group: THREE.Group;
   tilt: THREE.Group;
   update: (len: number, glow: number) => void;
@@ -480,8 +480,9 @@ type Cig = {
   dispose: () => void;
 };
 
-function buildCigarette(): Cig {
-  const flags = { depthTest: false, depthWrite: false };
+export function buildCigarette(): Cig {
+  // Transparent so they draw in the pass after the room's own transparent surfaces (fphands clears depth there) and nothing paints over them.
+  const flags = { depthTest: false, depthWrite: false, transparent: true };
   const paper = new THREE.MeshStandardMaterial({
     color: "#f1ede4",
     roughness: 0.7,
@@ -507,7 +508,6 @@ function buildCigarette(): Cig {
     color: "#ff7a30",
     blending: THREE.AdditiveBlending,
     toneMapped: false,
-    transparent: true,
     ...flags,
   });
   const geos = [
@@ -526,7 +526,8 @@ function buildCigarette(): Cig {
   const cherry = new THREE.Mesh(geos[2], ember);
   const cinder = new THREE.Mesh(geos[2], ash);
   const sprite = new THREE.Sprite(glow);
-  [tube, tail, cherry, cinder, sprite].forEach((o) => (o.renderOrder = 1003));
+  [tube, tail, cherry, cinder].forEach((o) => (o.renderOrder = 1003));
+  sprite.renderOrder = 1004;
   tilt.add(tube, tail, cinder, cherry, sprite);
   group.add(tilt);
   return {
@@ -550,7 +551,7 @@ function buildCigarette(): Cig {
   };
 }
 
-type Gadgets = {
+export type Gadgets = {
   cart: THREE.Group;
   bong: THREE.Group;
   lighter: THREE.Group;
@@ -559,8 +560,9 @@ type Gadgets = {
 };
 
 /** A vape cart (a short pen with a lit tip), a beaker bong with water that bubbles on a pull, and the lighter that lights things, drawn over the view like the cigarette. */
-function buildGadgets(): Gadgets {
-  const flags = { depthTest: false, depthWrite: false };
+export function buildGadgets(): Gadgets {
+  // Transparent so they draw in the pass after the room's own transparent surfaces (fphands clears depth there) and nothing paints over them.
+  const flags = { depthTest: false, depthWrite: false, transparent: true };
   const steel = new THREE.MeshStandardMaterial({
     color: "#2a2d33",
     metalness: 0.9,
@@ -574,7 +576,6 @@ function buildGadgets(): Gadgets {
   });
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#d6eef2",
-    transparent: true,
     opacity: 0.5,
     roughness: 0.04,
     clearcoat: 1,
@@ -583,7 +584,6 @@ function buildGadgets(): Gadgets {
   });
   const water = new THREE.MeshStandardMaterial({
     color: "#5aa6c4",
-    transparent: true,
     opacity: 0.55,
     roughness: 0.1,
     ...flags,
@@ -618,7 +618,6 @@ function buildGadgets(): Gadgets {
   ];
   const bubbleM = new THREE.MeshBasicMaterial({
     color: "#d8f2ff",
-    transparent: true,
     opacity: 0.7,
     ...flags,
   });
@@ -627,7 +626,6 @@ function buildGadgets(): Gadgets {
     color: "#ffb347",
     blending: THREE.AdditiveBlending,
     toneMapped: false,
-    transparent: true,
     ...flags,
   });
   const cart = new THREE.Group();
