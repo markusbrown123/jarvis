@@ -7,7 +7,7 @@ import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
-import { stepWalker } from './walkphys'
+import { CLEAN_WALK, stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
 
 /**
@@ -217,6 +217,8 @@ export function WalkControls() {
     const wade = wadeDepth(pos.x, pos.z)
     if (len > 0) {
       const step = (((running ? RUN : WALK) * (1 - 0.5 * (wade / SHELF.max))) * d) / len
+      // Clean view hides the work floor; walk where it stood (walkphys.ts).
+      CLEAN_WALK.on = useStation.getState().clean && useStation.getState().intro === 'done'
       const to = stepWalker(pos, mx * step, mz * step)
       pos.x = to.x
       pos.z = to.z
