@@ -49,15 +49,15 @@ test('cleanSiteBlock: bounds and drops what does not belong; a field left out st
   assert.equal(b.evil, undefined)
   assert.equal(b.origins, undefined)
   assert.deepEqual(Object.keys(cleanSiteBlock({ greeting: 'hi' })), ['greeting'])
-  assert.deepEqual(cleanFeatures({ assistant: 'yes', booking: true }), { assistant: false, booking: true, followup: false })
+  assert.deepEqual(cleanFeatures({ assistant: 'yes', booking: true }), { assistant: false, booking: true, followup: false, textback: false })
 })
 
 test('a client with nothing switched on has no assistant, no booking and no follow-up; a built-in site has all three', async () => {
   const c = await published({}, {})
   const s = await resolveSite(c.id)
-  assert.deepEqual(featuresOf(s), { assistant: false, booking: false, followup: false })
+  assert.deepEqual(featuresOf(s), { assistant: false, booking: false, followup: false, textback: false })
   assert.equal(bookingFor(s), null)
-  assert.deepEqual(featuresOf((await import('../lib/sites.mjs')).getSite('automaton')), { assistant: true, booking: true, followup: true })
+  assert.deepEqual(featuresOf((await import('../lib/sites.mjs')).getSite('automaton')), { assistant: true, booking: true, followup: true, textback: true })
   const res = await chat(post('/api/chat', { site: c.id, messages: [{ role: 'user', content: 'hi' }] }), { ip: '1.1.1.1' })
   assert.equal(res.status, 404)
   assert.equal(calls.length, 0, 'no model call for a site without the assistant')
@@ -109,7 +109,7 @@ test('booking webhook: a client\'s own calendar signs with its derived secret, a
   assert.equal(e.site, c.id)
   assert.equal(e.record.site, c.id)
   assert.equal(e.siteInfo.name, 'Acme HVAC')
-  assert.deepEqual(e.siteInfo.features, { assistant: true, booking: true, followup: true })
+  assert.deepEqual(e.siteInfo.features, { assistant: true, booking: true, followup: true, textback: false })
   assert.equal(e.siteInfo.reminder.call, 'estimate call')
   assert.equal(e.siteInfo.client, true)
 })
@@ -140,7 +140,7 @@ test('a lead on a client site still reaches the feed with the site\'s switches',
   assert.equal(res.status, 200)
   const events = await (await feed(new Request('https://kit.example/api/feed', { headers: { authorization: `Bearer ${ADMIN}` } }))).json()
   const e = events.events.find((x) => x.type === 'lead')
-  assert.deepEqual(e.siteInfo.features, { assistant: false, booking: false, followup: false })
+  assert.deepEqual(e.siteInfo.features, { assistant: false, booking: false, followup: false, textback: false })
 })
 
 test('publicConfig never carries the facts or the reminder', async () => {

@@ -18,6 +18,7 @@ export const featuresOf = (site) => ({
   assistant: site?.features ? Boolean(site.features.assistant) : !site?.client,
   booking: site?.features ? Boolean(site.features.booking) : !site?.client,
   followup: site?.features ? Boolean(site.features.followup) : !site?.client,
+  textback: site?.features ? Boolean(site.features.textback) : !site?.client,
 })
 
 /**

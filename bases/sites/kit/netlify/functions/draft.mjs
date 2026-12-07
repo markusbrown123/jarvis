@@ -49,7 +49,7 @@ async function callNotice(d) {
 }
 
 async function view(d) {
-  const kind = { lead: 'Reply to a new enquiry', booking: 'Confirm a booked call', reminder: 'Reminder for a call' }[d.kind] ?? 'Follow-up'
+  const kind = { lead: 'Reply to a new enquiry', booking: 'Confirm a booked call', reminder: 'Reminder for a call', missedcall: 'Text back a missed call' }[d.kind] ?? 'Follow-up'
   const who = d.to?.name || d.to?.email || d.to?.phone || 'your customer'
   const head = `<p class="small">${esc(d.siteName)} · ${esc(kind)}</p><h1>${esc(who)}</h1>${d.about?.length ? `<ul>${d.about.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`
   const contact = [d.to?.email && `Email: ${esc(d.to.email)}`, d.to?.phone && `Phone: ${esc(d.to.phone)}`].filter(Boolean).join(' · ')

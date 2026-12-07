@@ -31,8 +31,8 @@ export function cleanSiteBlock(raw = {}) {
   return out
 }
 
-/** The three things a package switches on. */
-export const cleanFeatures = (raw = {}) => ({ assistant: raw?.assistant === true, booking: raw?.booking === true, followup: raw?.followup === true })
+/** The things a package switches on. */
+export const cleanFeatures = (raw = {}) => ({ assistant: raw?.assistant === true, booking: raw?.booking === true, followup: raw?.followup === true, textback: raw?.textback === true })
 
 const S = () => store('clients')
 

@@ -97,7 +97,7 @@ export async function createDraft({ site, kind, ref, to, subject, body, about, b
   return { draft: d, created: true }
 }
 
-const KIND = { lead: 'New enquiry', booking: 'Call booked', reminder: 'Reminder due' }
+const KIND = { lead: 'New enquiry', booking: 'Call booked', reminder: 'Reminder due', missedcall: 'Missed call' }
 export const publicBase = (req, env = process.env) => (env.KIT_PUBLIC_URL || env.URL || (req ? new URL(req.url).origin : '')).replace(/\/+$/, '')
 
 /** The email to the owner: what happened, the reply that is ready, and the link. Counts the try; true once Resend took it. */
