@@ -20,7 +20,10 @@ import { LAMP } from '../lib/roomlight'
 
 const R = HOUSE.r
 /** The drawn pieces still hung: the ones Markus's own (art.tsx) have not taken the place of. */
-const PIECES = DRAWN.filter((p) => !REPLACED.includes(p.id))
+// Only Markus's own pictures hang in the house (art.tsx, artplan.ts). The drawn pieces are no longer hung:
+// their wall stays blank, its own finish running on. They stay in artwork.ts for the sculptures' faces.
+const SHOW_DRAWN = false
+const PIECES = SHOW_DRAWN ? DRAWN.filter((p) => !REPLACED.includes(p.id)) : []
 const PPM: Record<Graphics, number> = { low: 300, high: 460, ultra: 640 }
 
 type Style = { bar: string; liner: string; mat: string; matW: number; barW: number; metal: number; rough: number }
