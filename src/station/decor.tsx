@@ -69,14 +69,31 @@ const GORILLA_H = 1.85
 function GorillaCouch() {
   const p = standAt(COUCH)
   const { scene } = useGLTF(GORILLA, false)
-  const model = useMemo(() => {
+  const { model, mats } = useMemo(() => {
     const m = scene.clone(true)
     const box = new THREE.Box3().setFromObject(m)
     const k = GORILLA_H / (box.max.y - box.min.y)
     m.scale.setScalar(k)
     m.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k)
-    return m
+    // The room has no real lights (the pictures light themselves): its own fur texture lifts it a little,
+    // with the room's light, so it reads as fur and not a black shape at night.
+    const mats: THREE.MeshStandardMaterial[] = []
+    m.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone()
+      mat.emissiveMap = mat.map
+      mat.emissive.set('#ffffff')
+      mat.envMapIntensity = 1.2
+      mesh.material = mat
+      mats.push(mat)
+    })
+    return { model: m, mats }
   }, [scene])
+  useEffect(() => () => mats.forEach((x) => x.dispose()), [mats])
+  useFrame(() => {
+    for (const x of mats) x.emissiveIntensity = 0.55 * LAMP.ceiling
+  })
   return (
     <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z) + Math.PI}>
       <primitive object={model} />
