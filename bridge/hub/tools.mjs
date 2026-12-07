@@ -426,7 +426,6 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         async ({ idea, project }) => {
           try {
             const i = ideas.add({ text: idea, project, source: 'voice' })
-            emit('desk', { tab: 'ideas', idea: i.id })
             return ok(`On the board (${i.id}).`)
           } catch (err) {
             return ok(`Not saved: ${err.message}`)
@@ -450,7 +449,6 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         async ({ id, notes, state, project }) => {
           try {
             const i = ideas.update(id, { addNotes: notes, state, project })
-            emit('desk', { tab: 'ideas', idea: i.id })
             return ok(`Updated: ${i.title} (${i.state}).`)
           } catch (err) {
             return ok(`Not updated: ${err.message}`)
@@ -465,7 +463,6 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
           if (!code) return ok('The desk terminal is not running.')
           try {
             const s = session ? code.send(session, task) : code.start({ project: project ?? 'other', prompt: task })
-            emit('desk', { tab: 'code', session: s.id })
             return ok(`Claude Code is on it at the desk (session ${s.id}, in ${s.cwd}).`)
           } catch (err) {
             return ok(`Couldn't start it: ${err.message}`)
@@ -480,7 +477,6 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
           if (!code) return ok('The desk terminal is not running.')
           try {
             const s = code.start({ project: 'jarvis', prompt: SELF_BUILD(what) })
-            emit('desk', { tab: 'code', session: s.id })
             return ok(`Building it into myself at the desk (session ${s.id}). When it's done, "restart yourself" loads anything that needs it.`)
           } catch (err) {
             return ok(`Couldn't start it: ${err.message}`)

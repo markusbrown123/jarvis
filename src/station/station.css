@@ -1066,6 +1066,10 @@
   letter-spacing: 0;
   text-align: center;
 }
+.st-tab-n.n-code {
+  background: #8cdcff;
+  color: #04202e;
+}
 .reduced .st-tab-dot {
   animation: none;
 }

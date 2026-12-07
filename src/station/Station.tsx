@@ -406,6 +406,12 @@ function TalkPanel() {
   const setDesk = useStation((s) => s.setDesk)
   const codeState = useHub((s) => (s.code.sessions.some((x) => x.state === 'approval') ? 'ask' : s.code.sessions.some((x) => x.state === 'working') ? 'busy' : null))
   const fresh = useHub((s) => s.ideas.filter((i) => i.state === 'new').length)
+  const sessions = useHub((s) => s.code.sessions)
+  const [seen, setSeen] = useState<Record<string, number>>(() => Object.fromEntries(useHub.getState().code.sessions.map((x) => [x.id, x.updatedAt])))
+  useEffect(() => {
+    if (tab === 'code') setSeen(Object.fromEntries(sessions.map((x) => [x.id, x.updatedAt])))
+  }, [tab, sessions])
+  const unread = tab === 'code' ? 0 : sessions.filter((x) => x.state === 'ready' && x.updatedAt > (seen[x.id] ?? 0)).length
   return (
     <section className={`st-talk${tab === 'talk' ? ' chat' : ' wide'}`} aria-label="The desk">
       <header className="st-talk-head">
@@ -415,6 +421,7 @@ function TalkPanel() {
           </button>
           <button role="tab" aria-selected={tab === 'code'} className={tab === 'code' ? 'on' : ''} onClick={() => setDesk({ tab: 'code' })}>
             Claude Code{codeState && <i className={`st-tab-dot d-${codeState}`} aria-label={codeState === 'ask' ? 'waiting on you' : 'working'} />}
+            {!codeState && unread > 0 && <b className="st-tab-n n-code" aria-label="new output">{unread}</b>}
           </button>
           <button role="tab" aria-selected={tab === 'ideas'} className={tab === 'ideas' ? 'on' : ''} onClick={() => setDesk({ tab: 'ideas' })}>
             Ideas{fresh > 0 && <b className="st-tab-n">{fresh}</b>}
