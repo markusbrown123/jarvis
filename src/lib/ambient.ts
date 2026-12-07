@@ -27,8 +27,8 @@ import { useMusicSync } from './musicsync'
 
 const KEY = 'jarvis.ambient.v1'
 const DEFAULT_LEVEL = 0.05
-/** Whole bed trimmed down; the slider still sets the level. */
-const MASTER_TRIM = 0.55
+/** Whole bed trimmed down (0.55 cut by a further 30%, Dec 7); the slider still sets the level. */
+const MASTER_TRIM = 0.385
 /** How far it drops while he speaks. */
 const DUCK = 0.35
 /** Seconds the bed takes to fade out before it is stopped for music (Markus, Dec 7: hiss under the music). */
