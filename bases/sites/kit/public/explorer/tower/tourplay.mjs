@@ -255,12 +255,21 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     select(t.dataset.unit, { focus: true })
   }
   document.addEventListener('keydown', elevKeys)
+  // Space opens a row's Details or Inquire link, as Enter does
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== ' ') return
+    const a = e.target.closest?.('.t-cmp .go a')
+    if (!a) return
+    e.preventDefault()
+    a.click()
+  })
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]')
     if (!t) return
     const act = t.dataset.act
     if (act === 't-pick') {
-      select(t.dataset.unit)
+      // the table re-renders on select: hand focus to the chosen floor on the elevation the page scrolls to
+      select(t.dataset.unit, { focus: !!t.dataset.scroll })
       if (t.dataset.scroll) $('#residences')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
     } else if (act === 't-sort') {
       sortKey = t.dataset.k

@@ -28,6 +28,8 @@ export const TOUR_COPY = {
   seeInside: 'See inside',
   inquire: 'Inquire',
   outdoor: 'Outdoor',
+  keyFacts: 'Key dimensions',
+  unitsLabel: 'Units',
   compareTitle: 'Compare the available residences',
   compareLede: 'Sort by bedrooms, area or outdoor space. Select a row to make it your residence for the rest of the tour.',
   sortBy: 'Sort by',
@@ -197,6 +199,7 @@ export function renderSelection(m, tm, unitId) {
 <p class="t-sel-floor num">${esc(`${m.c.floor} ${u.level}`)}${m.full ? ` · ${esc(m.c.wholeFloor)}` : ''}${u.elevation != null ? ` · ${esc(m.c.elevation)} ${esc(m.f.elev(u.elevation))}` : ''}</p>
 <h3 class="t-sel-name">${esc(u.name)}</h3>
 ${price}
+<div class="t-spec-head"><span class="eyebrow plain">${esc(c.keyFacts)}</span><div class="seg unit-toggle" role="group" aria-label="${esc(c.unitsLabel)}">${['ft', 'm'].map((v) => `<button type="button" data-act="units" data-v="${v}" aria-pressed="${(m.system ?? 'ft') === v}">${esc(m.c[v])}</button>`).join('')}</div></div>
 <dl class="t-spec num"><div><dt>${esc(c.colBeds)}</dt><dd>${esc(m.f.beds(u.beds))}</dd></div><div><dt>${esc(c.colBaths)}</dt><dd>${esc(m.f.baths(u.baths))}</dd></div><div><dt>${esc(c.colArea)}</dt><dd>${esc(m.f.area(u.area))}</dd></div><div><dt>${esc(c.outdoor)}</dt><dd>${esc(outdoorText(m, o))}</dd></div></dl>
 ${u.view ? `<p class="t-view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
 ${u.image ? `<a class="t-plan" href="${esc(enterHref(m, u.id))}" aria-label="${esc(`${c.enterFloor}: ${m.c.floor} ${u.level}, ${u.name}`)}"><img src="${esc(m.asset(u.image))}" alt="" loading="lazy" decoding="async"><span>${esc(/\.svg($|\?)/.test(u.image) ? c.illustrative : c.conceptRender)}</span><b class="t-enter">${esc(c.enterFloor)}</b></a>` : ''}
@@ -335,7 +338,6 @@ export function renderTourHeader(m, tm) {
   return `<header class="lp-top" id="lp-top">
   <a class="brand" href="#top" aria-label="${esc(m.P.name)}"><b>${esc(m.P.name)}</b><span>${esc(m.P.location ?? '')}</span></a>
   <nav id="lp-nav" data-nav aria-label="${esc(m.c.menu)}">${nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('')}</nav>
-  <div class="seg unit-toggle" role="group" aria-label="Units"><button type="button" data-act="units" data-v="ft" aria-pressed="true">${esc(m.c.ft)}</button><button type="button" data-act="units" data-v="m" aria-pressed="false">${esc(m.c.m)}</button></div>
   <a class="btn primary small" href="#inquiry">${esc(m.c.navInquire)}</a>
   <button type="button" class="lp-menu" data-nav-toggle="(max-width: 1000px)" aria-controls="lp-nav" aria-expanded="false"><span class="sr">${esc(m.c.menuOpen)}</span><i></i><i></i></button>
 </header>`

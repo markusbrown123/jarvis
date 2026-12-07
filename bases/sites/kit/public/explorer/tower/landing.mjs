@@ -266,7 +266,7 @@ export function buildModel(raw, { system = 'ft', links, asset = (x) => x } = {})
     title: site.seo?.title ?? (concept ? `${P.name}: concept demo of the Automaton tower website` : `${P.name}${P.location ? `, ${P.location}` : ''}`),
     description: site.seo?.description ?? fillPath(c.towerLede, vars) + ` ${P.name}${P.location ? `, ${P.location}` : ''}.`,
   }
-  return { tour, raw, ix, p, P, f, c, site, tot, vars, concept, full: isFullFloor(raw), plans, ledger, stack, amenities, chapters, facts, walkUnit, num, walkHref: walkUnit ? lk.walk(walkUnit.id) : null, walkRoomHref: walkUnit ? lk.walk(walkUnit.id, walkUnit.rooms.find((r) => r.image)?.id) : null, sections, hasRooms, fromPrice, top, asset, links: lk, label: imageryLabel(p), seo, textCtx, topics, architecture: site.architecture ?? null, neighbourhood: site.neighbourhood ?? null, amenityImage: site.amenityImage ?? null }
+  return { tour, raw, ix, p, P, f, c, system, site, tot, vars, concept, full: isFullFloor(raw), plans, ledger, stack, amenities, chapters, facts, walkUnit, num, walkHref: walkUnit ? lk.walk(walkUnit.id) : null, walkRoomHref: walkUnit ? lk.walk(walkUnit.id, walkUnit.rooms.find((r) => r.image)?.id) : null, sections, hasRooms, fromPrice, top, asset, links: lk, label: imageryLabel(p), seo, textCtx, topics, architecture: site.architecture ?? null, neighbourhood: site.neighbourhood ?? null, amenityImage: site.amenityImage ?? null }
 }
 
 // -------------------------------------------------------------------------------- render

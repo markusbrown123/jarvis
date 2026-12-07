@@ -101,6 +101,8 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-price { margin: 0; font-size: 15px; color: var(--muted); }
 .t-price b { font: 400 clamp(22px, 2.2vw, 30px)/1 var(--display); color: var(--ink); }
 .t-note { font-size: 13px; color: var(--muted); }
+.t-spec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
+.t-spec-head .seg button { min-height: 32px; min-width: 40px; }
 .t-spec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .t-spec div { padding: 12px 10px 12px 0; display: grid; gap: 4px; }
 .t-spec div + div { padding-left: 12px; border-left: 1px solid var(--line); }
@@ -153,8 +155,13 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-row-mark { font-size: 11px; letter-spacing: var(--track); text-transform: var(--case); color: var(--accent); }
 .t-cmp .nm { font-family: var(--display); font-size: 17px; }
 .t-cmp .go { text-align: right; white-space: nowrap; }
-.t-cmp .go a { display: inline-block; margin-left: 14px; padding: 6px 0; font-size: 13px; text-underline-offset: 4px; }
-.t-cmp .go a[data-act="inquire"] { color: var(--accent); }
+.t-cmp .go a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 96px; margin-left: 8px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-btn); font-size: 12px; font-weight: 600; letter-spacing: var(--track); text-transform: var(--case); text-decoration: none; color: var(--ink); transition: border-color .2s, background .2s; }
+.t-cmp .go a:hover { border-color: var(--ink); }
+.t-cmp .go a[data-act="inquire"] { border-color: var(--accent); color: var(--accent); }
+.t-cmp .go a[data-act="inquire"]:hover { background: var(--accent); color: var(--accent-ink); }
+.t-cmp .go a:focus-visible, .t-row-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.t-row-pick { min-height: 44px; }
+.t-cmp tbody tr.on { box-shadow: inset 3px 0 0 var(--accent); }
 .t-empty { color: var(--muted); }
 
 /* 4. inside */
@@ -208,6 +215,7 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
   .t-cmp .nm { grid-column: 1 / -1; }
   .t-cmp td[data-l]::before { content: attr(data-l); display: block; font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); }
   .t-cmp .go { grid-column: 1 / -1; text-align: left; display: flex; gap: 10px; margin-top: 8px; }
+  .t-cmp .go a { flex: 1; margin-left: 0; }
   .t-cmp .go a { margin: 0; flex: 1; text-align: center; padding: 10px 0; border: 1px solid var(--line); border-radius: var(--r-btn); text-decoration: none; }
   .t-places li { grid-template-columns: 1fr; gap: 2px; }
   .t-visit.live .t-places li span { display: none; }
