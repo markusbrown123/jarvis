@@ -16,14 +16,12 @@
  * next one, and at most ten lines go out an hour. A desk session or job with no
  * progress for ten minutes is "stuck", once per stall. Quiet hours are the
  * phone's (Settings → Phone); the switch is Settings → Proactive talk
- * (phone.proactive). Anything naming Ridge Rd or Furman St is dropped before it
- * is said or sent, whatever the date.
+ * (phone.proactive).
  *
  * What phone.mjs's own reporter already texts when he is away (a job of
  * JARVIS's finishing or failing, a P1/P2 Needs item) is not texted twice.
  */
 
-import { isBlocked } from './blocked.mjs'
 import { scrub, spoken } from './voicecall.mjs'
 import { inQuietHours } from './phone.mjs'
 
@@ -34,9 +32,6 @@ export const ACK_MS = 5000
 export const PER_HOUR = 10
 const SWEEP_MS = 60_000
 const OPEN = 1
-
-/** The held names, whatever the date: isBlocked with time 0 is always inside the hold. */
-const named = (...parts) => isBlocked(parts.filter((p) => typeof p === 'string').join(' '), 0)
 
 /** A title as it is said: no paths, links or file names, short. */
 export function plain(title) {
@@ -117,7 +112,7 @@ export function createProactive({ hub, code, room, notify, call, quiet = () => i
     if (seen.has(ev.key)) return
     seen.add(ev.key)
     if (seen.size > 2000) for (const k of [...seen].slice(0, 500)) seen.delete(k)
-    if (!on() || named(ev.title, ...(ev.names ?? []))) return
+    if (!on()) return
     queue.push({ ...ev, title: plain(ev.title) })
     if (timer) return
     timer = timers.set(flush, Math.max(SETTLE_MS, lastFlush + BATCH_MS - now()))
@@ -210,7 +205,7 @@ export function createProactive({ hub, code, room, notify, call, quiet = () => i
     said = said.filter((at) => at > now() - 3600_000)
     if (said.length >= PER_HOUR) return log(`Held back ${batch.length} spoken ${batch.length === 1 ? 'line' : 'lines'}: ${PER_HOUR} an hour is the limit`)
     const text = describe(batch)
-    if (!text || named(text)) return
+    if (!text) return
     lastFlush = now()
     said.push(lastFlush)
     const blocker = batch.some((e) => e.blocker)

@@ -12,7 +12,6 @@ import { extname, isAbsolute, join, relative } from 'node:path'
 import * as leadengine from './leadengine.mjs'
 import { BUILT, baseDir } from './streams.mjs'
 import * as walkthroughs from './walkthroughs.mjs'
-import { isBlocked } from './blocked.mjs'
 
 const KINDS = {
   '.png': 'image',
@@ -61,7 +60,7 @@ export function recent(dir, { depth = 3, n = SHOWN } = {}) {
     }
   }
   walk(dir, 1)
-  return found.filter((f) => !isBlocked(f.path)).sort((a, b) => b.at - a.at).slice(0, n)
+  return found.sort((a, b) => b.at - a.at).slice(0, n)
 }
 
 /** The Inbox's listing folders with the clips each has made, newest first. */
@@ -69,7 +68,7 @@ export function inbox(root = walkthroughs.INBOX) {
   if (!existsSync(root)) return { path: root, exists: false, listings: [] }
   const listings = []
   for (const name of readdirSync(root)) {
-    if (name.startsWith('.') || isBlocked(name)) continue
+    if (name.startsWith('.')) continue
     const dir = join(root, name)
     let info
     try {
@@ -156,7 +155,6 @@ export async function open(project, what, path, { run = defaultRun } = {}) {
     throw new Error(`${what === 'inbox' ? 'The Inbox' : 'That'} isn't there yet.`)
   }
   if (!roots.some((r) => inside(r, real))) throw new Error("That isn't inside this project's folders.")
-  if (isBlocked(real) || isBlocked(String(path ?? ''))) throw new Error('On hold until tomorrow.')
   const isDir = statSync(real).isDirectory()
   const plain = !isDir && Boolean(KINDS[extname(real).toLowerCase()])
   await run(isDir || plain ? [real] : ['-R', real])

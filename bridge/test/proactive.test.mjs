@@ -244,19 +244,6 @@ test('a cloud build question and a running job gone quiet', async () => {
   assert.equal(r.sent.at(-1).text, 'Sir, the job slow has made no progress for ten minutes.')
 })
 
-test('Ridge Rd and Furman St are never said or sent, whatever the date', async () => {
-  const r = rig()
-  r.jobs.a = job('a', 'completed', { title: 'Walkthrough for Ridge Rd' })
-  r.jobs.b = job('b', 'failed', { title: 'Render', project: 'furman-st' })
-  r.jobs.c = job('c', 'failed', { title: 'Render', stage: 'Furman St photos' })
-  r.items.i = item('i', { title: 'Pick the Ridge Road hero shot', priority: 'P1' })
-  r.change()
-  assert.equal(r.timers.length, 0)
-  r.desk('meta', { state: 'working', title: 'Edit Ridge Rd listing' })
-  r.desk('meta', { state: 'ready', title: 'Edit Ridge Rd listing', updatedAt: 9 })
-  assert.equal(r.timers.length, 0)
-})
-
 test('what was already true at start-up is not news', () => {
   const r = rig({
     before: (x) => {

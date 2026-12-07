@@ -30,7 +30,6 @@ import { openRemote, proxyError, vetTarget, PROXY_UA } from './net.mjs'
 import { renderPage } from './page.mjs'
 import { startHub } from './hub/api.mjs'
 import { hubServer } from './hub/tools.mjs'
-import { isBlocked, scrub, holdNote } from './hub/blocked.mjs'
 import { noteUser, noteReply } from './hub/restartguard.mjs'
 import { createRunner } from './hub/runner.mjs'
 import { createCode } from './hub/code.mjs'
@@ -712,7 +711,6 @@ async function elevenTranscribe(buffer, type = 'audio/ogg', name = 'voice.ogg') 
 async function elevenSpeak(text, format = 'mp3_44100_64') {
   const key = elevenKey()
   if (!key) throw new Error('no ElevenLabs key')
-  if (isBlocked(text)) throw new Error('held until tomorrow')
   const res = await fetch(`${ELEVEN_BASE}/v1/text-to-speech/${VOICE_ID}?output_format=${format}`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'content-type': 'application/json' },
@@ -1018,7 +1016,7 @@ function makePhoneChat() {
     prompt: prompts(),
     options: {
       mcpServers: { ...MCP_SERVERS, jarvis_hub: hubServer({ emit: () => {}, runner, phone: phoneLink(), voice: voiceLink(), sources: hubApi.sources, code }) },
-      systemPrompt: PHONE_PROMPT + priorities() + memory.promptBlock() + holdNote(),
+      systemPrompt: PHONE_PROMPT + priorities() + memory.promptBlock(),
       cwd: homedir(),
       settingSources: [],
       model: MODEL,
@@ -1049,7 +1047,7 @@ function makePhoneChat() {
           const text = msg.subtype === 'success' ? (msg.result ?? reply) : ''
           reply = ''
           noteReply(text)
-          if (msg.subtype === 'success') p?.resolve(scrub(text.trim()))
+          if (msg.subtype === 'success') p?.resolve(text.trim())
           else p?.reject(new Error(`the turn ended early (${msg.subtype})`))
         }
       }
@@ -1150,10 +1148,6 @@ const handleRequest = async (req, res) => {
   // so the bridge, which can, hands them over.
   if (req.method === 'GET' && req.url?.startsWith('/file?')) {
     const asked = new URL(req.url, 'http://x').searchParams.get('path') ?? ''
-    if (isBlocked(asked)) {
-      res.writeHead(451, cors)
-      return res.end('held until tomorrow')
-    }
     // Resolve symlinks BEFORE judging anything. A name ending in .png can be a
     // link pointing at /etc/hosts, and checking the suffix the caller supplied
     // would wave that straight through — which is exactly how this endpoint
@@ -1169,10 +1163,6 @@ const handleRequest = async (req, res) => {
     // Images only, absolute paths only, and only under roots we expect things
     // to be written to. This endpoint exists to show pictures, not to be a
     // general file read for whatever the model — or another page — asks for.
-    if (real && isBlocked(real)) {
-      res.writeHead(451, cors)
-      return res.end('held until tomorrow')
-    }
     if (!real || !Object.hasOwn(IMAGE_TYPES, ext) || !withinRoots(real)) {
       res.writeHead(400, cors)
       return res.end('images only')
@@ -1200,10 +1190,6 @@ const handleRequest = async (req, res) => {
 
   // Remote images, fetched here so the page never talks to the wider web. The
   // renderer rewrites every http(s) <img src> in a panel to this endpoint.
-  if (req.method === 'GET' && (req.url?.startsWith('/img?') || req.url?.startsWith('/media?')) && isBlocked(new URL(req.url, 'http://x').searchParams.get('url') ?? '')) {
-    res.writeHead(451, cors)
-    return res.end('held until tomorrow')
-  }
   if (req.method === 'GET' && req.url?.startsWith('/img?')) {
     try {
       await proxyRemote(req, res, cors, {
@@ -1249,10 +1235,6 @@ const handleRequest = async (req, res) => {
   if (req.method === 'GET' && req.url?.startsWith('/page?')) {
     const asked = new URL(req.url, 'http://x')
     const target = asked.searchParams.get('url') ?? ''
-    if (isBlocked(target)) {
-      res.writeHead(451, cors)
-      return res.end('held until tomorrow')
-    }
     const mode = asked.searchParams.get('mode') === 'live' ? 'live' : 'reader'
     try {
       const page = await renderPage(target, mode, `http://localhost:${PORT}`)
@@ -1314,10 +1296,6 @@ const handleRequest = async (req, res) => {
     if (!text) {
       res.writeHead(400, cors)
       return res.end('no text')
-    }
-    if (isBlocked(text)) {
-      res.writeHead(451, cors)
-      return res.end('held until tomorrow')
     }
     try {
       const upstream = await fetch(
@@ -1771,7 +1749,7 @@ function startSession() {
       // keeps answers short enough to speak, and cuts cost per turn.
       // Plus his memory: saved facts and the recent conversation, read fresh
       // for every new session so a restart or reload loses nothing.
-      systemPrompt: SYSTEM_PROMPT + priorities() + memory.promptBlock() + holdNote(),
+      systemPrompt: SYSTEM_PROMPT + priorities() + memory.promptBlock(),
       // Run from the home directory so project-scoped MCP servers don't shadow
       // the global ones, and so file tools have a sane root.
       cwd: homedir(),

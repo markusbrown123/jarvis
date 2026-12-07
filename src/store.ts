@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { MAX_TURNS } from './lib/chatmemory'
-import { isBlocked, scrub } from './lib/blocked'
 
 export type Phase =
   | 'offline'   // waiting for the click that unlocks audio
@@ -417,7 +416,6 @@ export const useStore = create<State>((set) => ({
   // fourth panel arrived in the same turn.
   pushPanel: (panel) =>
     set((s) => {
-      if (isBlocked(JSON.stringify(panel))) return {}
       const next = [...s.panels, panel]
       if (next.length <= 3) return { panels: next }
       const keep: Panel[] = []
@@ -440,8 +438,6 @@ export const useStore = create<State>((set) => ({
    */
   pushBlade: (blade) =>
     set((s) => {
-      // Ridge Rd and Furman St are on hold until tomorrow: nothing naming them opens.
-      if (isBlocked(JSON.stringify(blade))) return {}
       const next = [...s.blades.filter((b) => b.id !== blade.id), blade].slice(-6)
       // A new blade comes to the front. Leaving the old focus in place would
       // open something the user asked for and then hide it behind what they
@@ -476,7 +472,7 @@ export const useStore = create<State>((set) => ({
   setError: (error) => set({ error }),
   setConnected: (connected) => set({ connected }),
   // A line already on screen (restored after a reload, then replayed by the bridge) is not added twice.
-  pushTurn: (turn) => set((s) => (s.turns.some((t) => t.id === turn.id) ? s : { turns: [...s.turns.slice(-(MAX_TURNS - 1)), { ...turn, text: scrub(turn.text) }] })),
+  pushTurn: (turn) => set((s) => (s.turns.some((t) => t.id === turn.id) ? s : { turns: [...s.turns.slice(-(MAX_TURNS - 1)), turn] })),
   pushSurvey: (survey) => set((s) => ({ surveys: [...s.surveys.filter((x) => x.id !== survey.id), survey] })),
   dropSurvey: (id) => set((s) => ({ surveys: s.surveys.filter((x) => x.id !== id) })),
   appendToLastTurn: (text) =>
@@ -484,15 +480,15 @@ export const useStore = create<State>((set) => ({
       const turns = [...s.turns]
       const last = turns[turns.length - 1]
       if (!last || last.role !== 'jarvis') return {}
-      turns[turns.length - 1] = { ...last, text: scrub(last.text + text) }
+      turns[turns.length - 1] = { ...last, text: last.text + text }
       return { turns }
     }),
   appendToTurn: (id, text) =>
     set((s) => {
       const at = s.turns.findIndex((t) => t.id === id)
-      if (at < 0) return { turns: [...s.turns.slice(-(MAX_TURNS - 1)), { id, role: 'jarvis', text: scrub(text) }] }
+      if (at < 0) return { turns: [...s.turns.slice(-(MAX_TURNS - 1)), { id, role: 'jarvis', text }] }
       const turns = [...s.turns]
-      turns[at] = { ...turns[at], text: scrub(turns[at].text + text) }
+      turns[at] = { ...turns[at], text: turns[at].text + text }
       return { turns }
     }),
 

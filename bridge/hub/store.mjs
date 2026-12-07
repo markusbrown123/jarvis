@@ -27,7 +27,6 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { rankNeeds } from './needsfocus.mjs'
-import { held as holdUp, isBlocked } from './blocked.mjs'
 
 export const DATA_DIR = process.env.JARVIS_DATA_DIR ?? join(homedir(), '.jarvis')
 const STATE_FILE = join(DATA_DIR, 'state.json')
@@ -331,10 +330,6 @@ export function subscribe(fn, { roblox = false } = {}) {
 }
 
 /** What the dashboard sees. Stale jobs are derived, not stored. */
-const HOLD_FIELDS = ['id', 'title', 'why', 'instructions', 'output', 'nextStep', 'cwd', 'detail', 'stage', 'file', 'url', 'ref']
-/** On hold until tomorrow (Ridge Rd, Furman St): nothing about them goes to a dashboard. */
-const onHold = (o) => holdUp() && HOLD_FIELDS.some((f) => typeof o?.[f] === 'string' && isBlocked(o[f]))
-
 export function snapshot({ roblox = false } = {}) {
   const now = Date.now()
   const jobs = {}
@@ -345,18 +340,12 @@ export function snapshot({ roblox = false } = {}) {
     jobs[id] = { ...j, stale: Boolean(live && j.expectsHeartbeat && now - last > (j.staleAfterMs ?? STALE_MS)) }
   }
   const { seen: _seen, ...rest } = state
-  if (holdUp()) {
-    for (const id of Object.keys(jobs)) if (onHold(jobs[id])) delete jobs[id]
-    rest.items = Object.fromEntries(Object.entries(rest.items).filter(([, i]) => !onHold(i)))
-    rest.previews = Object.fromEntries(Object.entries(rest.previews).filter(([, p]) => !onHold(p)))
-    rest.activity = rest.activity.filter((a) => !onHold(a))
-  }
   if (!roblox) {
     const { roblox: _rb, ...projects } = state.projects
     rest.projects = projects
-    rest.items = Object.fromEntries(Object.entries(rest.items).filter(([, i]) => !isRoblox(i)))
-    rest.previews = Object.fromEntries(Object.entries(rest.previews).filter(([, p]) => !isRoblox(p)))
-    rest.activity = rest.activity.filter((a) => !isRoblox(a))
+    rest.items = Object.fromEntries(Object.entries(state.items).filter(([, i]) => !isRoblox(i)))
+    rest.previews = Object.fromEntries(Object.entries(state.previews).filter(([, p]) => !isRoblox(p)))
+    rest.activity = state.activity.filter((a) => !isRoblox(a))
   }
   // What he marked Done, newest first, so the Needs page can bring one back.
   const done = dismissed.map(({ key, title, at }) => ({ key, title, at })).sort((a, b) => b.at - a.at)
@@ -365,7 +354,7 @@ export function snapshot({ roblox = false } = {}) {
     ...rest,
     jobs,
     dismissed: done,
-    need: { id: next && rest.items[next.id] ? next.id : null, queue: queue.map((i) => i.id).filter((id) => rest.items[id]), waiting: queue.filter((i) => rest.items[i.id]).length, held, testingFinished: focus.testingFinished },
+    need: { id: next?.id ?? null, queue: queue.map((i) => i.id), waiting: queue.length, held, testingFinished: focus.testingFinished },
     serverTime: now,
   }
 }

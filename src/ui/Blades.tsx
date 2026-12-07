@@ -5,7 +5,6 @@ import { BRIDGE_HTTP_URL } from '../config'
 import { sanitisePanelHtml, tidyTitle } from './sanitise'
 import { useCopyCards } from './CopyCard'
 import { pickChoice, prepareChoices } from './choice'
-import { isBlocked } from '../lib/blocked'
 import { frameSpan, palmScroll, peaceScroll, pinchCount } from '../lib/hands'
 import * as camera from '../lib/camera'
 
@@ -52,7 +51,7 @@ const DISK_PATH =
  *  actually fetch it — and the only one the page CSP will load from. */
 function viaBridge(raw: string, route: 'img' | 'media'): string {
   const src = String(raw ?? '').trim()
-  if (!src || isBlocked(src)) return ''
+  if (!src) return ''
   const path = src.replace(/^file:\/\//, '')
   if (DISK_PATH.test(path)) {
     return `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(path)}`
