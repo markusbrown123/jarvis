@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start an inquiry — Markus Brown</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="mock-bar">DESIGN MOCKUP — not published. The form is not wired to anything.</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>Markus Brown</a>
+    <nav class="nav" aria-label="Main">
+      <a href="work.html">Work</a>
+      <a class="hide-sm" href="index.html#offers">Services</a>
+      <a href="contact.html" aria-current="page">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div class="wrap">
+      <p class="label">Contact</p>
+      <h1>Start an inquiry</h1>
+      <p class="lede">Tell me what you have and where it is. I read every inquiry and reply myself.</p>
+    </div>
+  </div>
+
+  <div class="wrap contact">
+    <form class="panel" action="#" onsubmit="return false">
+      <div class="panel-head"><span class="label">New inquiry</span><span class="label">Takes about two minutes</span></div>
+      <div class="panel-body">
+        <fieldset>
+          <legend>What do you need?</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="need" value="site" checked><span>A website<small>For a trade or local business</small></span></label>
+            <label class="choice"><input type="radio" name="need" value="walkthrough"><span>A listing walkthrough<small>Video from your listing photos</small></span></label>
+            <label class="choice"><input type="radio" name="need" value="explorer"><span>A property explorer<small>A building as a website</small></span></label>
+            <label class="choice"><input type="radio" name="need" value="other"><span>Something else<small>Tell me below</small></span></label>
+          </div>
+        </fieldset>
+        <div class="two">
+          <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name"></div>
+          <div class="field"><label for="biz">Business or listing</label><input id="biz" name="business" autocomplete="organization"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="phone">Phone <span class="muted">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+        </div>
+        <div class="field">
+          <label for="where">Town and state</label>
+          <input id="where" name="where" autocomplete="address-level2">
+          <span class="hint">So the site or walkthrough is made for where you actually are.</span>
+        </div>
+        <div class="field">
+          <label for="msg">What are you working on?</label>
+          <textarea id="msg" name="message"></textarea>
+          <span class="hint">A link to your listing or Google profile helps.</span>
+        </div>
+        <div class="form-foot">
+          <span class="muted" style="font-size:14px">Nothing is charged until you approve a preview.</span>
+          <button class="btn btn-primary btn-block-sm" type="submit">Send inquiry <span class="arr" aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </form>
+
+    <div class="next-steps">
+      <p class="label" style="margin-bottom:6px">What happens next</p>
+      <ol>
+        <li><strong>I reply myself</strong>Not a bot and not a sequence. <span class="ph">PLACEHOLDER — reply time Markus can promise</span></li>
+        <li><strong>A short call</strong>About what you have, what you need, and what it would cost.</li>
+        <li><strong>A working preview</strong>Built from what your business or listing already shows. Change anything.</li>
+        <li><strong>Approve, then pay</strong>It goes live on your domain after you approve it.</li>
+      </ol>
+      <div class="direct">
+        <p class="label" style="margin:12px 0 0">Or directly</p>
+        <div><span class="label">Email</span><span class="ph">PLACEHOLDER — public email</span></div>
+        <div><span class="label">Phone</span><span class="ph">PLACEHOLDER — public number</span></div>
+        <div><span class="label">Book a call</span><span class="ph">PLACEHOLDER — Cal.com link</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="neon">Never stop building</span>
+    <nav class="nav" aria-label="Footer"><a href="work.html">Work</a><a href="contact.html">Contact</a></nav>
+    <span class="label">© 2026 Markus Brown</span>
+  </div>
+</footer>
+</body>
+</html>

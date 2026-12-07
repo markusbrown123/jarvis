@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Station — case study — Markus Brown</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<div class="mock-bar">DESIGN MOCKUP — not published. Markus decides how much of his private workspace is shown publicly.</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><i aria-hidden="true"></i>Markus Brown</a>
+    <nav class="nav" aria-label="Main">
+      <a href="../work.html" aria-current="page">Work</a>
+      <a class="hide-sm" href="../index.html#offers">Services</a>
+      <a href="../contact.html">Contact</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="../contact.html">Start an inquiry</a>
+  </div>
+</header>
+
+<main>
+  <div class="page-head" style="padding-bottom:32px">
+    <div class="wrap">
+      <p class="crumbs"><a href="../work.html">Work</a> / The Station</p>
+      <h1>The Station</h1>
+      <p class="lede">A 3D control room in the browser that I built to run my own work. Nothing in it is decoration for its own sake: every light, screen and moving part is driven by something real.</p>
+      <dl class="facts">
+        <div><dt class="label">Type</dt><dd><span class="tag own">Own project</span></dd></div>
+        <div><dt class="label">Built with</dt><dd>React, three.js, live data from my own tools</dd></div>
+        <div><dt class="label">Year</dt><dd>2026</dd></div>
+        <div><dt class="label">Status</dt><dd>In daily use, still being built</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="cs-hero"><img src="../../station-art/portal.jpg" alt="The gallery's portal into the garage, with an easel either side and a sculpture on each plinth" width="1440" height="900"></div>
+
+  <section style="padding-top:56px">
+    <div class="wrap cs-body">
+      <aside aria-label="Chapters">
+        <p class="label">Chapters</p>
+        <ol>
+          <li><a href="#brief">01 The brief</a></li>
+          <li><a href="#rule">02 The rule</a></li>
+          <li><a href="#console">03 The desk</a></li>
+          <li><a href="#rooms">04 The rooms</a></li>
+          <li><a href="#outcome">05 What it changed</a></li>
+        </ol>
+      </aside>
+
+      <div>
+        <div class="chapter" id="brief">
+          <p class="label">01 — The brief</p>
+          <h2>One room for everything I'm running</h2>
+          <p>I run site builds, walkthroughs, outreach and my own projects at the same time. I wanted one place that shows all of it at a glance: what's running, what's stuck, what needs me, what came in.</p>
+          <p>So I built it as a place rather than a dashboard: a room you can sit in, walk around, and click into.</p>
+        </div>
+
+        <div class="chapter" id="rule">
+          <p class="label">02 — The rule</p>
+          <h2>If it can't be read, it says so</h2>
+          <p>Every part of the room comes from one mapping of live state, so the scene, the labels and the panels can't disagree with each other. Changes show up by comparing one snapshot with the next, never on a timer.</p>
+          <p class="quote-rule">When a source can't be read, the room says what's missing instead of filling in.</p>
+          <p>That's the same rule I build client sites by: copy only says what the business can back up.</p>
+        </div>
+
+        <div class="chapter" id="console">
+          <p class="label">03 — The desk</p>
+          <h2>Four monitors, one working day</h2>
+          <p>The desk's four screens each have one job. Every line on them clicks through to its detail, and a source that isn't connected says what's missing.</p>
+          <div class="monitors" aria-label="The four desk monitors">
+            <div class="mon"><h4>Projects</h4><p>Each project's milestones and its next step.</p></div>
+            <div class="mon"><h4>Needs you</h4><p>Inquiries, booked calls, proposals, questions from jobs, anything stuck.</p></div>
+            <div class="mon"><h4>Work</h4><p>What's running and queued, and what finished in the last day to review.</p></div>
+            <div class="mon"><h4>Business</h4><p>Inquiries, calls, proposals, client sites, leads, payments seen, spend.</p></div>
+          </div>
+          <figure class="figure">
+            <div class="ph-block">PLACEHOLDER — render of the desk console<span>No approved desk render in docs/station-art yet</span></div>
+            <figcaption class="label">The desk console. This colour palette is the one this site uses.</figcaption>
+          </figure>
+        </div>
+
+        <div class="chapter" id="rooms">
+          <p class="label">04 — The rooms</p>
+          <h2>A gallery, and a garage behind it</h2>
+          <p>A round gallery holds paintings made from my own images, hung at their own proportions under picture lights. Through the portal is the garage: six of its cars were scanned into 3D from reference photos, then cleaned up by hand.</p>
+          <figure class="figure">
+            <img src="../../station-art/gallery.jpg" alt="The gallery wall: five paintings, a sculpture on a plinth, a green KEEP OFF rug on the marble floor" width="1440" height="900">
+            <figcaption class="label">The gallery wall</figcaption>
+          </figure>
+          <figure class="figure">
+            <img src="../../station-art/storage.jpg" alt="The garage storage wall: blueprint drawings of three cars over wood-grain cabinets, a lit glass case and a tool board" width="1440" height="900">
+            <figcaption class="label">The garage storage wall</figcaption>
+          </figure>
+        </div>
+
+        <div class="chapter" id="outcome">
+          <p class="label">05 — What it changed</p>
+          <h2>What it changed</h2>
+          <p><span class="ph">PLACEHOLDER — in Markus's own words: what running the work from the Station changed for him</span></p>
+          <p class="muted">No numbers here until there are real ones to show.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rule-t">
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <p class="label">Next step</p>
+          <h2 style="margin-top:14px">I build client sites the same way.</h2>
+          <p>Real content only, a working preview first, and you pay after you approve it. Tell me what you're working on.</p>
+        </div>
+        <a class="btn btn-primary btn-block-sm" href="../contact.html?about=station">Start an inquiry <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+      <div class="next" style="margin-top:16px">
+        <a class="btn" href="../work.html"><span class="arr" aria-hidden="true">←</span> All work</a>
+        <a class="btn" href="../index.html#offers" style="justify-content:flex-end">What I make <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="neon">Never stop building</span>
+    <nav class="nav" aria-label="Footer"><a href="../work.html">Work</a><a href="../contact.html">Contact</a></nav>
+    <span class="label">© 2026 Markus Brown</span>
+  </div>
+</footer>
+</body>
+</html>
