@@ -2,7 +2,7 @@
 
 const ON_KEY = 'jarvis.station.idleCine'
 const SEC_KEY = 'jarvis.station.idleCineSeconds'
-export const IDLE_CINE_DEFAULT = 45
+export const IDLE_CINE_DEFAULT = 90
 export const IDLE_CINE_MIN = 15
 export const IDLE_CINE_MAX = 600
 export const IDLE_CINE_CHOICES = [15, 30, 45, 60, 90, 120, 180, 300, 600]

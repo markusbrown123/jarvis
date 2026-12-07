@@ -10,7 +10,7 @@ import { useStation } from './stationStore'
 export const IDLE_POSE = { target: null as Vector3 | null }
 
 /**
- * The idle cinematic's timer: after the Settings delay (default 45 s) with no pointer, key, touch, wheel, hand or voice activity,
+ * The idle cinematic's timer: after the Settings delay (default 90 s) with no pointer, key, touch, wheel, hand or voice activity,
  * and JARVIS neither speaking, working nor waiting on Markus, the station turns to a film (cinema.tsx). Any input, his voice,
  * a question or Needs card, or leaving the desk brings the normal view back. Never touches the microphone or speech.
  */
