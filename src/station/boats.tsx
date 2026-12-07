@@ -19,18 +19,21 @@ import { seaRough, swellAt, WAKES } from './wakes'
  * yacht's cabins glow; the sea carries those lights' reflections too.
  * Every hull rides the sea's swell (wakes.ts): it heaves, pitches and rolls
  * with the waves under it, the small boats most.
+ *
+ * After dark the traffic thins a little: the jet skis are put away, so about
+ * 70% of the day's boats are out, each a moving dot of light.
  */
 
 type Kind = 'yacht' | 'sail' | 'speed' | 'jetski' | 'ship'
-type Route = { kind: Kind; cx: number; cz: number; rx: number; rz: number; speed: number; phase: number; weave?: number; color?: string }
+type Route = { kind: Kind; cx: number; cz: number; rx: number; rz: number; speed: number; phase: number; weave?: number; color?: string; dayOnly?: boolean }
 
 const ROUTES: Route[] = [
   { kind: 'yacht', cx: -40, cz: -720, rx: 470, rz: 170, speed: 7, phase: 0.6 },
   { kind: 'sail', cx: 260, cz: -460, rx: 270, rz: 120, speed: 3.4, phase: 2.2 },
   { kind: 'sail', cx: -300, cz: -1050, rx: 300, rz: 150, speed: 4, phase: 4.1 },
   { kind: 'speed', cx: 60, cz: -330, rx: 330, rz: 95, speed: 14, phase: 1.3, color: '#1d3b6e' },
-  { kind: 'jetski', cx: -50, cz: -175, rx: 140, rz: 55, speed: 13, phase: 0.2, weave: 12, color: '#f2c230' },
-  { kind: 'jetski', cx: 95, cz: -240, rx: 115, rz: 70, speed: 15.5, phase: 3.0, weave: 9, color: '#2e7fd8' },
+  { kind: 'jetski', cx: -50, cz: -175, rx: 140, rz: 55, speed: 13, phase: 0.2, weave: 12, color: '#f2c230', dayOnly: true },
+  { kind: 'jetski', cx: 95, cz: -240, rx: 115, rz: 70, speed: 15.5, phase: 3.0, weave: 9, color: '#2e7fd8', dayOnly: true },
   { kind: 'ship', cx: 0, cz: -1950, rx: 1500, rz: 40, speed: 8, phase: 2.5 },
 ]
 
@@ -218,7 +221,9 @@ export function Boats() {
       const g = groups.current[i]
       const p = where(b.r, t, tmp.p)
       const D = DIMS[b.r.kind]
+      const away = !!b.r.dayOnly && dusk > 0.6
       if (g) {
+        g.visible = !away
         // Ride the swell: height under the hull, and its slope fore and aft and side to side.
         const fx = Math.cos(p.heading)
         const fz = Math.sin(p.heading)
@@ -239,16 +244,16 @@ export function Boats() {
         g.updateMatrixWorld()
         for (const l of b.lights) {
           tmp.v.set(...l.at).applyMatrix4(g.matrixWorld)
-          pos.setXYZ(li, tmp.v.x, tmp.v.y, tmp.v.z)
+          pos.setXYZ(li, tmp.v.x, away ? -1e5 : tmp.v.y, tmp.v.z)
           if (li < 16) {
-            WAKES.uBoatLights.value[li].set(tmp.v.x, tmp.v.y, tmp.v.z, 1)
+            WAKES.uBoatLights.value[li].set(tmp.v.x, tmp.v.y, tmp.v.z, away ? 0 : 1)
             WAKES.uBoatLightCol.value[li].set(l.color).multiplyScalar(dusk * 1.5)
           }
           li++
         }
       }
       WAKES.uBoats.value[i].set(p.x, p.z, p.heading, still ? 0 : b.r.speed)
-      WAKES.uBoatDim.value[i].set(D.L, D.B, b.r.kind === 'jetski' ? 1 : 0, 1)
+      WAKES.uBoatDim.value[i].set(D.L, D.B, b.r.kind === 'jetski' ? 1 : 0, away ? 0 : 1)
     })
     pos.needsUpdate = true
   })
