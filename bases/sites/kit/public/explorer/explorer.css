@@ -308,3 +308,32 @@ html.locked, html.locked body { overflow-x: clip; }
 /* a light theme: the photo keeps its colour (no milky vignette), only the foot fades for the title, and the chosen floor glows warm */
 html[data-scheme="light"] .shade { background: linear-gradient(to top, color-mix(in srgb, var(--bg) 82%, transparent), transparent 34%), linear-gradient(var(--scrim), transparent 18%); }
 html[data-scheme="light"] .band { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 52%, transparent) 20%, color-mix(in srgb, var(--accent) 52%, transparent) 80%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 55%, transparent); mix-blend-mode: multiply; }
+
+/* the residence views: facts first with their units, one primary action, the drawing labelled as illustration */
+.spec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 6px; }
+.spec-head .seg button { min-height: 34px; }
+.panel .cta { margin-top: 18px; }
+.panel .blurb { margin-top: 22px; }
+.illus { position: absolute; z-index: 2; left: 18px; bottom: 16px; margin: 0; padding: 4px 10px; font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); border-radius: var(--r-btn); pointer-events: none; }
+.size-row { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.size-row .size { margin: 0; }
+.view-room .size-row .seg button { min-height: 32px; min-width: 40px; }
+.room-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.view-room .room-cta .btn.ghost { border-color: rgba(255, 255, 255, .45); background: rgba(0, 0, 0, .28); color: #f6f3ec; backdrop-filter: blur(6px); }
+.illus-chip { display: inline-block; margin-right: 6px; padding: 2px 8px; border: 1px solid rgba(255, 255, 255, .35); border-radius: var(--r-btn); font-size: 10px; letter-spacing: var(--track); text-transform: var(--case); color: rgba(246, 243, 236, .85); }
+.mbar { display: none; }
+@media (max-width: 760px) {
+  /* one bar along the bottom: Ask us and the view's one primary action, clear of the home indicator */
+  .mbar { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+  .mbar { grid-template-columns: auto minmax(0, 1fr); }
+  .mbar .btn { min-height: 48px; min-width: 0; padding-inline: 16px; white-space: nowrap; }
+  .view-room .mbar { background: rgba(14, 16, 18, .72); border-top-color: rgba(255, 255, 255, .14); }
+  .view-room .mbar .btn.ghost { border-color: rgba(255, 255, 255, .45); color: #f6f3ec; }
+  .panel .cta > :not(.ghost) { display: none; }
+  .panel { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .room-cta { display: none; }
+  .room-meta { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .vbar { flex-wrap: nowrap; }
+  .illus { left: var(--pad); top: 10px; bottom: auto; }
+}
+@media (max-width: 360px) { .mbar .btn { padding-inline: 12px; font-size: 11.5px; letter-spacing: .06em; } }

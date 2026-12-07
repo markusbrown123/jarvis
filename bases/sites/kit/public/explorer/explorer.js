@@ -512,6 +512,8 @@ async function boot() {
   const walkHref = (u, roomId) => new URL(`walk/#/${P.id}-${u.id}${roomId ? `/${roomId}` : ''}`, ROOT).href
   const walkLink = (u, roomId, cls) => (walkable(u) ? `<a class="${cls}" data-walk href="${esc(walkHref(u, roomId))}">${esc(c.walk)}</a>` : '')
 
+  // phones: one bar along the bottom for the view, Ask us beside its one primary action
+  const mbar = (primary) => `<div class="mbar"><button type="button" class="btn ghost" data-act="ask">${esc(c.askUs)}</button>${primary}</div>`
   const crumb = (u, extra = '') => `<span class="crumbs">${esc(P.name)} · ${esc(c.floor)} <b>${esc(u.level)}</b> · <b>${esc(u.name)}</b>${extra}</span>`
 
   function pickOnLevel(level, fromUnit) {
@@ -532,7 +534,8 @@ async function boot() {
     const hots = u.rooms.filter((r) => r.hotspot).map((r) => `<button type="button" class="hot" data-act="room" data-room="${esc(r.id)}" style="left:${r.hotspot.x}%;top:${r.hotspot.y}%" aria-label="${esc(`${r.number}. ${r.name}`)}"><b>${r.number}</b><span>${esc(r.label)}</span></button>`).join('')
     const levels = [...ix.levelsWithUnits].reverse().map((lv) => `<button type="button" class="lv${floorSummary(ix.byLevel.get(lv)).available ? ' open' : ''}" data-act="level" data-level="${lv}" ${lv === u.level ? 'aria-current="true"' : ''} aria-label="${esc(`${c.floor} ${lv}`)}">${lv}</button>`).join('')
     planEl.innerHTML = `
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(fromTour && deepLinked ? c.backToTour : c.backToTower)}</button>${crumb(u)}${unitToggle()}${walkLink(u, null, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn small book-top" data-act="book-unit">${esc(c.book)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(fromTour && deepLinked ? c.backToTour : c.backToTower)}</button>${crumb(u)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
 <div class="vbody">
   <div class="plan-col">
     <div class="plan-scroll"><div class="canvas">
@@ -540,23 +543,25 @@ async function boot() {
       <svg viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">${polys}</svg>
       ${pins}${hots}
     </div></div>
+    <p class="illus">${esc(c.illustrativePlan)}</p>
     <nav class="levels" aria-label="${esc(c.levels)}"><span class="cap">${esc(c.levels)}</span>${levels}</nav>
   </div>
   <aside class="panel" aria-label="${esc(u.name)}">
     <div class="top-row"><p class="eyebrow">${esc(c.floor)} ${esc(u.level)} · ${esc(full ? c.wholeFloor : u.id)}</p><span class="chip${u.status === 'available' ? ' ok' : ''}">${esc(f.status(u.status))}</span></div>
     <h2>${esc(u.name)}</h2>
     ${us.length > 1 ? `<div class="unit-tabs" role="group" aria-label="${esc(c.tableUnit)}">${us.map((x) => `<button type="button" data-act="unit" data-id="${esc(x.id)}" aria-pressed="${x.id === u.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+    <div class="spec-head"><span class="eyebrow">${esc(c.residenceFacts)}</span>${unitToggle()}</div>
     <dl class="specs"><div><dt>${esc(c.tableBeds)}</dt><dd>${esc(u.beds)}</dd></div><div><dt>${esc(c.tableBaths)}</dt><dd>${esc(u.baths)}</dd></div><div><dt>${esc(c.tableSize)}</dt><dd>${esc(f.area(u.area))}</dd></div></dl>
     ${u.elevation != null || u.ppsf != null || u.exposure.length ? `<dl class="specs more">${u.exposure.length ? `<div><dt>${esc(c.exposure)}</dt><dd>${esc(u.exposure.join(' · '))}</dd></div>` : ''}${u.elevation != null ? `<div><dt>${esc(c.elevation)}</dt><dd>${esc(f.elev(u.elevation))}</dd></div>` : ''}${u.ppsf != null && u.status === 'available' ? `<div><dt>${esc(system === 'm' ? c.tablePpsfM : c.tablePpsf)}</dt><dd>${esc(f.ppsf(u.ppsf))}</dd></div>` : ''}</dl>` : ''}
     <div class="price-row"><span class="eyebrow">${esc(u.status === 'available' ? c.from : f.status(u.status))}</span>${u.status === 'available' ? `<b>${esc(f.price(u.price))}</b>` : ''}</div>
-    <p class="blurb">${esc(u.blurb ?? '')}</p>
-    ${u.view ? `<p class="kv"><span>${esc(full ? c.facing : c.view)}</span>${esc(u.view)}</p>` : ''}
-    <div class="cta">${walkLink(u, null, 'btn')}<button type="button" class="btn${walkable(u) ? ' ghost' : ''}" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn ghost" data-act="book-unit">${esc(c.book)}</button></div>
+    <div class="cta">${walkLink(u, null, 'btn')}<button type="button" class="btn${walkable(u) ? ' ghost' : ''}" data-act="book-unit">${esc(c.book)}</button><button type="button" class="btn ghost" data-act="tour-unit">${esc(c.tour)}</button></div>
     <h3>${esc(c.rooms)}</h3>
     <ol class="rooms" style="list-style:none;padding:0;margin:0">${u.rooms
       .filter((r) => r.hotspot)
       .map((r) => `<li><button type="button" data-act="room" data-room="${esc(r.id)}"><b>${r.number}</b><span>${esc(r.name)}</span><span class="dim">${esc(f.dims(r.size))}</span></button></li>`)
       .join('')}</ol>
+    <p class="blurb">${esc(u.blurb ?? '')}</p>
+    ${u.view ? `<p class="kv"><span>${esc(full ? c.facing : c.view)}</span>${esc(u.view)}</p>` : ''}
     <p class="imagery-note">${esc(label)}</p>
   </aside>
 </div>`
@@ -584,8 +589,9 @@ async function boot() {
       roomEl.innerHTML = `
 <img class="room-img" src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
 <div class="shade2"></div>
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}${unitToggle()}${walkLink(u, room.id, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn small book-top" data-act="book-unit">${esc(c.book)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
-<div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><p class="size" data-r="size"></p><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><p class="room-imagery">${esc(label)}</p><p class="key-hint">A / D or ← → to change room</p></div>`
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
+<div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><div class="cta room-cta"><button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost')}</div><p class="room-imagery"><span class="illus-chip">${esc(c.illustrativeImage)}</span> ${esc(label)}</p><p class="key-hint">A / D or ← → to change room</p></div>`
     } else {
       const img = $('.room-img', roomEl)
       img.classList.add('swap')
@@ -609,9 +615,11 @@ async function boot() {
 
   const focusables = (root) => $$('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])', root).filter((el) => el.offsetParent !== null || el === document.activeElement)
 
+  const phoneQ = matchMedia('(max-width: 760px)')
   function lock(on) {
     document.documentElement.classList.toggle('locked', on)
     shell.inert = on
+    window.AutomatonKit?.launcher?.(!(on && phoneQ.matches))
   }
 
   function showPlan(u) {
@@ -799,6 +807,8 @@ async function boot() {
   widget.src = `${kit.base}/kit/widget.js`
   widget.dataset.site = siteId
   widget.defer = true
+  // a view opened before the widget arrived (a deep link) still hides the bubble on a phone
+  widget.addEventListener('load', () => window.AutomatonKit?.launcher?.(!(document.documentElement.classList.contains('locked') && matchMedia('(max-width: 760px)').matches)))
   document.body.append(widget)
 
   const ctx = (u) => (u ? { ...vars, residence: u.name, level: u.level, unit: u.id } : vars)
@@ -835,7 +845,11 @@ async function boot() {
     if (!t) return
     const act = t.dataset.act
     const u = current.id ? ix.units.get(current.id) : null
-    if (act === 'units') setSystem(t.dataset.v)
+    if (act === 'units') {
+      setSystem(t.dataset.v)
+      // the plan re-renders: keep focus on the switch that was pressed
+      if (planOpen()) $(`.unit-toggle [data-v="${t.dataset.v}"]`, roomOpen() ? roomEl : planEl)?.focus({ preventScroll: true })
+    } else if (act === 'ask') window.AutomatonKit?.open()
     else if (act === 'tour') tour(null)
     else if (act === 'book') book(null)
     else if (act === 'tour-unit') tour(u)

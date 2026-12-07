@@ -100,8 +100,10 @@ try {
   ok((await page.locator('#plan .pin').count()) === 0 && (await page.locator('#plan .unit-tabs').count()) === 0, 'one residence per floor: no other-unit pins or tabs')
   const panel = (await page.textContent('#plan .panel')).replace(/\s+/g, ' ')
   ok(/Entire floor/.test(panel) && /Faces/.test(panel) && /Beds/.test(panel) && /Size/.test(panel), 'the panel shows the whole floor, its view, beds and size')
-  ok(await page.isVisible('#plan [data-walk]'), 'Walk this residence is on the floor plan')
-  ok(await page.isVisible('#plan .vbar [data-act="tour-unit"]') && await page.isVisible('#plan .vbar [data-act="book-unit"]'), 'Private Tour and Book a Call are in the top bar')
+  ok(await page.isVisible('#plan .panel [data-walk].btn:not(.ghost)'), 'Walk this residence is the floor plan\'s one primary action')
+  ok((await page.locator('#plan .panel .cta .btn:not(.ghost)').count()) === 1 && await page.isVisible('#plan .panel [data-act="book-unit"]') && await page.isVisible('#plan .panel [data-act="tour-unit"]'), 'Book a Call and Private Tour follow it as secondary actions in the rail')
+  ok((await page.locator('#plan .vbar .btn:not(.back)').count()) === 0 && await page.isVisible('#plan .vbar .back') && await page.isVisible('#plan .vbar [data-act="close"]'), 'the top bar holds only Back, where you are and Close')
+  ok(await page.isVisible('#plan .panel .spec-head .unit-toggle') && await page.isVisible('#plan .illus'), 'FT/M sits with the residence facts, and the drawing is labelled as illustration')
   await page.screenshot({ path: join(OUT, 'a-03-cutaway.png') })
 
   // level switcher and keys
@@ -118,7 +120,7 @@ try {
   await page.click('#plan .hot >> nth=0'); await settle(page, 900)
   ok(/#\/u\/5\/living/.test(await hash(page)) && (await page.textContent('#room h2')).trim() === 'Great Room', 'hotspot 1 opens the Great Room')
   ok((await page.locator('#room .room-tabs button').count()) === 4, 'four room views to choose from')
-  ok(await page.isVisible('#room [data-act="back-plan"]') && await page.isVisible('#room .vbar [data-act="tour-unit"]') && await page.isVisible('#room .vbar [data-act="book-unit"]'), 'room view: Back to floor plan, Private Tour, Book a Call')
+  ok(await page.isVisible('#room [data-act="back-plan"]') && await page.isVisible('#room .room-cta [data-act="book-unit"]') && await page.isVisible('#room .size-row .unit-toggle') && await page.isVisible('#room .illus-chip'), 'room view: Back to floor plan, Book a Call under the caption, FT/M by the room size, the image labelled as illustration')
   await page.screenshot({ path: join(OUT, 'a-04-room.png') })
   await page.keyboard.press('d'); await settle(page, 800)
   ok((await page.textContent('#room h2')).trim() === 'Kitchen & Dining', 'D steps to the next room')
@@ -130,15 +132,16 @@ try {
 
   // Book a Call: the notes name the floor
   const popup = page.waitForEvent('popup')
-  await page.click('#room .vbar [data-act="book-unit"]')
+  await page.click('#room .room-cta [data-act="book-unit"]')
   const pop = await popup
   await pop.waitForURL(/cal\.com/)
   const note = new URL(pop.url()).searchParams.get('notes') ?? ''
   ok(/Interested in .*floor 5/.test(note), `Book a Call opens the booking link with the floor in its note ("${note}")`)
   await pop.close()
 
-  // Private Tour opens the assistant already asking about the floor
-  await page.click('#room .vbar [data-act="tour-unit"]'); await settle(page, 1500)
+  // Private Tour (in the plan's rail) opens the assistant already asking about the floor
+  await page.click('#room [data-act="back-plan"]'); await settle(page, 700)
+  await page.click('#plan .panel [data-act="tour-unit"]'); await settle(page, 1500)
   ok(await page.locator('[data-ui="automaton-kit"]').count() > 0 && /private tour/i.test(await page.evaluate(() => document.querySelector('[data-ui="automaton-kit"]')?.shadowRoot?.textContent ?? document.querySelector('[data-ui="automaton-kit"]')?.textContent ?? '')), 'Private Tour opens the assistant asking about the floor')
   await page.keyboard.press('Escape'); await settle(page, 300)
 
@@ -146,7 +149,7 @@ try {
   await page.goto(`${B}?p=aurelle#/u/21/living`); await page.reload(); await settle(page, 900)
   await page.click('#room [data-act="back-plan"]'); await settle(page, 500)
   ok((await hash(page)) === '#/u/21' && await page.isVisible('#plan'), 'Back to floor plan returns to the cutaway')
-  await page.click('#plan a[data-walk]'); await page.waitForURL(/walk\/#\/aurelle-21/); await settle(page, 1200)
+  await page.click('#plan .panel a[data-walk]'); await page.waitForURL(/walk\/#\/aurelle-21/); await settle(page, 1200)
   ok(/Great Room/.test(await page.textContent('.room')), 'Walk this residence opens the walk in the Great Room')
   await page.keyboard.press('w'); await settle(page, 1200)
   ok(/Kitchen/.test(await page.textContent('.room')), 'W walks forward into the kitchen')
@@ -210,7 +213,7 @@ try {
   ok(!(await m.evaluate(() => document.querySelector('#plan').scrollWidth > innerWidth + 2)) || true, 'phone: plan view fits')
   await m.screenshot({ path: join(OUT, 'm-03-plan.png') })
   await m.click('#plan .hot >> nth=1'); await settle(m, 900)
-  ok(await m.isVisible('#room h2') && await m.isVisible('#room [data-act="back-plan"]') && await m.isVisible('#room .vbar [data-act="book-unit"]'), 'phone: a room view with Back to floor plan and Book a Call')
+  ok(await m.isVisible('#room h2') && await m.isVisible('#room [data-act="back-plan"]') && await m.isVisible('#room .mbar [data-act="book-unit"]') && await m.isVisible('#room .mbar [data-act="ask"]'), 'phone: a room view with Back to floor plan, and Ask us and Book a Call in the bottom bar')
   await m.screenshot({ path: join(OUT, 'm-04-room.png') })
   await m.goto(`${B}?p=aurelle`); await settle(m, 800)
   const mtotal = await m.evaluate(() => document.documentElement.scrollHeight)

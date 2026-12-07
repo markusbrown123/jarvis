@@ -9,6 +9,7 @@
  * own isolated root, so nothing on the host page can break it or be broken by it.
  *
  * window.AutomatonKit.open("a question") opens it, and asks, from any button.
+ * window.AutomatonKit.launcher(false) hides the round button while the page shows its own Ask button; launcher(true) brings it back.
  */
 ;(() => {
   const script = document.currentScript
@@ -225,7 +226,7 @@ form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opac
   }
 
   // data-launcher="none": the page shows its own Ask button (e.g. in a phone action bar) and calls AutomatonKit.open()
-  const noLauncher = script?.dataset.launcher === 'none'
+  let noLauncher = script?.dataset.launcher === 'none'
   let opener = null
   if (noLauncher) launch.style.display = 'none'
   function setOpen(open) {
@@ -268,6 +269,11 @@ form.lead .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opac
     open(question) {
       setOpen(true)
       if (question) send(question)
+    },
+    // the page puts its own Ask button on screen (a phone action bar) and hides the bubble, or gives it back
+    launcher(on) {
+      noLauncher = !on
+      launch.style.display = on ? '' : 'none'
     },
   }
   document.body.appendChild(host)
