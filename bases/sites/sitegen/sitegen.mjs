@@ -17,13 +17,19 @@
  *
  * Every value from the business is escaped; JSON-LD has "<" escaped so it can't close its tag.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { glyph, scene } from './art.mjs'
 import { accessibility, copyFor, privacyPolicy, STATES, terms } from './copy.mjs'
 import { DEFAULT_BOOKING_URL, featuresFor, siteBlock, PACKAGE_PLAN } from './kitconfig.mjs'
 import { BODY, look } from './look.mjs'
 import { voice } from './voice.mjs'
+import { fxCss } from './fx/css.mjs'
+import { lightboxCss, wantsLightbox } from './fx/lightbox.mjs'
+import { premiumHome, usedModules } from './fx/modules.mjs'
+
+const FX_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fx')
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const digits = (p) => String(p ?? '').replace(/\D/g, '')
@@ -96,7 +102,7 @@ export function check(b) {
   return missing
 }
 
-function model(b, mode, now) {
+function model(b, mode, now, premium = true) {
   const c = copyFor(b.trade)
   const areas = (b.areaServed ?? []).map(placeName).filter(Boolean)
   const city = areas[0] ?? b.address?.addressLocality ?? ''
@@ -105,7 +111,7 @@ function model(b, mode, now) {
   // The legal pages give an email for privacy requests even when the owner doesn't want one in the footer.
   const mail = b.email ?? b.privacyContact
   const contactLine = [mail && `email ${mail}`, `call ${pretty(b.telephone)}`].filter(Boolean).join(' or ')
-  const lk = look({ ...b, accent: /^#[0-9a-f]{6}$/i.test(b.accent ?? '') ? b.accent : undefined })
+  const lk = look({ ...b, accent: /^#[0-9a-f]{6}$/i.test(b.accent ?? '') ? b.accent : undefined }, { premium })
   return {
     ...b,
     mode,
@@ -113,6 +119,7 @@ function model(b, mode, now) {
     sample: mode === 'live' && b.sample === true,
     noun: b.noun ?? c.noun,
     look: lk,
+    fx: !!lk.fx,
     accent: lk.pal.btn,
     areas,
     city,
@@ -141,7 +148,7 @@ const NAV = [
 function schema(m) {
   const node = {
     '@context': 'https://schema.org',
-    '@type': m.type ?? 'HomeAndConstructionBusiness',
+    '@type': m.type ?? (m.trade === 'realestate' ? 'RealEstateAgent' : 'HomeAndConstructionBusiness'),
     name: m.name,
     telephone: m.tel,
     ...(m.base ? { url: m.base, '@id': `${m.base}#business` } : {}),
@@ -179,22 +186,30 @@ ${m.ogImage ? `<meta property="og:image" content="${esc(m.ogImage)}">` : ''}`}
 <meta name="theme-color" content="${esc(m.accent)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
-<script src="/assets/site.js" defer></script>
+${m.fx && path === '/' ? `<link rel="preload" href="/assets/fonts/${m.look.fx.files[0].file}.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/assets/cinematic.js" defer></script>
+${wantsLightbox(m) ? '<script src="/assets/lightbox.js" defer></script>\n' : ''}` : ''}<script src="/assets/site.js" defer></script>
 ${widget(m)}
 ${schema(m)}
 </head>`
 }
 
 // The property tour (a built site's /tour/ folder) is one more link when the site has one.
-const navFor = (m) => (m.tour ? [...NAV.slice(0, -1), [m.tour.href, m.tour.label], NAV.at(-1)] : NAV)
+const quoteLabel = (m) => (m.trade === 'realestate' ? 'Book a tour' : 'Get a quote')
+const navFor = (m) => {
+  const nav = NAV.map(([href, label]) => [href, href === '/quote/' ? quoteLabel(m) : label])
+  return m.tour ? [...nav.slice(0, -1), [m.tour.href, m.tour.label], nav.at(-1)] : nav
+}
 const links = (m, path) => navFor(m).map(([href, label]) => `<li><a href="${esc(href)}"${href === path ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('')
 
 const darkHeader = (m) => ['field', 'poster'].includes(m.look.hero)
 
 function header(m, path) {
   const mark = esc((m.name.match(/[A-Za-z0-9]/) ?? ['A'])[0].toUpperCase())
-  return `<body class="t-${m.look.type} th-${m.look.pal.theme} hero-${m.look.hero} sv-${m.look.services} pr-${m.look.process}${m.look.flip ? ' flip' : ''}${darkHeader(m) ? ' hdr-dark' : ''}">
+  const fxClass = m.fx ? ` fx-on dir-${m.look.fx.id} nav-${m.look.fx.nav}${path === '/' ? ' fx-home' : ''}` : ''
+  return `<body class="t-${m.look.type} th-${m.look.pal.theme} hero-${m.look.hero} sv-${m.look.services} pr-${m.look.process}${m.look.flip ? ' flip' : ''}${darkHeader(m) ? ' hdr-dark' : ''}${fxClass}">
 <a class="skip" href="#main">Skip to content</a>
+${m.fx && path === '/' ? '<div class="sp-bar" aria-hidden="true"></div>' : ''}
 ${m.preview ? `<div class="preview-bar" role="note">Preview made by Automaton for ${esc(m.name.replace(/\.+$/, ''))}. Not live, and not yet approved by the owner.</div>` : ''}
 ${m.sample ? `<div class="preview-bar" role="note">Sample site by Automaton. ${esc(m.name.replace(/\.+$/, ''))} is a fictional business, shown to demonstrate what a client site looks like.</div>` : ''}
 <header class="top">
@@ -224,6 +239,7 @@ function footer(m) {
       <li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/accessibility/">Accessibility</a></li>
     </ul>
   </div>
+  ${m.fx ? `<span class="foot-mark wrap" aria-hidden="true">${esc(m.name.replace(/\.+$/, ''))}</span>` : ''}
   <p class="wrap small">© ${m.date.slice(0, 4)} ${esc(m.name.replace(/\.+$/, ''))}. Website by Automaton.</p>
 </footer>
 <a class="callbar btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>
@@ -256,7 +272,7 @@ const factList = (m, cls) => {
   return f.length ? `<ul class="${cls}" aria-label="At a glance">${f.map(factHtml).join('')}</ul>` : ''
 }
 const art = (m, tone) => scene(m.look, m.trade, tone ?? (m.look.pal.theme === 'dusk' ? 'dark' : 'light'))
-const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/quote/">Get a quote</a>${bookLink(m, 'btn btn-ghost')}</div>`
+const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/quote/">${quoteLabel(m)}</a>${bookLink(m, 'btn btn-ghost')}</div>`
 
 // ---------------------------------------------------------------- the kit's parts (assistant, booking)
 
@@ -305,6 +321,25 @@ function processBlock(m, v) {
 }
 
 function home(m) {
+  if (!m.fx) return classicHome(m)
+  const v = voice(m, m.look)
+  return `${head(m, { title: `${cap(m.noun)} in ${m.city}${m.st ? `, ${m.st}` : ''}`, description: `${m.name}: ${m.noun} ${m.trade === 'realestate' ? '' : 'for homes and businesses '}in ${m.areaText || m.city}. Call ${m.phone}.`, path: '/' })}
+${header(m, '/')}
+${premiumHome(m, v, fxHelpers(m))}
+${footer(m)}`
+}
+
+const fxHelpers = (m) => ({
+  cap,
+  parseHours,
+  ctas: ctas(m),
+  ctaPrimary: `<a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>`,
+  ctaGhost: `<a class="btn btn-ghost" href="/quote/">${quoteLabel(m)}</a>`,
+  book: bookLink(m, 'btn btn-ghost'),
+  facts: (cls) => (cls === 'statbar-wrap' ? '' : factList(m, cls)),
+})
+
+function classicHome(m) {
   const g = m.google
   const v = voice(m, m.look)
   return `${head(m, { title: `${cap(m.noun)} in ${m.city}${m.st ? `, ${m.st}` : ''}`, description: `${m.name}: ${m.noun} for homes and businesses in ${m.areaText || m.city}. Call ${m.phone}.`, path: '/' })}
@@ -538,10 +573,10 @@ const RADIUS = { grotesk: '.75rem', editorial: '.15rem', condensed: '.2rem', rou
 
 const css = (m) => {
   const { pal: p, font: f, type } = m.look
-  const r = RADIUS[type]
-  const pill = type === 'rounded' ? '999px' : r
+  const r = m.look.radius ?? RADIUS[type]
+  const pill = m.look.pill ?? (type === 'rounded' ? '999px' : r)
   const caps = f.caps ? 'text-transform:uppercase;' : ''
-  return `:root{--bg:${p.bg};--alt:${p.alt};--card:${p.card};--line:${p.line};--ink:${p.ink};--soft:${p.soft};--btn:${p.btn};--on-btn:${p.onBtn};--link:${p.link};--deep:${p.deep};--on-deep:${p.onDeep};--soft-deep:${p.softDeep};--field:${p.field};--on-field:${p.onField};--soft-field:${p.softField};--spark:${p.spark};--on-spark:${p.onSpark};--display:${f.display};--body:${BODY};--r:${r};--pill:${pill};--max:72rem;color-scheme:${p.theme === 'dusk' ? 'dark' : 'light'}}
+  return `:root{--bg:${p.bg};--alt:${p.alt};--card:${p.card};--line:${p.line};--ink:${p.ink};--soft:${p.soft};--btn:${p.btn};--on-btn:${p.onBtn};--link:${p.link};--deep:${p.deep};--on-deep:${p.onDeep};--soft-deep:${p.softDeep};--field:${p.field};--on-field:${p.onField};--soft-field:${p.softField};--spark:${p.spark};--on-spark:${p.onSpark};--display:${f.display};--body:${m.look.bodyFont ?? BODY};--r:${r};--pill:${pill};--max:72rem;color-scheme:${p.theme === 'dusk' ? 'dark' : 'light'}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 var(--body);padding-bottom:4.75rem;overflow-x:hidden}
 @media(min-width:48rem){body{padding-bottom:0}}
@@ -666,7 +701,7 @@ p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.sm
 .cta-btns{display:flex;flex-wrap:wrap;gap:.7rem}.cta .btn-ghost{color:var(--on-deep);border-color:var(--on-deep)}
 .foot{background:var(--alt);border-top:1px solid var(--line);padding:2.6rem 0 1.5rem}.foot-name{font-family:var(--display);font-size:1.2rem}.foot-in{display:grid;gap:1.5rem}@media(min-width:48rem){.foot-in{grid-template-columns:1fr 1fr}}
 .foot address{font-style:normal;line-height:1.9}.foot address a{display:inline-block;padding:.3rem 0;min-height:32px}.foot-links{list-style:none;padding:0;margin:0;columns:2}.foot-links a{display:inline-block;padding:.35rem 0;min-height:32px}
-`
+${m.fx ? fxCss(m) : ''}${wantsLightbox(m) ? lightboxCss() : ''}`
 }
 
 const js = `// Menu closes after a choice; the estimate form posts to the site kit and says plainly what happened.
@@ -726,7 +761,7 @@ export function kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl, 
   return { build: kit, admin }
 }
 
-export function build(business, { mode = 'preview', outDir, kit: kitIn = null, tour = null, now = new Date() } = {}) {
+export function build(business, { mode = 'preview', outDir, kit: kitIn = null, tour = null, now = new Date(), premium = true } = {}) {
   if (!outDir) throw new Error('outDir is required')
   const kit = kitOption(kitIn)
   if (mode === 'live') {
@@ -734,7 +769,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     if (missing.length) throw new Error(`not ready to build live; still needed: ${missing.join(', ')}`)
     if (!kit?.url || !kit?.site) throw new Error('a live site needs its kit (url and site id) for the form')
   }
-  const m = { ...model(business, mode, now), kit: mode === 'live' ? kit : null, tour: tour ? { href: tour.href ?? '/tour/', label: tour.label ?? 'Tour' } : null }
+  const m = { ...model(business, mode, now, premium && business.premium !== false), kit: mode === 'live' ? kit : null, tour: tour ? { href: tour.href ?? '/tour/', label: tour.label ?? 'Tour' } : null }
   const files = {
     'index.html': home(m),
     'services/index.html': servicesPage(m),
@@ -761,5 +796,16 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     mkdirSync(dirname(f), { recursive: true })
     writeFileSync(f, body)
   }
-  return { outDir, files: Object.keys(files), pages: Object.keys(files).filter((f) => f.endsWith('.html')) }
+  if (m.fx) {
+    mkdirSync(join(outDir, 'assets/fonts'), { recursive: true })
+    writeFileSync(join(outDir, 'assets/cinematic.js'), readFileSync(join(FX_DIR, 'runtime.js'), 'utf8'))
+    for (const f of m.look.fx.files) copyFileSync(join(FX_DIR, 'fonts', `${f.file}.woff2`), join(outDir, 'assets/fonts', `${f.file}.woff2`))
+    files['assets/cinematic.js'] = true
+    if (wantsLightbox(m)) {
+      writeFileSync(join(outDir, 'assets/lightbox.js'), readFileSync(join(FX_DIR, 'lightbox.js'), 'utf8'))
+      files['assets/lightbox.js'] = true
+    }
+    for (const f of m.look.fx.files) files[`assets/fonts/${f.file}.woff2`] = true
+  }
+  return { outDir, files: Object.keys(files), pages: Object.keys(files).filter((f) => f.endsWith('.html')), fx: m.fx ? usedModules(m) : null }
 }

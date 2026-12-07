@@ -7,6 +7,7 @@
  * type stacks are system fonts only, so a page loads nothing from anywhere else.
  */
 import { contrast, ensure, hash, hsl, hueOf, pick, readable } from './colour.mjs'
+import { direction } from './fx/directions.mjs'
 
 const SYS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
 export const TYPES = {
@@ -37,6 +38,7 @@ export const TRADE_LOOK = {
   painting: T([280, 340, 190, 24], [340, 48, 170, 200], ['editorial', 'grotesk'], ['editorial', 'poster', 'field'], ['tiles', 'split', 'cards'], ['light', 'light', 'dusk']),
   pressure: T([200, 188, 214], [172, 48, 160], ['rounded', 'condensed'], ['field', 'split', 'poster'], ['tiles', 'cards'], ['light', 'dusk']),
   cleaning: T([170, 186, 330, 150], [48, 340, 160], ['rounded', 'editorial'], ['split', 'editorial', 'field'], ['cards', 'tiles', 'split'], ['light', 'light']),
+  realestate: T([222, 28, 196, 160], [42, 200, 20], ['editorial', 'grotesk'], ['editorial', 'split', 'field'], ['rows', 'split', 'cards'], ['light', 'dusk']),
   other: T([208, 160, 20, 270], [32, 48, 340], ['grotesk', 'rounded', 'editorial'], ['split', 'field', 'editorial'], ['cards', 'tiles', 'rows'], ['light', 'dusk']),
 }
 
@@ -78,7 +80,7 @@ export function palette(hue, sparkHue, theme) {
 const VOICES = ['plain', 'neighborly', 'precise']
 
 /** The look for a business. `b.accent`, if the owner gave one, fixes the hue (their brand wins). */
-export function look(b) {
+export function look(b, { premium = false } = {}) {
   const seed = String(b.seed ?? b.id ?? `${b.name}|${b.telephone ?? ''}`)
   const t = TRADE_LOOK[b.trade] ?? TRADE_LOOK.other
   const branded = /^#[0-9a-f]{6}$/i.test(b.accent ?? '')
@@ -95,7 +97,26 @@ export function look(b) {
   const flip = hash(`${seed}:flip`) % 2 === 1
   const motif = hash(`${seed}:motif`) % 3
   const quote = pick(['steps', 'panel', 'ladder'], seed, 'quote')
-  return { seed, hue, sparkHue, theme, pal, type, font: TYPES[type], hero, services, voice, process, flip, motif, quote, signature: [Math.round(hue), sparkHue, theme, type, hero, services, process].join('/') }
+  const classic = { seed, hue, sparkHue, theme, pal, type, font: TYPES[type], hero, services, voice, process, flip, motif, quote, signature: [Math.round(hue), sparkHue, theme, type, hero, services, process].join('/') }
+  if (!premium || b.premium === false) return classic
+  // The premium layer replaces palette, type and layout choices with one seeded "direction" (see fx/directions.mjs).
+  const fx = direction(b, b.trade)
+  const tk = fx.tokens
+  const fxPal = {
+    theme: fx.dark ? 'dusk' : 'light',
+    bg: tk.bg, alt: tk.surface, card: tk.surface2, line: tk.line,
+    ink: tk.ink, soft: tk.muted,
+    btn: tk.btn, onBtn: tk.onBtn, link: tk.accentText,
+    deep: tk.deep, onDeep: tk.onDeep, softDeep: tk.softDeep,
+    field: tk.surface, onField: tk.ink, softField: tk.muted,
+    spark: tk.accent, onSpark: tk.onAccent,
+  }
+  const font = { display: fx.pair.display, weight: fx.pair.weight, track: fx.pair.track, lh: fx.pair.lh, caps: fx.pair.caps }
+  return {
+    ...classic, pal: fxPal, theme: fxPal.theme, type: fx.pairKey, font, bodyFont: fx.pair.body, radius: fx.radius,
+    pill: fx.nav === 'pill' || fx.id === 'coastal' ? '999px' : fx.radius, hero: 'premium', services: fx.services, flip: fx.flip, fx,
+    signature: [fx.id, fx.hero, fx.services, fx.photos, fx.bg, fx.nav, fx.recipe, fx.pairKey].join('/'),
+  }
 }
 
 export { contrast }

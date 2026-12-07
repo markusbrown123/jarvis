@@ -54,6 +54,7 @@ export const DEFAULT_COPY = {
   floorPlan: 'Floor plan',
   exploreFloor: 'Explore floor',
   backToTower: 'Back to tower',
+  backToTour: 'Back to the tour',
   backToPlan: 'Back to floor plan',
   close: 'Close',
   rooms: 'Rooms',

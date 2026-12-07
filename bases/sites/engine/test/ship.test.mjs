@@ -35,9 +35,9 @@ const ship = (pkg, extra = {}, bookingUrl = CAL) => {
 }
 
 test('the three packages switch on exactly the layers PACKAGES.md describes', () => {
-  assert.deepEqual(featuresFor('site'), { assistant: false, booking: false, followup: false })
-  assert.deepEqual(featuresFor('bot'), { assistant: true, booking: true, followup: false })
-  assert.deepEqual(featuresFor('followup'), { assistant: true, booking: true, followup: true })
+  assert.deepEqual(featuresFor('site'), { assistant: false, booking: false, followup: false, textback: false })
+  assert.deepEqual(featuresFor('bot'), { assistant: true, booking: true, followup: false, textback: true })
+  assert.deepEqual(featuresFor('followup'), { assistant: true, booking: true, followup: true, textback: true })
   assert.throws(() => featuresFor('platinum'), /package is one of/)
   for (const f of Object.values(PACKAGE_FEATURES)) if (f.followup) assert.ok(f.assistant && f.booking)
 })
@@ -45,7 +45,7 @@ test('the three packages switch on exactly the layers PACKAGES.md describes', ()
 test('site package: no assistant script, no booking link, a form that posts to the kit; the CSP stays as strict as before', () => {
   const { s, html, pages } = ship('site')
   assert.equal(s.admin.site, undefined, 'nothing for the assistant to know')
-  assert.deepEqual(s.admin.features, { assistant: false, booking: false, followup: false })
+  assert.deepEqual(s.admin.features, { assistant: false, booking: false, followup: false, textback: false })
   for (const p of pages()) assert.doesNotMatch(html(p), /widget\.js|cal\.com/, p)
   assert.match(html('_headers'), /script-src 'self';/)
   assert.match(html('_headers'), /connect-src 'self' https:\/\/kit\.example\.app;/)
@@ -55,13 +55,13 @@ test('site package: no assistant script, no booking link, a form that posts to t
 
 test('bot package: the assistant script on every page from the kit only, a booking link that opens in a new tab, and the CSP allows that one script', () => {
   const { s, html, pages } = ship('bot')
-  assert.deepEqual(s.admin.features, { assistant: true, booking: true, followup: false })
-  assert.equal(pages().length, 8)
+  assert.deepEqual(s.admin.features, { assistant: true, booking: true, followup: false, textback: true })
+  assert.equal(pages().length, 9)
   for (const p of pages()) {
     const h = html(p)
     assert.equal([...h.matchAll(/<script\b[^>]*src="https:\/\/kit\.example\.app\/kit\/widget\.js"[^>]*>/g)].length, 1, `${p} loads the widget once`)
     assert.match(h, /data-site="acme-heating-ab12"/)
-    const other = [...h.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((a) => !/src="\/assets\/site\.js"|application\/ld\+json|kit\.example\.app\/kit\/widget\.js/.test(a))
+    const other = [...h.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((a) => !/src="\/assets\/(site|cinematic|quote)\.js"|application\/ld\+json|kit\.example\.app\/kit\/widget\.js/.test(a))
     assert.deepEqual(other, [], `${p} has a stray script`)
     assert.doesNotMatch(h, /<style\b|\sstyle="|\son[a-z]+="/i, p)
   }
@@ -77,7 +77,7 @@ test('bot package: the assistant script on every page from the kit only, a booki
 
 test('followup package: everything in bot, and the follow-up switch is on in what the kit stores', () => {
   const { s } = ship('followup')
-  assert.deepEqual(s.admin.features, { assistant: true, booking: true, followup: true })
+  assert.deepEqual(s.admin.features, { assistant: true, booking: true, followup: true, textback: true })
   assert.equal(s.admin.id, 'acme-heating-ab12')
   assert.equal(s.admin.site.reminder.signoff, 'Acme Heating & Cooling')
 })
@@ -110,7 +110,7 @@ test('the assistant\'s facts come only from the business record: services, area,
 const kitModel = () => ({ name: 'X Co', noun: 'plumbing', city: 'Trenton', st: 'NJ', areaText: 'Trenton', areas: ['Trenton'], phone: '(609) 555-0101', services: [{ name: 'Leaks', description: 'Leaks fixed.' }] })
 
 test('a package that needs booking refuses to build without the client\'s Cal.com link, and follow-up needs both layers', () => {
-  assert.throws(() => kitShip(biz(), { package: 'bot', kitUrl: KIT, clientId: 'x', bookingUrl: undefined }), /booking link/)
+  assert.ok(kitShip(biz(), { package: 'bot', kitUrl: KIT, clientId: 'x', bookingUrl: undefined }).build.bookingUrl, 'no link given: the discovery-call default is used')
   assert.throws(() => kitShip(biz(), { package: 'bot', kitUrl: KIT, clientId: 'x', bookingUrl: 'http://cal.com/x' }), /booking link/)
   assert.throws(() => kitOption({ url: KIT, site: 'x', features: { assistant: false, booking: true, followup: true }, bookingUrl: CAL }), /follow-up needs/)
   assert.equal(kitShip(biz(), { package: 'site', kitUrl: KIT, clientId: 'x' }).build.features.booking, false, 'the site package needs no link')

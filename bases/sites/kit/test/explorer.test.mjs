@@ -207,7 +207,7 @@ test('a full-floor file is written without plates or units and resolves to one u
   assert.equal(u.area, 4100)
   assert.equal(u.fullFloor, true)
   assert.match(u.view, /South-east/)
-  assert.equal(u.image, 'img/plates/B.svg')
+  assert.equal(u.image, 'img/plates/B.jpg')
   assert.deepEqual(u.rooms.filter((r) => r.hotspot).map((r) => r.id), ['living', 'kitchen', 'primary', 'bath'])
   for (const r of u.rooms.filter((r) => r.hotspot)) assert.ok(r.hotspot.x > 0 && r.hotspot.x < 100 && r.hotspot.y > 0 && r.hotspot.y < 100)
   // the view can differ floor by floor inside one type, and a floor can rename its residence
@@ -266,7 +266,8 @@ test('a full-floor residence walks: its rooms in plan order, images beside the p
   const t = unitTour(ix, '21', { backHref: '../index.html?p=aurelle', assetBase: '../aurelle' })
   assert.equal(t.id, 'aurelle-21')
   assert.deepEqual(t.nodes.map((n) => n.id), ['living', 'kitchen', 'primary', 'bath'])
-  assert.ok(t.nodes.every((n) => n.image.startsWith('../aurelle/img/rooms/B-')))
+  assert.ok(t.nodes.every((n) => n.image.startsWith('../aurelle/img/')))
+  assert.ok(t.nodes.some((n) => n.image.endsWith('/rooms/B-kitchen.svg')) && t.nodes.some((n) => n.image.endsWith('/rooms/primary.jpg')))
   assert.equal(t.back.href, '../index.html?p=aurelle#/u/21/{node}')
   assert.equal(t.nodes[0].links.forward, 'kitchen')
   const best = defaultUnit(ix)
@@ -288,6 +289,7 @@ test('a walked residence carries its price, view, exposure and amenities for the
 test('the full-floor demo draws its own look: placeholders, a stepped crown, and the CLI check passes strictly', () => {
   const p = loadFF()
   p.hero.image = 'img/hero.svg' // the demo's real hero is a render now; this test is about the placeholder drawing
+  for (const t of Object.values(p.types)) t.image = t.image.replace(/\.jpg$/, '.svg') // so are the plates
   const dir = mkdtempSync(join(tmpdir(), 'explorer-ff-'))
   generate(p, dir)
   const hero = readFileSync(join(dir, 'img/hero.svg'), 'utf8')

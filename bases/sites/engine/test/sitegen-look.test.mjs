@@ -54,7 +54,7 @@ test('the look is stable per business and varies across businesses and within a 
 test('built pages differ per business: layout classes, type, palette and picture', () => {
   const dir = mkdtempSync(join(tmpdir(), 'looks-'))
   const homes = ['hvac', 'roofing', 'plumbing', 'electrical', 'landscaping', 'painting'].map((t, i) => {
-    build(biz(t, i), { mode: 'preview', outDir: join(dir, t) })
+    build(biz(t, i), { mode: 'preview', outDir: join(dir, t), premium: false })
     return readFileSync(join(dir, t, 'index.html'), 'utf8')
   })
   assert.ok(new Set(homes.map((h) => h.match(/<body class="([^"]*)"/)[1])).size >= 5)
@@ -71,7 +71,7 @@ test('every page of every trade works under the strict CSP: no inline style or s
     for (const f of files(out).filter((x) => x.endsWith('.html'))) {
       const html = readFileSync(join(out, f), 'utf8')
       assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+="|javascript:/i, `${t}/${f}`)
-      assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((a) => !/src="\/assets\/site\.js"|application\/ld\+json/.test(a)), [], `${t}/${f} has a stray script`)
+      assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((a) => !/src="\/assets\/(site|quote|cinematic)\.js"|application\/ld\+json/.test(a)), [], `${t}/${f} has a stray script`)
       assert.doesNotMatch(html, /<b>/, 'the business name is escaped')
       assert.doesNotMatch(html, /Co\.\./, 'no doubled full stop after a name ending in a full stop')
       for (const m of html.matchAll(/\b(?:src|href|action)="(https?:[^"]*)"/g)) assert.match(m[1], /^https:\/\/maps\.google\.com\//, `${t}/${f} loads ${m[1]}`)
@@ -83,7 +83,7 @@ test('every page of every trade works under the strict CSP: no inline style or s
 test('the drawn scenes use only the palette and are decorative (hidden from screen readers)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'art-'))
   for (const t of [...trades, 'other']) {
-    build(biz(t, 2), { mode: 'preview', outDir: join(dir, t) })
+    build(biz(t, 2), { mode: 'preview', outDir: join(dir, t), premium: false })
     const svg = readFileSync(join(dir, t, 'index.html'), 'utf8').match(/<svg class="art"[\s\S]*?<\/svg>/)[0]
     assert.match(svg, /aria-hidden="true"/)
     assert.ok((svg.match(/<(rect|path|polygon|circle)/g) ?? []).length >= 8, `${t} scene is drawn`)

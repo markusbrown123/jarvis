@@ -23,6 +23,8 @@ export const TOUR_COPY = {
   floorsHint: 'Select a floor to see its residence. Up and down arrows move between floors.',
   selected: 'Selected residence',
   planDetails: 'Floor plan and details',
+  enterFloor: 'Enter the 3D floor',
+  conceptRender: 'Concept render',
   seeInside: 'See inside',
   inquire: 'Inquire',
   outdoor: 'Outdoor',
@@ -105,10 +107,10 @@ export function renderArrival(m, tm) {
       <div class="t-shade" aria-hidden="true"></div>
       ${caps}
       <div class="t-hero-copy" data-in="0" data-out="0.16">
-        <p class="eyebrow plain">${esc(fillPath(a.eyebrow ?? m.c.heroEyebrow, m.textCtx))}</p>
+        ${(a.eyebrow ?? m.c.heroEyebrow) ? `<p class="eyebrow plain">${esc(fillPath(a.eyebrow ?? m.c.heroEyebrow, m.textCtx))}</p>` : ''}
         <h1 id="t-hero-title">${esc(fillPath(a.title ?? m.c.heroTitle, m.textCtx))}</h1>
         <p class="lede">${esc(fillPath(a.lede ?? m.c.heroSub, m.textCtx))}</p>
-        <div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a><a class="btn ghost" href="#inquiry">${esc(m.c.navInquire)}</a></div>
+        <div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a></div>
       </div>
       ${m.concept ? `<p class="t-tag">${esc(m.c.conceptTag)}</p>` : ''}
       <p class="t-cue" aria-hidden="true"><span>${esc(m.c.scrollCue)}</span><i></i></p>
@@ -178,6 +180,12 @@ export function renderElevation(m, tm, selectedId) {
 }
 
 /** The selected residence: what it is, its plan, and the three things to do next. */
+/** The explorer at this residence, marked as opened from the tour so its Close and Back return to the residences. */
+export const enterHref = (m, unitId) => {
+  const [path, hash = ''] = m.links.explorer(unitId).split('#')
+  return `${path}${path.includes('?') ? '&' : '?'}from=tour${hash ? `#${hash}` : ''}`
+}
+
 export function renderSelection(m, tm, unitId) {
   const u = m.ix.units.get(String(unitId))
   if (!u) return ''
@@ -191,8 +199,8 @@ export function renderSelection(m, tm, unitId) {
 ${price}
 <dl class="t-spec num"><div><dt>${esc(c.colBeds)}</dt><dd>${esc(m.f.beds(u.beds))}</dd></div><div><dt>${esc(c.colBaths)}</dt><dd>${esc(m.f.baths(u.baths))}</dd></div><div><dt>${esc(c.colArea)}</dt><dd>${esc(m.f.area(u.area))}</dd></div><div><dt>${esc(c.outdoor)}</dt><dd>${esc(outdoorText(m, o))}</dd></div></dl>
 ${u.view ? `<p class="t-view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
-${u.image ? `<a class="t-plan" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog" aria-label="${esc(`${c.planDetails}: ${m.c.floor} ${u.level}`)}"><img src="${esc(m.asset(u.image))}" alt="" loading="lazy" decoding="async"><span>${esc(c.illustrative)}</span></a>` : ''}
-<div class="cta"><a class="btn ghost small" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog">${esc(c.planDetails)}</a><a class="btn ghost small" href="#inside">${esc(c.seeInside)}</a>${u.status !== 'sold' ? `<a class="btn primary small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}</div>`
+${u.image ? `<a class="t-plan" href="${esc(enterHref(m, u.id))}" aria-label="${esc(`${c.enterFloor}: ${m.c.floor} ${u.level}, ${u.name}`)}"><img src="${esc(m.asset(u.image))}" alt="" loading="lazy" decoding="async"><span>${esc(/\.svg($|\?)/.test(u.image) ? c.illustrative : c.conceptRender)}</span><b class="t-enter">${esc(c.enterFloor)}</b></a>` : ''}
+<div class="cta"><a class="btn small" href="${esc(enterHref(m, u.id))}">${esc(c.enterFloor)}</a><a class="btn ghost small" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog">${esc(c.planDetails)}</a><a class="btn ghost small" href="#inside">${esc(c.seeInside)}</a>${u.status !== 'sold' ? `<a class="btn primary small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}</div>`
 }
 
 export const SORTS = ['level', 'beds', 'area', 'outdoor', 'price']
@@ -326,7 +334,7 @@ export function renderTourHeader(m, tm) {
   ].filter(([id]) => tm.sections.includes(id))
   return `<header class="lp-top" id="lp-top">
   <a class="brand" href="#top" aria-label="${esc(m.P.name)}"><b>${esc(m.P.name)}</b><span>${esc(m.P.location ?? '')}</span></a>
-  <nav id="lp-nav" data-nav aria-label="${esc(m.c.menu)}">${nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('')}<a href="#inquiry">${esc(c.navContact)}</a></nav>
+  <nav id="lp-nav" data-nav aria-label="${esc(m.c.menu)}">${nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('')}</nav>
   <div class="seg unit-toggle" role="group" aria-label="Units"><button type="button" data-act="units" data-v="ft" aria-pressed="true">${esc(m.c.ft)}</button><button type="button" data-act="units" data-v="m" aria-pressed="false">${esc(m.c.m)}</button></div>
   <a class="btn primary small" href="#inquiry">${esc(m.c.navInquire)}</a>
   <button type="button" class="lp-menu" data-nav-toggle="(max-width: 1000px)" aria-controls="lp-nav" aria-expanded="false"><span class="sr">${esc(m.c.menuOpen)}</span><i></i><i></i></button>

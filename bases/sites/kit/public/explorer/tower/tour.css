@@ -181,8 +181,8 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 }
 @media (max-width: 759px) {
   .t-hero-copy { padding-bottom: 112px; }
-  .t-hero-copy .cta { display: grid; grid-template-columns: 1fr; }
-  .t-hero-copy .cta .btn.ghost { display: none; }
+  /* Explore residences keeps its own width, so the chat button (lifted over the action bar) never sits on it. */
+  .t-hero-copy .cta { display: flex; }
   .t-hero-copy { padding-bottom: 104px; }
   .t-res:not(.live) .t-stage { padding-top: 0; }
   .t-res:not(.live) .t-frame.key { display: block; position: relative; inset: auto; height: 58svh; margin: 0 calc(-1 * var(--pad)) 28px; }
@@ -217,3 +217,8 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
   .t-stage { height: auto !important; position: static !important; }
   .t-frame:not(.key), .t-cap, .t-shade { display: none !important; }
 }
+
+/* the selected floor's cutaway is the way into the 3D floor (the explorer) */
+.t-plan .t-enter { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: var(--r-btn); background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600; letter-spacing: var(--track); text-transform: var(--case); white-space: nowrap; opacity: 0; transition: opacity .25s var(--ease); pointer-events: none; }
+.t-plan:hover .t-enter, .t-plan:focus-visible .t-enter { opacity: 1; }
+@media (hover: none) { .t-plan .t-enter { opacity: 1; top: auto; bottom: 10px; transform: translateX(-50%); } }

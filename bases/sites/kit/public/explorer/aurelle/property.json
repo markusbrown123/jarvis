@@ -15,8 +15,8 @@
   "disclosure": {
     "imagery": "placeholder",
     "concept": true,
-    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the lobby, the facade detail, the residents' lounge, the view from a residence and the quay are AI-generated concept images; the room and plan pictures are still illustrated placeholders, not photographs or renders of a real building.",
-    "label": "Concept demo · fictional building · AI-generated exterior and amenity views, illustrated interiors"
+    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the lobby, the facade detail, the residents' lounge, the 3D floor cutaways, the great room and primary bedroom views and the quay are AI-generated concept images, not photographs or renders of a real building; the kitchen, bath and library pictures are still illustrated placeholders.",
+    "label": "Concept demo · fictional building · AI-generated images, some illustrated rooms"
   },
   "booking": {
     "site": "aurelle"
@@ -149,8 +149,8 @@
       ],
       "view": "East, over the quay and the harbor",
       "blurb": "The entire floor, one family of rooms: a great room and kitchen along the glass, a primary suite at the harbor end and two further bedrooms behind, all reached from your own lift.",
-      "image": "img/plates/A.svg",
-      "alt": "Isometric cutaway of the whole floor of The Quay Residence: great room, kitchen, primary suite along the glass, two bedrooms and the private lift lobby behind",
+      "image": "img/plates/A.jpg",
+      "alt": "A 3D cutaway of The Quay Residence from above: the great room, kitchen and dining along the glass, the primary suite at the far end, three more bedrooms and the service rooms behind",
       "rooms": [
         {
           "id": "living",
@@ -162,8 +162,8 @@
             28,
             24
           ],
-          "image": "img/rooms/A-living.svg",
-          "alt": "The great room of The Quay Residence, a long glass wall facing the harbor",
+          "image": "img/window.jpg",
+          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the harbor and the city lights beyond",
           "blurb": "Twenty-eight feet of floor-to-ceiling glass, with room for a long sofa group at one end and a dining table at the other."
         },
         {
@@ -190,8 +190,8 @@
             26,
             24
           ],
-          "image": "img/rooms/A-primary.svg",
-          "alt": "The primary bedroom of The Quay Residence looking out over the harbor",
+          "image": "img/rooms/primary.jpg",
+          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the harbor beyond",
           "blurb": "The bed faces the water. A dressing room sits behind it, and a door leads straight to the bath."
         },
         {
@@ -292,6 +292,28 @@
       "outdoor": {
         "kind": "Loggia",
         "area": 240
+      },
+      "pin": {
+        "x": 50,
+        "y": 50
+      },
+      "hotspots": {
+        "living": {
+          "x": 38,
+          "y": 27
+        },
+        "kitchen": {
+          "x": 35,
+          "y": 35
+        },
+        "primary": {
+          "x": 48,
+          "y": 46
+        },
+        "bath": {
+          "x": 66,
+          "y": 54
+        }
       }
     },
     "B": {
@@ -305,8 +327,8 @@
       ],
       "view": "South-east, harbor and open water",
       "blurb": "A four-bedroom residence on the whole floor, with a wider great room, a separate kitchen and dining room, and a primary suite with its own dressing room.",
-      "image": "img/plates/B.svg",
-      "alt": "Isometric cutaway of the whole floor of The Meridian Residence: great room, kitchen, primary suite, three further bedrooms and the private lift lobby",
+      "image": "img/plates/B.jpg",
+      "alt": "A 3D cutaway of The Meridian Residence from above: the great room with its fireplace wall, kitchen and dining, the primary suite, four bedrooms and two balconies",
       "rooms": [
         {
           "id": "living",
@@ -318,8 +340,8 @@
             32,
             26
           ],
-          "image": "img/rooms/B-living.svg",
-          "alt": "The great room of The Meridian Residence with a long sofa and a wall of glass",
+          "image": "img/window.jpg",
+          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the harbor and the city lights beyond",
           "blurb": "Thirty-two feet of glass facing south-east, so the harbor fills the room from the morning on."
         },
         {
@@ -346,8 +368,8 @@
             28,
             26
           ],
-          "image": "img/rooms/B-primary.svg",
-          "alt": "The primary bedroom of The Meridian Residence with the harbor beyond the bed",
+          "image": "img/rooms/primary.jpg",
+          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the harbor beyond",
           "blurb": "A quiet corner of glass, the bed set against the view and a dressing room behind the headboard wall."
         },
         {
@@ -460,6 +482,28 @@
       "outdoor": {
         "kind": "Two balconies",
         "area": 410
+      },
+      "pin": {
+        "x": 50,
+        "y": 50
+      },
+      "hotspots": {
+        "living": {
+          "x": 42,
+          "y": 29
+        },
+        "kitchen": {
+          "x": 29,
+          "y": 30
+        },
+        "primary": {
+          "x": 52,
+          "y": 45
+        },
+        "bath": {
+          "x": 63,
+          "y": 59
+        }
       }
     },
     "P": {
@@ -473,8 +517,8 @@
       ],
       "view": "East, south and north: water and skyline on three sides",
       "blurb": "The top of the building, one residence: a library, a great room with a double-height ceiling, a kitchen and a primary suite, with a wraparound terrace on three sides.",
-      "image": "img/plates/P.svg",
-      "alt": "Isometric cutaway of the whole floor of The Crown Penthouse: library, great room, kitchen and primary suite along the glass, three bedrooms behind",
+      "image": "img/plates/P.jpg",
+      "alt": "A 3D cutaway of The Crown Penthouse from above: the library and great room with a grand piano, the kitchen and dining room, the primary suite and the wraparound terrace",
       "rooms": [
         {
           "id": "library",
@@ -500,8 +544,8 @@
             34,
             28
           ],
-          "image": "img/rooms/P-living.svg",
-          "alt": "The great room of The Crown Penthouse under a double-height ceiling with the harbor beyond",
+          "image": "img/window.jpg",
+          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the harbor and the city lights beyond",
           "blurb": "A double-height ceiling and thirty-four feet of glass, opening onto the terrace."
         },
         {
@@ -528,8 +572,8 @@
             22,
             28
           ],
-          "image": "img/rooms/P-primary.svg",
-          "alt": "The primary bedroom of The Crown Penthouse with the water on two sides",
+          "image": "img/rooms/primary.jpg",
+          "alt": "The primary bedroom at blue hour: a king bed against an oak wall, a lounge chair by the glass and the harbor beyond",
           "blurb": "Glass on two sides, a dressing room and a private terrace door."
         },
         {
@@ -654,6 +698,32 @@
       "outdoor": {
         "kind": "Wraparound terrace",
         "area": 1350
+      },
+      "pin": {
+        "x": 50,
+        "y": 50
+      },
+      "hotspots": {
+        "library": {
+          "x": 35,
+          "y": 31
+        },
+        "living": {
+          "x": 47,
+          "y": 34
+        },
+        "kitchen": {
+          "x": 55,
+          "y": 48
+        },
+        "primary": {
+          "x": 30,
+          "y": 46
+        },
+        "bath": {
+          "x": 22,
+          "y": 42
+        }
       }
     }
   },
@@ -1158,7 +1228,8 @@
         "panelEyebrow": "Arrival",
         "panelTitle": "A staffed lobby, a residents’ club, and {residences} homes above",
         "panelBody": "Arrive by the motor court off the quay promenade. The concierge is at the desk day and night; the residents’ club is one floor up and the sky terrace is at the crown.",
-        "lede": "One residence on every floor, on the water at Meridian Quay. Scroll to arrive, or go straight to the residences."
+        "eyebrow": "",
+        "lede": "One residence on every floor, on the water at Meridian Quay."
       },
       "architecture": {
         "frames": [

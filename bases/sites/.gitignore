@@ -11,3 +11,6 @@ leads/*
 !leads/rank.test.mjs
 !leads/PROSPECTS.md
 clients/
+
+# Teardown screenshots (57 MB of reference captures); NOTES.md is tracked
+references/teardowns/*/

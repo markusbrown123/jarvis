@@ -6,6 +6,18 @@
  * accent colour that passes 4.5:1 with white text, for buttons.
  */
 export const TRADE_COPY = {
+  realestate: {
+    noun: 'real estate',
+    accent: '#8a5a12',
+    services: [
+      ['Buying a home', 'Search, tours and offers handled with you from the first viewing to the closing table.'],
+      ['Selling a home', 'Pricing, preparation, photography and marketing for your sale.'],
+      ['Rentals and leasing', 'Rentals found, shown and leased for tenants and owners.'],
+      ['Home valuations', 'A written look at what your home is likely to sell for, and why.'],
+      ['New buildings and pre-construction', 'Floor plans, availability and the buying process for new developments.'],
+      ['Relocation', 'Moving to or from the area: neighbourhoods, schools and commutes explained.'],
+    ],
+  },
   plumbing: {
     noun: 'plumbing',
     accent: '#1f4fbf',

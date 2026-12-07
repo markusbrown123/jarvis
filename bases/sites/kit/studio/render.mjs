@@ -118,6 +118,7 @@ function workList(s, projects) {
   <span class="st-index-n">${esc(p.n)}</span>
   <span class="st-index-thumb">${pic(p.cover, { sizes: '(max-width: 900px) 100vw, 30vw' })}</span>
   <span class="st-index-title">${esc(p.title)}</span>
+  ${p.summary ? `<span class="st-index-sum">${esc(p.summary)}</span>` : ''}
   <span class="st-index-meta">${esc(p.category)}${p.place ? ` · ${esc(p.place)}` : ''}</span>
   ${arrow}
 </a></li>`,

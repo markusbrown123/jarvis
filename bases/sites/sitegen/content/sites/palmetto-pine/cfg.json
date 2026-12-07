@@ -1,0 +1,6 @@
+{ "niche": "realestate-agent", "promise": 0, "flow": { "slug": "book", "nav": "Plan a tour", "more": "Plan your first tour" },
+  "rating": { "value": "4.9", "count": "138" },
+  "servicesTitle": "Buying, selling and renting in Miami",
+  "servicesLead": "Open a service to see how it works and what to ask before you sign anything.",
+  "asideTitle": "Talk to an agent", "asideText": "Tell us what you are looking for and we will explain how the process works and what it costs before you commit to anything.",
+  "gallery": [], "photos": { "services": {} } }

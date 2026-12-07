@@ -29,7 +29,9 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
   topicSel?.addEventListener('change', (e) => {
     if (e.isTrusted) topicTouched = true
   })
-  let selected = $('main.t-tour')?.dataset.selected || tm.selected?.id || null
+  // back from the explorer (?sel=<unit>): the residence the visitor was looking at stays chosen
+  const back = new URLSearchParams(location.search).get('sel')
+  let selected = (back && m.ix.units.has(back) ? back : null) || $('main.t-tour')?.dataset.selected || tm.selected?.id || null
   let sortKey = 'level'
 
   // ------------------------------------------------------------------ scenes
@@ -244,7 +246,8 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
       inquireAbout(u && u.status !== 'sold' ? selected : '')
     }
   })
-  if (form && selected && !topicTouched) setTopic(form, selected)
+  if (back && m.ix.units.has(back)) select(back)
+  else if (form && selected && !topicTouched) setTopic(form, selected)
 
   return {
     setModel(next) {

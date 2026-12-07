@@ -6,6 +6,11 @@
  */
 const H = (plain, neighborly, precise) => ({ plain, neighborly, precise })
 const TRADE = {
+  realestate: {
+    head: H('Homes{in}.', 'Find the place that feels like yours{in}.', 'Residential real estate, bought and sold{in}.'),
+    lead: H('Buying, selling or renting: call, and tell us what you are looking for.', 'Whether it is a first apartment or the last move, start with a conversation.', 'Buying, selling, leasing and valuations, with each step explained.'),
+    close: H('Ready to look at homes{in}?', 'Ready to see it in person?', 'Tell us what you are looking for.'),
+  },
   hvac: {
     head: H('Heating and cooling{in}.', 'Keep your home comfortable, all year{in}.', 'Furnaces, boilers and air conditioning, installed and serviced{in}.'),
     lead: H("Furnace, boiler or AC: call, tell us what's going on, and we'll come take a look.", "From the first cold night to the first heat wave, give us a call.", 'Repair, replacement and seasonal maintenance for heating and cooling systems of every kind.'),
@@ -101,6 +106,12 @@ const STEPS = {
 
 const fill = (t, m) => t.replace(/\{in\}/g, m.city ? ` in ${m.city}` : '').replace(/\{city\}/g, m.city || 'your area').replace(/\{noun\}/g, m.noun.charAt(0).toUpperCase() + m.noun.slice(1))
 
+const REAL_ESTATE_STEPS = {
+  plain: [['Tell us what you want.', 'Buying, selling or renting, and where.'], ['We show you what fits.', 'Homes, prices and the next steps explained.'], ['We stay with you to the keys.', 'Offers, paperwork and the closing, step by step.']],
+  neighborly: [['Tell us about your plans.', 'What you want, where, and when.'], ['We go and look together.', 'Tours, answers and honest advice.'], ['Then we see it through.', 'From the offer to getting the keys.']],
+  precise: [['Brief.', 'Your goals, area and timing.'], ['Shortlist and viewings.', 'Listings, floor plans and tours arranged.'], ['Offer to closing.', 'Negotiation, paperwork and handover managed.']],
+}
+
 export function voice(m, look) {
   const t = TRADE[m.trade] ?? TRADE.other
   const v = look.voice
@@ -109,6 +120,6 @@ export function voice(m, look) {
     lead: m.tagline ? m.tagline : fill(t.lead[v], m),
     close: fill(t.close[v], m),
     words: WORDS[v],
-    steps: STEPS[v],
+    steps: m.trade === 'realestate' ? REAL_ESTATE_STEPS[v] : STEPS[v],
   }
 }

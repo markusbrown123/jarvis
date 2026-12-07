@@ -288,3 +288,11 @@ html.rv-on .rv.in { opacity: 1; transform: none; }
 .type .thumb { width: calc(100% + 48px); max-width: none; margin: -24px -24px 6px; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 55%; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--bg); transition: transform .6s var(--ease); }
 .type { overflow: hidden; }
 .type:hover .thumb { transform: scale(1.04); }
+
+/* the zoom between the tower, the floor and a room (explorer.js): pins wait until the plan has landed */
+.hot, .pin { transition: opacity .45s var(--ease); }
+.view-plan.zooming .hot, .view-plan.zooming .pin, .view-plan.leaving .hot, .view-plan.leaving .pin { opacity: 0; }
+.view-plan.zooming .plan-col { background: none; }
+.canvas { will-change: transform; }
+/* photographed cutaways melt into the page instead of sitting on it as a rectangle */
+.canvas > img.photo { --fx: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); --fy: linear-gradient(transparent, #000 7%, #000 93%, transparent); -webkit-mask-image: var(--fx), var(--fy); -webkit-mask-composite: source-in; mask-image: var(--fx), var(--fy); mask-composite: intersect; }

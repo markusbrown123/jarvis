@@ -208,7 +208,7 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
   check('phone: Explore residences and the menu are on screen', (await page.locator('.t-hero-copy a[href="#residences"]').isVisible()) && (await page.locator('.lp-menu').isVisible()))
   await page.tap('.lp-menu')
   await page.waitForTimeout(200)
-  check('phone: the menu opens with the chapters and Contact', (await page.locator('#lp-nav[data-open="true"] a').count()) >= 5)
+  check('phone: the menu opens with the chapters; Inquire is on the action bar, once', (await page.locator('#lp-nav[data-open="true"] a').count()) >= 4 && (await page.locator('.lp-dock a[href="#inquiry"]').isVisible()) && !(await page.locator('.lp-top a[href="#inquiry"]').isVisible()))
   await shot(page, 'm-02-menu')
   await page.keyboard.press('Escape')
   check('phone: Escape closes the menu', (await page.locator('.lp-menu').getAttribute('aria-expanded')) === 'false')

@@ -3,7 +3,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BODY, look, TYPES } from '../../sitegen/look.mjs'
+import { BODY, look } from '../../sitegen/look.mjs'
 
 export const EXPLORER_DIR = fileURLToPath(new URL('../public/explorer/', import.meta.url))
 
@@ -15,12 +15,14 @@ const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 
 
 /** The explorer's theme block, taken from the site's own palette and type so the tour looks like the rest of the site. */
 export function themeFor(business) {
-  const { pal, type } = look(business)
+  const lk = look(business, { premium: business.premium !== false })
+  const { pal, type, font, fx } = lk
+  const shape = fx ? (fx.radius === '0' || fx.radius === '.2rem' ? 'sharp' : parseFloat(fx.radius) >= 0.9 ? 'pill' : 'soft') : SHAPE[type] ?? 'soft'
   return {
     palette: { bg: pal.deep, surface: pal.field, ink: pal.onDeep, muted: pal.softDeep, line: rgba(pal.onDeep, 0.18), accent: pal.spark, accentInk: pal.onSpark },
-    fonts: { display: TYPES[type].display, body: BODY },
-    shape: SHAPE[type] ?? 'soft',
-    caps: TYPES[type].caps ? 'upper' : 'none',
+    fonts: { display: font.display, body: lk.bodyFont ?? BODY },
+    shape,
+    caps: font.caps ? 'upper' : 'none',
   }
 }
 

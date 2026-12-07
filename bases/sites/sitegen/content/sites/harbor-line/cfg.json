@@ -1,0 +1,5 @@
+{ "niche": "hvac", "promise": 0, "flow": { "slug": "emergency", "nav": "No heat? No cooling?", "more": "What to do while you wait" },
+  "rating": { "value": "4.8", "count": "212" },
+  "servicesTitle": "Heating and cooling work, explained before it starts",
+  "servicesLead": "Every job starts with a plain description of what we found and what it costs. Open a service to see what it involves.",
+  "gallery": [], "photos": { "services": {} } }

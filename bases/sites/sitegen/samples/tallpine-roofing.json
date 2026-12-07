@@ -1,0 +1,24 @@
+{
+  "id": "sample_tallpine_roofing",
+  "sample": true,
+  "name": "Tallpine Roofing & Exteriors",
+  "trade": "roofing",
+  "telephone": "+13035550177",
+  "url": "https://tallpine-roofing-sample.example",
+  "email": "office@tallpine-sample.example",
+  "areaServed": ["Denver", "Aurora", "Lakewood", "Arvada"],
+  "address": { "addressLocality": "Denver", "addressRegion": "CO" },
+  "about": "Tallpine Roofing & Exteriors is a fictional roofing company. This sample site shows what Automaton builds for a roofer: a poster-style opening with a job-stage card, services as numbered missions, a before and after slider and a clear process. Every name, number and line on it is made up.",
+  "license": "Colorado roofing registration on file (sample)",
+  "insured": true,
+  "services": [
+    { "name": "Roof repair", "description": "Leaks, missing shingles and storm damage repaired." },
+    { "name": "Roof replacement", "description": "Full tear-off and new roof installation." },
+    { "name": "Inspections", "description": "Roof condition checked and explained, with photos." },
+    { "name": "Gutters", "description": "Gutters and downspouts installed, repaired and cleaned." },
+    { "name": "Flat roofs", "description": "Flat and low-slope roofing for homes and businesses." },
+    { "name": "Skylights and flashing", "description": "Skylights, chimneys and vents sealed properly." }
+  ],
+  "hoursText": ["Monday: 7:00 AM – 5:00 PM", "Tuesday: 7:00 AM – 5:00 PM", "Wednesday: 7:00 AM – 5:00 PM", "Thursday: 7:00 AM – 5:00 PM", "Friday: 7:00 AM – 5:00 PM", "Saturday: 8:00 AM – 12:00 PM", "Sunday: Closed"],
+  "fx": { "direction": "forge", "hero": "poster", "photos": "diptych", "services": "rows", "bg": "embers", "nav": "bar", "recipe": "C" }
+}

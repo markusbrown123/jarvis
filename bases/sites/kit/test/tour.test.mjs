@@ -10,7 +10,7 @@ import { tourModel, renderCompare, renderSelection, renderInsideStage, renderIns
 const raw = () => JSON.parse(readFileSync(new URL('../public/explorer/aurelle/property.json', import.meta.url), 'utf8'))
 const model = (r = raw(), o = {}) => buildModel(r, { links: makeLinks({ base: '../', p: r.property.id, propertyId: r.property.id }), ...o })
 
-test('the tour page: one h1, the five chapters in order, a direct link to each, Residences and Contact in the header', () => {
+test('the tour page: one h1, the five chapters in order, a direct link to each, Residences in the header and Inquire beside it, once', () => {
   const m = model()
   assert.equal(m.tour, true)
   const html = renderPage(m)
@@ -20,7 +20,11 @@ test('the tour page: one h1, the five chapters in order, a direct link to each, 
   for (const id of ['top', 'architecture', 'residences', 'inside', 'visit', 'inquiry']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`)
   const nav = html.match(/<nav id="lp-nav"[\s\S]*?<\/nav>/)[0]
   assert.match(nav, /href="#residences"/)
-  assert.match(nav, /href="#inquiry">Contact</)
+  assert.doesNotMatch(nav, /href="#inquiry"/)
+  const header = html.match(/<header class="lp-top"[\s\S]*?<\/header>/)[0]
+  assert.equal((header.match(/href="#inquiry"/g) ?? []).length, 1)
+  const hero = html.match(/<div class="t-hero-copy"[\s\S]*?<\/div>\s*<\/div>/)[0]
+  assert.doesNotMatch(hero, /href="#inquiry"/)
   assert.match(html, /class="btn primary" href="#residences">Explore residences</)
   assert.match(html, /<form class="iq" id="lp-iq" data-site="aurelle"/)
   assert.match(html, /class="lp-dock"/)

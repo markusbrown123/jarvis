@@ -1,0 +1,23 @@
+{
+  "id": "sample_palmetto_pine_re",
+  "sample": true,
+  "name": "Palmetto & Pine Residential",
+  "trade": "realestate",
+  "telephone": "+13055550118",
+  "url": "https://palmetto-pine-sample.example",
+  "email": "hello@palmetto-pine-sample.example",
+  "areaServed": ["Brickell", "Coconut Grove", "Coral Gables", "Miami Beach"],
+  "address": { "addressLocality": "Miami", "addressRegion": "FL" },
+  "about": "Palmetto & Pine is a fictional residential real estate team. This sample site shows what Automaton builds for a real estate agent: a film-style opening, listings and walkthroughs, and a clear next step. Every name, number and line on it is made up.",
+  "license": "Florida real estate license on file (sample)",
+  "insured": false,
+  "services": [
+    { "name": "Buying a home", "description": "Search, tours and offers handled with you from the first viewing to the closing table." },
+    { "name": "Selling a home", "description": "Pricing, preparation, photography and marketing for your sale." },
+    { "name": "Rentals and leasing", "description": "Rentals found, shown and leased for tenants and owners." },
+    { "name": "Home valuations", "description": "A written look at what your home is likely to sell for, and why." },
+    { "name": "New buildings", "description": "Floor plans, availability and the buying process for new developments." }
+  ],
+  "hoursText": ["Monday: 9:00 AM – 6:00 PM", "Tuesday: 9:00 AM – 6:00 PM", "Wednesday: 9:00 AM – 6:00 PM", "Thursday: 9:00 AM – 6:00 PM", "Friday: 9:00 AM – 6:00 PM", "Saturday: 10:00 AM – 4:00 PM", "Sunday: Closed"],
+  "fx": { "direction": "noir", "hero": "film", "photos": "offset", "services": "story", "bg": "aurora", "nav": "hud", "recipe": "A", "pair": "bodoniFigtree" }
+}

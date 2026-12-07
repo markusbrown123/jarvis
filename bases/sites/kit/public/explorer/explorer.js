@@ -411,6 +411,102 @@ async function boot() {
   const planOpen = () => !planEl.hidden
   const roomOpen = () => !roomEl.hidden
 
+  // ---------------------------------------------------------------- the zoom: tower floor -> floor plan -> room, and back
+  // One continuous move: the tower leans in on the chosen floor while the plan grows out of that floor's band, and a
+  // room opens by flying the plan in on its pin. Back plays the same move in reverse. Reduced motion: a plain fade.
+  const fromTour = new URLSearchParams(location.search).get('from') === 'tour'
+  const EASE = 'cubic-bezier(.65, 0, .2, 1)'
+  const DUR = 1050
+  let zoomFrom = null
+  let heroZoom = null
+  let roomZoom = null
+  let planToken = 0
+  let roomHideToken = 0
+  const onScreen = (r) => r && r.width > 2 && r.height > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+  function floorRect(level) {
+    const i = indexOfLevel(level)
+    if (i < 0 || i >= n) return null
+    const zr = zone.getBoundingClientRect()
+    const k = zr.height / (zBot - zTop)
+    return new DOMRect(zr.left, zr.top + (edges[i] - zTop) * k, zr.width, (edges[i + 1] - edges[i]) * k)
+  }
+  function sourceRect(from, u) {
+    if (!from || from === zone || card.contains(from)) return floorRect(u.level)
+    const el = from.closest?.('.type')?.querySelector('.thumb') ?? from
+    return el.getBoundingClientRect?.() ?? null
+  }
+  const flip = (a, b) =>
+    `translate(${(a.left + a.width / 2 - (b.left + b.width / 2)).toFixed(1)}px, ${(a.top + a.height / 2 - (b.top + b.height / 2)).toFixed(1)}px) scale(${(a.width / b.width).toFixed(4)}, ${(Math.max(a.height, a.width * 0.08) / b.height).toFixed(4)})`
+  const chrome = () => $$('.vbar, .panel, .levels', planEl)
+  function zoomIn(rect) {
+    const cv = $('.canvas', planEl)
+    if (reduced || !cv) return
+    planEl.style.animation = 'none'
+    planEl.classList.add('zooming')
+    const to = cv.getBoundingClientRect()
+    const bg = getComputedStyle(planEl).backgroundColor
+    const tower = onScreen(rect)
+    if (tower && rect.height < rect.width) {
+      // the tower leans in toward the floor
+      const sr = stage.getBoundingClientRect()
+      const cx = rect.left + rect.width / 2 - sr.left
+      const cy = rect.top + rect.height / 2 - sr.top
+      stage.style.transformOrigin = `${cx}px ${cy}px`
+      heroZoom?.cancel()
+      heroZoom = stage.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${sr.width / 2 - cx}px, ${sr.height / 2 - cy}px) scale(2.4)`, filter: 'brightness(.55) blur(3px)' }], { duration: DUR, easing: EASE, fill: 'forwards' })
+    }
+    planEl.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: DUR * 0.55, delay: tower ? DUR * 0.2 : 0, easing: 'ease-out', fill: 'backwards' })
+    const grow = tower || onScreen(rect)
+    const a = cv.animate(
+      grow
+        ? [{ transform: flip(rect, to), opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }]
+        : [{ transform: 'scale(.86)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: grow ? DUR : DUR * 0.7, easing: EASE },
+    )
+    for (const el of chrome()) el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: DUR * 0.6, easing: 'ease-out', fill: 'backwards' })
+    a.finished.then(() => planEl.classList.remove('zooming'), () => {})
+  }
+  function zoomOut(done) {
+    const u = current.id ? ix.units.get(current.id) : null
+    const cv = $('.canvas', planEl)
+    const rect = u && heroZoom ? floorRect(u.level) : null
+    if (reduced || !cv) return done()
+    planEl.classList.add('zooming')
+    for (const el of chrome()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' })
+    const bg = getComputedStyle(planEl).backgroundColor
+    planEl.animate([{ backgroundColor: bg }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: DUR * 0.6, delay: DUR * 0.15, easing: 'ease-in', fill: 'forwards' })
+    if (heroZoom) {
+      heroZoom.reverse()
+      const h = heroZoom
+      heroZoom = null
+      h.finished.then(() => h.cancel(), () => {})
+    }
+    const to = cv.getBoundingClientRect()
+    const a = cv.animate(
+      onScreen(rect)
+        ? [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: flip(rect, to), opacity: 0 }]
+        : [{ transform: 'none', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }],
+      { duration: onScreen(rect) ? DUR * 0.9 : 380, easing: EASE, fill: 'forwards' },
+    )
+    a.finished.then(done, done)
+  }
+  function zoomToRoom(room) {
+    const cv = $('.canvas', planEl)
+    const hot = cv && $(`.hot[data-room="${room.id}"]`, cv)
+    if (reduced || !hot) return false
+    const cr = cv.getBoundingClientRect()
+    const hr = hot.getBoundingClientRect()
+    const ox = hr.left + hr.width / 2 - cr.left
+    const oy = hr.top + hr.height / 2 - cr.top
+    cv.style.transformOrigin = `${ox}px ${oy}px`
+    roomZoom?.cancel()
+    roomZoom = cv.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${innerWidth / 2 - (cr.left + ox)}px, ${innerHeight / 2 - (cr.top + oy)}px) scale(3.2)`, filter: 'blur(2px)' }], { duration: DUR * 0.85, easing: EASE, fill: 'forwards' })
+    roomEl.style.animation = 'none'
+    roomEl.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: DUR, easing: 'ease-out' })
+    $('.room-img', roomEl)?.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: DUR * 1.3, easing: EASE })
+    return true
+  }
+
   const walkable = (u) => u.rooms.filter((r) => r.image).length >= 2
   const walkHref = (u, roomId) => new URL(`walk/#/${P.id}-${u.id}${roomId ? `/${roomId}` : ''}`, ROOT).href
   const walkLink = (u, roomId, cls) => (walkable(u) ? `<a class="${cls}" data-walk href="${esc(walkHref(u, roomId))}">${esc(c.walk)}</a>` : '')
@@ -435,11 +531,11 @@ async function boot() {
     const hots = u.rooms.filter((r) => r.hotspot).map((r) => `<button type="button" class="hot" data-act="room" data-room="${esc(r.id)}" style="left:${r.hotspot.x}%;top:${r.hotspot.y}%" aria-label="${esc(`${r.number}. ${r.name}`)}"><b>${r.number}</b><span>${esc(r.label)}</span></button>`).join('')
     const levels = [...ix.levelsWithUnits].reverse().map((lv) => `<button type="button" class="lv${floorSummary(ix.byLevel.get(lv)).available ? ' open' : ''}" data-act="level" data-level="${lv}" ${lv === u.level ? 'aria-current="true"' : ''} aria-label="${esc(`${c.floor} ${lv}`)}">${lv}</button>`).join('')
     planEl.innerHTML = `
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u)}${unitToggle()}${walkLink(u, null, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn small book-top" data-act="book-unit">${esc(c.book)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(fromTour && deepLinked ? c.backToTour : c.backToTower)}</button>${crumb(u)}${unitToggle()}${walkLink(u, null, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn small book-top" data-act="book-unit">${esc(c.book)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 <div class="vbody">
   <div class="plan-col">
     <div class="plan-scroll"><div class="canvas">
-      <img${imgChanged ? ' class="enter"' : ''} src="${esc(src)}" alt="${esc(u.alt ?? '')}" decoding="async">
+      <img class="${/\.svg($|\?)/.test(src) ? '' : 'photo'}${imgChanged ? ' enter' : ''}" src="${esc(src)}" alt="${esc(u.alt ?? '')}" decoding="async">
       <svg viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">${polys}</svg>
       ${pins}${hots}
     </div></div>
@@ -518,7 +614,9 @@ async function boot() {
   }
 
   function showPlan(u) {
-    const was = planOpen()
+    const was = planOpen() && !planEl.classList.contains('leaving')
+    planToken++
+    planEl.classList.remove('leaving')
     current.id = u.id
     renderPlan(u)
     planEl.hidden = false
@@ -527,33 +625,62 @@ async function boot() {
     for (const r of u.rooms) if (r.image) new Image().src = asset(r.image)
     if (!was) {
       opener ??= document.activeElement
-      requestAnimationFrame(() => $('.back', planEl)?.focus())
+      zoomIn(zoomFrom ?? (deepLinked ? null : floorRect(u.level)))
+      requestAnimationFrame(() => $('.back', planEl)?.focus({ preventScroll: true }))
     }
+    zoomFrom = null
   }
   function hidePlan() {
-    if (!planOpen()) return
-    planEl.hidden = true
-    planEl.innerHTML = ''
-    lastPlanImage = ''
-    lock(false)
-    ;(opener && document.contains(opener) ? opener : null)?.focus?.()
-    opener = null
+    if (!planOpen() || planEl.classList.contains('leaving')) return
+    const token = ++planToken
+    planEl.classList.add('leaving')
+    zoomOut(() => {
+      if (token !== planToken) return
+      planEl.hidden = true
+      planEl.innerHTML = ''
+      planEl.classList.remove('leaving', 'zooming')
+      planEl.style.animation = ''
+      planEl.getAnimations().forEach((a) => a.cancel())
+      lastPlanImage = ''
+      lock(false)
+      ;(opener && document.contains(opener) ? opener : null)?.focus?.({ preventScroll: true })
+      opener = null
+    })
   }
   async function showRoom(u, room) {
     const first = !roomOpen()
     current.room = room.id
     planEl.inert = true
+    roomHideToken++
     roomEl.hidden = false
-    await renderRoom(u, room, first)
-    if (first) requestAnimationFrame(() => $('.back', roomEl)?.focus())
+    const ready = renderRoom(u, room, first)
+    if (first) zoomToRoom(room)
+    await ready
+    if (first) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
   }
   function hideRoom() {
     if (!roomOpen()) return
-    roomEl.hidden = true
-    roomEl.innerHTML = ''
+    const id = current.room
     current.room = null
     planEl.inert = false
-    requestAnimationFrame(() => (planOpen() ? $('.hot, .back', planEl) : null)?.focus?.())
+    const token = ++roomHideToken
+    const finish = () => {
+      if (token !== roomHideToken) return
+      roomEl.hidden = true
+      roomEl.innerHTML = ''
+      roomEl.style.animation = ''
+      requestAnimationFrame(() => (planOpen() ? $(`.hot[data-room="${id}"]`, planEl) ?? $('.hot, .back', planEl) : null)?.focus?.({ preventScroll: true }))
+    }
+    if (reduced || !roomZoom) {
+      roomZoom?.cancel()
+      roomZoom = null
+      return finish()
+    }
+    roomEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR * 0.45, easing: 'ease-in', fill: 'forwards' }).finished.then(finish, finish)
+    const z = roomZoom
+    roomZoom = null
+    z.reverse()
+    z.finished.then(() => z.cancel(), () => {})
   }
 
   function route() {
@@ -585,10 +712,19 @@ async function boot() {
     if (from) opener = from
     const u = ix.units.get(id)
     if (!u) return
+    if (!planOpen()) zoomFrom = sourceRect(from, u)
     if (planOpen() && !roomOpen()) nav(`/u/${id}`, 'replace')
     else nav(`/u/${id}`, 'push')
   }
   function closeAll() {
+    if (fromTour && deepLinked) {
+      const back = new URL('tower/', ROOT)
+      if (WHICH) back.searchParams.set('p', WHICH)
+      if (current.id) back.searchParams.set('sel', current.id)
+      back.hash = 'residences'
+      location.href = back.href
+      return
+    }
     if (!deepLinked && depth > 0) history.go(-depth)
     else {
       depth = 0
