@@ -39,6 +39,7 @@ export const STATIONS: Station[] = [
   { n: 3, name: 'Winter Cafe', line: 'Good-vibes jazz for golden hours', video: '1QS9jbvlEU8', live: false, paper: '#d3e0ea', ink: '#17283a', accent: '#4f7ea3' },
   // The newest live broadcast on the @96nightstreet channel when this was written (resolved from its /live page).
   { n: 4, name: 'Night Street', line: 'Noir jazz after midnight', video: 'lUQTB8SWKHk', channel: 'UCzeASqH0-1SOAz_85l9MG-w', live: true, paper: '#0b0b0f', ink: '#f2c230', accent: '#f2c230' },
+  { n: 5, name: 'House Mix', line: 'Morning routine house, long mix', video: '8B4soa7z098', live: false, paper: '#e9e2d3', ink: '#1d2a24', accent: '#e0603a' },
 ]
 
 export type RecordState = { playing: boolean; index: number; status: 'idle' | 'loading' | 'on' | 'error' }
@@ -46,6 +47,7 @@ export type RecordState = { playing: boolean; index: number; status: 'idle' | 'l
 const KEY = 'jarvis.turntable.station'
 const YT = 'https://www.youtube.com'
 const DUCK = 0.35
+const TAIL_S = 60
 
 export const stepIndex = (i: number, dir: 1 | -1, n = STATIONS.length) => (((i + dir) % n) + n) % n
 
@@ -64,6 +66,12 @@ export function embedSrc(st: Station, origin: string, live = false): string {
   q.set('loop', '1')
   q.set('playlist', st.video)
   return `${YT}/embed/${st.video}?${q}`
+}
+
+/** A random second to start a recorded video from, leaving its last minute unplayed (0 when it is too short for that). */
+export function randomStart(duration: number, rnd = Math.random): number {
+  const room = duration - TAIL_S
+  return room > 0 ? Math.floor(rnd() * room) : 0
 }
 
 /** What a message from the embed says, or null for anything that is not about the player. */
@@ -108,6 +116,9 @@ export const useRecord = (): RecordState => useSyncExternalStore(sub, getRecord)
 let frame: HTMLIFrameElement | null = null
 let ready = false
 let triedLive = false
+let liveEmbed = false
+let duration = 0
+let seeked = false
 let hello: ReturnType<typeof setInterval> | undefined
 let giveUp: ReturnType<typeof setTimeout> | undefined
 let watching = false
@@ -136,10 +147,20 @@ function unmount() {
   frame?.remove()
   frame = null
   ready = false
+  duration = 0
+  seeked = false
+}
+
+// Recorded videos start somewhere new each time; a live stream has no length and plays from now.
+function seekRandom() {
+  if (!ready || seeked || liveEmbed || STATIONS[state.index].live || !(duration > 0)) return
+  seeked = true
+  command('seekTo', [randomStart(duration), true])
 }
 
 function mount(live = false) {
   unmount()
+  liveEmbed = live
   const f = document.createElement('iframe')
   f.src = embedSrc(STATIONS[state.index], location.origin, live)
   f.allow = 'autoplay; encrypted-media'
@@ -166,15 +187,25 @@ function onMessage(e: MessageEvent) {
   if (!frame || e.source !== frame.contentWindow || e.origin !== YT) return
   const m = parseReply(e.data)
   if (!m) return
+  const d = Number((m.info as { duration?: unknown } | null | undefined)?.duration)
+  if (d > 0) {
+    duration = d
+    seekRandom()
+  }
   if (m.event === 'onReady' || (m.event === 'initialDelivery' && !ready)) {
     ready = true
     clearInterval(hello)
     applyVolume()
     command('playVideo')
+    seekRandom()
   } else if (m.event === 'onStateChange') {
     if (m.info === 1) set({ status: 'on' })
     else if (m.info === 3) set({ status: 'loading' })
-    else if (m.info === 0 || m.info === -1) command('playVideo')
+    else if (m.info === 0) {
+      seeked = false
+      seekRandom()
+      command('playVideo')
+    } else if (m.info === -1) command('playVideo')
   } else if (m.event === 'onError' && FATAL.has(Number(m.info))) {
     if (STATIONS[state.index].channel && !triedLive) {
       triedLive = true
