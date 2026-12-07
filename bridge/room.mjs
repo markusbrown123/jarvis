@@ -186,8 +186,10 @@ export function createRoom({ snapshotTurns = 24 } = {}) {
  * that is already connected.
  *
  * `startSession()` returns `{ servers(), onMessage(client, raw), close() }`.
+ * `sysaudio` (optional) takes the page's beat-sync switch, `{ message(client, raw), leave(client) }`: it is
+ * about the Mac, not the conversation, so it never reaches the agent session.
  */
-export function serveRoom(wss, room, startSession, log = () => {}) {
+export function serveRoom(wss, room, startSession, log = () => {}, sysaudio = null) {
   let shared = null
   wss.on('connection', (socket) => {
     const resumed = room.size > 0
@@ -204,9 +206,11 @@ export function serveRoom(wss, room, startSession, log = () => {}) {
     socket.on('message', (raw) => {
       // The page's heartbeat: answered here so a stalled link shows as silence on its side.
       if (raw.length < 40 && raw.toString().includes('"ping"')) return room.sendTo(client, { type: 'pong' })
+      if (sysaudio && raw.length < 80 && raw.toString().includes('"sysaudio"')) return sysaudio.message(client, raw)
       shared?.onMessage(client, raw)
     })
     socket.on('close', () => {
+      sysaudio?.leave(client)
       const left = room.leave(client)
       log(`client disconnected (${left} open)`)
       if (left === 0) {

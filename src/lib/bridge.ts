@@ -44,6 +44,11 @@ type Frame = {
   questions?: SurveyQuestion[]
   epoch?: string
   items?: FeedItem[]
+  /** `sysaudio`: the Mac's sound as a byte spectrum (base64) and its level; `sysaudio_state`: how the helper is doing. */
+  n?: number
+  db?: number
+  s?: string
+  state?: string
 }
 
 /** A line that came in by another channel (Telegram, a finished job), shown in the chat as it lands. */
@@ -117,6 +122,25 @@ export function answerSurvey(id: string, answers: Record<string, string>) {
 let onBlade: ((blade: Blade) => void) | null = null
 export function watchBlades(fn: (blade: Blade) => void) {
   onBlade = fn
+}
+
+/**
+ * What the Mac is playing, for the music sync: the bridge listens natively and streams a spectrum about
+ * sixty times a second to pages that asked (bridge/sysaudio.mjs). The ask is remembered and made again on
+ * every connection, since the bridge forgets a page when its socket closes.
+ */
+export type SysAudioState = { state: 'stopped' | 'starting' | 'running' | 'denied' | 'unavailable'; message?: string; reason?: string }
+let onSysFrame: ((spectrum: Uint8Array, db: number) => void) | null = null
+let onSysState: ((s: SysAudioState) => void) | null = null
+let sysWanted = false
+export function watchSysAudio(frame: (spectrum: Uint8Array, db: number) => void, state: (s: SysAudioState) => void) {
+  onSysFrame = frame
+  onSysState = state
+}
+export function wantSysAudio(on: boolean) {
+  sysWanted = on
+  if (!on) onSysState?.({ state: 'stopped' })
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'sysaudio', on }))
 }
 
 /** Commands that redress the interface — theme, reactor, orbits, effects. Same
@@ -316,8 +340,22 @@ function dispatch(ws: WebSocket, first: boolean) {
       ponged = true
       return
     }
+    if (msg.type === 'sysaudio') {
+      if (onSysFrame && msg.s) {
+        const bytes = atob(msg.s)
+        const spectrum = new Uint8Array(bytes.length)
+        for (let i = 0; i < bytes.length; i++) spectrum[i] = bytes.charCodeAt(i)
+        onSysFrame(spectrum, msg.db ?? -120)
+      }
+      return
+    }
+    if (msg.type === 'sysaudio_state') {
+      onSysState?.({ state: (msg.state ?? 'stopped') as SysAudioState['state'], message: msg.message, reason: msg.reason })
+      return
+    }
 
     if (msg.type === 'ready') {
+      if (sysWanted) ws.send(JSON.stringify({ type: 'sysaudio', on: true }))
       // The bridge announces immediately on connect from Claude Code's config,
       // then again with live status once the agent initialises. Keep listening
       // so the later, more accurate list wins.

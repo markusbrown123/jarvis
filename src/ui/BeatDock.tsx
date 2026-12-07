@@ -28,6 +28,7 @@ export function MusicButton() {
   const setOn = useMusicSync((s) => s.setOn)
   const setHidden = useMusicSync((s) => s.setHidden)
   const tab = useMusicSync((s) => s.tab)
+  const system = useMusicSync((s) => s.system)
   const dot = useRef<HTMLSpanElement>(null)
   const meter = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -66,7 +67,7 @@ export function MusicButton() {
         </span>
       )}
     </button>
-    {on && !tab && (
+    {on && !tab && system !== 'running' && (
       <button className="m-music-tab" onClick={() => void shareAudio()} title="Share the browser tab the music is playing in (for Spotify: the web player, open.spotify.com)">
         Sync to a tab
       </button>
@@ -88,14 +89,20 @@ export function BeatDock() {
   const tab = useMusicSync((s) => s.tab)
   const music = useMusicSync((s) => s.music)
   const input = useMusicSync((s) => s.input)
+  const system = useMusicSync((s) => s.system)
+  const sysNote = useMusicSync((s) => s.sysNote)
   const setGuide = useMusicSync((s) => s.setGuide)
   const setMic = useMusicSync((s) => s.setMic)
-  const [seen, setSeen] = useState<MusicStatus | null>(null)
+  const [seen, setSeen] = useState<string | null>(null)
   const [at, setAt] = useState<{ top: number; left: number } | null>(null)
   const meter = useRef<HTMLSpanElement>(null)
-  const say = SAY[status]
+  // The Mac's own sound is the preferred source: until macOS allows it, say so (the Needs card has the exact steps).
+  const sysSay = system === 'denied' && !tab ? { head: 'JARVIS cannot hear what the Mac plays yet', body: sysNote || 'Allow Screen & System Audio Recording for the app that runs JARVIS.' } : null
+  const say = sysSay ?? (status === 'quiet' && system === 'running' ? { head: 'Nothing playing on this Mac', body: 'Play something and the room beats to it.' } : SAY[status])
+  const key = sysSay ? 'system-denied' : status
+  const hasSay = Boolean(say)
   const shareProblem = share === 'no-audio' || share === 'unsupported' || share === 'ended' || share === 'failed'
-  const shown = on && (guide || (!hidden && Boolean(say) && seen !== status))
+  const shown = on && (guide || (!hidden && Boolean(say) && seen !== key))
   // Hangs under the Music pill it is about, kept on screen.
   useLayoutEffect(() => {
     if (!shown) return
@@ -114,8 +121,8 @@ export function BeatDock() {
   }, [shown])
   // A new problem shows again even after the last one was dismissed.
   useEffect(() => {
-    if (say) setSeen((was) => (was === status ? was : null))
-  }, [status, say])
+    if (hasSay) setSeen((was) => (was === key ? was : null))
+  }, [key, hasSay])
   // The live level, so he can see it hears the music.
   useEffect(() => {
     if (!shown) return
@@ -144,7 +151,7 @@ export function BeatDock() {
     body = note || TAB_HELP
   } else {
     head = say?.head ?? ''
-    body = note || (say?.body ?? '')
+    body = sysSay ? sysSay.body : note || (say?.body ?? '')
   }
   return (
     <aside className="beatprompt" role="status" aria-label="Music sync" style={at ? { top: at.top, left: at.left } : undefined}>
@@ -182,7 +189,7 @@ export function BeatDock() {
           className="bp-quiet"
           onClick={() => {
             setGuide(false)
-            setSeen(status)
+            setSeen(key)
           }}
         >
           Dismiss

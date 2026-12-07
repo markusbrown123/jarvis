@@ -180,6 +180,7 @@ In development, `window.__gl` reads the last frame's draw calls and triangles.
 | `balcony.tsx`, `balconystate.ts` | The sliding glass door, the terrace bar table, the whiskey and the cigarette in hand and their smoke; what E and Q do there |
 | `cleantimer.tsx` | The Clean view's countdown timer |
 | `liquidglass.css`, `../ui/BeatDock.tsx` | The Liquid Glass look over the whole station; the Music pill and the no-sound prompt |
+| `../lib/musicsync.ts`, `bridge/sysaudio.mjs`, `bridge/sysaudio/sysaudio.swift` | Music sync's sources, in order: a shared tab, then the Mac's own sound (a small ScreenCaptureKit helper the bridge builds once and runs only while a page has the sync on; it streams a spectrum, nothing is recorded; needs macOS 13+ and Screen & System Audio Recording allowed, with a Needs card giving the exact path), then the microphone. Bridge changes need "restart yourself" |
 | `labels.tsx` | Zone/link labels with collision avoidance (never over the console), tooltip |
 | `describe.ts` | Words for any selected thing, and which terminal lines are about it |
 | `Detail.tsx`, `Station.tsx` | Detail panel; HUD, toolbar, modes, the desk panel |

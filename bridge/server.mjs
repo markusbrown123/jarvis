@@ -44,6 +44,7 @@ import { start as startTradeReview } from './hub/tradereview.mjs'
 import { startPhone } from './hub/phone.mjs'
 import { startVoiceCall } from './hub/voicecall.mjs'
 import { createRoom, serveRoom } from './room.mjs'
+import { createSysAudio } from './sysaudio.mjs'
 import * as hub from './hub/store.mjs'
 import * as memory from './hub/memory.mjs'
 import { priorities } from './hub/streams.mjs'
@@ -1513,7 +1514,9 @@ const room = createRoom()
 memory.onTurn(({ channel, role, text }) => {
   if (channel !== 'voice' && channel !== 'typed') room.mirror({ source: channel, role, text })
 })
-serveRoom(wss, room, () => startSession(), (line) => console.log(`[jarvis] ${line}`))
+const sysAudio = createSysAudio({ room, hub, log: (line) => console.log(`[jarvis] ${line}`) })
+serveRoom(wss, room, () => startSession(), (line) => console.log(`[jarvis] ${line}`), sysAudio)
+process.on('exit', () => sysAudio.stop())
 
 function startSession() {
   let servers = Object.keys(MCP_SERVERS)

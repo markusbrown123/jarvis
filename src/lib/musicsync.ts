@@ -3,6 +3,7 @@ import { closeMusicMic, openMusicMic, peekMic, peekMusicMic } from './audio'
 import { audioProbe, logActiveSources } from './audiolog'
 import { BeatTracker } from './beat'
 import { useStore } from '../store'
+import { wantSysAudio, watchSysAudio, type SysAudioState } from './bridge'
 
 /**
  * Music for the floor pads and the room's lights: listens to whatever Markus
@@ -18,7 +19,10 @@ import { useStore } from '../store'
  * fallback is the microphone, opened a second time with echo cancellation,
  * noise suppression and auto gain off (the voice stream has them on, which
  * is built to throw music away) — and only while JARVIS's own mic is open, so
- * a muted mic stays muted. The sound is analysed here and thrown away: no
+ * a muted mic stays muted. Ahead of the microphone, and behind a shared tab,
+ * is the Mac's own sound: the bridge listens natively and streams a spectrum
+ * (bridge/sysaudio.mjs), so Spotify's desktop app and anything else works
+ * with no sharing at all once macOS has allowed it. The sound is analysed here and thrown away: no
  * recording, nothing sent anywhere.
  *
  * The tempo (60 to 200) and the beat's phase are found from the kick and
@@ -73,6 +77,10 @@ interface MusicSync extends Saved {
   /** Why it can't hear anything, when it can't. */
   note: string
   share: ShareState
+  /** The Mac's own sound, as the bridge's helper reports it. Only `running` is used as a source. */
+  system: SysAudioState['state']
+  /** What the helper says about itself when it is not running (the permission to allow, the build error). */
+  sysNote: string
   /** A tab's sound is flowing into the analyser right now. */
   tab: boolean
   /** The "Sync to a tab" card is open: instructions, the level meter, the fallbacks. */
@@ -109,6 +117,8 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
   input: '',
   note: '',
   share: 'idle',
+  system: 'stopped',
+  sysNote: '',
   tab: false,
   guide: false,
   music: false,
@@ -164,6 +174,24 @@ let spectrum: Uint8Array<ArrayBuffer> | null = null
 let wave: Uint8Array<ArrayBuffer> | null = null
 let tracker: BeatTracker | null = null
 let shared: MediaStream | null = null
+
+/** The Mac's sound, newest frame: the bridge sends the first 256 bins of a 1024-point spectrum at 48 kHz, as the page's own analyser would give. */
+const SYS_RATE = 48000
+const sys = { spec: new Uint8Array(512), db: -120, at: -10, running: false }
+let sysTracker: BeatTracker | null = null
+let boundSys = false
+
+watchSysAudio(
+  (spectrum, db) => {
+    sys.spec.set(spectrum.subarray(0, 512))
+    sys.db = db
+    sys.at = performance.now() / 1000
+  },
+  (s) => {
+    sys.running = s.state === 'running'
+    useMusicSync.setState({ system: s.state, sysNote: s.state === 'running' || s.state === 'stopped' ? '' : (s.message ?? '') })
+  },
+)
 
 function liveShare(): MediaStream | null {
   return shared && shared.getAudioTracks().some((t) => t.readyState === 'live') ? shared : null
@@ -379,27 +407,28 @@ function openMic(t: number) {
     })
 }
 
-function listen(t: number): { stream: MediaStream | null; status: MusicStatus } {
+function listen(t: number): { stream: MediaStream | null; status: MusicStatus; system: boolean } {
   const phase = useStore.getState().phase
-  // Tab or system audio when he has shared it; otherwise the room, through the microphone.
+  // A shared tab first (clean, and the one he chose); then the Mac's own sound; otherwise the room, through the microphone.
   let stream = liveShare()
-  if (stream) closeMusicMic()
-  else {
+  const system = !stream && sys.running && t - sys.at < 1.5
+  if (stream || system) closeMusicMic()
+  if (!system && !stream) {
     const voice = peekMic()
     // A muted mic stays muted unless he has said, once, that music may use it.
     if (!voice && !useMusicSync.getState().mic) {
       closeMusicMic()
-      return { stream: null, status: 'muted' }
+      return { stream: null, status: 'muted', system: false }
     }
     stream = peekMusicMic() ?? (voice && t < micFailedUntil ? voice : null)
     if (!stream) {
       openMic(t)
-      return { stream: null, status: micDenied ? 'denied' : reopening ? 'quiet' : 'opening' }
+      return { stream: null, status: micDenied ? 'denied' : reopening ? 'quiet' : 'opening', system: false }
     }
   }
   // He is talking to JARVIS, or JARVIS is talking: that is not the music.
-  if (phase === 'listening' || phase === 'waking' || phase === 'speaking' || altDown) return { stream, status: 'paused' }
-  return { stream, status: 'listening' }
+  if (phase === 'listening' || phase === 'waking' || phase === 'speaking' || altDown) return { stream, status: 'paused', system }
+  return { stream, status: 'listening', system }
 }
 
 function step(now: number) {
@@ -408,7 +437,7 @@ function step(now: number) {
   const dt = Math.min(0.1, Math.max(0.001, t - lastT))
   lastT = t
   const st = useMusicSync.getState()
-  const { stream, status: heard } = listen(t)
+  const { stream, status: heard, system } = listen(t)
   // The audio engine can be closed from under us (a device change, a sleep): build it again.
   if (ctx?.state === 'closed') closeAudio()
   let status: MusicStatus = heard
@@ -428,14 +457,31 @@ function step(now: number) {
       graceUntil = t + QUIET_AFTER
     }
   }
+  if (system && heard === 'listening') {
+    sysTracker ??= new BeatTracker(SYS_RATE, 512)
+    if (!boundSys || !wasListening) {
+      if (!boundSys) useMusicSync.setState({ input: 'System audio (everything this Mac plays)' })
+      boundSys = true
+      sysTracker.reset()
+      graceUntil = t + QUIET_AFTER
+      flatFor = 0
+    }
+  } else boundSys = false
   wasListening = heard === 'listening'
-  if (wasListening && ctx && ctx.state !== 'running') {
+  if (wasListening && !system && ctx && ctx.state !== 'running') {
     wake()
     status = 'blocked'
     wasListening = false
   }
 
-  if (wasListening && analyser && wave && spectrum && tracker) {
+  let spec: Uint8Array | null = null
+  let trk: BeatTracker | null = null
+  let db = -120
+  if (wasListening && system && sysTracker) {
+    spec = sys.spec
+    trk = sysTracker
+    db = sys.db
+  } else if (wasListening && analyser && wave && spectrum && tracker) {
     analyser.getByteFrequencyData(spectrum)
     analyser.getByteTimeDomainData(wave)
     let sq = 0
@@ -443,12 +489,20 @@ function step(now: number) {
       const v = (wave[i] - 128) / 128
       sq += v * v
     }
-    const db = 20 * Math.log10(Math.sqrt(sq / wave.length) + 1e-6)
+    db = 20 * Math.log10(Math.sqrt(sq / wave.length) + 1e-6)
+    spec = spectrum
+    trk = tracker
+  }
+
+  if (spec && trk) {
     const level = clamp((db + 66) / 66, 0, 1)
     floorBeat.level += (level - floorBeat.level) * (1 - Math.exp(-dt / (level > floorBeat.level ? 0.03 : 0.12)))
     // A stream that delivers nothing at all, not even room noise, has died under us (the device was pulled, the Mac slept): open it afresh.
-    let dev = 0
-    for (let i = 0; i < wave.length; i++) dev = Math.max(dev, Math.abs(wave[i] - 128))
+    let dev = 1
+    if (!system && wave) {
+      dev = 0
+      for (let i = 0; i < wave.length; i++) dev = Math.max(dev, Math.abs(wave[i] - 128))
+    }
     flatFor = dev === 0 ? flatFor + dt : 0
     if (flatFor > DEAD_AFTER && stream === peekMusicMic()) {
       flatFor = 0
@@ -458,8 +512,8 @@ function step(now: number) {
       micRetryAt = t + 3
     }
 
-    tracker.sensitivity = SENSITIVITY
-    const f = tracker.push(spectrum, t, t - typedAt < TYPING_HOLD)
+    trk.sensitivity = SENSITIVITY
+    const f = trk.push(spec, t, !system && t - typedAt < TYPING_HOLD)
     if (level > 0.08 && !f.silent) heardAt = t
     hearing = t - heardAt < 1.5
     locked = f.locked && hearing
@@ -507,7 +561,7 @@ function step(now: number) {
   floorBeat.pulse = env
   floorBeat.live = env > 0.004
 
-  // Sound from a shared tab is the music itself (the bed is not in it), so hearing it is enough; from the microphone only a locked tempo counts, since the room's own sound would otherwise be heard back.
+  // Sound from a shared tab is the music itself (the bed is not in it; the Mac's whole output is not that clean, so it needs a locked tempo like the microphone), so hearing it is enough; from the microphone only a locked tempo counts, since the room's own sound would otherwise be heard back.
   const tab = stream !== null && stream === liveShare()
   const music = wasListening && (locked || (tab && hearing))
   if (music) {
@@ -541,6 +595,7 @@ function start() {
   document.addEventListener('visibilitychange', wake)
   wasListening = false
   lastT = performance.now() / 1000
+  wantSysAudio(true)
   raf = requestAnimationFrame(step)
 }
 
@@ -557,6 +612,8 @@ function stop() {
   dropShare()
   closeMusicMic()
   closeAudio()
+  wantSysAudio(false)
+  boundSys = false
   altDown = false
   peak = env = 0
   barLocked = false
@@ -565,13 +622,14 @@ function stop() {
   reopening = false
   musicWas = false
   beatLog.length = 0
-  useMusicSync.setState({ status: 'off', bpm: 0, locked: false, engine: 'none', input: '', note: '', share: 'idle', tab: false, guide: false, music: false })
+  useMusicSync.setState({ status: 'off', bpm: 0, locked: false, engine: 'none', input: '', note: '', share: 'idle', system: 'stopped', sysNote: '', tab: false, guide: false, music: false })
 }
 
 if (useMusicSync.getState().on) start()
 
 // The music analysis only listens: whatever it is fed ends at the analyser, which is connected to nothing.
 audioProbe('musicsync:analyser', () => {
+  if (boundSys) return 'system audio (macOS capture helper) -> analyser only, not connected to the speakers'
   if (!node || !bound) return null
   const kind = bound === shared ? 'tab capture' : bound === peekMusicMic() ? 'microphone (raw)' : 'voice microphone'
   return `${kind} "${useMusicSync.getState().input}" -> analyser only, not connected to the speakers`
