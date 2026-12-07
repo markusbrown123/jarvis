@@ -21,6 +21,7 @@ import { sheet } from '../../bases/sites/engine/lib/brief.mjs'
 import { clientScript, context as liveContext, streamReplies } from '../../bases/sites/engine/lib/responder.mjs'
 import { TRADES } from '../../bases/sites/engine/lib/score.mjs'
 import { rebase } from '../../bases/sites/sitegen/sitegen.mjs'
+import { syncCallerNeeds } from '../caller/needs.mjs'
 import { closeUrl } from './closing.mjs'
 import { secret } from './phone.mjs'
 import * as hub from './store.mjs'
@@ -59,6 +60,7 @@ export const isSignedPage = (url) => /^\/api\/(leads|relead|close)\/[0-9a-f]{32}
 // ---- Needs items
 const trade = (l) => TRADES[l.trade]?.label ?? l.category ?? 'trade'
 function sync() {
+  syncCallerNeeds(hub)
   const st = S()
   const batch = openBatch(st)
   for (const l of Object.values(st.leads())) {
