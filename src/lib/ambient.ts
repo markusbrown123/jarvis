@@ -1,17 +1,16 @@
 import { useSyncExternalStore } from 'react'
-import { useHub } from '../hub/client'
 import { audioProbe } from './audiolog'
 import { SKY, WEATHER } from '../station/sky'
-import { useStation } from '../station/stationStore'
 import { useStore } from '../store'
 import { useMusicSync } from './musicsync'
 
 /**
- * The room's own sound, very quiet, made from what the view shows: waves
- * lapping and breaking at a distance, wind past the glass, a faint city hum,
- * the odd car or plane far off after dark (when the night view has them), and
- * rain only while the scene is showing rain. All of it is filtered noise and
- * slow swells in Web Audio, so there is nothing to download and nothing to pay.
+ * The room's own sound, very quiet: mountain air and wind. A thin steady
+ * breath of air, a broad low wind that rises and falls, and now and then a
+ * gust that sweeps across the stereo field with a faint whistle through rock
+ * and pine; rain on the glass only while the scene is showing rain. All of it
+ * is filtered noise and slow swells in Web Audio, so there is nothing to
+ * download and nothing to pay.
  *
  * It has an AudioContext of its own that nothing else connects to: not the
  * microphone, not the beat-sync detector, not the voice's output, so it cannot
@@ -28,7 +27,7 @@ import { useMusicSync } from './musicsync'
 
 const KEY = 'jarvis.ambient.v1'
 const DEFAULT_LEVEL = 0.05
-/** Whole bed trimmed down (Markus, Dec 7: after the waves, wind and rain were raised). The slider still sets the level. */
+/** Whole bed trimmed down; the slider still sets the level. */
 const MASTER_TRIM = 0.55
 /** How far it drops while he speaks. */
 const DUCK = 0.35
@@ -102,13 +101,13 @@ type Rig = {
   duck: GainNode
   pink: AudioBuffer
   white: AudioBuffer
-  waves: Wave[]
+  gusts: Gust[]
+  airGain: GainNode
   windGain: GainNode
-  humGain: GainNode
   rainGain: GainNode
 }
 
-type Wave = { gain: GainNode; foam: GainNode; tone: BiquadFilterNode; next: number }
+type Gust = { gain: GainNode; whistle: GainNode; tone: BiquadFilterNode; pan: StereoPannerNode; next: number }
 
 let rig: Rig | null = null
 let started = false
@@ -118,9 +117,6 @@ let unlocked = false
 let fading: ReturnType<typeof setTimeout> | undefined
 let tickTimer: ReturnType<typeof setInterval> | undefined
 let musicGoneAt: ReturnType<typeof setTimeout> | undefined
-let nextCar = 0
-let nextPlane = 0
-let nextHorn = 0
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 
@@ -198,35 +194,30 @@ function build(ctx: AudioContext): Rig {
   const white = noiseBuffer(ctx, 4, false)
   const r = { ctx, master, duck, pink, white } as Rig
 
-  // Waves: low-pass for distance, each a swell that rises, crests with a little
-  // hiss where it breaks and sinks back. Two voices on either side drift about.
-  r.waves = [-0.55, 0.55].map((side, i) => {
-    const tone = filter(ctx, 'lowpass', 380, 0.5)
-    const body = gain(ctx, 0.0001)
-    const pan = panner(ctx, side)
-    noise(r, pink).connect(tone).connect(body).connect(pan).connect(duck)
-    const foam = gain(ctx, 0.0001)
-    noise(r, pink).connect(filter(ctx, 'bandpass', 2000, 0.6)).connect(filter(ctx, 'lowpass', 3200)).connect(foam).connect(pan)
-    lfo(ctx, 0.031 + i * 0.012, 0.4, pan.pan)
-    return { gain: body, foam, tone, next: ctx.currentTime + i * 4 }
-  })
+  // Thin mountain air: a wide, soft hush that breathes slowly.
+  r.airGain = gain(ctx, 0.0001)
+  noise(r, pink).connect(filter(ctx, 'bandpass', 1100, 0.3)).connect(filter(ctx, 'lowpass', 3400)).connect(r.airGain).connect(panner(ctx, 0)).connect(duck)
+  lfo(ctx, 0.041, 0.05, r.airGain.gain)
 
-  // Wind past the glass: band-passed noise that breathes in strength and pitch.
-  const windBand = filter(ctx, 'bandpass', 520, 0.55)
+  // The wind itself: broad and low, rising and easing in strength and pitch.
+  const windBand = filter(ctx, 'bandpass', 380, 0.4)
   r.windGain = gain(ctx, 0.0001)
   const windPan = panner(ctx, 0)
-  noise(r, pink).connect(windBand).connect(filter(ctx, 'lowpass', 1400)).connect(r.windGain).connect(windPan).connect(duck)
-  lfo(ctx, 0.083, 150, windBand.frequency)
-  lfo(ctx, 0.047, 0.04, r.windGain.gain)
-  lfo(ctx, 0.029, 0.5, windPan.pan)
+  noise(r, pink).connect(windBand).connect(filter(ctx, 'lowpass', 1200)).connect(r.windGain).connect(windPan).connect(duck)
+  lfo(ctx, 0.067, 120, windBand.frequency)
+  lfo(ctx, 0.037, 0.07, r.windGain.gain)
+  lfo(ctx, 0.023, 0.35, windPan.pan)
 
-  // The city's hum: low and wide, with a slow wobble.
-  r.humGain = gain(ctx, 0.0001)
-  const hum = gain(ctx, 1)
-  noise(r, pink).connect(filter(ctx, 'bandpass', 120, 0.7)).connect(hum)
-  noise(r, pink).connect(filter(ctx, 'bandpass', 310, 0.5)).connect(gain(ctx, 0.5)).connect(hum)
-  hum.connect(r.humGain).connect(duck)
-  lfo(ctx, 0.05, 0.015, r.humGain.gain)
+  // Gusts: a swell of wind that sweeps across, with a faint whistle high in it.
+  r.gusts = [-0.5, 0.5].map((side, i) => {
+    const tone = filter(ctx, 'bandpass', 520, 0.9)
+    const body = gain(ctx, 0.0001)
+    const pan = panner(ctx, side)
+    noise(r, pink).connect(tone).connect(filter(ctx, 'lowpass', 2200)).connect(body).connect(pan).connect(duck)
+    const whistle = gain(ctx, 0.0001)
+    noise(r, pink).connect(filter(ctx, 'bandpass', 1900 + i * 500, 7)).connect(whistle).connect(pan)
+    return { gain: body, whistle, tone, pan, next: ctx.currentTime + 2 + i * 6 }
+  })
 
   // Rain on the glass and the terrace: only while the scene shows rain.
   r.rainGain = gain(ctx, 0.0001)
@@ -234,103 +225,21 @@ function build(ctx: AudioContext): Rig {
   return r
 }
 
-function swell(w: Wave, at: number) {
-  const rough = clamp(0.7 + WEATHER.wind / 18 + SKY.uRain.value * 0.2, 0.7, 1.3)
-  const rise = rand(3, 5.5)
-  const fall = rand(4, 7)
-  const peak = rand(0.55, 1) * rough * 2.4 // waves louder (Markus, Dec 7)
-  w.gain.gain.setTargetAtTime(peak, at, rise / 3)
-  w.gain.gain.setTargetAtTime(0.12, at + rise, fall / 3)
-  w.tone.frequency.setTargetAtTime(rand(520, 760), at, rise / 3)
-  w.tone.frequency.setTargetAtTime(340, at + rise, fall / 3)
-  // The break: a short hiss at the crest.
-  w.foam.gain.setTargetAtTime(peak * 0.28, at + rise * 0.7, 0.5)
-  w.foam.gain.setTargetAtTime(0.0001, at + rise + 0.4, 1.4)
-  w.next = at + rise + fall * 0.6 + rand(0.5, 3)
-}
-
-/** A bell of loudness over `dur` seconds, sweeping across the stereo field. */
-function pass(r: Rig, source: AudioNode, dur: number, peak: number, from: number, to: number, startIn = 0) {
-  const t = r.ctx.currentTime + startIn
-  const g = gain(r.ctx, 0.0001)
-  const p = panner(r.ctx, from)
-  source.connect(g).connect(p).connect(r.duck)
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.linearRampToValueAtTime(peak, t + dur * 0.45)
-  g.gain.linearRampToValueAtTime(0.0001, t + dur)
-  p.pan.setValueAtTime(from, t)
-  p.pan.linearRampToValueAtTime(to, t + dur)
-  return { g, end: t + dur }
-}
-
-function car(r: Rig) {
-  const dir = Math.random() < 0.5 ? -1 : 1
-  const dur = rand(5, 8)
-  const src = noise(r, r.pink)
-  const band = filter(r.ctx, 'bandpass', 900, 1.4)
-  const t = r.ctx.currentTime
-  band.frequency.setValueAtTime(900, t)
-  band.frequency.linearRampToValueAtTime(560, t + dur)
-  src.connect(band)
-  const { end } = pass(r, band, dur, rand(0.35, 0.6), dir * 0.8, -dir * 0.8)
-  src.stop(end + 0.1)
-}
-
-function plane(r: Rig) {
-  const heli = Math.random() < 0.25
-  const dir = Math.random() < 0.5 ? -1 : 1
-  const dur = heli ? rand(35, 55) : rand(55, 80)
-  const src = noise(r, r.pink)
-  const t = r.ctx.currentTime
-  const band = filter(r.ctx, 'bandpass', heli ? 90 : 170, 0.8)
-  src.connect(band)
-  let node: AudioNode = band
-  let thump: OscillatorNode | null = null
-  if (heli) {
-    const beat = gain(r.ctx, 0.55)
-    thump = lfo(r.ctx, 11, 0.45, beat.gain)
-    band.connect(beat)
-    node = beat
-  } else {
-    const rumble = filter(r.ctx, 'lowpass', 700)
-    band.connect(rumble)
-    node = rumble
-    rumble.frequency.setValueAtTime(500, t)
-    rumble.frequency.linearRampToValueAtTime(260, t + dur)
-  }
-  const { end } = pass(r, node, dur, heli ? 0.45 : 0.4, dir * 0.85, -dir * 0.85)
-  src.stop(end + 0.1)
-  thump?.stop(end + 0.1)
-}
-
-/** A big hauler's horn far out at sea: a low two-note blast, sometimes two in a row. */
-function horn(r: Rig) {
-  const side = Math.random() < 0.5 ? -0.6 : 0.6
-  const blasts = Math.random() < 0.4 ? 2 : 1
-  const base = rand(58, 72)
-  let at = r.ctx.currentTime
-  for (let i = 0; i < blasts; i++) {
-    const dur = rand(2.6, 3.6)
-    const tone = filter(r.ctx, 'lowpass', 420)
-    const out = gain(r.ctx, 0.0001)
-    const p = panner(r.ctx, side)
-    tone.connect(out).connect(p).connect(r.duck)
-    for (const ratio of [1, 1.5, 2.01]) {
-      const o = r.ctx.createOscillator()
-      o.type = 'sawtooth'
-      o.frequency.value = base * ratio
-      const g = gain(r.ctx, ratio === 1 ? 0.5 : ratio === 1.5 ? 0.32 : 0.12)
-      o.connect(g).connect(tone)
-      o.start(at)
-      o.stop(at + dur + 0.6)
-    }
-    // Slow swell, long held note, a soft tail as it carries off over the water.
-    out.gain.setValueAtTime(0.0001, at)
-    out.gain.linearRampToValueAtTime(0.5, at + 0.5)
-    out.gain.setValueAtTime(0.5, at + dur - 0.2)
-    out.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.5)
-    at += dur + rand(0.9, 1.6)
-  }
+function gust(g: Gust, at: number) {
+  const strength = clamp(0.6 + WEATHER.wind / 14, 0.6, 1.4)
+  const rise = rand(2.5, 5)
+  const fall = rand(3.5, 7)
+  const peak = rand(0.6, 1) * strength * 1.8
+  g.gain.gain.setTargetAtTime(peak, at, rise / 3)
+  g.gain.gain.setTargetAtTime(0.0001, at + rise, fall / 3)
+  g.tone.frequency.setTargetAtTime(rand(600, 950), at, rise / 3)
+  g.tone.frequency.setTargetAtTime(380, at + rise, fall / 3)
+  g.whistle.gain.setTargetAtTime(peak * 0.1, at + rise * 0.4, rise / 3)
+  g.whistle.gain.setTargetAtTime(0.0001, at + rise + 0.5, fall / 3)
+  const side = rand(-0.8, 0.8)
+  g.pan.pan.setTargetAtTime(side, at, rise / 2)
+  g.pan.pan.setTargetAtTime(-side * 0.6, at + rise, fall / 2)
+  g.next = at + rise + fall * 0.7 + rand(1, 6)
 }
 
 /**
@@ -361,42 +270,17 @@ function glassDrops(r: Rig, rain: number) {
   }
 }
 
-/** The night view's lights, as the coast and the aircraft decide them. */
-function night(): number {
-  return clamp((SKY.uExposure.value - 1.5) / 4)
-}
-
 function tick() {
   const r = rig
   if (!r || r.ctx.state !== 'running') return
   const t = r.ctx.currentTime
-  for (const w of r.waves) if (w.next < t + 1.5) swell(w, Math.max(w.next, t))
-  const dusk = night()
-  const wind = clamp(0.3 + WEATHER.wind / 12, 0.3, 1.3)
-  r.windGain.gain.setTargetAtTime(1.3 * wind, t, 3) // wind louder (Markus, Dec 7)
-  r.humGain.gain.setTargetAtTime(0.35 + 0.35 * dusk, t, 3)
+  for (const g of r.gusts) if (g.next < t + 1.5) gust(g, Math.max(g.next, t))
+  const wind = clamp(0.4 + WEATHER.wind / 12, 0.4, 1.3)
+  r.airGain.gain.setTargetAtTime(0.32 + 0.1 * wind, t, 3)
+  r.windGain.gain.setTargetAtTime(1.1 * wind, t, 3)
   const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
-  r.rainGain.gain.setTargetAtTime(rain * 1.0, t, 4) // rain louder (Markus, Dec 7)
-  if (rain > 0) glassDrops(r, rain) // rain against the glass (Markus, Dec 7)
-  if (nextHorn === 0) nextHorn = t + rand(30, 90)
-  if (t > nextHorn) {
-    horn(r)
-    nextHorn = t + rand(150, 300)
-  }
-  if (dusk > 0.6) {
-    if (nextCar === 0) nextCar = t + rand(8, 25)
-    if (t > nextCar) {
-      car(r)
-      nextCar = t + rand(20, 50)
-    }
-    // Planes are in the sky only where the room is drawn (not Focus, not reduced motion).
-    const shown = !useStation.getState().focus && !useHub.getState().prefs.reducedMotion
-    if (nextPlane === 0) nextPlane = t + rand(20, 60)
-    if (shown && t > nextPlane) {
-      plane(r)
-      nextPlane = t + rand(80, 150)
-    }
-  }
+  r.rainGain.gain.setTargetAtTime(rain * 1.0, t, 4)
+  if (rain > 0) glassDrops(r, rain)
 }
 
 /** Put the master and the ducking where the setting and the voice want them. */
@@ -423,8 +307,6 @@ function open() {
   try {
     const ctx = new AudioContext({ latencyHint: 'playback' })
     rig = build(ctx)
-    // A new clock: the old schedule means nothing to it.
-    nextCar = nextPlane = nextHorn = 0
     void ctx.resume().catch(() => {})
     apply()
     tickTimer = setInterval(tick, 1000)
@@ -434,7 +316,7 @@ function open() {
   }
 }
 
-/** Fade the bed out, then close its context: every noise, wave, wind, hum and rain node is stopped and disconnected, not just muted. */
+/** Fade the bed out, then close its context: every noise, gust, wind and rain node is stopped and disconnected, not just muted. */
 function hush() {
   const r = rig
   if (!r || fading !== undefined) return
@@ -461,7 +343,7 @@ function settle() {
   } else if (!rig) open()
 }
 
-audioProbe('ambient:bed', () => (rig && rig.ctx.state !== 'closed' ? `waves, wind, hum${SKY.uRain.value > 0.05 ? ', rain' : ''}; context ${rig.ctx.state}, master ${rig.master.gain.value.toFixed(3)}` : null))
+audioProbe('ambient:bed', () => (rig && rig.ctx.state !== 'closed' ? `mountain air, wind${SKY.uRain.value > 0.05 ? ', rain' : ''}; context ${rig.ctx.state}, master ${rig.master.gain.value.toFixed(3)}` : null))
 
 /**
  * Begin once, from the first click, key or touch. Safe to call again.

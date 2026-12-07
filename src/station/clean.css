@@ -1,35 +1,43 @@
 /* ------------------------------------------------------------- clean view */
 
-/* Clean view (C): the room, the sea and the sky are left whole; over them only a slim top bar
-   (Talk, Walk, the clock, Wispr Flow and the voice volume) and the chat on the left. */
+/* Clean view (C): the room, the sea and the sky are left whole; over them only what is needed.
+   Top bar: Focus, Clean, Music and Walk, the time and the timer, and both volumes (JARVIS's voice
+   and the ambient air). Under it the five progress tiles, then the chat and Tasks. Everything else
+   (the section links, Needs, Wispr Flow, graphics, Command, Cinematic) is out of sight. */
 
-.station.is-clean .st-top {
+.station.is-clean {
+  --st-strip: 60px;
+  --st-below: 132px;
+}
+.station.station.station.is-clean .st-top {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 14px;
   padding: 7px 20px;
   background: linear-gradient(rgba(5, 4, 9, 0.62), rgba(5, 4, 9, 0.28));
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(8px);
 }
-.station.is-clean .st-brand,
-.station.is-clean .st-sub,
-.station.is-clean .st-quality,
-.station.is-clean .st-nav > button:not(.st-wispr),
-.station.is-clean .st-mode button:not(.m-clean):not(.m-music):not(.m-walk) {
+.station.station.station.is-clean :is(.st-brand, .st-sub, .st-link, .st-quality, .st-wispr, .st-mic, .st-wispr-live),
+.station.station.station.is-clean .st-nav > button,
+.station.station.station.is-clean .st-mode button:not(.m-focus):not(.m-clean):not(.m-music):not(.m-walk) {
   display: none;
 }
-/* Talk and Walk at the left, the clock in the middle, Wispr Flow and the volume at the right. */
-.station.is-clean .st-center {
+/* Talk is only the way back from walking; in the chat itself it has nothing to say. */
+.station.station.station.is-clean.is-talk .st-talkbtn {
+  display: none;
+}
+.station.station.station.is-clean .st-center {
   display: contents;
 }
-.station.is-clean .st-talkbtn {
+.station.station.station.is-clean .st-mode {
   order: 1;
 }
-.station.is-clean .st-mode {
+.station.station.station.is-clean .st-talkbtn {
   order: 2;
 }
-.station.is-clean .st-clock {
+.station.station.station.is-clean .st-clock {
   order: 3;
   display: flex;
   flex-direction: row;
@@ -38,23 +46,48 @@
   margin: 0 auto;
   white-space: nowrap;
 }
-.station.is-clean .st-nav {
+.station.station.station.is-clean .st-clock > span:last-child {
+  display: inline;
+}
+.station.station.station.is-clean .st-nav {
   order: 4;
+  flex: none;
   flex-wrap: nowrap;
   overflow: visible;
-  gap: 8px;
+  gap: 12px;
 }
-.station.is-clean .st-nav > * {
+.station.station.station.is-clean .st-nav > * {
   flex: none;
 }
-/* Only JARVIS's voice volume stays; the room's ambient slider goes with the rest. */
-.station.is-clean .st-vol.st-amb {
-  display: none;
+.station.station.station.is-clean .st-vols {
+  display: inline-flex;
+  gap: 8px;
+}
+.station.station.station.is-clean .st-vols .st-vol,
+.station.station.station.is-clean .st-vols .st-vol.st-amb {
+  display: inline-flex;
 }
 @media (max-width: 1100px) {
-  .station.is-clean .st-clock span:last-child {
+  .station.station.station.is-clean .st-clock > span:last-child {
     display: none;
   }
+}
+@media (max-width: 900px) {
+  .station.station.station.is-clean .st-timer {
+    display: none;
+  }
+}
+
+/* Progress: the five tiles keep their percentage and bar; the line of text under them goes. */
+.station.is-clean .ms-bar5 {
+  top: var(--st-strip);
+}
+.station.is-clean .ms-tile {
+  padding: 7px 12px 8px;
+  row-gap: 4px;
+}
+.station.is-clean .ms-tile-line {
+  display: none;
 }
 
 /* The countdown timer is only on the clean bar. */
@@ -117,9 +150,9 @@
 
 /* What is running, on the right under the slim bar: the same cards as Focus mode's column, over the room. */
 .station.is-clean .tk-focus {
-  top: 62px;
+  top: var(--st-below);
   right: 24px;
-  max-height: calc(100vh - 86px);
+  max-height: calc(100vh - var(--st-below) - 24px);
   background: rgba(10, 9, 16, 0.72);
   backdrop-filter: blur(10px);
 }
@@ -127,7 +160,7 @@
 /* The chat has the whole left edge: no dock under it any more. */
 @media (min-width: 641px) {
   .station.is-clean .st-talk {
-    top: 62px;
+    top: var(--st-below);
     bottom: 24px;
   }
 }

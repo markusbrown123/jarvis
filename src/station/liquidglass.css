@@ -500,9 +500,6 @@
   .station.station .st-mic {
     display: none;
   }
-  .station.station .st-vol.st-amb {
-    display: none;
-  }
 }
 @media (max-width: 1500px) {
   .station.station .st-quality {

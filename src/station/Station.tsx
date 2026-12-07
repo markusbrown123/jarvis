@@ -25,6 +25,7 @@ import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
 import { MoneyRail } from './moneyrail'
 import { CleanTimer } from './cleantimer'
+import { useChatSize } from './chatsize'
 import { MusicButton } from '../ui/BeatDock'
 import { WisprFlow } from './wispr'
 import { ItemWheel } from './wheelhud'
@@ -302,7 +303,7 @@ function StationTerminal({ go }: { go: (v: View) => void }) {
 
 const QUALITIES: Graphics[] = ['low', 'high', 'ultra']
 
-function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on }: { cls: string; name: string; level: number; muted: boolean; onLevel: (v: number) => void; onMute: () => void; off: string; on: string }) {
+function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on, air }: { air?: boolean; cls: string; name: string; level: number; muted: boolean; onLevel: (v: number) => void; onMute: () => void; off: string; on: string }) {
   const shown = muted ? 0 : Math.round(level * 100)
   return (
     <span className={`st-vol${cls}`} role="group" aria-label={`${name} volume`}>
@@ -315,13 +316,23 @@ function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on }: { 
         aria-label={muted ? off : on}
       >
         <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z" />
-          {muted || shown === 0 ? (
-            <path d="M10.5 6l3 4M13.5 6l-3 4" />
+          {air ? (
+            <>
+              <path d="M1.8 13.2 5.6 6.8 8 10.4 9.9 7.8 14.2 13.2Z" />
+              <path d="M6.4 3.6h4.6a1.5 1.5 0 1 0-1.5-1.5" />
+              {(muted || shown === 0) && <path d="M2.5 2.5l11 11" />}
+            </>
           ) : (
             <>
-              <path d="M10.3 6.3a2.6 2.6 0 0 1 0 3.4" />
-              {shown > 50 && <path d="M12 4.7a5 5 0 0 1 0 6.6" />}
+              <path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z" />
+              {muted || shown === 0 ? (
+                <path d="M10.5 6l3 4M13.5 6l-3 4" />
+              ) : (
+                <>
+                  <path d="M10.3 6.3a2.6 2.6 0 0 1 0 3.4" />
+                  {shown > 50 && <path d="M12 4.7a5 5 0 0 1 0 6.6" />}
+                </>
+              )}
             </>
           )}
         </svg>
@@ -359,13 +370,14 @@ function VoiceVolume() {
       />
       <VolumeControl
         cls=" st-amb"
+        air
         name="Ambient"
         level={ambient.level}
         muted={ambient.muted}
         onLevel={setAmbientLevel}
         onMute={toggleAmbientMuted}
         off="Unmute ambient room sound"
-        on="Mute ambient room sound (waves, wind, city)"
+        on="Mute ambient mountain air and wind"
       />
     </span>
   )
@@ -409,7 +421,7 @@ function TopHud() {
         )
           .filter(([v]) => showRoblox || v !== 'roblox')
           .map(([v, label]) => (
-          <button key={v} onClick={() => go(v)}>
+          <button key={v} className={`st-nl st-nl-${v}`} onClick={() => go(v)}>
             {label}
           </button>
         ))}
@@ -469,6 +481,8 @@ function TalkPanel() {
   const clean = useStation((s) => s.clean && s.intro === 'done')
   const c = useStore((s) => s.controls)
   const body = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const pinned = useRef(true)
   const asked = useStore((s) => s.surveys.length)
   const needsOpen = useStation((s) => s.needsOpen)
   // Push-to-talk waits for the key, so standby says which one — a bare
@@ -481,9 +495,22 @@ function TalkPanel() {
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
+    pinned.current = true
   }, [turns, live, caption, asked, needsOpen])
   const shown = turns.slice(-14)
   const tab = useStation((s) => s.desk.tab)
+  const focused = useStation((s) => s.focus)
+  const size = useChatSize(panel, phase !== 'dormant' && phase !== 'offline' || asked > 0 || needsOpen || tab !== 'talk', turns.length)
+  // A panel that grows or shrinks keeps its newest message in view when it was already looking at it.
+  useEffect(() => {
+    const el = body.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => {
+      if (pinned.current) el.scrollTop = el.scrollHeight
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [tab])
   const setDesk = useStation((s) => s.setDesk)
   const codeState = useHub((s) => (s.code.sessions.some((x) => x.state === 'approval') ? 'ask' : s.code.sessions.some((x) => x.state === 'working') ? 'busy' : null))
   const fresh = useHub((s) => s.ideas.filter((i) => i.state === 'new').length)
@@ -494,7 +521,16 @@ function TalkPanel() {
   }, [tab, sessions])
   const unread = tab === 'code' ? 0 : sessions.filter((x) => x.state === 'ready' && x.updatedAt > (seen[x.id] ?? 0)).length
   return (
-    <section className={`st-talk${tab === 'talk' ? ' chat' : ' wide'}`} aria-label="The desk">
+    <section
+      ref={panel}
+      className={`st-talk${tab === 'talk' ? ' chat' : ' wide'}${tab === 'talk' && size.sized ? ' sw' : ''}${tab === 'talk' && size.idle ? ' idle' : ''}${size.dragging ? ' dragging' : ''}`}
+      style={tab === 'talk' && !focused ? size.vars : undefined}
+      aria-label="The desk"
+      onPointerEnter={() => size.hover(true)}
+      onPointerLeave={() => size.hover(false)}
+      onFocus={() => size.focus(true)}
+      onBlur={() => size.focus(false)}
+    >
       <header className="st-talk-head">
         <nav className="st-desk-tabs" role="tablist" aria-label="At the desk">
           <button role="tab" aria-selected={tab === 'talk'} className={tab === 'talk' ? 'on' : ''} onClick={() => setDesk({ tab: 'talk' })}>
@@ -518,7 +554,14 @@ function TalkPanel() {
       {tab === 'ideas' && <DeskIdeas />}
       {tab === 'talk' && (
         <>
-          <div className="st-talk-body" ref={body}>
+          <div
+            className="st-talk-body"
+            ref={body}
+            onScroll={(e) => {
+              const el = e.currentTarget
+              pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+            }}
+          >
             {shown.map((t) => (
               <Fragment key={t.id}>
                 <div className={`tc-msg ${t.role === 'user' ? 'you' : 'him'}`}>
@@ -556,6 +599,13 @@ function TalkPanel() {
             )}
           </div>
           <Composer onSend={(t) => c.sendText(t)} onSendNow={(t) => c.sendNow(t)} offline={phase === 'offline'} />
+        </>
+      )}
+      {tab === 'talk' && !focused && (
+        <>
+          <span className="tc-grip tc-grip-e" title="Drag to resize (double-click to reset)" {...size.grip('e')} />
+          <span className="tc-grip tc-grip-s" title="Drag to resize (double-click to reset)" {...size.grip('s')} />
+          <span className="tc-grip tc-grip-se" title="Drag to resize (double-click to reset)" {...size.grip('se')} />
         </>
       )}
     </section>
@@ -665,7 +715,7 @@ export function Station() {
         </>
       )}
       {!focus && !clean && (mode === 'command' || mode === 'talk') && <MoneyRail where="station" />}
-      {!focus && !clean && (mode === 'command' || mode === 'talk') && <Mission />}
+      {!focus && (mode === 'command' || mode === 'talk') && <Mission />}
       {mode === 'cinematic' && <CineStrip />}
       {mode === 'walk' && <WalkHud />}
       <TopHud />
