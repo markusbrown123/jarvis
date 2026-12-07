@@ -322,8 +322,6 @@ type State = {
   micArmed: boolean
   /** When a double clap or snap last woke him (0 = never): his name unmutes him for a while after. */
   clapAt: number
-  /** The Option key is down: he is listening and silent until it comes up. */
-  pttHeld: boolean
   /** Wispr Flow mode: the microphone stays off and only pasted text is heard. */
   wispr: boolean
   controls: VoiceControls
@@ -331,7 +329,6 @@ type State = {
   setTalkMode: (m: TalkMode) => void
   setMicArmedFlag: (on: boolean) => void
   markClapWake: () => void
-  setPttHeld: (held: boolean) => void
   setWispr: (on: boolean) => void
   setControls: (c: VoiceControls) => void
   setVoice: (v: string) => void
@@ -392,7 +389,6 @@ export const useStore = create<State>((set) => ({
   talkMode: savedTalkMode(),
   micArmed: false,
   clapAt: 0,
-  pttHeld: false,
   wispr: false,
   controls: NO_CONTROLS,
 
@@ -406,7 +402,6 @@ export const useStore = create<State>((set) => ({
   },
   setMicArmedFlag: (micArmed) => set({ micArmed }),
   markClapWake: () => set({ clapAt: Date.now() }),
-  setPttHeld: (pttHeld) => set({ pttHeld }),
   setWispr: (wispr) => set({ wispr }),
   setControls: (controls) => set({ controls }),
   setVoice: (voice) => set({ voice }),

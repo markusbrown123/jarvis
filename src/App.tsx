@@ -41,6 +41,7 @@ import { createRemoteTurns, isTalking } from './lib/remote'
 import { planSendNow } from './lib/sendnow'
 import { isRepeat } from './lib/sendguard'
 import { probeCapabilities } from './lib/capabilities'
+import { watchOption } from './lib/optionmute'
 import { env } from './config'
 import { setUpdateMode } from './lib/updatemode'
 
@@ -173,8 +174,6 @@ export default function App() {
   const gatePoll = useRef<ReturnType<typeof setInterval> | null>(null)
   /** Push-to-talk is closing a turn: the last words are being transcribed. */
   const finishing = useRef(false)
-  /** The Option key is down: he is silent and listening until it comes up. */
-  const held = useRef(false)
   /** Something typed while he was still talking. He finishes first. */
   const typedNext = useRef<string | null>(null)
   const lastSendNow = useRef<{ text: string; at: number } | null>(null)
@@ -395,13 +394,11 @@ export default function App() {
    * no other time. Not while he talks, so he can never hear himself and answer
    * it — and not while he works, so nothing overheard can cancel a job half
    * done. Space is how you cut in — and so is simply talking while he speaks.
-   * Option held is push-to-talk in every talk mode: nothing ends it but
-   * letting go.
+   * Option held closes the mic altogether (Wispr Flow's dictation key).
    */
   const mode = (): VoiceMode => {
     const st = store.getState()
     if (!st.micArmed) return 'deaf'
-    if (held.current && st.phase !== 'offline' && st.phase !== 'boot') return 'dictate'
     const manual = st.talkMode !== 'auto'
     switch (st.phase) {
       case 'offline':
@@ -486,12 +483,10 @@ export default function App() {
     store.getState().setPhase('listening')
     // Heard over him, and it may not have been Markus at all: don't sit in
     // listening for ever if no turn follows.
-    if (!held.current) {
-      idleTimer.current = setTimeout(
-        () => (store.getState().talkMode === 'auto' ? goDormant() : void finishSpeaking()),
-        AWAIT_SPEECH_MS,
-      )
-    }
+    idleTimer.current = setTimeout(
+      () => (store.getState().talkMode === 'auto' ? goDormant() : void finishSpeaking()),
+      AWAIT_SPEECH_MS,
+    )
   }
 
   const onUtterance = (text: string) => {
@@ -605,43 +600,6 @@ export default function App() {
     }
   }
 
-  /**
-   * Option went down: he stops talking now (audio and anything queued), stays
-   * silent and listens, wake phrase or not, until the key comes up.
-   */
-  const holdToTalk = () => {
-    const st = store.getState()
-    if (held.current || st.phase === 'offline' || st.phase === 'boot') return
-    silence()
-    if (finishing.current || st.wispr) return
-    held.current = true
-    st.setPttHeld(true)
-    startTalking()
-    clearIdle()
-  }
-
-  /** Option came up: what he heard while it was down is sent as a normal message. */
-  const releaseHold = async () => {
-    if (!held.current) return
-    held.current = false
-    store.getState().setPttHeld(false)
-    const st = store.getState()
-    if (finishing.current || (st.phase !== 'listening' && st.phase !== 'waking')) return
-    finishing.current = true
-    clearIdle()
-    const before = turn.current
-    st.setPhase('thinking')
-    try {
-      await voice.current?.finish()
-    } finally {
-      finishing.current = false
-    }
-    if (turn.current === before && store.getState().phase === 'thinking') {
-      goDormant()
-      store.getState().setError('I didn’t catch anything — hold Option and try again.')
-    }
-  }
-
   /** The newest background job JARVIS is running, cancelled for real: it
    *  reads "cancellation requested" until the job has actually stopped. */
   const cancelLatestJob = () => {
@@ -708,6 +666,17 @@ export default function App() {
       return
     }
     voice.current = v
+  }
+
+  /** The mic closes and recognition stops, as for a mute, but nothing else is
+   *  touched: the phase, a turn being prepared and the text box stay as they are. */
+  const pauseMic = () => {
+    micEpoch.current++
+    const st = store.getState()
+    st.setMicArmedFlag(false)
+    voice.current?.stop()
+    voice.current = null
+    releaseMic()
   }
 
   const sendText = (text: string) => {
@@ -1442,19 +1411,17 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
 
-    // Option is push-to-talk, pressed anywhere (typing boxes too): while it is
-    // down he is silent and listening, wake phrase or not; letting go sends it.
-    // The key is never consumed, so Wispr Flow still gets it.
-    const onOption = (e: KeyboardEvent) => {
-      if (e.key === 'Alt' && !e.repeat) holdToTalk()
-    }
-    const onOptionUp = (e: KeyboardEvent) => {
-      if (e.key === 'Alt') void releaseHold()
-    }
-    const onOptionLost = () => void releaseHold()
-    window.addEventListener('keydown', onOption, true)
-    window.addEventListener('keyup', onOptionUp, true)
-    window.addEventListener('blur', onOptionLost)
+    // Option is Wispr Flow's dictation key, pressed anywhere (typing boxes too):
+    // while it is down he does not listen, and a moment after it comes up the
+    // mic goes back as it was. The key is never consumed, so Wispr Flow still gets it.
+    const stopOption = watchOption({
+      active: () => store.getState().phase !== 'offline' && store.getState().phase !== 'boot',
+      micOn: () => store.getState().micArmed,
+      canResume: () => !store.getState().wispr,
+      silence,
+      pause: pauseMic,
+      resume: () => void setMicArmed(true),
+    })
 
     // Hold to talk: letting go of Space is the end of the thought.
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1468,9 +1435,7 @@ export default function App() {
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('keydown', onOption, true)
-      window.removeEventListener('keyup', onOptionUp, true)
-      window.removeEventListener('blur', onOptionLost)
+      stopOption()
       window.removeEventListener('keyup', onKeyUp)
       clearIdle()
       if (voicePoll.current) clearInterval(voicePoll.current)

@@ -491,14 +491,17 @@ says whether it's held.
   stays in the chat. It never stops the agent: if the answer is still arriving,
   the message goes the moment it ends. `M` still mutes the mic, and typing
   works while muted.
-- **Option held is push-to-talk**, in every talk mode and with or without the
-  wake phrase: the instant the key (Option/Alt, left of Command) goes down his
-  audio is cut and anything queued is cancelled, he stays silent, and the mic
-  takes everything you say as one message (a pause does not end it). Letting
-  go sends it as a normal message; if nothing was heard he says so. A small
-  "Listening — release Option to send" pill shows while it is held. The key is
-  never consumed, so Wispr Flow still gets it. Not available in Wispr Flow
-  mode (mic off). (`App.tsx` `holdToTalk` / `releaseHold`)
+- **Option held means he does not listen.** Option/Alt (left of Command) is
+  Wispr Flow's dictation key, so the instant it goes down his audio is cut and
+  anything queued is cancelled, and the microphone closes — recognition and the
+  wake phrase stop with it — so dictation is never heard as speech. About 1.5
+  seconds after the key comes up, once Wispr's pasted text has landed, the mic
+  goes back as it was: never on if it was already off, left alone if you turned
+  it on yourself meanwhile, and not reopened in Wispr Flow mode. Pressing it
+  again within that time keeps it closed. Option never sends anything and
+  touches nothing in progress: not a reply, a job, a half-formed request or
+  the text box. The key is never consumed, so Wispr Flow still gets it.
+  (`lib/optionmute.ts`, `App.tsx` `pauseMic`)
 - The built-in Mac microphone is preferred over an iPhone or AirPods.
 - Settings → Voice shows median/p95 from this browser's own turns.
 

@@ -405,11 +405,6 @@ function Immersive() {
   )
 }
 
-function PttBadge() {
-  const held = useStore((s) => s.pttHeld)
-  return held ? <div className="ptt-badge" role="status"><i />Listening — release Option to send</div> : null
-}
-
 function Toast() {
   const toast = useHub((s) => s.toast)
   return toast ? <div className="toast" role="status">{toast}</div> : null
@@ -544,7 +539,6 @@ export function Dashboard({ onStart }: { onStart: () => void }) {
       </div>
       <Palette />
       <Toast />
-      <PttBadge />
       <Effects />
       <Pointer />
       <GestureGuide live={gestures} />
