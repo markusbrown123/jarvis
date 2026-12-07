@@ -164,9 +164,10 @@ export function LabelLayer() {
   const connections = useStation((s) => s.connections)
   const mode = useStation((s) => s.mode)
   const linkIds = useStation((s) => s.model?.links.map((l) => l.id).join('|') ?? '')
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   return (
     <div className="st-labels" aria-hidden={mode !== 'command'}>
-      {ZONES.map((z) => (
+      {ZONES.filter((z) => showRoblox || z.id !== 'roblox').map((z) => (
         <ZoneLabel key={z.id} id={z.id} />
       ))}
       {PROJECT_PADS.map((p) => (

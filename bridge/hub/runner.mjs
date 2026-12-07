@@ -69,6 +69,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
 
   /** `onDone(output)` is called with the job's final text when it finishes properly. */
   function start({ title, project = 'other', instructions, notify = null, onDone = null, autopilot = false, cwd: at = null }) {
+    // Roblox is paused (bases/PRIORITIES.md): nothing, however it was triggered, starts a job for it.
+    if (project === 'roblox') throw new Error('Roblox is paused; no new Roblox jobs are started.')
     const live = [...running.keys()].filter((id) => hub.getJob(id)?.state === 'running').length
     const limit = maxRunning()
     if (live >= limit) {

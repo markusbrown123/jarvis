@@ -214,6 +214,7 @@ function StreamCard({ s, ap, links, writes, onChange }: { s: Stream; ap?: Autopi
 export function Projects() {
   const { data, err } = useStreamsLive()
   const writes = useHub((x) => x.code.writes)
+  const showRoblox = useHub((x) => x.prefs.showRoblox)
   const refresh = () => void refreshStreams()
   return (
     <div className="view">
@@ -229,7 +230,8 @@ export function Projects() {
       {!data && !err && <Empty title="Reading the projects…" />}
       {data && (
         <div className="projects-grid">
-          {[...data.streams]
+          {data.streams
+            .filter((s) => showRoblox || s.project !== 'roblox')
             .sort((a, b) => Number(Boolean(data.autopilot[b.project])) - Number(Boolean(data.autopilot[a.project])))
             .map((s) => (
               <StreamCard key={s.id} s={s} ap={data.autopilot[s.project]} links={data.links} writes={writes} onChange={refresh} />

@@ -129,6 +129,7 @@ function Approval({ s }: { s: CodeSession }) {
 }
 
 function NewSession({ onStarted }: { onStarted: (id: string) => void }) {
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   const writes = useHub((s) => s.code.writes)
   const draft = useStation((s) => s.desk.draft)
   const setDesk = useStation((s) => s.setDesk)
@@ -162,7 +163,7 @@ function NewSession({ onStarted }: { onStarted: (id: string) => void }) {
       <label>
         <span>Project</span>
         <select value={project} onChange={(e) => setProject(e.target.value)}>
-          {PROJECTS.map(([id, name]) => (
+          {PROJECTS.filter(([id]) => showRoblox || id !== 'roblox').map(([id, name]) => (
             <option key={id} value={id}>
               {name}
             </option>
@@ -312,6 +313,7 @@ function IdeaCard({ i, open, toggle }: { i: Idea; open: boolean; toggle: () => v
 }
 
 export function DeskIdeas() {
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   const ideas = useHub((s) => s.ideas)
   const openId = useStation((s) => s.desk.idea)
   const setDesk = useStation((s) => s.setDesk)
@@ -337,7 +339,7 @@ export function DeskIdeas() {
         <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys(() => void add())} placeholder="An idea… (or just say “Jarvis, idea: …”)" rows={2} aria-label="New idea" />
         <div className="st-idea-new-do">
           <select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project">
-            {PROJECTS.map(([id, name]) => (
+            {PROJECTS.filter(([id]) => showRoblox || id !== 'roblox').map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
               </option>

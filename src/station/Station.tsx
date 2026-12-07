@@ -171,7 +171,8 @@ function ViewBar() {
   const mode = useStation((s) => s.mode)
   const connections = useStation((s) => s.connections)
   const { fly, select, setMode, toggleConnections } = useStation.getState()
-  const presets: Focus[] = ['overview', 'roblox', 'automaton', 'finance', 'jobs', 'needs', 'core']
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
+  const presets: Focus[] = (['overview', 'roblox', 'automaton', 'finance', 'jobs', 'needs', 'core'] as Focus[]).filter((v) => showRoblox || v !== 'roblox')
   return (
     <div className="st-viewbar" role="toolbar" aria-label="Station camera">
       {mode === 'command' &&
@@ -219,6 +220,7 @@ const EVENT_WORD: Record<string, string> = { assign: 'started', complete: 'finis
 /** Cinematic mode's caption: every system's live state, and events as they land. */
 function CineStrip() {
   const model = useStation((s) => s.model)
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   const events = useStation((s) => s.events)
   useTick(1000)
   const now = performance.now()
@@ -232,7 +234,7 @@ function CineStrip() {
         </p>
       ))}
       <ul>
-        {ZONES.map((z) => (
+        {ZONES.filter((z) => showRoblox || z.id !== 'roblox').map((z) => (
           <li key={z.id} className={`st-cine-z z-${model.zones[z.id].state}`} style={{ '--zc': z.color } as CSSProperties}>
             <i />
             <b>{z.label}</b>
@@ -311,6 +313,7 @@ function TopHud() {
   const graphics = useHub((s) => s.prefs.graphics)
   const setPrefs = useHub((s) => s.setPrefs)
   const go = useHub((s) => s.go)
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   const s = useHub((x) => x.state)
   const needs = s?.need?.waiting ?? 0
   const now = new Date()
@@ -336,7 +339,9 @@ function TopHud() {
             ['jobs', 'Jobs'],
             ['terminal', 'Terminal'],
           ] as [View, string][]
-        ).map(([v, label]) => (
+        )
+          .filter(([v]) => showRoblox || v !== 'roblox')
+          .map(([v, label]) => (
           <button key={v} onClick={() => go(v)}>
             {label}
           </button>

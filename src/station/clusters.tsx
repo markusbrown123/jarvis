@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { motion, reactorState, useCanvasTex, useMaterials } from './shared'
 import { useStation } from './stationStore'
+import { useHub } from '../hub/client'
 import { boxEdges, holo, steel, useEmphasis, useHit } from './holo'
 import { PAD, STATUS, ZONE, type ZoneId } from './layout'
 import { Blob } from './floor'
@@ -449,10 +450,11 @@ function Core({ model }: { model: StationModel }) {
 
 export function Clusters() {
   const model = useStation((s) => s.model)
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   if (!model) return null
   return (
     <>
-      <Roblox model={model} />
+      {showRoblox && <Roblox model={model} />}
       <Automaton model={model} />
       <Finance model={model} />
       <Jobs model={model} />

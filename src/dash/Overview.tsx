@@ -267,8 +267,9 @@ export function Overview() {
   useTick(20000)
   const s = useHub((x) => x.state)
   const setPrefs = useHub((x) => x.setPrefs)
+  const showRoblox = useHub((x) => x.prefs.showRoblox)
   const go = (v: View, extra?: Record<string, string>) => setPrefs({ view: v, ...(extra ?? {}) })
-  const sectors = useMemo(() => (s ? buildSectors(s, go) : []), [s]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sectors = useMemo(() => (s ? buildSectors(s, go).filter((x) => showRoblox || x.id !== 'roblox') : []), [s, showRoblox]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) {
     return (
       <div className="overview">
@@ -298,11 +299,13 @@ export function Overview() {
           <span className="glance-v">{changed[0] ? ago(changed[0].ts) : '—'}</span>
           <span className="glance-s">{changed.map((a) => a.title).join(' · ') || 'No activity yet'}</span>
         </button>
-        <button className="glance glance-img" onClick={() => go('roblox', { selectedGame: render?.game ?? '' })}>
-          {render?.file && <img src={fileUrl(render.file)} alt="" />}
-          <span className="glance-k">Latest render</span>
-          <span className="glance-s">{render ? `${render.game} · ${render.revision} · ${ago(render.capturedAt)}` : 'No renders yet'}</span>
-        </button>
+        {showRoblox && (
+          <button className="glance glance-img" onClick={() => go('roblox', { selectedGame: render?.game ?? '' })}>
+            {render?.file && <img src={fileUrl(render.file)} alt="" />}
+            <span className="glance-k">Latest render</span>
+            <span className="glance-s">{render ? `${render.game} · ${render.revision} · ${ago(render.capturedAt)}` : 'No renders yet'}</span>
+          </button>
+        )}
         <button className={`glance ${needs.length ? 'glance-need' : ''}`} onClick={() => go('needs')}>
           <span className="glance-k">Needs you</span>
           <span className="glance-v">{needs.length || 'Nothing'}</span>

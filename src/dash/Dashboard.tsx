@@ -45,6 +45,8 @@ const NAV: { id: View; label: string; key: string }[] = [
   { id: 'activity', label: 'Activity', key: '8' },
   { id: 'settings', label: 'Settings', key: '9' },
 ]
+/** Roblox is paused: its page is left out of the navigation unless Settings turn it on. */
+const navItems = (showRoblox: boolean) => NAV.filter((n) => showRoblox || n.id !== 'roblox')
 
 function TopBar() {
   useTick(1000)
@@ -132,7 +134,7 @@ function NavRail() {
   }, [prefs.view])
   return (
     <nav ref={nav} className={`nav ${prefs.navCollapsed ? 'collapsed' : ''}`} aria-label="Sections">
-      {NAV.map((n) => (
+      {navItems(prefs.showRoblox).map((n) => (
         <button key={n.id} className={`nav-item ${prefs.view === n.id ? 'on' : ''}`} onClick={() => go(n.id)} title={`${n.label} (${n.key})`}>
           <span className="nav-key mono">{n.key}</span>
           <span className="nav-label">{n.label}</span>
@@ -313,7 +315,7 @@ function Palette() {
   const [sel, setSel] = useState(0)
   const cmds = useMemo<Cmd[]>(() => {
     const list: Cmd[] = [
-      ...NAV.map((n) => ({ label: `Go to ${n.label}`, hint: n.key, run: () => go(n.id) })),
+      ...navItems(useHub.getState().prefs.showRoblox).map((n) => ({ label: `Go to ${n.label}`, hint: n.key, run: () => go(n.id) })),
       { label: 'Immersive voice view', hint: 'I', run: () => setPrefs({ immersive: true }) },
       { label: 'Stop talking', run: c.stopTalking },
       { label: 'Cancel reply', run: c.cancelReply },
@@ -451,7 +453,7 @@ export function Dashboard({ onStart }: { onStart: () => void }) {
         return
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
-      const nav = NAV.find((n) => n.key === e.key)
+      const nav = navItems(useHub.getState().prefs.showRoblox).find((n) => n.key === e.key)
       if (nav) return go(nav.id)
       if (e.key === '[') return setPrefs({ navCollapsed: !useHub.getState().prefs.navCollapsed })
       if (e.key === ']') return setPrefs({ needsCollapsed: !useHub.getState().prefs.needsCollapsed })

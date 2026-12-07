@@ -56,6 +56,7 @@ export function Needs() {
 
 export function Activity() {
   const s = useHub((x) => x.state)
+  const showRoblox = useHub((x) => x.prefs.showRoblox)
   const [q, setQ] = useState('')
   const [project, setProject] = useState('all')
   const [level, setLevel] = useState('all')
@@ -78,7 +79,7 @@ export function Activity() {
       <div className="filters">
         <input className="input" placeholder="Search activity" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search activity" />
         <select className="input" value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project">
-          {['all', 'roblox', 'automaton', 'finance', 'jarvis', 'other'].map((p) => (
+          {['all', ...(showRoblox ? ['roblox'] : []), 'automaton', 'finance', 'jarvis', 'other'].map((p) => (
             <option key={p} value={p}>
               {p === 'all' ? 'All projects' : p}
             </option>
@@ -251,6 +252,10 @@ export function Settings() {
             <input type="checkbox" checked={prefs.backdrop} onChange={(e) => setPrefs({ backdrop: e.target.checked })} />
             Living backdrop behind the pages — a new scene each time, your projects built into it (B next scene, N knowledge graph)
           </label>
+          <label className="check">
+            <input type="checkbox" checked={prefs.showRoblox} onChange={(e) => setPrefs({ showRoblox: e.target.checked })} />
+            Show Roblox — its page, tasks and station zone (paused, so hidden by default)
+          </label>
           <label className="field">
             <span>Voice view</span>
             <select className="input" value={prefs.voiceVisual} onChange={(e) => setPrefs({ voiceVisual: e.target.value as typeof prefs.voiceVisual })}>
@@ -269,12 +274,14 @@ export function Settings() {
           <header className="card-head">
             <h3>Integrations</h3>
           </header>
-          <div className="usage-row">
-            <div className="usage-name">Roblox studio</div>
-            <div className="usage-value">
-              {rb?.source ? `Read ${ago(rb.source.fetchedAt)} from ${rb.source.path}` : rb?.error ? `Failing: ${rb.error}` : 'Not read yet'}
+          {prefs.showRoblox && (
+            <div className="usage-row">
+              <div className="usage-name">Roblox studio</div>
+              <div className="usage-value">
+                {rb?.source ? `Read ${ago(rb.source.fetchedAt)} from ${rb.source.path}` : rb?.error ? `Failing: ${rb.error}` : 'Not read yet'}
+              </div>
             </div>
-          </div>
+          )}
           <div className="usage-row">
             <div className="usage-name">Automaton</div>
             <div className="usage-value">

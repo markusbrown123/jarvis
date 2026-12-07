@@ -114,7 +114,6 @@ function StartJob() {
       <div className="startjob-row">
         <input className="input" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Job title" />
         <select className="input" value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project">
-          <option value="roblox">Roblox</option>
           <option value="automaton">Automaton</option>
           <option value="finance">Finance</option>
           <option value="other">Other</option>

@@ -90,7 +90,6 @@ function overview() {
   const running = jobs.filter((j) => j.state === 'running')
   const need = hub.nextNeed()
   const recent = [...s.activity].reverse().slice(0, 6)
-  const rb = s.projects.roblox
   const am = s.projects.automaton
   const fi = s.projects.finance
   const lines = [
@@ -98,7 +97,6 @@ function overview() {
     needsLine(need),
     `RECENT: ${recent.map((a) => `${ago(a.ts)} ${a.title}`).join('; ')}`,
     `ALLOWANCE: ${allowance(s)}`,
-    `ROBLOX: ${rb?.games ? `${rb.games.length} games, active ${rb.activeGame}, next ${rb.nextGame}; studio repo at ${rb.source?.commit.short} pushed ${ago(rb.source?.commit.committedAt)}` : rb?.error ? `cannot read: ${rb.error}` : 'not read yet'}`,
     `AUTOMATON: site ${am?.site ? (am.site.ok ? 'up' : 'not answering') : 'unchecked'}; ${am?.sites ? `${am.sites.length} sites (${['needs_review', 'needs_edits', 'client_ready', 'deployed'].map((st) => `${am.sites.filter((x) => x.stage === st).length} ${st.replace('_', ' ')}`).join(', ')})` : `site pipeline unavailable (${am?.sitesError ?? 'no access'})`}`,
     `FINANCE: monitoring only, no broker connected; ${(fi?.services ?? []).map((x) => `${x.name} ${x.up ? 'running' : 'not running'}`).join(', ')}`,
   ]
@@ -152,7 +150,7 @@ function project(name, detail) {
   ].join('\n')
 }
 
-const VIEWS = ['station', 'overview', 'projects', 'roblox', 'finance', 'automaton', 'needs', 'jobs', 'terminal', 'activity', 'settings']
+const VIEWS = ['station', 'overview', 'projects', 'finance', 'automaton', 'needs', 'jobs', 'terminal', 'activity', 'settings']
 
 export function hubServer({ emit, runner, phone, voice, sources, code }) {
   return createSdkMcpServer({
@@ -164,19 +162,19 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
     tools: [
       tool(
         'hub_overview',
-        'Live command-center summary: running jobs, things that need Markus, recent activity, Claude allowance, and one line per project (Roblox, Automaton, Finance). Use this for any "what\'s going on / what\'s running / what needs me / how much usage is left" question instead of guessing.',
+        'Live command-center summary: running jobs, things that need Markus, recent activity, Claude allowance, and one line per project (Automaton, Finance; Roblox is paused and left out). Use this for any "what\'s going on / what\'s running / what needs me / how much usage is left" question instead of guessing.',
         {},
         async () => ok(overview()),
       ),
       tool(
         'hub_project',
-        'Detail for one project from live data. project: roblox | automaton | finance. For Roblox, pass a game name or id in `detail` (e.g. "turbo", "sky spire") to get that game\'s playtest, tasks and next steps.',
-        { project: z.enum(['roblox', 'automaton', 'finance']), detail: z.string().optional() },
+        'Detail for one project from live data. project: automaton | finance.',
+        { project: z.enum(['automaton', 'finance']), detail: z.string().optional() },
         async ({ project: p, detail }) => ok(project(p, detail)),
       ),
       tool(
         'dashboard_show',
-        `Switch Markus's dashboard to a view: ${VIEWS.join(', ')}. Optionally select a Roblox game (id or name) or open the immersive voice view. Use when he asks to see or open something.`,
+        `Switch Markus's dashboard to a view: ${VIEWS.join(', ')}. Optionally open the immersive voice view. Use when he asks to see or open something.`,
         { view: z.enum(VIEWS), game: z.string().optional(), immersive: z.boolean().optional() },
         async ({ view, game, immersive }) => {
           let gameId = null
@@ -271,7 +269,7 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         'Start a long piece of work as a background job (research, reading a codebase, writing a report, a multi-step check) so the conversation stays free. It runs as its own agent in that project\'s folder with the same read/write permissions as you, and shows on the dashboard with live progress. Say briefly that it has started; do not wait for it. Never use it for sending messages, deploying, publishing or payments.',
         {
           title: z.string().describe('Short title shown on the dashboard'),
-          project: z.enum(['roblox', 'automaton', 'finance', ...streams.BASE_PROJECTS, 'other']),
+          project: z.enum(['automaton', 'finance', ...streams.BASE_PROJECTS, 'other']),
           instructions: z.string().describe('Complete, standalone instructions for the job'),
           notify: z.enum(['phone', 'urgent', 'call']).optional().describe('Text Markus\'s phone the result even if he is at the dashboard ("phone"), or also raise an urgent alert and ring him if it fails ("urgent"), or text and ring him when it finishes or fails ("call"). Use "phone" when he asks to be told when it is done, and "call" when he says "call me when it is done".'),
         },

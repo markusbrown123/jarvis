@@ -16,7 +16,8 @@ type Tag = { key: string; kind: string; line: string; tone: string }
 
 function useTags(): Tag[] {
   const s = useHub((x) => x.state)
-  return useMemo(() => {
+  const showRoblox = useHub((x) => x.prefs.showRoblox)
+  const tags = useMemo(() => {
     if (!s) {
       return [
         { key: 'r', kind: 'ROBLOX', line: 'waiting for the hub', tone: 'mag' },
@@ -47,6 +48,7 @@ function useTags(): Tag[] {
       { key: 'q', kind: 'QUANTVUE', line: svc.length ? `${up}/${svc.length} services up` : 'monitor ready', tone: svc.length && up < svc.length ? 'bad' : 'cool' },
     ]
   }, [s])
+  return showRoblox ? tags : tags.filter((t) => t.kind !== 'ROBLOX')
 }
 
 export function BurstTags() {

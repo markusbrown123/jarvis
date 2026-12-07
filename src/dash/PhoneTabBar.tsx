@@ -70,6 +70,7 @@ function Glyph({ d }: { d: ReactNode }) {
 
 export function PhoneTabBar() {
   const view = useHub((s) => s.prefs.view)
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
   const immersive = useHub((s) => s.prefs.immersive)
   const setPrefs = useHub((s) => s.setPrefs)
   const go = useHub((s) => s.go)
@@ -95,7 +96,8 @@ export function PhoneTabBar() {
             ? { label: 'Cancel', icon: Icon.x, act: c.cancelReply, tone: 'busy' }
             : { label: 'Talk', icon: Icon.mic, act: c.startTalking, tone: 'idle' }
   const on = (v: View) => !immersive && !more && view === v
-  const inMore = !immersive && MORE.some((m) => m.id === view)
+  const moreItems = MORE.filter((m) => showRoblox || m.id !== 'roblox')
+  const inMore = !immersive && moreItems.some((m) => m.id === view)
 
   return (
     <>
@@ -104,7 +106,7 @@ export function PhoneTabBar() {
           <div className="ptab-sheet" role="dialog" aria-label="More pages" onClick={(e) => e.stopPropagation()}>
             <div className="ptab-grip" aria-hidden />
             <div className="ptab-grid">
-              {MORE.map((m) => (
+              {moreItems.map((m) => (
                 <button key={m.id} className={view === m.id && !immersive ? 'on' : ''} onClick={() => open(m.id)}>
                   {m.label}
                 </button>

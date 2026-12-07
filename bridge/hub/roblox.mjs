@@ -375,7 +375,7 @@ export function startRoblox(initial) {
     } catch (err) {
       last = { ok: false, error: err.message, at: Date.now() }
       console.warn('[hub] roblox:', err.message)
-      hub.setProject('roblox', { ...(hub.snapshot().projects.roblox ?? { id: 'roblox', name: 'Roblox Studio' }), error: err.message })
+      hub.setProject('roblox', { ...(hub.snapshot({ roblox: true }).projects.roblox ?? { id: 'roblox', name: 'Roblox Studio' }), error: err.message })
       hub.upsertItem({
         id: 'roblox:repo-access',
         source: 'jarvis',

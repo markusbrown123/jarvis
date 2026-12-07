@@ -40,6 +40,8 @@ type Prefs = {
   backdrop: boolean
   /** What the voice view shows: the burst (scene/BurstView.tsx) or the crystal core. */
   voiceVisual: 'burst' | 'core'
+  /** Roblox is paused: its page, tasks and zone stay hidden (and the bridge leaves them out) until this is on. */
+  showRoblox: boolean
   layoutVersion: number
 }
 
@@ -67,6 +69,7 @@ const DEFAULT_PREFS: Prefs = {
   // A full-screen shader behind the pages: not on a phone's GPU.
   backdrop: !TOUCH,
   voiceVisual: 'burst',
+  showRoblox: false,
   layoutVersion: 2,
 }
 
@@ -81,6 +84,7 @@ function loadPrefs(): Prefs {
     // On the Mac every launch opens with the station's flight in (unless
     // auto-start is off, which brings back the start screen and the last view).
     if (!TOUCH && prefs.autoStart) prefs.view = 'station'
+    if (!prefs.showRoblox && prefs.view === 'roblox') prefs.view = 'overview'
     return prefs
   } catch {
     return DEFAULT_PREFS
@@ -144,13 +148,17 @@ export const useHub = create<HubStore>((set, get) => ({
   toast: null,
   setPrefs: (p) => {
     const prefs = { ...get().prefs, ...p }
+    if (!prefs.showRoblox && prefs.view === 'roblox') prefs.view = 'overview'
     try {
       const { immersive: _i, ...persist } = prefs
       localStorage.setItem(PREFS_KEY, JSON.stringify(persist))
     } catch {
       /* preferences are per-browser conveniences */
     }
+    const roblox = prefs.showRoblox !== get().prefs.showRoblox
     set({ prefs })
+    // The bridge leaves Roblox out of the stream unless the page asks for it when it connects.
+    if (roblox && source) window.location.reload()
   },
   go: (view) => get().setPrefs({ view, immersive: false }),
   setPalette: (paletteOpen) => set({ paletteOpen }),
@@ -164,7 +172,7 @@ let source: EventSource | null = null
 
 export function connectHub() {
   if (source) return
-  source = new EventSource(`${BRIDGE_HTTP_URL}/api/stream`)
+  source = new EventSource(`${BRIDGE_HTTP_URL}/api/stream${useHub.getState().prefs.showRoblox ? '?roblox=1' : ''}`)
   source.addEventListener('state', (e) => {
     try {
       useHub.setState({ state: JSON.parse((e as MessageEvent).data), link: 'live', lastUpdate: Date.now() })

@@ -259,7 +259,7 @@ export function startHub({ runner, phone, code } = {}) {
     if (!authed) return json(res, cors, 401, { error: 'unauthorized' })
 
     try {
-      if (req.method === 'GET' && path === '/api/state') return json(res, cors, 200, hub.snapshot())
+      if (req.method === 'GET' && path === '/api/state') return json(res, cors, 200, hub.snapshot({ roblox: url.searchParams.get('roblox') === '1' }))
 
       // A Roblox game's gallery (names from git), and its pictures copied
       // into the cache as they're looked at (only ones the gallery listed).
@@ -273,8 +273,10 @@ export function startHub({ runner, phone, code } = {}) {
       if (req.method === 'GET' && path === '/api/stream') {
         res.writeHead(200, { ...cors, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
         const send = (snap) => res.write(`event: state\ndata: ${JSON.stringify(snap)}\n\n`)
-        send(hub.snapshot())
-        const off = hub.subscribe(send)
+        // Roblox is paused: only a page whose Settings say Show Roblox gets it.
+        const roblox = url.searchParams.get('roblox') === '1'
+        send(hub.snapshot({ roblox }))
+        const off = hub.subscribe(send, { roblox })
         res.write(`event: term\ndata: ${JSON.stringify(hub.termBacklog())}\n\n`)
         const offTerm = hub.termSubscribe((line) => res.write(`event: term\ndata: ${JSON.stringify([line])}\n\n`))
         // The desk's Claude Code sessions: all of them on connect, then each change.

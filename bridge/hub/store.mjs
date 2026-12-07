@@ -211,7 +211,10 @@ export function setTestingFinished(finished) {
   changed()
   return focus.testingFinished
 }
-const listeners = new Set()
+const listeners = new Map()
+
+/** Roblox is paused (bases/PRIORITIES.md): its jobs, steps, previews and activity stay stored but are left out of what anyone sees, unless a page asks (Settings → Show Roblox). */
+const isRoblox = (x) => x.project === 'roblox' || x.source === 'roblox'
 
 let saveTimer = null
 let notifyTimer = null
@@ -238,8 +241,8 @@ function changed() {
   if (!notifyTimer) {
     notifyTimer = setTimeout(() => {
       notifyTimer = null
-      const snap = snapshot()
-      for (const fn of listeners) fn(snap)
+      const snaps = {}
+      for (const [fn, withRoblox] of listeners) fn((snaps[withRoblox] ??= snapshot({ roblox: withRoblox })))
     }, 150)
   }
 }
@@ -263,7 +266,7 @@ export function term(src, text, kind = 'info') {
 }
 
 // Start with the last few things that happened, so a fresh terminal isn't blank.
-for (const a of state.activity.slice(-25)) termLines.push({ id: ++termSeq, ts: a.ts, src: a.source, kind: 'history', text: a.title })
+for (const a of state.activity.filter((x) => !isRoblox(x)).slice(-25)) termLines.push({ id: ++termSeq, ts: a.ts, src: a.source, kind: 'history', text: a.title })
 
 export function termBacklog(n = 200) {
   return termLines.slice(-n)
@@ -274,21 +277,29 @@ export function termSubscribe(fn) {
   return () => termListeners.delete(fn)
 }
 
-export function subscribe(fn) {
-  listeners.add(fn)
+export function subscribe(fn, { roblox = false } = {}) {
+  listeners.set(fn, roblox)
   return () => listeners.delete(fn)
 }
 
 /** What the dashboard sees. Stale jobs are derived, not stored. */
-export function snapshot() {
+export function snapshot({ roblox = false } = {}) {
   const now = Date.now()
   const jobs = {}
   for (const [id, j] of Object.entries(state.jobs)) {
+    if (!roblox && isRoblox(j)) continue
     const live = j.state === 'running' || j.state === 'retrying' || j.state === 'cancel_requested'
     const last = j.heartbeatAt ?? j.updatedAt ?? 0
     jobs[id] = { ...j, stale: Boolean(live && j.expectsHeartbeat && now - last > (j.staleAfterMs ?? STALE_MS)) }
   }
   const { seen: _seen, ...rest } = state
+  if (!roblox) {
+    const { roblox: _rb, ...projects } = state.projects
+    rest.projects = projects
+    rest.items = Object.fromEntries(Object.entries(state.items).filter(([, i]) => !isRoblox(i)))
+    rest.previews = Object.fromEntries(Object.entries(state.previews).filter(([, p]) => !isRoblox(p)))
+    rest.activity = state.activity.filter((a) => !isRoblox(a))
+  }
   // What he marked Done, newest first, so the Needs page can bring one back.
   const done = dismissed.map(({ key, title, at }) => ({ key, title, at })).sort((a, b) => b.at - a.at)
   const { next, queue, held } = nextNeed()
@@ -326,7 +337,7 @@ export function activity({ id, ts, source, project, title, detail, level = 'info
   state.activity.sort((a, b) => a.ts - b.ts)
   if (state.activity.length > MAX_ACTIVITY) state.activity.splice(0, state.activity.length - MAX_ACTIVITY)
   logEvent(ev)
-  if (Date.now() - ev.ts < 10 * 60000) term(source, title, level)
+  if (Date.now() - ev.ts < 10 * 60000 && !isRoblox(ev)) term(source, title, level)
   changed()
   return true
 }

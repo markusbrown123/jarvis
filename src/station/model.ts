@@ -132,7 +132,10 @@ export function buildModel(s: HubState | null, link: string, voice: { phase: str
   }))
   const building = games.filter((g) => g.status === 'building').length
   const blockedGames = games.filter((g) => g.status === 'blocked').length
-  const roblox: ZoneModel = !rb
+  const showRoblox = useHub.getState().prefs.showRoblox
+  const roblox: ZoneModel = !showRoblox
+    ? { id: 'roblox', state: 'idle', level: 0, headline: 'Paused', lines: [], freshness: { kind: 'unavailable', text: 'paused' } }
+    : !rb
     ? { id: 'roblox', state: 'loading', level: 0, headline: 'Reading the studio…', lines: [], freshness: { kind: 'loading', text: 'studio queue · reading' } }
     : rb.error
       ? { id: 'roblox', state: 'unavailable', level: 0, headline: 'Studio unreachable', lines: [rb.error], freshness: { kind: 'unavailable', text: rb.error } }
@@ -288,7 +291,7 @@ export function buildModel(s: HubState | null, link: string, voice: { phase: str
     caps,
     jobs: { running: running.map(jobNode), queued: queued.map(jobNode), waiting: waiting.map(jobNode), failed: failed.map(jobNode), done: done.map(jobNode) },
     items: itemNodes,
-    links,
+    links: showRoblox ? links : links.filter((l) => l.to !== 'roblox'),
   }
 }
 
