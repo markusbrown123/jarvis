@@ -171,6 +171,11 @@ test('scaffoldTour turns arrived photos into a valid walk that still says its ro
   assert.equal(t.nodes.some((n) => n.placeholder), false)
 })
 
+test('scaffoldTour makes one room per photo when a webp original sits beside its jpg', () => {
+  const t = scaffoldTour(clone('furman-st'), ['p02.webp', 'p01.jpg', 'p01.webp', 'p02.jpg', 'p03.webp'])
+  assert.deepEqual(t.nodes.map((n) => n.image), ['media/furman-st/p01.jpg', 'media/furman-st/p02.jpg', 'media/furman-st/p03.webp'])
+})
+
 test('walk.mjs scaffold rewrites only the named tour and leaves the file alone when no photos arrived', () => {
   const dir = mkdtempSync(join(tmpdir(), 'walk-'))
   const data = join(dir, 'tours.json')

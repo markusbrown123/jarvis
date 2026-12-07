@@ -26,7 +26,12 @@ export function klingNote(note, kling, total) {
  * says so (needsNaming) until they have. The tour's id, name, place, facts and source are kept.
  */
 export function scaffoldTour(tour, files) {
-  const photos = files.filter((f) => IMG.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  const byStem = new Map()
+  for (const f of files.filter((f) => IMG.test(f))) {
+    const stem = f.replace(/\.[^.]+$/, '')
+    if (!byStem.has(stem) || /\.webp$/i.test(byStem.get(stem))) byStem.set(stem, f)
+  }
+  const photos = [...byStem.values()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   if (!photos.length) return null
   const folder = `media/${tour.id}`
   const nodes = photos.map((f, i) => ({

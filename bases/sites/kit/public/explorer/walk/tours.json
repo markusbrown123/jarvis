@@ -215,65 +215,277 @@
       "name": "90 Furman St, Apt 1010",
       "short": "Furman St",
       "place": "Brooklyn, NY 11201",
-      "facts": "Address and unit are from the listing Markus supplied. No photos or other details have been collected yet.",
+      "facts": "Address and unit are from the listing Markus supplied (90 Furman St, Apt 1010, Brooklyn, NY 11201). The listing's floor plan (unit N-1010) shows three levels: lower, entry and roof terrace. No sizes or prices are claimed here.",
       "source": {
         "inbox": "furman-st"
       },
       "disclosure": {
-        "label": "Placeholder drawings, not this apartment",
-        "note": "The listing's photos were not available (Zillow blocked the download), so the rooms are drawings from the explorer's placeholder pipeline to show how the walk works. The real rooms replace these once the listing's photos are added."
+        "label": "Internal practice sample",
+        "note": "Built from the listing's own 17 photos to test the walk. The photos belong to the listing agent (Douglas Elliman marks are visible) and the photographer, so this is not published and not for outreach. Levels follow the listing's floor plan; the links between rooms are indicative, not the real route. No transition clips yet, so rooms change with a plain cut."
       },
       "levels": [
         {
-          "id": "10",
-          "name": "Floor 10",
-          "blurb": "Apt 1010. More floors appear when the building's listings are added.",
+          "id": "grounds",
+          "name": "Outside",
+          "blurb": "The building from the street.",
+          "entry": "exterior"
+        },
+        {
+          "id": "entry",
+          "name": "Entry level",
+          "blurb": "Dining, kitchen and the terrace, per the floor plan.",
+          "entry": "dining"
+        },
+        {
+          "id": "lower",
+          "name": "Lower level",
+          "blurb": "Living room, bedrooms and baths, per the floor plan.",
           "entry": "living"
+        },
+        {
+          "id": "roof",
+          "name": "Roof level",
+          "blurb": "The roof terrace.",
+          "entry": "roof"
+        },
+        {
+          "id": "amenities",
+          "name": "Building amenities",
+          "blurb": "Shared spaces in the building.",
+          "entry": "gym"
         }
       ],
-      "start": "living",
+      "start": "exterior",
       "nodes": [
         {
+          "id": "exterior",
+          "level": "grounds",
+          "name": "Building entrance",
+          "image": "media/furman-st/p10.jpg",
+          "alt": "The building's street front: bronze-toned panels, tall timber fins over a glass entrance, and planted beds in the foreground",
+          "blurb": "The entrance from the sidewalk, past the planting.",
+          "at": [
+            10,
+            50
+          ],
+          "links": {
+            "forward": "dining",
+            "right": "gym"
+          }
+        },
+        {
+          "id": "dining",
+          "level": "entry",
+          "name": "Dining area and stair",
+          "image": "media/furman-st/p01.jpg",
+          "alt": "A long timber dining table with black chairs on a dark rug, a cable-railed steel stair on the left, a white storage wall with a large framed drawing on the right, and a window wall toward the river at the far end",
+          "blurb": "The dining area, with the steel stair beside it and the window wall at the far end.",
+          "at": [
+            20,
+            40
+          ],
+          "links": {
+            "forward": "kitchen",
+            "left": "living",
+            "right": "roof"
+          }
+        },
+        {
+          "id": "kitchen",
+          "level": "entry",
+          "name": "Kitchen",
+          "image": "media/furman-st/p02.jpg",
+          "alt": "A walnut and marble kitchen with an island sink in the foreground, a stone backsplash, a built-in coffee machine and oven, and the living area with a wall-mounted TV beyond",
+          "blurb": "Walnut cabinets, a marble island and backsplash, a gas cooktop and built-in appliances.",
+          "at": [
+            40,
+            40
+          ],
+          "links": {
+            "forward": "kitchen-living"
+          }
+        },
+        {
+          "id": "kitchen-living",
+          "level": "entry",
+          "name": "Kitchen and living area",
+          "image": "media/furman-st/p14.jpg",
+          "alt": "A wide view of the walnut and marble kitchen with an island and three stools, open to a living area with a sofa and a window wall with a view of the skyline",
+          "blurb": "The kitchen island, and the living area opening to the window wall and terrace door.",
+          "at": [
+            60,
+            40
+          ],
+          "links": {
+            "forward": "terrace"
+          }
+        },
+        {
+          "id": "terrace",
+          "level": "entry",
+          "name": "Terrace",
+          "image": "media/furman-st/p08.jpg",
+          "alt": "A small paved terrace with a bistro table and two chairs among ferns and plants, a mesh railing, and a view across the water to the Brooklyn Bridge and lower Manhattan",
+          "blurb": "A private terrace with a view across the river to the Brooklyn Bridge and lower Manhattan.",
+          "at": [
+            80,
+            40
+          ],
+          "links": {}
+        },
+        {
           "id": "living",
-          "level": "10",
+          "level": "lower",
           "name": "Living room",
-          "image": "../img/rooms/A-living.svg",
-          "placeholder": true,
-          "alt": "A drawn placeholder of a living room with a wall of windows",
-          "blurb": "Placeholder drawing.",
+          "image": "media/furman-st/p13.jpg",
+          "alt": "A double-height living room with a black timber fireplace wall, a grey sofa and white chairs, a steel stair and an upper level with a railing, and a pool table and desk beyond",
+          "blurb": "A double-height living room with a fireplace; the stair and an upper level are visible beyond.",
+          "at": [
+            20,
+            50
+          ],
+          "links": {
+            "forward": "primary",
+            "left": "bedroom",
+            "right": "sitting"
+          }
+        },
+        {
+          "id": "primary",
+          "level": "lower",
+          "name": "Primary bedroom",
+          "image": "media/furman-st/p15.jpg",
+          "alt": "A bedroom with a floor-to-ceiling window onto the river and the lower Manhattan skyline, sheer curtains, grey carpet and a bed with a padded headboard",
+          "blurb": "A bedroom with a floor-to-ceiling window onto the river and the skyline.",
+          "at": [
+            35,
+            50
+          ],
+          "links": {
+            "forward": "primary-bath"
+          }
+        },
+        {
+          "id": "primary-bath",
+          "level": "lower",
+          "name": "Primary bathroom",
+          "image": "media/furman-st/p17.jpg",
+          "alt": "A marble bathroom with a glass-enclosed shower on the left, a black pocket door in the middle and a wall-hung black double vanity with a mirror on the right",
+          "blurb": "A marble bathroom: a glass shower, a pocket door and a double vanity.",
           "at": [
             50,
             50
           ],
           "links": {
-            "left": "primary",
-            "right": "bath"
+            "forward": "tub"
           }
         },
         {
-          "id": "primary",
-          "level": "10",
-          "name": "Primary bedroom",
-          "image": "../img/rooms/A-primary.svg",
-          "placeholder": true,
-          "alt": "A drawn placeholder of a bedroom",
-          "blurb": "Placeholder drawing.",
+          "id": "tub",
+          "level": "lower",
+          "name": "Soaking tub and shower",
+          "image": "media/furman-st/p06.jpg",
+          "alt": "A freestanding white oval bathtub in a marble alcove with concealed lighting, beside a glass-enclosed marble shower with a black bench",
+          "blurb": "A freestanding tub in a lit marble alcove, next to the glass shower.",
           "at": [
-            20,
+            62,
             50
           ],
           "links": {}
         },
         {
-          "id": "bath",
-          "level": "10",
-          "name": "Bathroom",
-          "image": "../img/rooms/A-bath.svg",
-          "placeholder": true,
-          "alt": "A drawn placeholder of a bathroom",
-          "blurb": "Placeholder drawing.",
+          "id": "bedroom",
+          "level": "lower",
+          "name": "Bedroom",
+          "image": "media/furman-st/p05.jpg",
+          "alt": "A bedroom with charcoal walls, a white daybed, a built-in oak desk, a shoe shelf, a guitar on a stand and two windows looking over rooftops",
+          "blurb": "A bedroom with a built-in desk and two windows over the neighbourhood.",
           "at": [
-            80,
+            20,
+            80
+          ],
+          "links": {
+            "forward": "bath"
+          }
+        },
+        {
+          "id": "bath",
+          "level": "lower",
+          "name": "Bathroom",
+          "image": "media/furman-st/p07.jpg",
+          "alt": "A bathroom with a white sink, a striped marble tile wall, a wall-hung toilet and a glass-door shower",
+          "blurb": "A bathroom with a marble feature wall and a glass-door shower.",
+          "at": [
+            35,
+            80
+          ],
+          "links": {}
+        },
+        {
+          "id": "sitting",
+          "level": "lower",
+          "name": "Sitting room",
+          "image": "media/furman-st/p16.jpg",
+          "alt": "A small room with a grey sofa, a light timber feature wall with two sconces, framed art and a tall window",
+          "blurb": "A sitting room with a sofa and a timber feature wall.",
+          "at": [
+            55,
+            80
+          ],
+          "links": {}
+        },
+        {
+          "id": "roof",
+          "level": "roof",
+          "name": "Roof terrace",
+          "image": "media/furman-st/p09.jpg",
+          "alt": "A large paved roof terrace with a long outdoor dining table and an umbrella, planted beds, a low pavilion on the left and the lower Manhattan skyline across the water",
+          "blurb": "The roof terrace, with an outdoor dining table and the skyline across the water.",
+          "at": [
+            50,
+            50
+          ],
+          "links": {}
+        },
+        {
+          "id": "gym",
+          "level": "amenities",
+          "name": "Fitness center",
+          "image": "media/furman-st/p11.jpg",
+          "alt": "A large gym with a wood-slatted ceiling, a row of treadmills and ellipticals by tall windows, a free-weight rack and strength machines on the right",
+          "blurb": "The building's fitness center.",
+          "at": [
+            20,
+            50
+          ],
+          "links": {
+            "forward": "gym-2"
+          }
+        },
+        {
+          "id": "gym-2",
+          "level": "amenities",
+          "name": "Fitness center, windows",
+          "image": "media/furman-st/p03.jpg",
+          "alt": "The gym seen along its window wall, with a large potted palm, a row of treadmills and cable machines",
+          "blurb": "The fitness center along its window wall.",
+          "at": [
+            45,
+            50
+          ],
+          "links": {
+            "forward": "playroom"
+          }
+        },
+        {
+          "id": "playroom",
+          "level": "amenities",
+          "name": "Children's playroom",
+          "image": "media/furman-st/p04.jpg",
+          "alt": "A bright children's playroom with a curved ceiling, a white play structure with round openings, a small blue table with chairs and large soft animal-shaped seats",
+          "blurb": "The building's children's playroom.",
+          "at": [
+            70,
             50
           ],
           "links": {}
