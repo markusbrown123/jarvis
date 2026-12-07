@@ -66,10 +66,14 @@
 /* In the Station: the row under the top bar. */
 .mr-station {
   position: absolute;
-  top: 60px;
+  top: 74px;
   left: 24px;
   right: 24px;
   z-index: 26;
+}
+
+.mr-station .mr-chip {
+  height: 30px;
 }
 
 /* In the page top bar: pushed to the right of the crumb, hidden when there is no room. */

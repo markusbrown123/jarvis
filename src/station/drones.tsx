@@ -295,6 +295,16 @@ function build(nodes: Record<string, THREE.Object3D>, kind: Kind) {
   const tilt = new THREE.Group()
   tilt.add(model, packet)
   const beamMat = new THREE.MeshBasicMaterial({ color: '#7c8bff', transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
+  // Light, not a solid cone: the silhouette fades out and so does the foot of the beam.
+  beamMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBeamN;\nvarying vec3 vBeamV;\nvarying float vBeamT;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBeamN = normalize(normalMatrix * normal);\nvBeamV = -(modelViewMatrix * vec4(position, 1.0)).xyz;\nvBeamT = uv.y;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBeamN;\nvarying vec3 vBeamV;\nvarying float vBeamT;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= pow(abs(dot(normalize(vBeamN), normalize(vBeamV))), 2.0) * smoothstep(0.0, 0.7, vBeamT);')
+  }
+  beamMat.customProgramCacheKey = () => 'drone-beam'
   const beam = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.0, 32, 1, true), beamMat)
   beam.visible = false
   const root = new THREE.Group()
@@ -775,7 +785,7 @@ export function Drones() {
       o.beam.visible = Boolean(d.beam)
       if (d.beam) {
         o.beamMat.color.copy(d.beam)
-        o.beamMat.opacity = 0.08 + 0.05 * Math.sin(t * 5)
+        o.beamMat.opacity = 0.07 + 0.03 * Math.sin(t * 5)
         const h = Math.max(0.3, d.pos.y - 0.4)
         o.beam.scale.set(1, h / 2, 1)
         o.beam.position.y = -h / 2 - 0.05

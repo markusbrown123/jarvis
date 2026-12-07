@@ -768,13 +768,15 @@
   background: #5b5874;
   box-shadow: none;
 }
-.st-label.cine {
+.station.station .st-label.quiet {
   padding: 2px 8px;
   border-color: transparent;
   background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.st-label.cine .st-label-name {
+.st-label.quiet .st-label-name {
   font-size: 12px;
   opacity: 0.85;
   text-shadow: 0 0 10px #000;

@@ -8,8 +8,8 @@
  */
 
 .station {
-  --st-strip: 102px;
-  --st-below: 184px;
+  --st-strip: 114px;
+  --st-below: 200px;
 }
 
 /* ---- top bar: one row, never wrapping down onto what is below it */

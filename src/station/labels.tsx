@@ -53,7 +53,7 @@ function ZoneLabel({ id }: { id: ZoneId }) {
   return (
     <div
       ref={ref}
-      className={`st-label st-label-${zm?.state ?? 'loading'} ${cinematic ? 'cine' : ''} ${on ? 'on' : ''}`}
+      className={`st-label st-label-${zm?.state ?? 'loading'} ${cinematic ? 'quiet' : ''} ${on ? 'on' : ''}`}
       style={{ '--zc': z.color } as CSSProperties}
       onClick={() => select({ kind: 'zone', id, zone: id })}
       onPointerEnter={() => hover({ kind: 'zone', id, zone: id })}
@@ -82,7 +82,7 @@ function ProjectLabel({ pad }: { pad: ProjectPad }) {
   return (
     <div
       ref={ref}
-      className={`st-label st-label-${live ? 'active' : waiting ? 'attention' : 'idle'} ${cinematic ? 'cine' : ''}`}
+      className={`st-label st-label-${live ? 'active' : waiting ? 'attention' : 'idle'} ${cinematic ? 'quiet' : ''}`}
       style={{ '--zc': pad.color } as CSSProperties}
       onClick={() => useHub.getState().setPrefs({ view: 'projects' })}
       title={`${pad.label}: open it on the Projects page`}
