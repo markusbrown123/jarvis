@@ -313,26 +313,31 @@ function horn(r: Rig) {
   }
 }
 
-/** Drops landing on the glass: short bright ticks, scheduled a second ahead, more of them in heavier rain. */
+/**
+ * Drops landing on the glass. Each is a tiny burst of filtered noise, not a tone:
+ * a dull tap of water on pane (a few hundred hertz to two kilohertz, wide band,
+ * very short) with now and then a heavier splat, so nothing rings or chimes.
+ */
 function glassDrops(r: Rig, rain: number) {
-  const count = Math.round(6 + rain * 34)
+  const count = Math.round(5 + rain * 26)
   const t0 = r.ctx.currentTime
   for (let i = 0; i < count; i++) {
     const at = t0 + Math.random() * 1.0
-    const o = r.ctx.createOscillator()
-    o.type = 'triangle'
-    o.frequency.value = rand(1800, 5200)
+    const heavy = Math.random() < 0.12
+    const src = r.ctx.createBufferSource()
+    src.buffer = r.white
+    const body = filter(r.ctx, 'bandpass', heavy ? rand(350, 700) : rand(700, 2100), 0.35)
+    const soft = filter(r.ctx, 'lowpass', heavy ? 1600 : 3000)
     const g = gain(r.ctx, 0.0001)
     const p = panner(r.ctx, rand(-0.9, 0.9))
-    const f = filter(r.ctx, 'highpass', 1400)
-    o.connect(f).connect(g).connect(p).connect(r.duck)
-    const peak = rand(0.04, 0.16) * (0.5 + rain)
-    const len = rand(0.012, 0.035)
+    src.connect(body).connect(soft).connect(g).connect(p).connect(r.duck)
+    const peak = (heavy ? rand(0.25, 0.5) : rand(0.08, 0.26)) * (0.5 + rain)
+    const len = heavy ? rand(0.05, 0.1) : rand(0.015, 0.045)
     g.gain.setValueAtTime(0.0001, at)
-    g.gain.linearRampToValueAtTime(peak, at + 0.002)
+    g.gain.linearRampToValueAtTime(peak, at + 0.003)
     g.gain.exponentialRampToValueAtTime(0.0001, at + len)
-    o.start(at)
-    o.stop(at + len + 0.02)
+    src.start(at, Math.random() * 3)
+    src.stop(at + len + 0.02)
   }
 }
 
