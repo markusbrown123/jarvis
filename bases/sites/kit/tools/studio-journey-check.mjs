@@ -128,6 +128,34 @@ const pages = ['', 'services/', 'work/', 'contact/', ...SITE.projects.map((p) =>
   await ctx.close()
 }
 
+// ---------------------------------------------------------------- desktop: the case study's before and after
+const cmp = SITE.projects.find((p) => p.compare)
+if (cmp) {
+  const { ctx, page, errors } = await open({ viewport: { width: 1440, height: 900 } }, `work/${cmp.slug}/`)
+  const order = await page.evaluate(() => [...document.querySelectorAll('.st-case-cover, [data-cmp], .st-band, .st-next')].map((e) => e.className.split(' ')[0]))
+  check('case study: project image, then the before and after, then the inquiry action, then the next project', order.join(',') === 'st-case-cover,st-cmp,st-band,st-next', order.join(','))
+  const fig = page.locator('[data-cmp]')
+  await fig.scrollIntoViewIfNeeded()
+  check('before and after: the slider is on and starts at the middle', (await fig.evaluate((f) => f.classList.contains('on') && f.style.getPropertyValue('--x'))) === '50%')
+  await page.locator('.st-cmp-range').focus()
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft')
+  const kx = await fig.evaluate((f) => f.style.getPropertyValue('--x'))
+  check('before and after: the arrow keys move the line', kx === '30%', kx)
+  await page.keyboard.press('End')
+  check('before and after: End shows the whole before photo, with a spoken value', (await page.locator('.st-cmp-range').getAttribute('aria-valuetext')) === '100% before')
+  const box = await fig.boundingBox()
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height / 2, { steps: 6 })
+  await page.mouse.up()
+  const mx = parseFloat(await fig.evaluate((f) => f.style.getPropertyValue('--x')))
+  check('before and after: dragging moves the line', Math.abs(mx - 25) <= 2, `${mx}%`)
+  check('before and after: both photos load', await page.evaluate(() => [...document.querySelectorAll('[data-cmp] img')].every((i) => i.complete && i.naturalWidth > 0)))
+  await shot(page, 'd-03b-before-after')
+  check('before and after: no script errors', errors.length === 0, errors.join(' | '))
+  await ctx.close()
+}
+
 // ---------------------------------------------------------------- desktop: the inquiry
 {
   const { ctx, page, errors, leads } = await open({ viewport: { width: 1440, height: 900 } }, 'contact/?topic=extensions')
@@ -169,6 +197,11 @@ const pages = ['', 'services/', 'work/', 'contact/', ...SITE.projects.map((p) =>
   check('scripts off: the home page is fully readable', vis && (await page.locator('h1').isVisible()))
   await page.goto(ROOT + 'contact/', { waitUntil: 'networkidle' })
   check('scripts off: the contact page still shows the form', await page.locator('#st-iq').isVisible())
+  if (cmp) {
+    await page.goto(`${ROOT}work/${cmp.slug}/`, { waitUntil: 'networkidle' })
+    const panes = await page.locator('[data-cmp] .st-cmp-pane').evaluateAll((ps) => ps.map((p) => p.getBoundingClientRect().width))
+    check('scripts off: before and after sit side by side, both whole', panes.length === 2 && panes.every((w) => w > 400), panes.map(Math.round).join(','))
+  }
   await ctx.close()
 }
 
@@ -210,6 +243,17 @@ const pages = ['', 'services/', 'work/', 'contact/', ...SITE.projects.map((p) =>
     overflow = Math.max(overflow, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
   }
   check('phone: no sideways scroll on any page', overflow <= 0, `${overflow}px`)
+  if (cmp) {
+    await page.goto(`${ROOT}work/${cmp.slug}/`, { waitUntil: 'networkidle' })
+    const fig = page.locator('[data-cmp]')
+    await fig.scrollIntoViewIfNeeded()
+    const box = await fig.boundingBox()
+    await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height / 2)
+    await page.waitForTimeout(150)
+    const tx = parseFloat(await fig.evaluate((f) => f.style.getPropertyValue('--x')))
+    check('phone: a tap on the before and after moves the line there', Math.abs(tx - 20) <= 4, `${tx}%`)
+    await shot(page, 'm-06-before-after')
+  }
   check('phone: no script errors', errors.length === 0, errors.join(' | '))
   await ctx.close()
 }

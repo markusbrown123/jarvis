@@ -3,6 +3,7 @@
 // same markup the build tool prerenders for search engines and for a visitor with scripts off.
 import { indexProperty, floorSummary, totals, makeFormat, fill, imageryLabel, isFullFloor } from '../model.mjs'
 import { renderInquiry } from '../../shared/inquiry.mjs'
+import { renderTourPage, validateTour, TOUR } from './tour.mjs'
 
 export const SECTIONS = ['hero', 'architecture', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'neighbourhood', 'visit', 'inquiry']
 export const FACTS = ['residences', 'floors', 'available', 'from', 'area', 'beds', 'top']
@@ -257,14 +258,15 @@ export function buildModel(raw, { system = 'ft', links, asset = (x) => x } = {})
   })()
 
   // a section whose content the file does not have is left out, so its number is not skipped
-  const sections = (site.sections ?? SECTIONS).filter((s) => SECTIONS.includes(s) && (s !== 'architecture' || site.architecture) && (s !== 'neighbourhood' || site.neighbourhood))
+  const tour = site.mode === 'tour'
+  const sections = tour ? [...TOUR, 'inquiry'] : (site.sections ?? SECTIONS).filter((s) => SECTIONS.includes(s) && (s !== 'architecture' || site.architecture) && (s !== 'neighbourhood' || site.neighbourhood))
   const num = Object.fromEntries(sections.filter((s) => !['hero', 'facts'].includes(s)).map((s, i) => [s, pad2(i + 1)]))
   const hasRooms = plans.some((pl) => pl.rooms.length)
   const seo = {
     title: site.seo?.title ?? (concept ? `${P.name}: concept demo of the Automaton tower website` : `${P.name}${P.location ? `, ${P.location}` : ''}`),
     description: site.seo?.description ?? fillPath(c.towerLede, vars) + ` ${P.name}${P.location ? `, ${P.location}` : ''}.`,
   }
-  return { raw, ix, p, P, f, c, site, tot, vars, concept, full: isFullFloor(raw), plans, ledger, stack, amenities, chapters, facts, walkUnit, num, walkHref: walkUnit ? lk.walk(walkUnit.id) : null, walkRoomHref: walkUnit ? lk.walk(walkUnit.id, walkUnit.rooms.find((r) => r.image)?.id) : null, sections, hasRooms, fromPrice, top, asset, links: lk, label: imageryLabel(p), seo, textCtx, topics, architecture: site.architecture ?? null, neighbourhood: site.neighbourhood ?? null, amenityImage: site.amenityImage ?? null }
+  return { tour, raw, ix, p, P, f, c, site, tot, vars, concept, full: isFullFloor(raw), plans, ledger, stack, amenities, chapters, facts, walkUnit, num, walkHref: walkUnit ? lk.walk(walkUnit.id) : null, walkRoomHref: walkUnit ? lk.walk(walkUnit.id, walkUnit.rooms.find((r) => r.image)?.id) : null, sections, hasRooms, fromPrice, top, asset, links: lk, label: imageryLabel(p), seo, textCtx, topics, architecture: site.architecture ?? null, neighbourhood: site.neighbourhood ?? null, amenityImage: site.amenityImage ?? null }
 }
 
 // -------------------------------------------------------------------------------- render
@@ -546,6 +548,7 @@ const RENDER = { hero: renderHero, architecture: renderArchitecture, facts: rend
 
 /** The whole page body (what goes inside #app). */
 export function renderPage(m) {
+  if (m.tour) return renderTourPage(m, { footer: renderFooter })
   const body = m.sections.map((s) => RENDER[s]?.(m) ?? '').join('\n')
   const c = m.c
   const extra = m.sections.includes('inquiry')
@@ -565,7 +568,12 @@ export function validateSite(raw) {
   if (s == null) return { errors, warnings: ['no "site" block: the landing page falls back to default copy and sections'] }
   if (typeof s !== 'object' || Array.isArray(s)) return { errors: ['site must be an object'], warnings }
   const m = buildModel(raw)
-  if (s.sections) {
+  if (s.mode === 'tour') {
+    const t = validateTour(raw, m)
+    errors.push(...t.errors)
+    warnings.push(...t.warnings)
+  }
+  if (s.sections && s.mode !== 'tour') {
     for (const k of s.sections) if (!SECTIONS.includes(k)) errors.push(`site.sections: "${k}" is not a section (${SECTIONS.join(', ')})`)
     if (new Set(s.sections).size !== s.sections.length) errors.push('site.sections lists a section twice')
     if (!s.sections.includes('hero')) warnings.push('site.sections has no "hero": the page will open on the next section')
@@ -587,7 +595,9 @@ export function validateSite(raw) {
     for (let l = a; l <= b; l++) covered.add(l)
     for (const field of ['eyebrow', 'title', 'body']) if (/\{[\w.]+\}/.test(m.chapters[i][field] ?? '')) errors.push(`${w}.${field}: unresolved {token}: ${(m.chapters[i][field].match(/\{[\w.]+\}/) ?? [])[0]}`)
   })
-  if ((s.chapters ?? []).length) {
+  if (s.mode === 'tour') {
+    // the tour has no climb, so floor chapters are not needed
+  } else if ((s.chapters ?? []).length) {
     const gaps = levels.filter((l) => !covered.has(l))
     if (gaps.length) warnings.push(`site.chapters leave levels without a chapter: ${rangeLabel(gaps).map(([a, b]) => (b ? `${a} to ${b}` : a)).join(', ')}`)
   } else warnings.push('site.chapters is empty: the tower section scrolls with no story on it')

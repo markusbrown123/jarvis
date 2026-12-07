@@ -268,3 +268,30 @@ html.st-anim .rv { transition: opacity .9s var(--ease), transform .9s var(--ease
   .st-card img, .st-gallery img, .st-index a, .st-arrow, .st-peek { transition: none !important; }
 }
 @media print { .st-top, .st-band, .st-peek { display: none; } .rv { opacity: 1 !important; transform: none !important; } }
+
+/* case study proof: before and after, one photo over the other, the range input is the handle */
+.st-cmp-wrap { display: grid; gap: clamp(18px, 2.4vw, 28px); }
+.st-cmp-head { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(16px, 6vw, 100px); align-items: end; }
+.st-cmp-head h2 { font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.1; }
+.st-cmp-head p { color: var(--muted); max-width: 40rem; }
+.st-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, 1.4vw, 16px); }
+.st-cmp-pane { position: relative; overflow: hidden; border-radius: var(--radius); aspect-ratio: 16 / 9; background: var(--surface); }
+.st-cmp-pane img { width: 100%; height: 100%; object-fit: cover; }
+.st-cmp-before { order: -1; }
+.st-cmp-tag { position: absolute; top: 14px; padding: 6px 10px; border-radius: var(--radius); background: rgba(20, 18, 15, .62); color: #f6f3ec; font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.st-cmp-after .st-cmp-tag { right: 14px; }
+.st-cmp-before .st-cmp-tag { left: 14px; }
+.st-cmp-line { display: none; }
+.st-cmp.on { display: block; position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; touch-action: pan-y; user-select: none; }
+.st-cmp.on .st-cmp-pane { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.st-cmp.on .st-cmp-before { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+.st-cmp.on .st-cmp-line { display: block; position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: #f6f3ec; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); pointer-events: none; }
+.st-cmp.on .st-cmp-line span { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #f6f3ec; box-shadow: 0 4px 18px rgba(0, 0, 0, .22); }
+.st-cmp.on .st-cmp-line span::before, .st-cmp.on .st-cmp-line span::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border: solid var(--ink); border-width: 0 0 1.6px 1.6px; }
+.st-cmp.on .st-cmp-line span::before { left: 13px; transform: rotate(45deg); }
+.st-cmp.on .st-cmp-line span::after { right: 13px; transform: rotate(-135deg); }
+.st-cmp-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.st-cmp.on:has(.st-cmp-range:focus-visible) .st-cmp-line span { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 900px) { .st-cmp-head { grid-template-columns: 1fr; } .st-cmp.on, .st-cmp-pane { aspect-ratio: 4 / 3; } }
+@media (max-width: 700px) { .st-cmp:not(.on) { grid-template-columns: 1fr; } }
+@media print { .st-cmp.on { display: grid; aspect-ratio: auto; } .st-cmp.on .st-cmp-pane { position: relative; } .st-cmp.on .st-cmp-before { clip-path: none; } .st-cmp-line, .st-cmp-range { display: none !important; } }

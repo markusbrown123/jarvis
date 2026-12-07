@@ -1,0 +1,265 @@
+// The tour in the browser (see tour.mjs for the markup). Scrolling stays native: every scene is a tall block with a
+// sticky stage, and the camera is a pure function of how far the block has scrolled, so going back up replays it in
+// reverse. Reduced motion, a page without this script and the residences chapter on narrow screens show each scene as
+// a still with its panel beside or below it, with every action still there.
+import { renderSelection, renderCompare, renderInsideStage, renderInsidePanel, renderElevation, tourModel } from './tour.mjs'
+import { setTopic } from '../../shared/inquiry.mjs'
+
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const lerp = (a, b, t) => a + (b - a) * t
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
+  let m = model
+  let tm = tourModel(m)
+  const root = document.documentElement
+  const live = !reduced
+  root.classList.toggle('t-live', live)
+  const wideQ = matchMedia('(min-width: 1000px)')
+  const narrowQ = matchMedia('(max-width: 759px)')
+  const form = $('#lp-iq')
+  const topicSel = form?.querySelector('select[name="topic"]')
+  let topicTouched = false
+  topicSel?.addEventListener('change', (e) => {
+    if (e.isTrusted) topicTouched = true
+  })
+  let selected = $('main.t-tour')?.dataset.selected || tm.selected?.id || null
+  let sortKey = 'level'
+
+  // ------------------------------------------------------------------ scenes
+  let scenes = []
+  const collect = () => {
+    scenes = $$('.t-scene').map((el) => {
+      const ch = el.closest('.t-ch')
+      return {
+        el,
+        ch,
+        res: ch.classList.contains('t-res'),
+        stage: $('.t-stage', el),
+        frames: $$('.t-frame', el).map((f) => ({ el: f, world: $('.t-world', f), a: Number(f.dataset.in), b: Number(f.dataset.out), w: Number(f.dataset.w), h: Number(f.dataset.h), keys: JSON.parse(f.dataset.keys || '[]'), box: null })),
+        timed: $$('[data-in]:not(.t-frame)', el).map((t) => ({ el: t, a: Number(t.dataset.in), b: Number(t.dataset.out) })),
+        shade: $('.t-shade', el),
+        anchors: $$('.t-anchor', ch).map((a) => ({ el: a, at: Number(a.dataset.at) || 0 })),
+        p: -1,
+      }
+    })
+  }
+  collect()
+
+  let vw = 0
+  let vh = 0
+  const isLive = (s) => live && (!s.res || wideQ.matches)
+  const measure = () => {
+    vw = innerWidth
+    vh = innerHeight
+    for (const s of scenes) {
+      const on = isLive(s)
+      s.ch.classList.toggle('live', on)
+      const len = Number(narrowQ.matches ? s.el.dataset.lenM : s.el.dataset.len) || 0
+      s.el.style.height = on && len ? `${Math.round((vh * len) / 100)}px` : ''
+      for (const f of s.frames) {
+        if (!on) {
+          f.world.style.cssText = ''
+          f.box = null
+          continue
+        }
+        const A = f.w / f.h
+        const W = vw / vh > A ? vw : vh * A
+        const H = W / A
+        f.box = { W, H }
+        f.world.style.width = `${W}px`
+        f.world.style.height = `${H}px`
+      }
+      const run = Math.max(0, s.el.offsetHeight - vh)
+      for (const a of s.anchors) a.el.style.top = on ? `${Math.round(run * a.at)}px` : ''
+      s.p = -1
+    }
+  }
+
+  // where a camera key puts the world: image point `at` lands on screen point `s`, zoomed by z
+  const light = () => (narrowQ.matches ? 0.5 : 1)
+  const place = (f, k) => {
+    const z = 1 + (k.z - 1) * light()
+    const sx = (k.s?.[0] ?? 0.5) * vw
+    const sy = (k.s?.[1] ?? 0.5) * vh
+    let x = sx - k.at[0] * f.box.W * z
+    let y = sy - k.at[1] * f.box.H * z
+    if (!k.free) {
+      x = clamp(x, vw - f.box.W * z, 0)
+      y = clamp(y, vh - f.box.H * z, 0)
+    }
+    return { x, y, z }
+  }
+  const camAt = (f, t) => {
+    const ks = f.keys
+    if (ks.length === 1) return place(f, ks[0])
+    const seg = clamp(t, 0, 1) * (ks.length - 1)
+    const i = Math.min(ks.length - 2, Math.floor(seg))
+    const a = place(f, ks[i])
+    const b = place(f, ks[i + 1])
+    const e = ease(seg - i)
+    return { x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), z: lerp(a.z, b.z, e) }
+  }
+
+  const FADE = 0.06
+  const drawScene = (s) => {
+    if (!isLive(s)) return
+    const r = s.el.getBoundingClientRect()
+    if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) return
+    const run = r.height - vh
+    const p = run > 0 ? clamp(-r.top / run, 0, 1) : 0
+    if (Math.abs(p - s.p) < 0.0004) return
+    s.p = p
+    s.ch.style.setProperty('--p', p.toFixed(4))
+    s.frames.forEach((f, i) => {
+      const op = i === 0 ? 1 : smooth(f.a - FADE, f.a + FADE, p)
+      const next = s.frames[i + 1]
+      const covered = next && p > next.a + FADE
+      f.el.style.opacity = String(op)
+      f.el.style.visibility = op <= 0.001 || covered ? 'hidden' : 'visible'
+      if (op <= 0.001 || covered || !f.box) return
+      const c = camAt(f, (p - f.a) / Math.max(0.001, f.b - f.a))
+      f.world.style.transform = `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) scale(${c.z.toFixed(4)})`
+      f.cam = c
+    })
+    for (const t of s.timed) {
+      const o = (t.a <= 0 ? 1 : smooth(t.a - FADE / 2, t.a + FADE / 2, p)) * (t.b >= 1 ? 1 : 1 - smooth(t.b - FADE / 2, t.b + FADE / 2, p))
+      t.el.style.opacity = String(o)
+      t.el.style.visibility = o < 0.01 ? 'hidden' : 'visible'
+    }
+    if (s.res) drawResidences(s, p)
+    else if (s.shade) s.shade.style.opacity = String(s.ch.classList.contains('t-visit') ? 0.15 + 0.6 * smooth(0.55, 0.72, p) : 0.25 * smooth(0.6, 1, p))
+  }
+
+  // the signature beat: the photographed tower turns into the drawing, which then settles beside the selected residence
+  const drawResidences = (s, p) => {
+    const f = s.frames[0]
+    if (!f?.cam) return
+    const tw = JSON.parse(s.ch.dataset.tower)
+    const { x, y, z } = f.cam
+    const el = $('.t-elev', s.el)
+    el.style.left = `${(x + tw.x[0] * f.box.W * z).toFixed(1)}px`
+    el.style.top = `${(y + tw.e0 * f.box.H * z).toFixed(1)}px`
+    el.style.width = `${((tw.x[1] - tw.x[0]) * f.box.W * z).toFixed(1)}px`
+    el.style.height = `${((tw.eN - tw.e0) * f.box.H * z).toFixed(1)}px`
+    s.ch.style.setProperty('--draw', smooth(0.3, 0.58, p).toFixed(3))
+    s.ch.style.setProperty('--ui', smooth(0.62, 0.8, p).toFixed(3))
+    s.shade.style.opacity = String(0.86 * smooth(0.28, 0.56, p) + 0.14 * smooth(0.6, 0.78, p))
+    f.world.style.filter = `saturate(${(1 - 0.7 * smooth(0.3, 0.56, p)).toFixed(3)})`
+    s.ch.classList.toggle('settled', p > 0.7)
+  }
+
+  let ticking = false
+  const frame = () => {
+    ticking = false
+    for (const s of scenes) drawScene(s)
+  }
+  const queue = () => {
+    if (!ticking) {
+      ticking = true
+      requestAnimationFrame(frame)
+    }
+  }
+  addEventListener('scroll', queue, { passive: true })
+  addEventListener('resize', () => {
+    measure()
+    queue()
+  })
+  for (const q of [wideQ, narrowQ]) q.addEventListener?.('change', () => {
+    measure()
+    queue()
+  })
+  measure()
+  frame()
+  document.fonts?.ready.then(() => {
+    measure()
+    queue()
+  })
+
+  // keyboard users who tab into the floors before the drawing has settled are taken to where it has
+  const resSec = $('.t-res')
+  resSec?.addEventListener('focusin', (e) => {
+    const s = scenes.find((x) => x.res)
+    if (!s || !isLive(s) || s.p >= 0.7 || !e.target.closest('.t-res-ui')) return
+    const a = $('#residences')
+    if (a) scrollTo({ top: a.getBoundingClientRect().top + scrollY, behavior: 'auto' })
+  })
+
+  // ------------------------------------------------------------------ the selection
+  const insideStage = $('#t-inside-stage')
+  const insidePanel = $('#t-inside-panel')
+  const select = (id, { focus = false } = {}) => {
+    if (id == null) return
+    selected = String(id)
+    $('#t-sel').innerHTML = renderSelection(m, tm, selected)
+    $$('.t-fl[data-unit]').forEach((b) => {
+      const on = b.dataset.unit === selected
+      b.setAttribute('aria-pressed', String(on))
+      b.tabIndex = on ? 0 : -1
+      if (on && focus) b.focus({ preventScroll: true })
+    })
+    $('#t-cmp').innerHTML = renderCompare(m, tm, sortKey, selected)
+    if (insideStage) {
+      insideStage.innerHTML = renderInsideStage(m, tm, selected)
+      insidePanel.innerHTML = renderInsidePanel(m, tm, selected)
+      collect()
+      measure()
+    }
+    const u = m.ix.units.get(selected)
+    if (form && u && u.status !== 'sold' && !topicTouched) setTopic(form, selected)
+    queue()
+  }
+  const elevKeys = (e) => {
+    const b = e.target.closest('.t-fl[data-unit]')
+    if (!b || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+    const all = $$('.t-fl[data-unit]')
+    const i = all.indexOf(b)
+    const j = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : e.key === 'Home' ? 0 : all.length - 1
+    const t = all[clamp(j, 0, all.length - 1)]
+    if (!t || t === b) return
+    e.preventDefault()
+    select(t.dataset.unit, { focus: true })
+  }
+  document.addEventListener('keydown', elevKeys)
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-act]')
+    if (!t) return
+    const act = t.dataset.act
+    if (act === 't-pick') {
+      select(t.dataset.unit)
+      if (t.dataset.scroll) $('#residences')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
+    } else if (act === 't-sort') {
+      sortKey = t.dataset.k
+      $('#t-cmp').innerHTML = renderCompare(m, tm, sortKey, selected)
+      $(`#t-cmp [data-k="${sortKey}"]`)?.focus()
+    } else if (act === 'viewing') {
+      e.preventDefault()
+      const u = selected ? m.ix.units.get(selected) : null
+      inquireAbout(u && u.status !== 'sold' ? selected : '')
+    }
+  })
+  if (form && selected && !topicTouched) setTopic(form, selected)
+
+  return {
+    setModel(next) {
+      m = next
+      tm = tourModel(m)
+      const wrap = $('.t-elev-wrap')
+      if (wrap) wrap.innerHTML = renderElevation(m, tm, selected)
+      collect()
+      measure()
+      select(selected)
+    },
+    get selected() {
+      return selected
+    },
+    measure,
+    queue,
+  }
+}

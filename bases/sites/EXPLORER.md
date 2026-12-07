@@ -312,6 +312,30 @@ which posts to the kit's `/api/lead` as site `aurelle` with the chosen residence
 The hero holds the lobby frame while the architecture section slides over it. `node tools/tower-journey-check.mjs` drives it: 34 checks at 1440 and
 390, reduced motion and scripts off. Calder keeps its original page (its file has no `site.sections`).
 
+**Aurelle as one connected tour (`site.mode: "tour"`, 2026-12-07):** five chapters, each a tall block with a sticky stage whose camera is a pure
+function of scroll, so scrolling stays native and going back up replays it in reverse.
+
+1. **Arrival** (`#top`): street-level quay, the camera moves toward the entry and crossfades to the entrance and the lobby; Explore residences is on
+   screen from the first frame.
+2. **Architecture** (`#architecture`): the camera rises up the facade and settles on a material detail; four short material notes open in place.
+3. **Residences** (`#residences`), the signature beat: the photographed tower dims and the drawn elevation takes its place on the same floor edges,
+   then settles beside a panel. Pick a floor (click, or arrow keys, Home and End on the floor buttons) for its plan, beds, baths, area, outdoor space
+   and price or "Price on request"; Floor plan and details opens the residence sheet; a compare table of the available residences sorts by beds, area
+   and outdoor space. Under 1000px wide the same choices are a plain list of cards with Details and Inquire.
+4. **Inside** (`#inside`): the chosen residence's own room pictures.
+5. **Visit** (`#visit`): the view from a residence window resolves into a card with the location and **Request a viewing**; **Download brochure**
+   appears only when `site.brochure.href` names an approved PDF (none yet; `check` warns).
+
+The selection follows the visitor: the inquiry form's topic is set to the chosen residence (unless they changed it themselves) and Request a viewing
+and every Inquire land on the form with it. The header has Architecture, Residences, Inside, Visit, Contact and Inquire throughout; phones keep the
+Residences / Inquire bar. Phones get the same chapters with half the zoom and shorter scenes; reduced motion, scripts off and narrow residences show
+each chapter as a still with its panel, every action still there. Data: `site.mode`, `site.tour` (`images`, `arrival.frames` with camera keys
+`{at, z, s}` and captions, `architecture.frames`, `residences` copy, `inside`, `visit.image`), `site.architecture.materials[].text`, `types.*.outdoor
+{kind, area}`, `site.brochure`. `validateTour` checks images, chapters and floor edges. Checks: `test/tour.test.mjs` (7), `tower.test.mjs` (17; the
+classic page is still tested with `mode` removed), `node tools/tower-journey-check.mjs` (42 at 1440 and 390, reduced motion, scripts off, slow media).
+Screens: `out/tower-tour/`, `out/tower-site/journey/` (before: `out/tower-site/journey-classic/`). Two new AI images (facade detail, window view; 4
+credits) plus the tower-design session's lobby. A tower file without `mode: "tour"` keeps the classic page.
+
 Not done: a cutaway's Close and Back to tower go to the explorer's own hero, not back to this page; no real renders yet (every image is a drawn placeholder,
 labelled Illustrative on the page); Chrome only; the prerendered page is not deployed anywhere.
 

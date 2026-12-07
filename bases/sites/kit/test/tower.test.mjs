@@ -6,7 +6,14 @@ import { validate } from '../public/explorer/model.mjs'
 import { buildStatic } from '../tools/tower-site.mjs'
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../public/explorer/${p}`, import.meta.url), 'utf8'))
-const aurelle = () => load('aurelle/property.json')
+// Aurelle's own file runs as the architectural tour (test/tour.test.mjs); these tests drive the classic climb page with
+// the same data, which is what a tower without `site.mode: "tour"` gets.
+const aurelleFile = () => load('aurelle/property.json')
+const aurelle = () => {
+  const r = aurelleFile()
+  delete r.site.mode
+  return r
+}
 const model = (raw = aurelle(), o = {}) => buildModel(raw, { links: makeLinks({ base: '../', p: raw.property.id, propertyId: raw.property.id }), ...o })
 
 test('grid spans never leave a hole', () => {
@@ -36,8 +43,11 @@ test('rangeLabel compresses runs of levels', () => {
   assert.deepEqual(rangeLabel([5, 3, 4, 9, 11, 12]), [[3, 5], [9], [11, 12]])
 })
 
-test('the Aurelle file passes the data checks and the site checks', () => {
-  assert.deepEqual(validate(aurelle()).errors, [])
+test('the Aurelle file passes the data checks and the site checks, as the tour and as the classic page', () => {
+  assert.deepEqual(validate(aurelleFile()).errors, [])
+  const t = validateSite(aurelleFile())
+  assert.deepEqual(t.errors, [])
+  assert.deepEqual(t.warnings, ['no site.brochure: Download brochure is left out until an approved PDF exists'])
   const v = validateSite(aurelle())
   assert.deepEqual(v.errors, [])
   assert.deepEqual(v.warnings, [])
@@ -197,5 +207,5 @@ test('a file without the new blocks keeps the original page (Calder)', () => {
 
 test('the served tower page is the current prerender (rebuild with tools/tower-site.mjs build --out public/explorer/tower)', () => {
   const served = readFileSync(new URL('../public/explorer/tower/index.html', import.meta.url), 'utf8')
-  assert.equal(served, buildStatic(aurelle(), { key: 'aurelle' }))
+  assert.equal(served, buildStatic(aurelleFile(), { key: 'aurelle' }))
 })

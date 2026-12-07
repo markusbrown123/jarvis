@@ -1,0 +1,371 @@
+// The tower as one connected architectural tour (`site.mode: "tour"`): five chapters, each a scroll-driven camera
+// scene that settles into a calm, readable panel with one useful action. Pure: markup and checks only, runs in Node
+// for the prerender. The browser side (camera, selection, compare) is tourplay.mjs.
+//
+//   arrival       street level to the entry to the lobby (matched stills); Explore residences straight away
+//   architecture  rise along the façade, settle on a detail; each material opens a short explanation
+//   residences    the moving tower becomes a stable elevation drawing; pick a floor, open its plan, compare, inquire
+//   inside        the chosen residence's rooms; the choice is carried into the inquiry form
+//   visit         the view from a residence window resolves into the location and Request a viewing
+import { esc, fillPath, renderInquirySection } from './landing.mjs'
+
+export const TOUR = ['arrival', 'architecture', 'residences', 'inside', 'visit']
+
+export const TOUR_COPY = {
+  navArrival: 'Arrival',
+  navArchitecture: 'Architecture',
+  navResidences: 'Residences',
+  navInside: 'Inside',
+  navVisit: 'Visit',
+  navContact: 'Contact',
+  explore: 'Explore residences',
+  floorsLabel: 'Floors',
+  floorsHint: 'Select a floor to see its residence. Up and down arrows move between floors.',
+  selected: 'Selected residence',
+  planDetails: 'Floor plan and details',
+  seeInside: 'See inside',
+  inquire: 'Inquire',
+  outdoor: 'Outdoor',
+  compareTitle: 'Compare the available residences',
+  compareLede: 'Sort by bedrooms, area or outdoor space. Select a row to make it your residence for the rest of the tour.',
+  sortBy: 'Sort by',
+  colFloor: 'Floor',
+  colResidence: 'Residence',
+  colBeds: 'Beds',
+  colArea: 'Area',
+  colBaths: 'Baths',
+  colOutdoor: 'Outdoor',
+  colPrice: 'Price',
+  select: 'Select',
+  selectedMark: 'Selected',
+  none: 'No residences are available right now.',
+  insideFor: 'Inside {residence}',
+  insideRooms: 'The rooms',
+  change: 'Choose another floor',
+  walk: 'Walk this residence',
+  viewing: 'Request a viewing',
+  brochure: 'Download brochure',
+  amenityFloor: 'Amenity floor',
+  crown: 'Crown',
+  illustrative: 'Illustrative',
+  materialsTitle: 'What it is made of',
+}
+
+const pad2 = (n) => String(n).padStart(2, '0')
+
+/** The tour's own data, resolved against the model: images, chapters, the default residence, outdoor space. */
+export function tourModel(m) {
+  const t = m.site.tour ?? {}
+  const c = { ...TOUR_COPY, ...(t.copy ?? {}) }
+  const img = (key) => {
+    const i = (t.images ?? {})[key]
+    if (!i) return null
+    return { key, src: m.asset(i.src), small: i.small ? m.asset(i.small) : null, alt: i.alt ?? '', w: i.size?.[0] ?? 2000, h: i.size?.[1] ?? 1131, caption: i.caption ?? '' }
+  }
+  const units = [...m.ix.units.values()]
+  const outdoorOf = (u) => m.p.types?.[u.typeKey]?.outdoor ?? null
+  const available = units.filter((u) => u.status === 'available').sort((a, b) => a.level - b.level)
+  const pick = t.residences?.defaultLevel != null ? units.find((u) => u.level === t.residences.defaultLevel) : null
+  const selected = pick ?? (m.walkUnit?.status === 'available' ? m.walkUnit : null) ?? available[0] ?? units[0] ?? null
+  return { t, c, img, units, available, outdoorOf, selected }
+}
+
+const imgTag = (x, { eager = false, cls = '', sizes = '100vw', alt } = {}) =>
+  x
+    ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(x.small ?? x.src)}"${x.small ? ` srcset="${esc(x.small)} 960w, ${esc(x.src)} ${x.w}w" sizes="${esc(sizes)}"` : ''} alt="${esc(alt ?? x.alt)}" width="${x.w}" height="${x.h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" draggable="false">`
+    : ''
+
+// One camera frame: an image and the camera keys it moves through ({at:[x,y] of the image, z: zoom, s:[x,y] of the screen}).
+function frame(x, keys, { from, to, key = false, eager = false, decorative = true } = {}) {
+  if (!x) return ''
+  return `<div class="t-frame${key ? ' key' : ''}" data-in="${from}" data-out="${to}" data-w="${x.w}" data-h="${x.h}" data-keys="${esc(JSON.stringify(keys))}" style="--fx:${((keys[0]?.at?.[0] ?? 0.5) * 100).toFixed(1)}%;--fy:${((keys[0]?.at?.[1] ?? 0.5) * 100).toFixed(1)}%"><div class="t-world">${imgTag(x, { eager, alt: decorative ? '' : undefined })}</div></div>`
+}
+
+const cap = (from, to, eyebrow, text) => `<p class="t-cap" data-in="${from}" data-out="${to}" aria-hidden="true">${eyebrow ? `<span>${esc(eyebrow)}</span>` : ''}${esc(text)}</p>`
+const chHead = (n, eyebrow, title, id) => `<p class="eyebrow"><i>${esc(pad2(n))}</i><span>${esc(eyebrow)}</span></p><h2 id="${id}">${esc(title)}</h2>`
+const anchor = (id, at) => `<span class="t-anchor" id="${id}" data-at="${at}"></span>`
+
+// ------------------------------------------------------------------------------- 1. arrival
+export function renderArrival(m, tm) {
+  const a = tm.t.arrival ?? {}
+  const c = tm.c
+  const frames = a.frames ?? []
+  const n = Math.max(1, frames.length)
+  const end = 0.86
+  const seg = end / n
+  const body = frames.map((f, i) => frame(tm.img(f.image), f.keys ?? [{ at: [0.5, 0.5], z: 1 }, { at: [0.5, 0.5], z: 1.2 }], { from: (i * seg).toFixed(3), to: ((i + 1) * seg).toFixed(3), key: i === 0, eager: i === 0 })).join('')
+  const caps = frames.map((f, i) => (f.caption ? cap((i * seg + seg * 0.25).toFixed(3), ((i + 1) * seg - 0.02).toFixed(3), f.eyebrow, f.caption) : '')).join('')
+  const facts = m.facts.length ? `<dl class="t-facts">${m.facts.map((x) => `<div><dd class="num">${esc(x.value)}</dd><dt>${esc(x.label)}</dt></div>`).join('')}</dl>` : ''
+  const am = m.amenities.length ? `<ul class="t-amen">${m.amenities.map((x) => `<li><span class="num">${esc(`${m.c.level} ${x.level}`)}</span><b>${esc(x.name)}</b><span>${esc(x.blurb)}</span></li>`).join('')}</ul>` : ''
+  return `<section class="t-ch t-arrival" data-sec="t-arrival" aria-labelledby="t-hero-title">
+  ${anchor('top', 0)}
+  <div class="t-scene" data-len="300" data-len-m="190">
+    <div class="t-stage">
+      ${body}
+      <div class="t-shade" aria-hidden="true"></div>
+      ${caps}
+      <div class="t-hero-copy" data-in="0" data-out="0.16">
+        <p class="eyebrow plain">${esc(fillPath(a.eyebrow ?? m.c.heroEyebrow, m.textCtx))}</p>
+        <h1 id="t-hero-title">${esc(fillPath(a.title ?? m.c.heroTitle, m.textCtx))}</h1>
+        <p class="lede">${esc(fillPath(a.lede ?? m.c.heroSub, m.textCtx))}</p>
+        <div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a><a class="btn ghost" href="#inquiry">${esc(m.c.navInquire)}</a></div>
+      </div>
+      ${m.concept ? `<p class="t-tag">${esc(m.c.conceptTag)}</p>` : ''}
+      <p class="t-cue" aria-hidden="true"><span>${esc(m.c.scrollCue)}</span><i></i></p>
+    </div>
+  </div>
+  <div class="t-panel t-arrival-panel">
+    <div class="t-panel-head">${chHead(1, a.panelEyebrow ?? c.navArrival, fillPath(a.panelTitle ?? '', m.textCtx), 't-arrival-title')}${a.panelBody ? `<p class="lede">${esc(fillPath(a.panelBody, m.textCtx))}</p>` : ''}<div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a></div></div>
+    <div class="t-panel-side">${facts}${am}</div>
+  </div>
+</section>`
+}
+
+// ------------------------------------------------------------------------------- 2. architecture
+export function renderArchitectureTour(m, tm) {
+  const a = { ...(m.architecture ?? {}), ...(tm.t.architecture ?? {}) }
+  const c = tm.c
+  const frames = a.frames ?? []
+  const n = Math.max(1, frames.length)
+  const end = 0.88
+  const seg = end / n
+  const body = frames.map((f, i) => frame(tm.img(f.image), f.keys ?? [{ at: [0.5, 0.5], z: 1 }], { from: (i * seg).toFixed(3), to: ((i + 1) * seg).toFixed(3), key: i === n - 1 })).join('')
+  const caps = frames.map((f, i) => (f.caption ? cap((i * seg + seg * 0.2).toFixed(3), ((i + 1) * seg - 0.02).toFixed(3), f.eyebrow, fillPath(f.caption, m.textCtx)) : '')).join('')
+  const mats = (a.materials ?? [])
+    .map((x, i) => `<details class="t-mat"${i === 0 ? ' open' : ''}><summary><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<i aria-hidden="true"></i></summary>${x.text ? `<p>${esc(x.text)}</p>` : ''}</details>`)
+    .join('')
+  return `<section class="t-ch t-arch" data-sec="t-architecture" aria-labelledby="t-arch-title">
+  ${anchor('architecture', 0)}
+  <div class="t-scene" data-len="280" data-len-m="170">
+    <div class="t-stage">${body}<div class="t-shade" aria-hidden="true"></div>${caps}
+      <div class="t-ch-title" data-in="0" data-out="0.3"><p class="eyebrow"><i>02</i><span>${esc(a.eyebrow ?? c.navArchitecture)}</span></p></div>
+    </div>
+  </div>
+  <div class="t-panel t-arch-panel">
+    <div class="t-panel-head">${chHead(2, a.eyebrow ?? c.navArchitecture, fillPath(a.title ?? '', m.textCtx), 't-arch-title')}${a.body ? `<p class="lede">${esc(fillPath(a.body, m.textCtx))}</p>` : ''}</div>
+    <div class="t-panel-side"><p class="eyebrow plain">${esc(c.materialsTitle)}</p><div class="t-mats">${mats}</div></div>
+  </div>
+</section>`
+}
+
+// ------------------------------------------------------------------------------- 3. residences
+const statusText = (m, u) => (u.status === 'available' ? (u.price != null ? m.f.priceShort(u.price) : m.c.priceOnRequest) : m.f.status(u.status))
+const outdoorText = (m, o) => (o ? `${o.kind ?? ''}${o.area ? `${o.kind ? ', ' : ''}${m.f.area(o.area)}` : ''}` : '—')
+
+/** The elevation drawing: one button per residence floor, positioned by the same floor edges as the photograph. */
+export function renderElevation(m, tm, selectedId) {
+  const tw = m.p.hero.tower
+  const edges = tw.edges
+  const e0 = edges[0]
+  const eN = edges.at(-1)
+  const span = eN - e0
+  const levels = [...m.ix.floors].sort((a, b) => b.level - a.level)
+  const n = levels.length
+  const ar = (((tw.x[1] - tw.x[0]) * m.p.hero.size[0]) / (span * m.p.hero.size[1])).toFixed(4)
+  const rows = levels
+    .map((fl, i) => {
+      const top = (((edges[i] - e0) / span) * 100).toFixed(3)
+      const h = (((edges[i + 1] - edges[i]) / span) * 100).toFixed(3)
+      const u = fl.resolved?.[0]
+      const style = `top:${top}%;height:${h}%`
+      if (!u) return `<div class="t-fl amen" style="${style}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></div>`
+      const on = String(u.id) === String(selectedId)
+      const label = `${m.c.floor} ${u.level}, ${u.name}, ${m.f.beds(u.beds)}, ${m.f.area(u.area)}, ${statusText(m, u)}`
+      return `<button type="button" class="t-fl" data-s="${esc(u.status)}" data-unit="${esc(u.id)}" data-act="t-pick" style="${style}" aria-pressed="${on}" aria-label="${esc(label)}" tabindex="${on ? 0 : -1}"><span class="lv num">${esc(pad2(fl.level))}</span><span class="tip num">${esc(`${m.c.floor} ${u.level} · ${statusText(m, u)}`)}</span></button>`
+    })
+    .join('')
+  return `<div class="t-elev" role="group" aria-label="${esc(tm.c.floorsLabel)}" aria-describedby="t-elev-hint" style="--ar:${ar};--n:${n}"><div class="t-elev-lines" aria-hidden="true"></div>${rows}</div><p class="sr" id="t-elev-hint">${esc(tm.c.floorsHint)}</p>`
+}
+
+/** The selected residence: what it is, its plan, and the three things to do next. */
+export function renderSelection(m, tm, unitId) {
+  const u = m.ix.units.get(String(unitId))
+  if (!u) return ''
+  const c = tm.c
+  const o = tm.outdoorOf(u)
+  const open = u.status === 'available'
+  const price = open ? (u.price != null ? `<p class="t-price num"><span>${esc(m.c.priceFrom)}</span> <b>${esc(m.f.price(u.price))}</b></p>` : `<p class="t-price"><b>${esc(m.c.priceOnRequest)}</b></p><p class="t-note">${esc(m.c.pendingNote)}</p>`) : `<p class="t-price"><span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span></p>`
+  return `<p class="eyebrow plain">${esc(c.selected)}</p>
+<p class="t-sel-floor num">${esc(`${m.c.floor} ${u.level}`)}${m.full ? ` · ${esc(m.c.wholeFloor)}` : ''}${u.elevation != null ? ` · ${esc(m.c.elevation)} ${esc(m.f.elev(u.elevation))}` : ''}</p>
+<h3 class="t-sel-name">${esc(u.name)}</h3>
+${price}
+<dl class="t-spec num"><div><dt>${esc(c.colBeds)}</dt><dd>${esc(m.f.beds(u.beds))}</dd></div><div><dt>${esc(c.colBaths)}</dt><dd>${esc(m.f.baths(u.baths))}</dd></div><div><dt>${esc(c.colArea)}</dt><dd>${esc(m.f.area(u.area))}</dd></div><div><dt>${esc(c.outdoor)}</dt><dd>${esc(outdoorText(m, o))}</dd></div></dl>
+${u.view ? `<p class="t-view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
+${u.image ? `<a class="t-plan" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog" aria-label="${esc(`${c.planDetails}: ${m.c.floor} ${u.level}`)}"><img src="${esc(m.asset(u.image))}" alt="" loading="lazy" decoding="async"><span>${esc(c.illustrative)}</span></a>` : ''}
+<div class="cta"><a class="btn ghost small" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog">${esc(c.planDetails)}</a><a class="btn ghost small" href="#inside">${esc(c.seeInside)}</a>${u.status !== 'sold' ? `<a class="btn primary small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}</div>`
+}
+
+export const SORTS = ['level', 'beds', 'area', 'outdoor', 'price']
+
+/** Every available residence side by side, sortable; on a phone it reads as a simple list. */
+export function renderCompare(m, tm, sortKey = 'level', selectedId) {
+  const c = tm.c
+  const val = {
+    level: (u) => u.level,
+    beds: (u) => u.beds,
+    area: (u) => u.area,
+    outdoor: (u) => tm.outdoorOf(u)?.area ?? 0,
+    price: (u) => u.price ?? Infinity,
+  }
+  const key = SORTS.includes(sortKey) ? sortKey : 'level'
+  const rows = [...tm.available].sort((a, b) => (key === 'level' || key === 'price' ? val[key](a) - val[key](b) : val[key](b) - val[key](a) || a.level - b.level))
+  if (!rows.length) return `<p class="t-empty">${esc(c.none)}</p>`
+  const th = (k, label) => `<th scope="col"${k === key ? ' aria-sort="' + (k === 'level' || k === 'price' ? 'ascending' : 'descending') + '"' : ''}><button type="button" data-act="t-sort" data-k="${k}" aria-pressed="${k === key}">${esc(label)}<i aria-hidden="true"></i></button></th>`
+  return `<table class="t-cmp num"><caption class="sr">${esc(c.compareTitle)}</caption>
+<thead><tr>${th('level', c.colFloor)}<th scope="col">${esc(c.colResidence)}</th>${th('beds', c.colBeds)}${th('area', c.colArea)}${th('outdoor', c.colOutdoor)}${th('price', c.colPrice)}<th scope="col"><span class="sr">${esc(m.c.details)}</span></th></tr></thead>
+<tbody>${rows
+    .map((u) => {
+      const on = String(u.id) === String(selectedId)
+      return `<tr data-unit="${esc(u.id)}"${on ? ' class="on"' : ''}><th scope="row"><button type="button" class="t-row-pick" data-act="t-pick" data-unit="${esc(u.id)}" data-scroll="1" aria-pressed="${on}"><span class="num">${esc(`${m.c.floor} ${u.level}`)}</span><span class="t-row-mark">${esc(on ? c.selectedMark : c.select)}</span></button></th><td class="nm">${esc(u.name)}</td><td data-l="${esc(c.colBeds)}">${esc(m.f.beds(u.beds))}</td><td data-l="${esc(c.colArea)}">${esc(m.f.area(u.area))}</td><td data-l="${esc(c.colOutdoor)}">${esc(outdoorText(m, tm.outdoorOf(u)))}</td><td data-l="${esc(c.colPrice)}" class="pr">${esc(u.price != null ? m.f.priceShort(u.price) : m.c.priceOnRequest)}</td><td class="go"><a href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog" aria-label="${esc(`${m.c.details}: ${m.c.floor} ${u.level}`)}">${esc(m.c.details)}</a><a href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}" aria-label="${esc(`${c.inquire}: ${m.c.floor} ${u.level}`)}">${esc(c.inquire)}</a></td></tr>`
+    })
+    .join('')}</tbody></table>`
+}
+
+export function renderResidencesTour(m, tm) {
+  const r = tm.t.residences ?? {}
+  const c = tm.c
+  const hero = { src: m.asset(m.p.hero.image), small: null, alt: m.p.hero.alt, w: m.p.hero.size[0], h: m.p.hero.size[1] }
+  const tw = m.p.hero.tower
+  const mid = (tw.edges[0] + tw.edges.at(-1)) / 2
+  const keys = r.keys ?? [
+    { at: [0.5, 0.56], z: 1.3 },
+    { at: [0.5, mid], z: 0.94 },
+    { at: [0.5, mid], z: 0.94, s: [0.3, 0.53], free: true },
+  ]
+  const sel = tm.selected?.id
+  return `<section class="t-ch t-res" data-sec="t-residences" aria-labelledby="t-res-title" data-tower="${esc(JSON.stringify({ x: tw.x, e0: tw.edges[0], eN: tw.edges.at(-1) }))}">
+  ${anchor('residences', 0.84)}
+  <div class="t-scene" data-len="380" data-len-m="0">
+    <div class="t-stage">
+      ${frame(hero, keys, { from: '0', to: '0.74', key: true })}
+      <div class="t-shade" aria-hidden="true"></div>
+      ${cap('0.06', '0.36', r.eyebrow ?? c.navResidences, fillPath(r.caption ?? '', m.textCtx))}
+      <div class="t-res-ui">
+        <div class="t-res-head">${chHead(3, r.eyebrow ?? c.navResidences, fillPath(r.title ?? c.navResidences, m.textCtx), 't-res-title')}${r.body ? `<p class="lede">${esc(fillPath(r.body, m.textCtx))}</p>` : ''}</div>
+        <div class="t-elev-wrap">${renderElevation(m, tm, sel)}</div>
+        <div class="t-sel" id="t-sel" aria-live="polite">${sel != null ? renderSelection(m, tm, sel) : ''}</div>
+      </div>
+    </div>
+  </div>
+  <div class="t-panel t-compare" id="compare">
+    <div class="t-panel-head"><p class="eyebrow plain">${esc(c.navResidences)}</p><h3>${esc(c.compareTitle)}</h3><p class="lede">${esc(c.compareLede)}</p></div>
+    <div class="t-cmp-wrap" id="t-cmp">${renderCompare(m, tm, 'level', sel)}</div>
+  </div>
+</section>`
+}
+
+// ------------------------------------------------------------------------------- 4. inside
+/** The chosen residence's rooms as camera frames, and the panel under them. Re-rendered when the choice changes. */
+export function renderInsideStage(m, tm, unitId) {
+  const u = m.ix.units.get(String(unitId))
+  const rooms = (u?.rooms ?? []).filter((x) => x.image)
+  const n = Math.max(1, rooms.length)
+  const end = 0.9
+  const seg = end / n
+  const frames = rooms
+    .map((x, i) => frame({ src: m.asset(x.image), small: null, alt: x.alt ?? x.name, w: 1600, h: 1000 }, [{ at: [0.5, 0.5], z: 1.12 }, { at: [0.5, 0.5], z: 1 }], { from: (i * seg).toFixed(3), to: ((i + 1) * seg).toFixed(3), key: i === 0 }))
+    .join('')
+  const caps = rooms.map((x, i) => cap((i * seg + seg * 0.15).toFixed(3), ((i + 1) * seg - 0.03).toFixed(3), `${m.c.floor} ${u.level} · ${x.name}`, x.blurb ?? '')).join('')
+  return `${frames}<div class="t-shade" aria-hidden="true"></div>${caps}<p class="t-corner">${esc(tm.c.illustrative)}</p>`
+}
+
+export function renderInsidePanel(m, tm, unitId) {
+  const u = m.ix.units.get(String(unitId))
+  if (!u) return ''
+  const c = tm.c
+  const i = tm.t.inside ?? {}
+  const rooms = (u.rooms ?? []).map((r) => `<li><span>${esc(r.name)}</span>${r.size ? `<span class="num">${esc(m.f.dims(r.size))}</span>` : ''}</li>`).join('')
+  return `<div class="t-panel-head">${chHead(4, i.eyebrow ?? c.navInside, fillPath(c.insideFor, { residence: `${m.c.floor} ${u.level}, ${u.name}` }), 't-inside-title')}${i.body ? `<p class="lede">${esc(fillPath(i.body, m.textCtx))}</p>` : ''}
+  <div class="cta">${u.status !== 'sold' ? `<a class="btn primary" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(m.c.inquireUnit)}</a>` : ''}${m.full ? `<a class="btn ghost" href="${esc(m.links.walk(u.id))}">${esc(c.walk)}</a>` : ''}<a class="btn ghost" href="#residences">${esc(c.change)}</a></div></div>
+  <div class="t-panel-side">${rooms ? `<p class="eyebrow plain">${esc(c.insideRooms)}</p><ul class="t-rooms num">${rooms}</ul>` : ''}</div>`
+}
+
+export function renderInside(m, tm) {
+  const sel = tm.selected?.id
+  return `<section class="t-ch t-inside" data-sec="t-inside" aria-labelledby="t-inside-title">
+  ${anchor('inside', 0)}
+  <div class="t-scene" data-len="280" data-len-m="180"><div class="t-stage" id="t-inside-stage">${sel != null ? renderInsideStage(m, tm, sel) : ''}</div></div>
+  <div class="t-panel t-inside-panel" id="t-inside-panel">${sel != null ? renderInsidePanel(m, tm, sel) : ''}</div>
+</section>`
+}
+
+// ------------------------------------------------------------------------------- 5. visit
+export function renderVisitTour(m, tm) {
+  const v = { ...(m.neighbourhood ?? {}), ...(tm.t.visit ?? {}) }
+  const c = tm.c
+  const x = tm.img(v.image ?? 'window')
+  const places = (v.places ?? []).map((p) => `<li><b>${esc(p.name)}</b>${p.note ? `<span>${esc(p.note)}</span>` : ''}</li>`).join('')
+  const brochure = m.site.brochure?.href ? `<a class="btn ghost" href="${esc(m.site.brochure.href)}" download>${esc(c.brochure)}</a>` : ''
+  return `<section class="t-ch t-visit" data-sec="t-visit" aria-labelledby="t-visit-title">
+  ${anchor('visit', 0.86)}
+  <div class="t-scene" data-len="260" data-len-m="170">
+    <div class="t-stage">
+      ${frame(x, v.keys ?? [{ at: [0.5, 0.4], z: 1.5 }, { at: [0.5, 0.5], z: 1 }], { from: '0', to: '0.7', key: true })}
+      <div class="t-shade" aria-hidden="true"></div>
+      ${v.caption ? cap('0.08', '0.5', v.captionEyebrow ?? c.navVisit, fillPath(v.caption, m.textCtx)) : ''}
+      <div class="t-visit-card" data-in="0.66" data-out="1">
+        ${chHead(5, v.eyebrow ?? c.navVisit, fillPath(v.title ?? '', m.textCtx), 't-visit-title')}
+        ${v.body ? `<p class="lede">${esc(fillPath(v.body, m.textCtx))}</p>` : ''}
+        ${places ? `<ul class="t-places">${places}</ul>` : ''}
+        <div class="cta"><a class="btn primary" href="#inquiry" data-act="viewing">${esc(c.viewing)}</a>${brochure}</div>
+      </div>
+    </div>
+  </div>
+</section>`
+}
+
+const TOUR_RENDER = { arrival: renderArrival, architecture: renderArchitectureTour, residences: renderResidencesTour, inside: renderInside, visit: renderVisitTour }
+
+export function renderTourHeader(m, tm) {
+  const c = tm.c
+  const nav = [
+    ['architecture', c.navArchitecture],
+    ['residences', c.navResidences],
+    ['inside', c.navInside],
+    ['visit', c.navVisit],
+  ].filter(([id]) => tm.sections.includes(id))
+  return `<header class="lp-top" id="lp-top">
+  <a class="brand" href="#top" aria-label="${esc(m.P.name)}"><b>${esc(m.P.name)}</b><span>${esc(m.P.location ?? '')}</span></a>
+  <nav id="lp-nav" data-nav aria-label="${esc(m.c.menu)}">${nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('')}<a href="#inquiry">${esc(c.navContact)}</a></nav>
+  <div class="seg unit-toggle" role="group" aria-label="Units"><button type="button" data-act="units" data-v="ft" aria-pressed="true">${esc(m.c.ft)}</button><button type="button" data-act="units" data-v="m" aria-pressed="false">${esc(m.c.m)}</button></div>
+  <a class="btn primary small" href="#inquiry">${esc(m.c.navInquire)}</a>
+  <button type="button" class="lp-menu" data-nav-toggle="(max-width: 1000px)" aria-controls="lp-nav" aria-expanded="false"><span class="sr">${esc(m.c.menuOpen)}</span><i></i><i></i></button>
+</header>`
+}
+
+/** The whole tour page body (what goes inside #app). */
+export function renderTourPage(m, { header, footer }) {
+  const tm = tourModel(m)
+  tm.sections = (tm.t.sections ?? TOUR).filter((s) => TOUR.includes(s))
+  const c = tm.c
+  const body = tm.sections.map((s) => TOUR_RENDER[s](m, tm)).join('\n')
+  return `<a class="skip" href="#main">${esc(m.c.skip)}</a>
+${renderTourHeader(m, tm)}
+<main id="main" class="t-tour" data-selected="${esc(tm.selected?.id ?? '')}">
+${body}
+${renderInquirySection(m)}
+</main>
+${footer(m)}
+<nav class="lp-dock" aria-label="${esc(m.c.quickActions)}"><a class="btn ghost small" href="#residences">${esc(c.navResidences)}</a><a class="btn primary small" href="#inquiry">${esc(m.c.navInquire)}</a></nav>
+<dialog class="lp-res" id="lp-res" aria-labelledby="lp-res-title"><button type="button" class="lp-res-x" data-act="res-close" aria-label="${esc(m.c.close)}">×</button><div class="lp-res-body"></div></dialog>`
+}
+
+// ------------------------------------------------------------------------------- checks
+export function validateTour(raw, m) {
+  const errors = []
+  const warnings = []
+  const t = raw.site?.tour ?? {}
+  for (const s of t.sections ?? []) if (!TOUR.includes(s)) errors.push(`site.tour.sections: "${s}" is not a chapter (${TOUR.join(', ')})`)
+  const imgs = t.images ?? {}
+  const need = (k, where) => k && !imgs[k] && errors.push(`${where}: image "${k}" is not in site.tour.images`)
+  ;(t.arrival?.frames ?? []).forEach((f, i) => need(f.image, `site.tour.arrival.frames[${i}]`))
+  ;(t.architecture?.frames ?? []).forEach((f, i) => need(f.image, `site.tour.architecture.frames[${i}]`))
+  need(t.visit?.image ?? 'window', 'site.tour.visit.image')
+  if (!(t.arrival?.frames ?? []).length) warnings.push('site.tour.arrival has no frames: the arrival opens on a blank stage')
+  for (const [k, i] of Object.entries(imgs)) if (!i.alt) warnings.push(`site.tour.images.${k} has no alt text`)
+  const tw = raw.hero?.tower
+  if (!tw?.edges || tw.edges.length !== (raw.floors ?? []).length + 1) errors.push('hero.tower.edges must have one more entry than there are floors: the elevation is drawn from them')
+  if (m) for (const u of m.ix.units.values()) if (u.status === 'available' && !m.p.types?.[u.typeKey]?.outdoor) warnings.push(`types.${u.typeKey} has no outdoor block: the compare table shows a dash`)
+  if (!raw.site?.brochure) warnings.push('no site.brochure: Download brochure is left out until an approved PDF exists')
+  return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] }
+}

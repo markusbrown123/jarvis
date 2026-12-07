@@ -63,7 +63,8 @@
     "detail": { "src": "img/detail.jpg", "small": "img/detail-960.jpg", "alt": "Detail where board-formed concrete meets charred timber cladding and a slim bronze window frame, in low morning light" },
     "loft": { "src": "img/loft.jpg", "small": "img/loft-960.jpg", "alt": "A converted brick warehouse loft with tall steel windows, a white oak floor, a folded steel stair and a long oak kitchen island" },
     "cabin": { "src": "img/cabin.jpg", "small": "img/cabin-960.jpg", "alt": "A small silver-larch writing studio among birch trees at dusk, its one large window glowing warm" },
-    "townhouse": { "src": "img/townhouse.jpg", "small": "img/townhouse-960.jpg", "alt": "A brick and glass rear extension opening onto a small planted garden, with a terrazzo kitchen inside" }
+    "townhouse": { "src": "img/townhouse.jpg", "small": "img/townhouse-960.jpg", "alt": "A brick and glass rear extension opening onto a small planted garden, with a terrazzo kitchen inside" },
+    "townhouseBefore": { "src": "img/townhouse-before.jpg", "small": "img/townhouse-before-960.jpg", "alt": "The same back wall before the work: a rotting lean-to, a small kitchen window and a back door onto a cracked, overgrown yard" }
   },
   "home": {
     "title": "Quiet buildings, made to last.",
@@ -198,7 +199,8 @@
       "facts": [
         { "label": "Type", "value": "Extension" },
         { "label": "Materials", "value": "Reclaimed brick, terrazzo, oak" }
-      ]
+      ],
+      "compare": { "before": "townhouseBefore", "after": "townhouse", "title": "What changed", "caption": "The same view from the end of the garden, before the work and after. Drag the line, or use the arrow keys." }
     }
   ],
   "seo": {

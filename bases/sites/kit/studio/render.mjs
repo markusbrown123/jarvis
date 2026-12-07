@@ -35,6 +35,7 @@ export function buildSite(raw) {
     href: href('project', p.slug),
     cover: img(p.cover),
     gallery: (p.gallery ?? [p.cover]).map(img),
+    compare: p.compare ? { ...p.compare, before: img(p.compare.before), after: img(p.compare.after) } : null,
     serviceName: services.find((s) => s.slug === p.service)?.name ?? p.category,
   }))
   return { raw, base, href, asset, img, services, projects, brand: raw.brand, home: raw.home ?? {}, contact: raw.contact ?? {}, inquiry: raw.inquiry ?? {} }
@@ -58,6 +59,7 @@ export function validateStudio(raw) {
     slugs.add(p.slug)
     need(p.cover, `projects.${p.slug}.cover`)
     for (const g of p.gallery ?? []) need(g, `projects.${p.slug}.gallery`)
+    if (p.compare) for (const k of ['before', 'after']) p.compare[k] ? need(p.compare[k], `projects.${p.slug}.compare.${k}`) : errors.push(`projects.${p.slug}.compare.${k} is missing`)
     if ((p.gallery ?? []).length < 3) warnings.push(`projects.${p.slug}: ${(p.gallery ?? []).length} photo(s); a case study reads best with 3 to 8`)
     if (p.service && !(raw.services ?? []).some((s) => s.slug === p.service)) errors.push(`projects.${p.slug}.service "${p.service}" is not a service`)
   }
@@ -240,13 +242,34 @@ export function renderProject(s, slug) {
   <dl class="st-facts rv">${facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
   <div class="st-story">${story.map(([t, body]) => `<section class="rv"><h2>${esc(t)}</h2><p>${esc(body)}</p></section>`).join('')}</div>
 </div></section>
+${compare(p)}
 ${p.gallery.length > 1 ? `<section class="st-sec st-sec-tight" aria-label="Photographs"><div class="st-wrap"><ul class="st-gallery">${p.gallery
   .slice(1)
   .map((g) => `<li class="rv"><a href="${esc(g.src)}" data-gallery="${esc(p.slug)}">${pic(g, { sizes: '(max-width: 700px) 100vw, 50vw' })}</a></li>`)
   .join('')}</ul></div></section>` : ''}
 </article>
-<nav class="st-next" aria-label="Next project"><a class="st-wrap" href="${esc(next.href)}"><span class="st-label">Next project</span><b>${esc(next.title)}</b>${arrow}</a></nav>
-${ctaBand(s, `Planning something like ${p.title}?`, s.home.ctaBody, p.service)}`
+${ctaBand(s, `Planning something like ${p.title}?`, s.home.ctaBody, p.service)}
+<nav class="st-next" aria-label="Next project"><a class="st-wrap" href="${esc(next.href)}"><span class="st-label">Next project</span><b>${esc(next.title)}</b>${arrow}</a></nav>`
+}
+
+/**
+ * The case study's proof when the project has one: the same view before and after, one over the other, with a range
+ * input as the handle (arrow keys, Home and End move it). Without the script the two photos sit side by side.
+ */
+function compare(p) {
+  const c = p.compare
+  if (!c) return ''
+  const b = c.beforeLabel ?? 'Before'
+  const a = c.afterLabel ?? 'After'
+  return `<section class="st-sec st-sec-tight" aria-labelledby="st-cmp-title"><div class="st-wrap st-cmp-wrap rv">
+  <div class="st-cmp-head"><h2 id="st-cmp-title">${esc(c.title ?? 'Before and after')}</h2>${c.caption ? `<p>${esc(c.caption)}</p>` : ''}</div>
+  <figure class="st-cmp" data-cmp style="--x:50%">
+    <div class="st-cmp-pane st-cmp-after">${pic(c.after, { sizes: '(max-width: 900px) 100vw, 1360px' })}<span class="st-cmp-tag">${esc(a)}</span></div>
+    <div class="st-cmp-pane st-cmp-before">${pic(c.before, { sizes: '(max-width: 900px) 100vw, 1360px' })}<span class="st-cmp-tag">${esc(b)}</span></div>
+    <span class="st-cmp-line" aria-hidden="true"><span></span></span>
+    <input class="st-cmp-range" type="range" min="0" max="100" step="1" value="50" aria-label="${esc(`${b} and ${a.toLowerCase()}: how much of the ${b.toLowerCase()} photo shows`)}" aria-valuetext="50% ${esc(b.toLowerCase())}" hidden>
+  </figure>
+</div></section>`
 }
 
 export function renderContact(s) {

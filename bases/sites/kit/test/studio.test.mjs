@@ -89,3 +89,20 @@ test('a rebrand needs only the data: name, colours, fonts and copy come from sit
   assert.ok(html.includes(esc('New "headline"')))
   for (const f of ['studio/render.mjs', 'public/studio/studio.js', 'public/studio/studio.css']) assert.ok(!/Hollis|Hudson/.test(readFileSync(join(KIT, f), 'utf8')), `${f} holds no sample brand text`)
 })
+
+test('a case study with compare shows the before and after as its proof, between the story and the inquiry action', () => {
+  const raw = sample()
+  const p = raw.projects.find((x) => x.compare)
+  assert.ok(p, 'the sample has a project with compare')
+  const html = buildPages(raw).find((x) => x.path === `work/${p.slug}/`).html
+  const at = (s) => html.indexOf(s)
+  assert.ok(at('st-case-cover') < at('st-story') && at('st-story') < at('data-cmp') && at('data-cmp') < at('class="st-band"') && at('class="st-band"') < at('class="st-next"'))
+  assert.match(html, /<input class="st-cmp-range" type="range" min="0" max="100"[^>]*aria-label="[^"]+"[^>]*hidden>/)
+  for (const k of ['before', 'after']) assert.ok(html.includes(raw.images[p.compare[k]].src), `${k} photo`)
+  const other = raw.projects.find((x) => !x.compare)
+  assert.ok(!buildPages(raw).find((x) => x.path === `work/${other.slug}/`).html.includes('data-cmp'), 'no compare, no slider')
+  delete p.compare.before
+  p.compare.after = 'nope'
+  const { errors } = validateStudio(raw)
+  assert.ok(errors.some((e) => /compare\.before is missing/.test(e)) && errors.some((e) => /compare\.after: image "nope"/.test(e)), errors.join(' | '))
+})

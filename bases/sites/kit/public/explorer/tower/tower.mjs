@@ -6,6 +6,7 @@ import { buildModel, makeLinks, renderPage, renderFacts, renderChapters, renderP
 import { mountInquiry, setTopic } from '../../shared/inquiry.mjs'
 import { mountNav } from '../../shared/nav.mjs'
 import { mountGallery } from '../../shared/gallery.mjs'
+import { mountTour } from './tourplay.mjs'
 
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -200,6 +201,8 @@ async function boot() {
     }
   })()
   reveal(app)
+  // the tour (site.mode "tour") runs its own scenes; everything else on this page (dialog, kit, form, menu) is shared
+  const tourApi = m.tour ? mountTour({ m, openResidence, inquireAbout, reduced }) : null
 
   // ------------------------------------------------------------------ header and hero
   // The hero is the first beat of the same scene as the climb: with scripts on it is pinned, and as the page scrolls the
@@ -207,7 +210,7 @@ async function boot() {
   const top = $('#lp-top')
   const heroSec = $('.lp-hero')
   const heroWorld = $('#lp-hero-world')
-  const heroImg = $('img', heroWorld ?? heroSec ?? document)
+  const heroImg = heroSec ? $('img', heroWorld ?? heroSec) : null
   const cue = $('#lp-cue')
   let heroCam = null
   const onScroll = () => {
@@ -555,6 +558,7 @@ ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` 
     }
     if ($('.lp-facts')) swap('facts', renderFacts(m))
     if (resDlg?.open && resUnit) $('.lp-res-body', resDlg).innerHTML = renderResidence(m, resUnit)
+    tourApi?.setModel(m)
   }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]')

@@ -1,4 +1,5 @@
 @import url("../../shared/parts.css");
+@import url("tour.css");
 /* The tower landing page. Colours, fonts, corner shape and letter-case all come from the `theme` block of the
    property file (tower.mjs sets the custom properties below), so a client's site changes by data, not by CSS. */
 :root {

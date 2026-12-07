@@ -15,7 +15,7 @@
   "disclosure": {
     "imagery": "placeholder",
     "concept": true,
-    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the residents' lounge and the quay are AI-generated concept images; the room and plan pictures are still illustrated placeholders, not photographs or renders of a real building.",
+    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the lobby, the facade detail, the residents' lounge, the view from a residence and the quay are AI-generated concept images; the room and plan pictures are still illustrated placeholders, not photographs or renders of a real building.",
     "label": "Concept demo · fictional building · AI-generated exterior and amenity views, illustrated interiors"
   },
   "booking": {
@@ -288,7 +288,11 @@
       ],
       "exposure": [
         "East"
-      ]
+      ],
+      "outdoor": {
+        "kind": "Loggia",
+        "area": 240
+      }
     },
     "B": {
       "name": "The Meridian Residence",
@@ -452,7 +456,11 @@
       "exposure": [
         "South",
         "East"
-      ]
+      ],
+      "outdoor": {
+        "kind": "Two balconies",
+        "area": 410
+      }
     },
     "P": {
       "name": "The Crown Penthouse",
@@ -642,7 +650,11 @@
         "East",
         "South",
         "North"
-      ]
+      ],
+      "outdoor": {
+        "kind": "Wraparound terrace",
+        "area": 1350
+      }
     }
   },
   "floors": [
@@ -950,15 +962,23 @@
       "materials": [
         {
           "name": "Honed travertine",
-          "note": "The podium, the canopy and the lobby floor"
+          "note": "The podium, the canopy and the lobby floor",
+          "text": "Travertine is a limestone laid down by mineral springs. Honed rather than polished, its matte face stays sure underfoot when wet and warms in tone as it weathers."
         },
         {
           "name": "Bronze-finish frames",
-          "note": "The lobby glazing and the entrance doors"
+          "note": "The lobby glazing and the entrance doors",
+          "text": "The doors and the lobby glass sit in slim frames with a bronze finish, so the base reads warm against the stone at night. The same tone returns in the fins on every residence floor."
+        },
+        {
+          "name": "Fins and slab edges",
+          "note": "The lines of the tower",
+          "text": "Slim vertical fins between the glass panels and a stone edge at every floor give the tower its fine vertical rhythm, and shade the glass from the low morning and evening sun."
         },
         {
           "name": "Low-iron glass",
-          "note": "Floor to ceiling on every residence floor"
+          "note": "Floor to ceiling on every residence floor",
+          "text": "Ordinary glass has a green cast from the iron in it. Low-iron glass is clearer and truer in colour, which matters when a whole wall of the living room is glass."
         }
       ]
     },
@@ -999,6 +1019,209 @@
           "note": "Open water to the south-east, the view from the Meridian homes."
         }
       ]
+    },
+    "mode": "tour",
+    "tour": {
+      "sections": [
+        "arrival",
+        "architecture",
+        "residences",
+        "inside",
+        "visit"
+      ],
+      "images": {
+        "quay": {
+          "src": "img/quay.jpg",
+          "small": "img/quay-960.jpg",
+          "size": [
+            2000,
+            1131
+          ],
+          "alt": "Aurelle Tower seen across the marina from the quay promenade at blue hour",
+          "caption": "The quay promenade. AI-generated concept image."
+        },
+        "entrance": {
+          "src": "img/entrance.jpg",
+          "small": "img/entrance-960.jpg",
+          "size": [
+            2000,
+            1131
+          ],
+          "alt": "The entrance of Aurelle Tower at blue hour, seen at eye level from the motor court: a travertine podium, a double-height lobby lit warm behind bronze-framed glass, a slim stone canopy and palms in stone planters",
+          "caption": "The motor court and canopy. AI-generated concept image."
+        },
+        "lobby": {
+          "src": "img/lobby.jpg",
+          "small": "img/lobby-960.jpg",
+          "size": [
+            2000,
+            1131
+          ],
+          "alt": "The double-height lobby of Aurelle Tower: travertine columns, a walnut wall behind a long stone concierge desk, bronze pendant lights, and the marina through the glass",
+          "caption": "The lobby. AI-generated concept image."
+        },
+        "hero": {
+          "src": "img/hero.jpg",
+          "size": [
+            2560,
+            1440
+          ],
+          "alt": "Aurelle Tower at blue hour: a slender glass tower with a stepped crown and a lit stone podium, rising from still water against a violet and peach sky"
+        },
+        "detail": {
+          "src": "img/detail.jpg",
+          "small": "img/detail-960.jpg",
+          "size": [
+            2000,
+            1131
+          ],
+          "alt": "Close view of the facade of Aurelle Tower at dusk: slim bronze fins, floor-to-ceiling glass with warm rooms behind, stone slab edges and glass balconies",
+          "caption": "The facade. AI-generated concept image."
+        },
+        "window": {
+          "src": "img/window.jpg",
+          "small": "img/window-960.jpg",
+          "size": [
+            2000,
+            1131
+          ],
+          "alt": "The view from a residence high in Aurelle Tower: a wall of floor-to-ceiling glass with bronze mullions over the harbor and the city skyline at dusk",
+          "caption": "The view from a residence. AI-generated concept image."
+        }
+      },
+      "arrival": {
+        "frames": [
+          {
+            "image": "quay",
+            "eyebrow": "The quay",
+            "caption": "The tower stands where the promenade meets the marina.",
+            "keys": [
+              {
+                "at": [
+                  0.5,
+                  0.6
+                ],
+                "z": 1
+              },
+              {
+                "at": [
+                  0.5,
+                  0.74
+                ],
+                "z": 1.38
+              }
+            ]
+          },
+          {
+            "image": "entrance",
+            "eyebrow": "The motor court",
+            "caption": "A stone canopy, bronze-framed glass and a lobby lit from within.",
+            "keys": [
+              {
+                "at": [
+                  0.5,
+                  0.62
+                ],
+                "z": 1.04
+              },
+              {
+                "at": [
+                  0.5,
+                  0.66
+                ],
+                "z": 1.6
+              }
+            ]
+          },
+          {
+            "image": "lobby",
+            "eyebrow": "The lobby",
+            "caption": "Double height, with a concierge desk and the marina behind the glass.",
+            "keys": [
+              {
+                "at": [
+                  0.5,
+                  0.52
+                ],
+                "z": 1.16
+              },
+              {
+                "at": [
+                  0.5,
+                  0.5
+                ],
+                "z": 1
+              }
+            ]
+          }
+        ],
+        "panelEyebrow": "Arrival",
+        "panelTitle": "A staffed lobby, a residents’ club, and {residences} homes above",
+        "panelBody": "Arrive by the motor court off the quay promenade. The concierge is at the desk day and night; the residents’ club is one floor up and the sky terrace is at the crown.",
+        "lede": "One residence on every floor, on the water at Meridian Quay. Scroll to arrive, or go straight to the residences."
+      },
+      "architecture": {
+        "frames": [
+          {
+            "image": "hero",
+            "eyebrow": "The facade",
+            "caption": "{floors} levels of low-iron glass between bronze fins, setting back into a stepped crown.",
+            "keys": [
+              {
+                "at": [
+                  0.5,
+                  0.86
+                ],
+                "z": 2.5
+              },
+              {
+                "at": [
+                  0.5,
+                  0.12
+                ],
+                "z": 2.5
+              }
+            ]
+          },
+          {
+            "image": "detail",
+            "eyebrow": "Up close",
+            "caption": "Bronze fins, a stone edge at every floor, and glass from floor to ceiling.",
+            "keys": [
+              {
+                "at": [
+                  0.5,
+                  0.5
+                ],
+                "z": 1.22
+              },
+              {
+                "at": [
+                  0.5,
+                  0.5
+                ],
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "residences": {
+        "eyebrow": "Residences",
+        "title": "Choose your floor",
+        "body": "Every residence is a whole floor. Select one on the drawing to see its plan, size, outdoor space and price where it is released.",
+        "caption": "From the tower to the drawing: every floor, one residence."
+      },
+      "inside": {
+        "eyebrow": "Inside",
+        "body": "The main rooms of the residence you chose. Interiors are illustrated placeholders until renders are approved."
+      },
+      "visit": {
+        "image": "window",
+        "caption": "The harbor and the skyline from a residence high in the tower.",
+        "captionEyebrow": "The view"
+      },
+      "copy": {}
     }
   }
 }

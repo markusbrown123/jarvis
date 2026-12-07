@@ -93,3 +93,18 @@ if (form) {
   } catch {}
   mountInquiry(form, { copy })
 }
+
+// case study before and after: the range input moves the line (pointer, touch and arrow keys alike)
+for (const fig of $$('[data-cmp]')) {
+  const range = $('.st-cmp-range', fig)
+  if (!range) continue
+  const word = ($('.st-cmp-before .st-cmp-tag', fig)?.textContent || 'before').toLowerCase()
+  const set = () => {
+    fig.style.setProperty('--x', `${range.value}%`)
+    range.setAttribute('aria-valuetext', `${range.value}% ${word}`)
+  }
+  range.hidden = false
+  fig.classList.add('on')
+  range.addEventListener('input', set)
+  set()
+}
