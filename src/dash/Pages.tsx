@@ -11,6 +11,7 @@ import { useTick } from './state'
 import { UsagePanel } from './Usage'
 import { PhonePanel } from './Phone'
 import { MemoryPanel } from './Memory'
+import { UpdateModeButton } from '../ui/UpdateMode'
 
 export function Needs() {
   const s = useHub((x) => x.state)
@@ -266,6 +267,7 @@ export function Settings() {
           <button className="btn" onClick={() => setPrefs({ immersive: true })}>
             Open the immersive voice view
           </button>
+          <UpdateModeButton />
         </section>
 
         <UsagePanel usage={s?.usage} />

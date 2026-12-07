@@ -42,6 +42,7 @@ import { planSendNow } from './lib/sendnow'
 import { isRepeat } from './lib/sendguard'
 import { probeCapabilities } from './lib/capabilities'
 import { env } from './config'
+import { setUpdateMode } from './lib/updatemode'
 
 /**
  * The conversation.
@@ -1014,6 +1015,9 @@ export default function App() {
           break
         case 'hands':
           void setHandsEnabled(Boolean((args as { enabled?: boolean })?.enabled))
+          break
+        case 'updatemode':
+          setUpdateMode(Boolean(a.enabled))
           break
         default:
           console.warn('[jarvis] unknown ui op:', op, args)

@@ -292,6 +292,15 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         },
       ),
       tool(
+        'update_mode',
+        'Update mode: the interface shows only the blue reactor on a black screen, with no intro and the microphone muted, and stays that way across page reloads. Use when Markus says "update mode on" (builds are about to restart and refresh everything) or "update mode off" (back to the normal interface and opening).',
+        { enabled: z.boolean() },
+        async ({ enabled }) => {
+          emit('updatemode', { enabled })
+          return ok(enabled ? 'Update mode is on: the screen goes to the reactor alone, muted.' : 'Update mode is off: the normal interface is coming back.')
+        },
+      ),
+      tool(
         'job_list',
         'List background and project jobs with their state, stage and last update.',
         { include_finished: z.boolean().optional() },
