@@ -8,6 +8,8 @@ import { cleanFeatures, cleanSiteBlock, resolveSite } from '../lib/clients.mjs'
 import { bookingFor, featuresOf, publicConfig, webhookSecretFor } from '../lib/sites.mjs'
 import { draftReminder } from '../lib/reminders.mjs'
 import admin from '../netlify/functions/admin.mjs'
+import { agreement, PLANS } from '../lib/agreement.mjs'
+import { kitShip } from '../../sitegen/sitegen.mjs'
 import chat from '../netlify/functions/chat.mjs'
 import site from '../netlify/functions/site.mjs'
 import booking from '../netlify/functions/booking.mjs'
@@ -145,4 +147,25 @@ test('publicConfig never carries the facts or the reminder', async () => {
   const c = await published()
   const cfg = publicConfig(await resolveSite(c.id))
   assert.deepEqual(Object.keys(cfg).sort(), ['accent', 'booking', 'contact', 'greeting', 'id', 'name', 'suggestions', 'thanks', 'theme'])
+})
+
+test('each package ships with the agreement plan that describes it: the middle one is sold as assistant and booking, with no follow-up promised', async () => {
+  const biz = JSON.parse((await import('node:fs')).readFileSync(new URL('../tools/example-business.json', import.meta.url), 'utf8'))
+  const ship = (pkg) => kitShip(biz, { package: pkg, kitUrl: 'https://kit.example', clientId: 'acme', bookingUrl: 'https://cal.com/acme/estimate' }).admin
+  assert.deepEqual(['site', 'bot', 'followup'].map((p) => ship(p).plan), ['launch', 'assist', 'premium'])
+  for (const p of ['site', 'bot', 'followup']) assert.ok(PLANS[ship(p).plan], `${p} maps to a real plan`)
+  const text = (plan) => JSON.stringify(agreement({ name: 'Acme', plan, oneTimeCents: 49900, monthlyCents: 4900 }))
+  assert.match(text('assist'), /Assistant & Booking/)
+  assert.match(text('assist'), /Calls booked from the site/)
+  assert.doesNotMatch(text('assist'), /follow-up drafted/)
+  assert.match(text('premium'), /follow-up drafted/)
+  assert.doesNotMatch(text('launch'), /assistant on the site/)
+  // the admin function takes the plan on create and on update while nothing is accepted
+  const c = await (await asAdmin({ name: 'Acme HVAC', plan: 'assist', oneTimeCents: 49900, monthlyCents: 4900 })).json()
+  assert.equal(c.plan, 'assist')
+  const u = await (await asAdmin({ id: c.id, plan: ship('followup').plan, features: ship('followup').features })).json()
+  assert.equal(u.plan, 'premium')
+  const bad = await asAdmin({ name: 'Acme', plan: 'gold', oneTimeCents: 1 })
+  assert.equal(bad.status, 400)
+  assert.match((await bad.json()).error, /launch\|assist\|premium/)
 })

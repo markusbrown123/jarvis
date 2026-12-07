@@ -18,6 +18,14 @@ export const PLANS = {
       'Changes to text and photos after launch, when you ask.',
     ],
   },
+  assist: {
+    label: 'Assistant & Booking',
+    scope: [
+      'Everything in Launch.',
+      'An assistant on the site that answers visitors from facts you approve, and takes their details when you can\'t pick up.',
+      'Calls booked from the site into your calendar.',
+    ],
+  },
   premium: {
     label: 'Premium',
     scope: [

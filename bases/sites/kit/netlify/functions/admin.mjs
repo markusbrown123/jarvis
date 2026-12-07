@@ -51,7 +51,7 @@ export default async (req) => {
     return json(200, await putClient(c))
   }
   const name = clean(b.name, 100)
-  if (!name || !PLANS[b.plan] || cents(b.oneTimeCents) === null || cents(b.monthlyCents ?? 0) === null) return json(400, { error: 'name, plan (launch|premium), oneTimeCents and monthlyCents (integers) required' })
+  if (!name || !PLANS[b.plan] || cents(b.oneTimeCents) === null || cents(b.monthlyCents ?? 0) === null) return json(400, { error: `name, plan (${Object.keys(PLANS).join('|')}), oneTimeCents and monthlyCents (integers) required` })
   const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36)}-${randomBytes(3).toString('hex')}`
   const c = {
     id,

@@ -21,7 +21,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { glyph, scene } from './art.mjs'
 import { accessibility, copyFor, privacyPolicy, STATES, terms } from './copy.mjs'
-import { featuresFor, siteBlock } from './kitconfig.mjs'
+import { featuresFor, siteBlock, PACKAGE_PLAN } from './kitconfig.mjs'
 import { BODY, look } from './look.mjs'
 import { voice } from './voice.mjs'
 
@@ -613,7 +613,7 @@ export function kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl, 
   const features = featuresFor(pkg)
   const kit = kitOption({ url: kitUrl, site: clientId, features, bookingUrl: features.booking ? bookingUrl : undefined, bookingLabel })
   const m = model(business, 'live', now)
-  const admin = { id: clientId, features }
+  const admin = { id: clientId, plan: PACKAGE_PLAN[pkg], features }
   if (features.assistant || features.booking) admin.site = siteBlock({ ...m, bookingLabel }, { bookingUrl: features.booking ? bookingUrl : undefined })
   return { build: kit, admin }
 }

@@ -75,10 +75,7 @@ support; follow-up a step above that. I have not put numbers on it: there is no 
 - **The packages are wired into the site template (2026-12-07):** `sitegen` builds a live site with the layers a package switches on, `kit/tools/ship.mjs` produces the site and the kit record for a client, the kit answers only for what the package includes, and JARVIS drafts follow-up only for the third package (`kit/README.md`, "Shipping a client site"). Tested: `kit/test/clientsite.test.mjs`, `engine/test/ship.test.mjs`, `bridge/test/sitekit-reminders.test.mjs`.
 - The assistant, booking webhook, lead capture, reminder drafting and agreement are built and tested in `kit/`; the
   Cal.com test booking passed live (2026-12-06). The kit itself is **not yet deployed** on Netlify.
-- `kit/lib/agreement.mjs` has two plans, `launch` and `premium`; the "premium" scope there is the third package. A
-  second, middle plan (assistant and booking, no follow-up) has to be added before the middle package can be sold, and the
-  admin function (`kit/netlify/functions/admin.mjs`) accepts only plans in that list. Small, tested change, held for the
-  "ship the kit with each site" milestone so the agreement is touched once.
+- `kit/lib/agreement.mjs` has three plans: `launch` (site), `assist` (assistant and booking) and `premium` (those plus follow-up). `PACKAGE_PLAN` in `sitegen/kitconfig.mjs` maps each package to its plan and `ship.mjs` writes it into `admin.json`; the price is per client record.
 - **Where follow-up drafts go** is not decided. Today JARVIS drafts onto Markus's Needs list for him to approve. That is right
   for his own site but does not scale to many trades clients, and Markus has said too many steps land on him. The agreement
   says the owner sends the follow-up. Options: (a) drafts emailed to the client owner, who sends them (needs the Resend key already listed in `kit/README.md`; the agreement's wording); (b) Markus's Needs list as now, fine for a handful of clients; (c) a small approve-and-send page for the owner. My lean is (a). Nothing is built either way.

@@ -13,6 +13,9 @@ export const PACKAGE_FEATURES = {
   followup: { assistant: true, booking: true, followup: true },
 }
 
+/** The agreement plan (kit/lib/agreement.mjs) that describes what each package switches on. */
+export const PACKAGE_PLAN = { site: 'launch', bot: 'assist', followup: 'premium' }
+
 export function featuresFor(pkg) {
   if (!Object.hasOwn(PACKAGE_FEATURES, pkg)) throw new Error(`package is one of: ${Object.keys(PACKAGE_FEATURES).join(', ')}`)
   return { ...PACKAGE_FEATURES[pkg] }
