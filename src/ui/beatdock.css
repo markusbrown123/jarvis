@@ -1,101 +1,69 @@
-/* The music sync readout (BeatDock.tsx): a small chip in the corner while music sync is on. */
-.beatdock {
+/* The music sync prompt (BeatDock.tsx): a frosted note under the top bar, only while no sound is reaching the beat sync. */
+.beatprompt {
   position: fixed;
+  top: 66px;
   left: 16px;
-  bottom: 16px;
-  z-index: 40;
+  z-index: 60;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  max-width: 340px;
-  padding: 7px 8px 7px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  background: rgba(10, 12, 20, 0.92);
-  color: #e8f1f8;
-  font: 500 12.5px 'Barlow', system-ui, sans-serif;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  padding: 16px 16px 14px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 26px;
+  background: rgba(34, 38, 54, 0.66);
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #f5f7fc;
+  font: 400 13.5px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
   user-select: none;
 }
-.bd-dot {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #00e5ff;
-  box-shadow: 0 0 12px #00e5ff;
-  opacity: 0.18;
+.bp-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.bd-bpm {
-  min-width: 2.6ch;
-  font-size: 22px;
+.bp-text b {
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 1;
-  text-align: right;
 }
-.bd-unit {
-  color: rgba(232, 241, 248, 0.6);
-  font-size: 11px;
+.bp-text span {
+  color: rgba(236, 241, 255, 0.7);
 }
-.bd-hide {
-  padding: 4px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.07);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.bd-hide:hover {
-  border-color: #00e5ff;
-}
-
-.bd-meter {
+.bp-actions {
+  display: flex;
   flex: none;
-  width: 54px;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-}
-.bd-meter > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: #00e5ff;
-  transform: scaleX(0);
-  transform-origin: left center;
-}
-.bd-say {
-  flex: 1 0 100%;
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: rgba(232, 241, 248, 0.78);
-  font-size: 12px;
+  justify-content: flex-start;
+  gap: 8px;
 }
-.bd-act {
-  padding: 3px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #e8f1f8;
+.bp-actions button {
+  height: 32px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(120, 128, 160, 0.3);
+  color: #f5f7fc;
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
 }
-.bd-act:hover {
-  border-color: #00e5ff;
+.bp-actions button:hover {
+  background: rgba(160, 170, 205, 0.4);
 }
-/* Clean view and Focus keep the beat dot, the meter and the tempo; only the controls go. (Clean view hides the dock outright in station/clean.css, which this outranks.) */
-body.clean-view aside.beatdock {
-  display: flex;
+.bp-actions .bp-primary {
+  background: #0a84ff;
+  color: #fff;
 }
-.beatdock.is-compact {
-  left: auto;
-  right: 16px;
-  padding: 6px 12px;
-  background: rgba(10, 12, 20, 0.62);
-  box-shadow: none;
+.bp-actions .bp-primary:hover {
+  background: #2e96ff;
+}
+.bp-actions .bp-quiet {
+  background: transparent;
+  color: rgba(236, 241, 255, 0.62);
 }

@@ -1,0 +1,506 @@
+/*
+ * The Station's look: Apple "Liquid Glass". Frosted translucent panels with a
+ * large radius and a fine light edge, pill buttons, segmented controls, iOS
+ * sliders, the system font and system blue. No neon, no monospace, no tracked
+ * capitals. It is an override layer (imported after station.css and
+ * clean.css, scoped to .station): positions and sizes stay where the older
+ * files put them, only the surfaces and type change.
+ *
+ * Blur sits only on the few large panels (the browser re-blurs whatever is
+ * behind them each frame, see rhythm.css); small controls are plain tints.
+ */
+
+.station.station {
+  --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
+  --head: var(--sys);
+  --body: var(--sys);
+  --mono: var(--sys);
+  --interface: #0a84ff;
+  --accent: #0a84ff;
+  --lg-blue: #0a84ff;
+  --lg-blue-hi: #5eb0ff;
+  --lg-red: #ff453a;
+  --lg-orange: #ff9f0a;
+  --lg-green: #30d158;
+  --lg-glass: rgba(34, 38, 54, 0.52);
+  --lg-glass-solid: rgba(30, 34, 48, 0.82);
+  --lg-fill: rgba(120, 128, 160, 0.2);
+  --lg-fill-hi: rgba(160, 170, 205, 0.3);
+  --lg-edge: rgba(255, 255, 255, 0.16);
+  --lg-shadow: 0 12px 40px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --text: #f5f7fc;
+  --muted: rgba(236, 241, 255, 0.68);
+  --faint: rgba(236, 241, 255, 0.44);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --violet: #8fb6ff;
+  --cyan: #64d2ff;
+  --amber: #ff9f0a;
+  --red: #ff453a;
+  --green: #30d158;
+  font-family: var(--sys);
+}
+
+/* One typeface, sentence case, no tracking, whatever the older rules say. */
+.station.station *:not(svg):not(svg *) {
+  font-family: var(--sys) !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+.station.station .mono,
+.station.station .tl-text,
+.station.station .term {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ glass surfaces */
+
+.station.station :is(.st-talk, .tk, .tk-focus, .holo, .ms-panel, .st-detail, .st-label, .st-tip, .st-viewbar, .tc-quiz) {
+  border: 1px solid var(--lg-edge);
+  border-radius: 24px;
+  background: var(--lg-glass);
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  box-shadow: var(--lg-shadow);
+  clip-path: none;
+}
+.station.station :is(.st-label, .st-tip) {
+  border-radius: 16px;
+}
+.station.station :is(.holo-corner, .holo::before, .holo::after) {
+  display: none;
+}
+.station.station .holo {
+  padding: 4px 2px 6px;
+}
+.station.station .holo-head {
+  border-bottom: 0;
+}
+.station.station :is(.holo-title, .term-title, .tk-head h2) {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.station.station .holo-open,
+.station.station .holo-count {
+  border: 0;
+  border-radius: 999px;
+  background: var(--lg-fill);
+  color: var(--text);
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.station.station .holo-count.need {
+  background: var(--lg-orange);
+  color: #1b1100;
+}
+.station.station .holo-open:hover {
+  background: var(--lg-fill-hi);
+}
+
+/* Cards and rows inside the panels. */
+.station.station :is(.tk-card, .ns-card, .holo-row, .biz-cell, .ms-tile, .feed-row, .st-idea, .tc-opt) {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.station.station .ms-tile {
+  background: var(--lg-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--lg-shadow);
+  border-radius: 22px;
+}
+.station.station .ms-tile.s-needs {
+  border-color: rgba(255, 159, 10, 0.55);
+}
+.station.station :is(.tk-card, .ns-card).s-needs,
+.station.station .ns-card.top {
+  border-color: rgba(255, 159, 10, 0.5);
+}
+.station.station .tk-title,
+.station.station .ms-name,
+.station.station .holo-row-title,
+.station.station .biz-v {
+  font-weight: 600;
+  color: var(--text);
+}
+.station.station :is(.biz-k, .biz-src, .tk-meta, .holo-row-sub, .tk-status, .ms-tile-line, .tk-sub) {
+  color: var(--muted);
+  font-size: 12px;
+}
+.station.station .ms-pct {
+  font-weight: 600;
+}
+
+/* Progress: thin rounded tracks, system blue. */
+.station.station :is(.tk-bar, .ms-bar) {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.station.station :is(.tk-bar, .ms-bar) i {
+  border-radius: 999px;
+  background: var(--lg-blue);
+}
+.station.station .ms-bar i {
+  background: var(--lg-blue-hi);
+}
+.station.station .tk-card.s-needs .tk-bar i {
+  background: var(--lg-orange);
+}
+
+/* ------------------------------------------------------------ the top bar */
+
+.station.station .st-top {
+  background: linear-gradient(rgba(18, 22, 34, 0.62), rgba(18, 22, 34, 0.38));
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  border-bottom: 1px solid var(--lg-edge);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+.station.station .st-mark {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.station.station .st-mark::first-letter {
+  text-transform: uppercase;
+}
+.station.station .st-sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.station.station .st-link {
+  color: var(--lg-green);
+  font-size: 12px;
+}
+.station.station .st-link-down {
+  color: var(--lg-red);
+}
+.station.station .st-clock .mono {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Segmented controls: a frosted capsule with a lighter pill under the chosen one. */
+.station.station :is(.st-mode, .st-quality) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--lg-edge);
+  border-radius: 999px;
+  background: rgba(60, 66, 90, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.station.station .st-viewbar {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+}
+.station.station :is(.st-mode, .st-quality, .st-viewbar) button,
+.station.station .st-nav > button,
+.station.station .st-wispr {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 30px;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+.station.station :is(.st-mode, .st-quality, .st-viewbar) button:hover,
+.station.station .st-nav > button:hover,
+.station.station .st-wispr:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.station.station :is(.st-mode, .st-quality, .st-viewbar) button:active,
+.station.station .st-nav > button:active {
+  transform: scale(0.96);
+}
+.station.station :is(.st-mode, .st-quality, .st-viewbar) button.on {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.station.station .st-nav {
+  gap: 4px;
+}
+.station.station .st-nav > button.st-need b,
+.station.station .st-nav b {
+  border-radius: 999px;
+  background: var(--lg-red);
+  color: #fff;
+  font-weight: 600;
+}
+.station.station .st-mic {
+  color: var(--muted);
+  font-size: 12px;
+}
+.station.station .st-mic.live {
+  color: var(--lg-green);
+}
+.station.station .st-mic.wispr {
+  color: var(--lg-blue-hi);
+}
+
+/* Clean: a clearly labelled blue pill, and the way back out. */
+.station.station .st-mode .m-clean {
+  color: var(--lg-blue-hi);
+  border: 0;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.2);
+}
+.station.station .st-mode .m-clean::before {
+  display: none;
+}
+.station.station .st-mode .m-clean:hover {
+  background: rgba(10, 132, 255, 0.34);
+}
+.station.station .st-mode .m-clean.on {
+  color: #fff;
+  background: var(--lg-blue);
+}
+
+/* Music: dot that flashes on the beat, the tempo it found, a live level meter. */
+.station.station .st-mode .m-music {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+}
+.station.station .st-mode .m-music.on {
+  color: #fff;
+  background: var(--lg-blue);
+  box-shadow: 0 1px 8px rgba(10, 132, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.station.station .st-mode .m-music.warn {
+  background: var(--lg-orange);
+  color: #1b1100;
+  box-shadow: 0 1px 8px rgba(255, 159, 10, 0.4);
+}
+.station.station .mm-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+}
+.station.station .mm-name {
+  font-weight: 600;
+}
+.station.station .mm-bpm {
+  min-width: 2.2ch;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.station.station .mm-meter {
+  flex: none;
+  width: 34px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+.station.station .mm-meter > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* Talk: its own red pill, apart from the segmented controls, never inside a card. */
+.station.station .st-talkbtn {
+  height: 34px;
+  margin-right: 10px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff5a4f, #e0332a);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(255, 69, 58, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.station.station .st-talkbtn:hover {
+  background: linear-gradient(180deg, #ff6b61, #ea3a31);
+}
+.station.station .st-talkbtn.on {
+  background: linear-gradient(180deg, #ff5a4f, #e0332a);
+  box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.32), 0 4px 16px rgba(255, 69, 58, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ------------------------------------------------------------ sliders: iOS */
+
+.station.station .st-vol {
+  gap: 8px;
+}
+.station.station .st-vol button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.station.station .st-vol input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.station.station .st-vol input[type='range']::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.station.station .st-vol input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9.5px;
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+.station.station .st-vol input[type='range']::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.station.station .st-vol input[type='range']::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* ------------------------------------------------------------ the chat */
+
+.station.station .st-desk-tabs button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.station.station .st-desk-tabs button.on {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.station.station .st-talk-state {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.station.station .tc-bubble {
+  border: 0;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+.station.station .tc-msg.you .tc-bubble {
+  background: var(--lg-blue);
+  color: #fff;
+}
+.station.station .tc-pill {
+  border: 1px solid var(--lg-edge);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+.station.station .tc-sendnow,
+.station.station .tc-btn {
+  border: 0;
+  border-radius: 999px;
+  background: var(--lg-fill);
+  color: var(--text);
+  font-weight: 500;
+}
+.station.station .tc-send {
+  border: 0;
+  border-radius: 50%;
+  background: var(--lg-blue);
+  color: #fff;
+}
+.station.station .st-hint,
+.station.station .st-line {
+  color: var(--muted);
+}
+.station.station :is(.ns-btn, .st-act, .tk-retry, .tc-need-done) {
+  border: 0;
+  border-radius: 999px;
+  background: var(--lg-fill);
+  color: var(--text);
+  font-weight: 500;
+}
+.station.station :is(.ns-btn.primary, .st-act.go) {
+  background: var(--lg-blue);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------ clean view */
+
+.station.is-clean.station .st-top {
+  padding: 8px 20px;
+}
+.station.is-clean.station .tk-focus {
+  background: var(--lg-glass);
+}
+
+/* ------------------------------------------------------------ fit: the bar never overlaps itself */
+
+.station.station :is(.st-mode, .st-quality) button {
+  padding: 0 11px;
+}
+.station.station .st-nav > button,
+.station.station .st-wispr {
+  padding: 0 9px;
+}
+.station.station .st-talkbtn {
+  margin-right: 4px;
+  padding: 0 15px 0 12px;
+}
+.station.station .st-top > * {
+  min-width: 0;
+}
+@media (max-width: 1700px) {
+  .station.station .st-link {
+    display: none;
+  }
+  .station.station .st-mic {
+    display: none;
+  }
+  .station.station .st-vol.st-amb {
+    display: none;
+  }
+}
+@media (max-width: 1500px) {
+  .station.station .st-quality {
+    display: none;
+  }
+  .station.station .st-mode .m-music .mm-meter {
+    width: 22px;
+  }
+}
+@media (max-width: 1320px) {
+  .station.station .st-nav > button:not(.st-need) {
+    display: none;
+  }
+}

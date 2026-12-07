@@ -25,9 +25,11 @@ import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
 import { MoneyRail } from './moneyrail'
 import { CleanTimer } from './cleantimer'
+import { MusicButton } from '../ui/BeatDock'
 import { WisprFlow } from './wispr'
 import './station.css'
 import './clean.css'
+import './liquidglass.css'
 
 /**
  * JARVIS Station: the 3D control room, with live panels over it — business
@@ -193,6 +195,7 @@ function ModeControls({ children }: { children: ReactNode }) {
         <button className={`m-clean${clean ? ' on' : ''}`} onClick={toggleClean} aria-pressed={clean} title="Clean view: the room and the sea as a film, with only the chat and what is running (C, or Option+C anywhere)">
           Clean
         </button>
+        <MusicButton />
         {(
           [
             ['walk', 'Walk', 'Get up and walk the station, first person (Shift+F)'],

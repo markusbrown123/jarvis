@@ -16,7 +16,7 @@
 .station.is-clean .st-sub,
 .station.is-clean .st-quality,
 .station.is-clean .st-nav > button:not(.st-wispr),
-.station.is-clean .st-mode button:not(.m-clean):not(.m-walk) {
+.station.is-clean .st-mode button:not(.m-clean):not(.m-music):not(.m-walk) {
   display: none;
 }
 /* Talk and Walk at the left, the clock in the middle, Wispr Flow and the volume at the right. */

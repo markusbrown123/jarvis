@@ -163,7 +163,7 @@ function MusicSyncPanel() {
           </button>
           {hidden && (
             <button className="btn" onClick={() => setHidden(false)}>
-              Show the beat dot
+              Show the music prompt
             </button>
           )}
         </div>
