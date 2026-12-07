@@ -50,7 +50,9 @@ Premium client websites that come with the selling built in: a bot that answers 
 - JARVIS's runs work in this folder and only read the Automaton repos. A change meant for one of them is made in a separate worktree on a local branch (`jarvis/<what>`), never in Markus's own checkout and never pushed — a push can start paid Netlify builds — and goes on his Needs list to review and merge. The repo's `AI_TASK_BOARD.md` is read first: files another active task claims are left alone.
 - Leads' and clients' details stay out of git.
 
-P26-12-07 — Sample teardown re-checked (one sample lead, site 200, nothing deleted); still waits on Markus's keep-or-delete call. Next free work: the unticked milestones below it.
+## Status
+
+2026-12-07 — Sample teardown re-checked (one sample lead, site 200, nothing deleted); still waits on Markus's keep-or-delete call. Next free work: the unticked milestones below it.
 
 ## From Markus
 - 2026-12-07: Markus (Dec 7): the premium websites and what shows when he presses them are not real or good looking. Needs constant research and full Spline plus 21st.dev style: living animated backgrounds, movie or video-game scroll effects, animation, strong photo layouts, skills, GitHub repos, Reddit, and per-business variation. Research job writes bases/sites/RESEARCH_PREMIUM.md; the generator must be rebuilt from it.
