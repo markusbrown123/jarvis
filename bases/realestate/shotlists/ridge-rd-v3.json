@@ -1,0 +1,85 @@
+{
+ "listing_id": "ridge-rd",
+ "version": "v3",
+ "note": "Redo plan, NOT yet run. Real photos only plus AI bridge stills (label them). Prompt on a shot = the move INTO that shot from the previous one. bridge-*.jpg are generated first with Nano Banana 2.1 (see WALKTHROUGH_METHOD.md step 4), and must be reviewed before any clip uses them. Reuse = already-bought clip, no new spend.",
+ "target_duration_s": 45,
+ "shots": [
+  {
+   "file": "photo-01.jpg",
+   "room": "exterior",
+   "hero": true
+  },
+  {
+   "file": "photo-03.jpg",
+   "room": "entry hall",
+   "move": "through",
+   "duration_s": 8,
+   "prompt": "Eye-level steadicam walk, about 1.5 metres high, one continuous forward move at walking pace. The camera advances along the curved gravel drive toward the white house, walks up the front steps, passes between the porch columns, goes through the open front door and keeps travelling into the entry hall until the curved staircase and the large painting fill the sides of the frame. The door frame and porch columns slide past the lens edges with clear parallax; walls, columns and stairs stay straight and rigid. Fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "photo-04.jpg",
+   "room": "entry hall far end",
+   "move": "glide",
+   "reuse": "out/ridge-rd/v2/kling_o3_flf/t-03.mp4",
+   "note": "already bought (v2 t-03, scored a real glide); rerun only if the review fails",
+   "prompt": "Eye-level steadicam glide at walking pace, moving forward along the hall past the bench and the large painting on the left, with the curved staircase falling away on the right, until the wide arched opening on the right comes level with the camera. The painting wall slides across the frame much faster than the far rooms (clear parallax). One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "bridge-02.jpg",
+   "room": "archway threshold (AI bridge)",
+   "move": "through",
+   "gate": "generate and review bridge-02 first",
+   "prompt": "Eye-level steadicam walk at walking pace. From the far end of the hall the camera turns gently right and walks forward toward the wide arched opening, passes through the arch and stops just inside the threshold, looking into the family room. The arch edge slides past the lens edges with clear parallax between the near arch and the far sofas; the arch and walls stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "photo-08.jpg",
+   "room": "family room",
+   "move": "glide",
+   "prompt": "Eye-level steadicam glide at walking pace, moving forward from the archway into the family room, passing the end of the cream sofa, until the fireplace wall with the television and woven wall baskets sits on the right and the row of French windows opens ahead. The sofa edge crosses the frame faster than the far windows (clear parallax). One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "photo-09.jpg",
+   "room": "family room fireplace",
+   "move": "glide",
+   "optional": true,
+   "note": "same room, two angles: drop unless the review scores it 7 or more",
+   "prompt": "Eye-level steadicam walk at walking pace, moving forward and turning gently right past the sofa arm toward the fireplace wall, so the woven baskets and shelves swing from the right of the frame toward the centre and the kitchen opening appears at the right edge. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "photo-10.jpg",
+   "room": "sitting room",
+   "cut_before": true,
+   "note": "hard cut: no verified opening between the family room and the sunroom; feature shot below is a lateral slide with foreground parallax, not a push-in",
+   "feature": {
+    "start_only": true,
+    "prompt": "The camera glides slowly to the right at eye level, about two metres, past the glass coffee table and the four white armchairs in the foreground; the chairs move across the frame faster than the French windows and the chandelier behind them, so the depth of the room is clear. Steady gimbal, fixed focal length, no cut, no dissolve."
+   }
+  },
+  {
+   "file": "photo-11.jpg",
+   "room": "billiard room",
+   "cut_before": true,
+   "note": "hard cut; feature shot, same rules",
+   "feature": {
+    "start_only": true,
+    "prompt": "The camera glides slowly from left to right at eye level along the length of the pool table, passing the near rail and the chrome pedestal in the foreground, which move across the frame faster than the French doors and striped curtains behind. Steady gimbal, fixed focal length, no cut, no dissolve."
+   }
+  }
+ ],
+ "extended_cut_study": [
+  {
+   "file": "photo-04.jpg",
+   "reuse": "out/ridge-rd/transitions/kling_o3_flf/t-04.mp4",
+   "note": "already bought (v1 t-04, hall to study, real move)"
+  },
+  {
+   "file": "photo-05.jpg",
+   "reuse": "out/ridge-rd/transitions/kling_o3_flf/t-05.mp4",
+   "note": "already bought (v1 t-05, arc around the desk); keep only if it scores 7+"
+  },
+  {
+   "file": "photo-06.jpg"
+  }
+ ],
+ "left_out": "photo-02 (faces the front door; going 180 degrees from photo-03 broke the move), photo-07 (powder room, no path to it)"
+}

@@ -1,0 +1,169 @@
+Source: text Markus pasted into JARVIS on 2026-12-06 (a Nano Banana + Kling 01 real-estate walkthrough tutorial: description, 9 starter prompts, then a 10-image prompt set).
+
+You’ll learn how to structure your prompts, keep visual consistency across scenes, and convert still images into smooth camera movements that feel like a real architectural walkthrough.
+
+We’ll cover the full workflow: building the base interior scene with Nano Banana, generating variations like top-down layouts and detail shots, and then stitching everything together using Cling 01 to create seamless motion transitions. Here are the prompts used (in order): 
+
+Prompt 1 - Photorealistic architectural studio desk scene, scale model of a modern high-end villa, open-plan layout with living room, kitchen, and dining areas, warm neutral palette—taupe, sand, clay beige— editorial modern style, soft natural daylight, realistic shadows, slightly elevated three-quarter camera angle, ultra-detailed, architectural visualization.
+
+Prompt 2 - Fully built modern villa interior, open-plan living, kitchen and dining space, warm neutral tones, travertine, wood, linen textures, soft daylight, camera physically inside the room, eye-level perspective, cinematic architectural photography, ultra-realistic
+
+Prompt 3 - Top-down interior view, perfectly overhead, orthographic perspective, entire living and dining layout visible, soft natural lighting, neutral palette, ultra sharp, architectural visualization
+
+Prompt 4 - Modern living room, beige sofa, soft textiles, warm tones, natural light through large windows, realistic materials, clean composition.
+
+Prompt 5 - Close-up of a brushed gold faucet, marble background, soft reflections, shallow depth of field, ultra-detailed, photorealistic
+
+Prompt 6 - The camera moves forward into the space, revealing the interior, smooth motion, stable camera, seamless blend between frames
+
+Prompt 7 - The camera moves to the right, maintaining smooth motion and stable framing, seamless blend
+
+Prompt 8 - The camera moves upward, smoothly revealing the next perspective, stable and cinematic
+
+Prompt 9 - The camera turns while transitioning to the next frame, maintaining smooth motion and continuity
+
+If you want to create realistic real estate interiors, architectural visualization, or cinematic AI videos, this pipeline will absolutely help you turn structured prompts into polished walkthroughs. 
+
+Subscribe for more AI-powered video filming tips and video editing tutorials!  ,                                                                                                                                                                                                                                                                                                                                                                                                                                                                       Complete Image Prompt Set — Modern Swiss Luxury Home Walkthrough 
+These proMpts follow the 10-image scene structure from your PDF, while preserving the modern American luxury home stylniggae you created: white stucco exterior, warm walnut accents, black-framed glass, polished concrete flooring, neutral furnishings, tropical landscaping, and bright Florida-style daylight.                                 
+
+Image 1 — Front Exterior Arrival Shot
+Reference image to use: None required.
+Prompt:
+Create a photorealistic vertical real estate exterior image, 9:16 composition, of a luxury modern American two-story home viewed from across a quiet residential street in bright sunny daylight. The camera is positioned at street level, facing the front façade straight on with a slight natural perspective.
+The house features clean white and soft beige exterior walls, rich horizontal walnut wood accent panels, black-framed floor-to-ceiling windows,  modern flat rooflines, and a wide two-car garage on the left with a contemporary frosted glass garage door. A dark smooth driveway leads toward the garage. On the right side, show a manicured green front lawn with sculpted tropical landscaping, palm trees, trimmed hedges, and refined planting beds.
+The road should fill the lower foreground, while a vivid blue sky with soft clouds fills the upper background. The overall look should feel like a high-end Florida modern luxury residence photographed for a premium real estate listing.
+Ultra-realistic architectural photography, realistic proportions, crisp sunlight, natural shadows, clean uncluttered composition, no people, no cars, no text, no logos, no watermark.
+Negative prompt:
+ traditional house, rustic house, dark lighting, distorted architecture, warped windows, extra garages, people, cars, text, logo, watermark, CGI look
+
+
+Image 2 — Double-Height Living Room Reveal
+Reference image to use: Upload your generated Image 1 for house style continuity.
+Prompt:
+Using the uploaded reference image, preserve the identity of the same luxury modern condo: clean architecture, warm modern accents, bright sunny daylight,city skyline outside. Create a photorealistic vertical real estate interior image, 9:16 composition, showing the main living room inside the condo. The room should be a dramatic double-height space with tall floor-to-ceiling windows, allowing bright natural daylight and views of the city outside.
+Ultra-realistic luxury real estate photography, crisp natural shadows, realistic materials, no people, no text, no logos, no watermark.
+Negative prompt:
+ small room, low ceiling, different house style, traditional fireplace, dark interior, clutter, distorted furniture, warped windows, people, text, logo, watermark, CGI look
+
+
+
+
+Image 3 — Open-Plan Living, Dining and Kitchen Reveal
+Reference image to use: Upload your generated Image 2.
+Prompt:
+Create a new photorealistic vertical real estate interior image, 9:16 composition, showing a wider open-plan view of the same home from a new camera position farther back and slightly to the right.
+
+Ultra-realistic luxury real estate photography, bright daylight, realistic shadows, polished upscale staging, no people, no text, no logos, no watermark.
+Negative prompt:
+ staircase as main subject, different kitchen, different fireplace, dark interior, clutter, traditional furniture, distorted table, warped windows, people, text, logo, watermark, CGI look
+
+
+
+
+Image 4 — Dining Area and Floating Staircase Reveal
+Reference image to use: Use your generated Image 3 only for style continuity. Use the PDF Image 4 screenshot as the composition reference, when possible.
+Prompt:
+Using the uploaded reference image, preserve the same luxury modern American home design identity: clean white architecture, warm walnut wood details, black-framed floor-to-ceiling windows, polished concrete flooring, cream furnishings, bright natural daylight, and lush tropical landscaping outside.
+Create a new photorealistic vertical real estate interior image, 9:16 composition, from a completely new camera angle in the same home. Do not simply add a staircase beside the previous open-plan composition.
+Position the camera inside a separate dining and circulation zone, facing a dramatic double-height black-framed window wall. Center an elegant rectangular walnut dining table with cream upholstered chairs on a large light neutral rug in the lower middle of the frame.
+On the right side, feature a sleek floating staircase with thick warm walnut treads, a dark central support structure, and clear glass railings, rising diagonally upward toward an upper landing. The staircase should be a major architectural focal point. Behind it and around it, show tall glass windows filled with bright tropical greenery and palm trees outside.
+The composition should feel open, bright, and architectural, with the dining table below the tall glass wall and the staircase revealing a new section of the same luxury home. Keep the materials consistent with the earlier interior images, but do not repeat the fireplace or kitchen as the main subject.
+Ultra-realistic luxury real estate photography, crisp daylight, realistic shadows, clean minimal styling, no people, no text, no logos, no watermark.
+Negative prompt:
+ same angle as Image 3, fireplace as main subject, kitchen as main subject, staircase awkwardly added beside previous room, cramped layout, warped staircase, distorted windows, clutter, people, text, logo, watermark, CGI look
+
+
+
+Image 5 — Straight-On Kitchen Hero Shot
+Reference image to use: Upload your generated Image 3 as the main kitchen design reference. Use the PDF Image 5 screenshot as composition reference, when possible.
+Prompt:
+Using the uploaded reference image, preserve the exact same kitchen already established in the open-plan interior: warm walnut full-height cabinetry, light stone waterfall island, modern bar stools, polished concrete flooring, clean white walls, warm wood ceiling treatment, pendant lighting, and bright natural daylight.
+Create a photorealistic vertical real estate interior image, 9:16 composition, showing a dedicated straight-on hero view of the same kitchen. The camera should be positioned directly in front of the kitchen, creating a clean, centered, symmetrical composition.
+Place the light stone waterfall island prominently in the center foreground with four neatly aligned upholstered bar stools across the front. Behind the island, show the same warm walnut full-height cabinetry, centered cooktop wall, soft light stone backsplash, built-in double ovens on the right, and floating walnut shelves partially visible on the left.
+Above the kitchen, show a rich walnut wood ceiling treatment with minimal recessed lighting and an elegant long linear pendant suspended over the island. Keep the composition polished, balanced, and focused entirely on the kitchen.
+This must look like the exact same kitchen previously visible in the background of the open-plan room, simply shown closer and directly from the front.
+Ultra-realistic luxury real estate photography, bright natural daylight, realistic architectural proportions, clean upscale styling, no people, no text, no logos, no watermark.
+Negative prompt:
+ different kitchen, changed cabinet color, staircase, dining room as main subject, living room as main subject, angled camera view, clutter, rustic kitchen, farmhouse style, distorted island, extra stools, people, text, logo, watermark, CGI look
+
+
+
+
+Image 6 — Close Kitchen Island Detail Shot
+Reference image to use: Upload your generated Image 5.
+Prompt:
+Using the uploaded reference image, preserve the exact same luxury modern American kitchen design: rich walnut full-height cabinetry, matching walnut ceiling, light stone waterfall island, four upholstered counter stools, long minimalist linear pendant light, light stone backsplash, integrated cooktop wall, built-in double ovens on the right, floating wood shelves on the left, polished concrete flooring, clean white walls, and bright natural daylight.
+Create a new photorealistic vertical real estate interior image, 9:16 composition, of this exact same kitchen from a much closer camera position and a slightly angled viewpoint from the front-left side of the island.
+The viewer has moved forward toward the island, so the light stone countertop appears large in the lower foreground, extending across most of the width of the image, with very little empty floor visible. Show the waterfall edge of the island clearly on the left and show the upholstered bar stools partially beneath the front edge.
+Behind the island, preserve the same walnut cabinetry, soft stone backsplash, cooktop area, built-in double ovens, and long suspended pendant light. Keep part of the warm walnut ceiling visible above, but crop the room tightly so the shot feels immersive and premium.
+The perspective should feel like the viewer is standing beside the island, looking slightly across it toward the cooking wall. This must be a closer architectural detail shot of the same kitchen, not a wide duplicate of Image 5.
+Ultra-realistic luxury real estate photography, crisp daylight, realistic materials, sharp detail, clean styling, no people, no text, no logos, no watermark.
+Negative prompt:
+ wide full-room view, large empty concrete floor, distant centered composition, identical camera position as Image 5, redesigned kitchen, changed cabinetry, changed island, staircase, dining room, living room, clutter, dark lighting, distorted cabinets, warped countertop, people, text, logo, watermark, CGI look
+
+
+
+Image 7 — Wide Living Room Hero Shot From Behind the Sofa
+Reference image to use: Upload your generated Image 3 for room layout and your generated Image 6 for kitchen materials, when multiple references are supported. With one reference only, use Image 3.
+Prompt:
+Using the uploaded reference image, preserve the exact same luxury modern American home interior: warm walnut wood ceiling details, polished concrete flooring, clean white walls, black-framed glass, bright natural daylight, neutral furniture, light travertine fireplace wall, and the connected walnut-and-stone kitchen established earlier.
+Create a photorealistic vertical real estate interior image, 9:16 composition, showing a wide living room hero shot from a new camera position behind the main seating area.
+Position the camera behind a large cream sectional sofa, so the back of the sofa fills the lower foreground and creates a welcoming layered composition. In front of it, arrange the same refined living room with neutral lounge chairs, a soft light rug, and a clean rectangular coffee table.
+On the right side, feature the tall light travertine fireplace wall with a sleek horizontal linear fireplace and a large minimalist framed artwork above it. Add warm walnut floating shelves and built-in cabinetry beside the fireplace wall.
+In the background on the left, reveal the connected dining area and the same modern kitchen with warm walnut cabinetry, light stone waterfall island, bar stools, and pendant lighting. Above the space, include dramatic warm walnut ceiling paneling and beams.
+This should feel like a new wide-angle reveal of the living room from behind the sofa, while clearly showing the open-plan relationship between living room, dining area, and kitchen.
+Ultra-realistic luxury real estate photography, bright natural light, realistic shadows, clean upscale staging, no people, no text, no logos, no watermark.
+Negative prompt:
+ kitchen as main subject, staircase as main subject, close-up island shot, different fireplace, different sofa layout, dark room, clutter, rustic design, distorted furniture, people, text, logo, watermark, CGI look
+
+
+Image 8 — Covered Outdoor Patio / Lanai
+Reference image to use: Upload your generated Image 7 for home identity and indoor-outdoor design continuity.
+Prompt:
+Using the uploaded reference image, preserve the exact same luxury modern American home design identity: clean white architecture, warm walnut wood ceiling details, black-framed openings, bright tropical daylight, polished upscale styling, and lush palm landscaping.
+Create a photorealistic vertical real estate image, 9:16 composition, showing the covered outdoor patio or lanai area of the same house.
+The camera should be positioned under a spacious covered terrace. Above, show a rich walnut wood-paneled ceiling with recessed lighting and a centered modern matte-black ceiling fan. The floor should be finished in large-format gray stone tile.
+In the center foreground, place an elegant rectangular dark outdoor dining table surrounded by refined black woven dining chairs. Along the back-left side, include a built-in outdoor lounge bench or sectional with soft light neutral cushions and clean white structural walls.
+Open the patio view toward the right side and background, revealing bright tropical landscaping, palm trees, dense greenery, and a sunny garden setting outside. The patio should feel airy, shaded, comfortable, and designed for luxury entertaining.
+Maintain the same modern American luxury style established throughout the home: clean white forms, warm walnut accents, black details, tropical landscaping, and bright natural daylight.
+Ultra-realistic luxury real estate photography, realistic materials, clean composition, no people, no text, no logos, no watermark.
+Negative prompt:
+ interior living room, kitchen, fireplace, staircase, enclosed dark patio, rustic furniture, traditional furniture, pool as main subject, clutter, distorted chairs, people, text, logo, watermark, CGI look
+
+
+
+
+Image 9 — Wide Rear Lawn Exterior Reveal
+Reference image to use: Upload your generated Image 8 for rear patio continuity. Use Image 1 as an optional secondary reference for exterior identity.
+Prompt:
+Using the uploaded reference image, preserve the exact same luxury modern American house design identity: clean white exterior walls, black-framed glass openings, warm walnut wood soffit and ceiling accents, covered outdoor patio, refined tropical landscaping, and bright sunny daylight.
+Create a photorealistic vertical real estate exterior image, 9:16 composition, showing the full rear exterior of the same house from a far, pulled-back viewpoint across the backyard lawn.
+The camera should be positioned well back from the house at lawn level, so a large lush manicured green lawn fills most of the foreground. Center the rear façade of the house in the distance. Show a symmetrical modern two-story rear elevation with clean white architecture, black-framed windows and sliding doors, warm walnut ceiling accents beneath the covered patio and upper balcony area, and the outdoor entertaining zone visible at ground level.
+Frame the scene with tall palm trees and refined tropical planting on both sides. Keep the sky bright blue and open above the house. The home should feel spacious, elegant, and connected to the patio shown in the previous image.
+The house should be the focal point in the distance, while the broad green lawn creates a luxurious backyard arrival view.
+Ultra-realistic luxury real estate photography, crisp natural sunlight, realistic shadows, manicured landscaping, no people, no text, no logos, no watermark.
+Negative prompt:
+ close-up patio shot, interior scene, kitchen, living room, staircase, pool as main subject, different house style, traditional rear exterior, distorted palms, warped architecture, dark lighting, people, text, logo, watermark, CGI look
+
+
+
+
+Image 10 — Final Aerial Drone Reveal With Pool
+Reference image to use: Upload your generated Image 9 as the main reference. Use Image 8 as an optional secondary reference for patio details.
+Prompt:
+Using the uploaded reference image, preserve the exact same luxury modern American house and backyard design: clean white exterior walls, black-framed glass openings, warm walnut wood soffit and ceiling accents, covered rear patio, manicured lawn, tropical landscaping, palm trees, and bright sunny daylight.
+Create a photorealistic vertical real estate exterior image, 9:16 composition, showing the same house from a high aerial drone perspective above the backyard, angled downward toward the full property.
+The camera should now be positioned well above the lawn and rear exterior, revealing the complete rear portion of the luxury home and the overall backyard layout. Show the same modern white house with black-framed glass and warm wood accents, surrounded by dense tropical landscaping and palms.
+Introduce a sleek luxury swimming pool directly behind the house, integrated naturally into the backyard design, with clear blue water and a conrnected square spa or shallow water feature. Show the covered rear patio opening toward the pool area, with the manicured green lawn extending around the outdoor space.
+The aerial viewpoint should capture the rooflines, rear façade, pool, patio, lawn, palm trees, and surrounding landscaping in one premium final reveal. The image must feel like a polished drone showcase of the exact same property, not a ground-level backyard image.
+Ultra-realistic luxury real estate drone photography, crisp natural sunlight, realistic shadows, sharp architectural detail, clean upscale landscaping, no people, no text, no logos, no watermark.
+Negative prompt:
+ ground-level view, straight-on lawn-level exterior, patio close-up, no pool, interior room, kitchen, living room, staircase, different house style, distorted pool, warped rooflines, clutter, dark lighting, people, text, logo, watermark, CGI look
+
+
+
+
+
+
+\

@@ -35,8 +35,8 @@ MOVES = {
     "up": "The camera moves upward, smoothly revealing the next perspective, stable and cinematic.",
     "turn": "The camera turns while transitioning to the next frame, maintaining smooth motion and continuity.",
 }
-KEEP = (" Keep the same room and the same furniture; add nothing, remove nothing, "
-        "no people, no text.")
+KEEP = (" Every room keeps its furniture, art, finishes and light exactly as in the two frames; "
+        "add nothing, remove nothing, no people, no text.")
 
 
 TRAVEL = re.compile(r"\b(walk|walks|glide|glides|pass|passes|passing|through|travel|travels)\b", re.I)

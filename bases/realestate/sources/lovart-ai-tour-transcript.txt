@@ -1,0 +1,74 @@
+Source: transcript Markus pasted into JARVIS on 2026-12-06/07 (a Lovart AI tutorial: one architectural render becomes a full house tour).
+
+Chapter 1: Introduction to AI tour
+0:000 secondsIn this video, I'll show you how to create a viral real estate house tour using just one AI tool, all from a
+0:088 secondssingle architectural rendering. We'll cover everything, [music] captions, head tracking, speed rams, transitions, and [music] the complete
+0:1616 secondsworkflow from start to finish. Welcome to the tennis villa.
+0:2525 secondsLet's head upstairs and take a look at the primary suite.
+0:3737 secondsLet's get started.
+0:4040 secondsFirst, we'll start with this cool construction to architecture transformation video.
+0:4949 seconds[music]
+Chapter 2: Creating the opening scene
+0:5050 secondsStart with a blank project in Lovart AI.
+0:5353 secondsThen, drag and drop your architectural rendering onto a canvas. Next, switch the model to video. Click image, select
+1:021 minute, 2 secondsfrom canvas, and choose your architectural rendering.
+1:071 minute, 7 secondsThen, paste in your prompt. In the prompt, I describe the opening scene.
+1:121 minute, 12 secondsSo, the video starts with an empty construction site instead of the finished building. In the settings, set
+1:181 minute, 18 secondsthe aspect ratio to 916 since we are creating this for social media. And set the video duration to 10 seconds.
+1:341 minute, 34 secondsThere are plenty of video models to choose from, including most of the leading AI video models available today.
+1:411 minute, 41 secondsFor this tutorial, I'm using seed ends 2.0 because it delivers excellent results.
+1:491 minute, 49 secondsPretty simple, right? [music] With just one prompt, we've created the first shot, a construction scene complete with 3D text and callout effect. Next, we'll
+Chapter 3: Transitioning to interior
+1:591 minute, 59 secondscreate the second scene, the transition from the exterior architecture to the interior. To do that, we'll first use AI
+2:072 minutes, 7 secondsto generate an interior rendering that matches this modern villa.
+2:152 minutes, 15 secondsLovart offers a wide range of image generation models to choose from. My go-to options are Nano Banana and Chat
+2:232 minutes, 23 secondsGPT. Both produce consistently great results.
+2:302 minutes, 30 secondsNow we have an interior rendering that matches the villa's architectural style and gives us a seamless view inside the home.
+2:402 minutes, 40 secondsNow that we have both images, we can generate the next video. We'll use the exterior architectural rendering as a
+2:482 minutes, 48 secondsstart frame and the interior rendering as a end frame to create a smooth transition into the villa. Switch back
+2:552 minutes, 55 secondsto video mode. Select both images and paste in the prompt. I've included all the prompts in the link below, so feel
+3:023 minutes, 2 secondsfree to copy and use them in your own projects.
+3:103 minutes, 10 secondsWe'll keep the same aspect ratio and video length as before. Once everything is set, click generate.
+3:173 minutes, 17 secondsNow we've got our second video featuring a cool furniture [music] popin effect and a smooth camera transition from the exterior into the [music] interior.
+Chapter 4: Refining interior shots
+3:283 minutes, 28 secondsAs the camera moves into the living room, I want to adjust the furniture layout. The move object tool makes this
+3:353 minutes, 35 secondsincredibly easy. Just select the area you want to edit and the AI automatically identifies the table. Then
+3:433 minutes, 43 secondssimply drag the bounding box to its new position and the AI generates an updated rendering. Pretty cool, right?
+3:533 minutes, 53 secondsAs you can see, the new rendering places the coffee table lower in the frame, matching the camera angle we selected.
+4:004 minutesThe perspective stays consistent, making the result look natural and realistic.
+4:064 minutes, 6 secondsAnother feature I really like is multi-angle, which is perfect for interior and architectural renderings.
+4:134 minutes, 13 secondsSimply choose the viewpoint you want.
+4:154 minutes, 15 secondsFor example, I want a low angle view from the left side of the sofa. Just rotate the 3D model cube to the desired
+4:234 minutes, 23 secondscamera angle and the AI will generate a new rendering from that perspective.
+4:374 minutes, 37 secondsNow switch back to video mode and use the updated interior rendering as the input. Paste in the prompt and the AI
+4:464 minutes, 46 secondswill generate a scene where a real estate agent jumps into the room and begins introducing the space to make the
+4:544 minutes, 54 secondsvideo even more engaging. It also adds eye-catching 3D neon text and visual effects that blend seamlessly with the footage.
+Chapter 5: Adding agents and movement
+5:045 minutes, 4 secondsWelcome to the tennis villa.
+5:115 minutes, 11 secondsNext, copy my prompt again and generate the fourth video in this scene. The real estate agent leads viewers upstairs to
+5:205 minutes, 20 secondsthe second floor, creating a smooth transition to the next part of the house tour. Let's head upstairs and take a look at the primary suite.
+5:365 minutes, 36 seconds[music]
+Chapter 6: Developing a brand identity
+5:375 minutes, 37 secondsFinally, we can use Lovar's brand kit to create a complete brand identity for the tennis veer. Simply describe the way's
+5:465 minutes, 46 secondsarchitectural style design concept and key features and the AI will generate a custom logo that matches the properties
+5:545 minutes, 54 secondsaesthetic. It's a quick and easy way to give your project a professional cohesive brand.
+6:016 minutes, 1 secondNext, go back to the homepage and open brand kit from the left-hand menu. Use the generated logo and color palette to
+6:106 minutes, 10 secondscreate a complete brand for your architectural project. In just a few clicks, you have a consistent visual
+6:186 minutes, 18 secondsidentity that you can use across your marketing materials, presentations, and social media content. The AI automatically analyzes the logo and
+6:276 minutes, 27 secondsextracts its color palette, giving you the matching color codes for your brand.
+6:316 minutes, 31 secondsIf you would like to expand the branding, you can easily add more colors to create a richer and more versatile brand identity.
+6:406 minutes, 40 secondsYou can either choose a custom font or leave it as the default. Next, give your brand kit a name, then click create.
+6:496 minutes, 49 secondsYour brand kit will be saved and ready to use for future projects, making it easy to keep your branding consistent across all your designs.
+Chapter 7: Building the property website
+6:596 minutes, 59 secondsWith the brand kit in place, we can ask the AI to generate a website for the villa. It automatically analyzes the
+7:067 minutes, 6 secondsbrand identity, including the logo, colors, and design style. Then, I'll upload the AI generated images and
+7:137 minutes, 13 secondsvideos we created earlier. Based on those assets, the AI generates a website that perfectly matches the villa's branding, giving you a polished and
+7:227 minutes, 22 secondsconsistent online presence. After about a minute of processing, the AI generates a complete homepage design for the
+7:307 minutes, 30 secondswebsite. From there, you can continue refining it or ask the AI to add more pages such as an about page, gallery,
+7:397 minutes, 39 secondsfloor plans, amenities, contact, or any other sections you need. Here's the completed website for the tennis wheel.
+Chapter 8: Marketing and conclusion
+7:477 minutes, 47 secondsOnce your brand kit is ready, you can take advantage of Lovar's built-in skills, which include the templates for
+7:557 minutes, 55 secondssocial media, e-commerce, marketing, and much more. For this project, I'd like to create a promotional brochure. Since the
+8:038 minutes, 3 secondsAI already understands the Villa's branding, logo, color palette, and design style, it can automatically generate a brochure that matches the
+8:128 minutes, 12 secondsrest of the brand, keeping everything consistent and professional.
+8:168 minutes, 16 secondsHopefully you [music] found this video helpful. If you did, there's a good chance you'll enjoy more content like this in the future. Be sure to subscribe so you don't miss the next one.

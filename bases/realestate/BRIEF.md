@@ -49,6 +49,8 @@ One paying agent. Before that: three test listings, and a delivery time of under
 - Nothing is sent to an agent or posted without Markus.
 
 ## Status
+2026-12-07 (night) — Walkthrough method rewritten from Markus's tutorials and 13 bought clips; redo plan for Ridge Rd and Furman St quoted, nothing paid: `WALKTHROUGH_METHOD.md`, one-page `WALKTHROUGH_REDO_SUMMARY.md`, prompts in `shotlists/*-v3.json`, tutorial texts in `sources/`. Three causes of the zoom look: unpairable photos (3 of 10 real room moves), weak prompts plus 5 s clips and a "keep the same room" suffix, and seams plus Ken Burns shown as the cut. Fixed in code: Furman listed every photo twice (jpg+webp), now deduped in `walkthrough.py`; `transitions.py` KEEP line no longer says "same room". Proposed cap 120 credits ($5.88) for the Ridge Rd redo, waits on Markus's yes.
+
 2026-12-07 — Captions fixed without installing anything: PNG overlays burn the room name into both cuts on this Mac's ffmpeg (no drawtext); tests pass, nothing paid. Next free item: voiceover script and the 9:16-own-move cut; waiting on Markus's eyes on the Ridge Rd cuts.
 
 2026-12-06 (evening) — Why the Ridge Rd walkthrough still looks like zooms, and the fix (all free, nothing bought, nothing sent):

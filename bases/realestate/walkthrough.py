@@ -74,9 +74,12 @@ def room_of(name: str) -> str:
 def photos_in(folder: pathlib.Path) -> list[pathlib.Path]:
     """The listing's photos, HEIC converted to JPEG (on a Mac) alongside."""
     out = []
+    stems = {p.stem for p in folder.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"}}
     for p in sorted(folder.iterdir(), key=lambda p: natural(p.name)):
         ext = p.suffix.lower()
         if p.name.startswith(".") or not p.is_file():
+            continue
+        if ext == ".webp" and p.stem in stems:
             continue
         if ext in PHOTO_EXT:
             out.append(p)

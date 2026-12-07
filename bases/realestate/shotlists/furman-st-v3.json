@@ -1,0 +1,70 @@
+{
+ "listing_id": "furman-st",
+ "version": "v3",
+ "note": "Redo plan, NOT yet run. Layout of the links is a hypothesis from the photos: read the floor plan (p12.jpg, unit N-1010: lower level, entry level, roof) before paying. One reel per area; hard cuts between areas. Amenity photos p03, p04, p11 and building shot p10 are not the unit: leave out unless the agent wants an amenities reel.",
+ "target_duration_s": 35,
+ "shots": [
+  {
+   "file": "p01.jpg",
+   "room": "dining and stair",
+   "hero": true
+  },
+  {
+   "file": "p13.jpg",
+   "room": "living room",
+   "move": "glide",
+   "gate": "confirm p01 and p13 are the same open space on the floor plan",
+   "prompt": "Eye-level steadicam glide at walking pace, moving forward from the dining end past the steel stair and its railing on the left, into the double-height living room, until the black timber fireplace wall sits on the left and the grey sofa and white chairs fill the foreground. The railing and stair pass the lens edge with clear parallax against the far windows. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "p14.jpg",
+   "room": "kitchen and living",
+   "move": "glide",
+   "prompt": "Eye-level steadicam walk at walking pace, moving forward and turning gently right from the living area toward the kitchen, passing the end of the sofa, until the marble island with its bar stools and the walnut cabinet wall come into view. The sofa edge crosses the frame faster than the far window wall. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "p02.jpg",
+   "room": "kitchen",
+   "move": "glide",
+   "prompt": "Eye-level steadicam glide at walking pace along the long marble island toward the walnut cabinet wall, passing the island sink and the pendant lights, until the range and the open shelves sit centred ahead. The island edge slides past the lens with clear parallax against the cabinets. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "p15.jpg",
+   "room": "primary bedroom",
+   "cut_before": true,
+   "hero": true
+  },
+  {
+   "file": "bridge-17.jpg",
+   "room": "bedroom door (AI bridge)",
+   "move": "through",
+   "gate": "generate and review the bridge first; the bath door is not visible in p15",
+   "prompt": "Eye-level steadicam walk at walking pace, moving forward from the bed toward the doorway on the far wall, passing the bed and the window wall on the left, and going through the doorway until the marble bathroom opens ahead. The door frame slides past the lens edges with clear parallax; walls stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "p17.jpg",
+   "room": "primary bathroom",
+   "move": "glide",
+   "prompt": "Eye-level steadicam glide at walking pace, moving forward into the marble bathroom, passing the glass shower on the left, until the black pocket door and the wall-hung double vanity sit ahead. One continuous move, fixed focal length, no cut, no dissolve."
+  },
+  {
+   "file": "p08.jpg",
+   "room": "roof terrace",
+   "cut_before": true,
+   "hero": true
+  },
+  {
+   "file": "p09.jpg",
+   "room": "roof terrace view",
+   "move": "glide",
+   "prompt": "The camera glides slowly to the right at eye level, about three metres, along the terrace past the planted bed and the dining chairs in the foreground, which move across the frame faster than the river and the lower Manhattan skyline behind, revealing the whole view. Steady gimbal, fixed focal length, no cut, no dissolve."
+  }
+ ],
+ "second_reel_lower_level": [
+  "p16",
+  "p05",
+  "p06",
+  "p07"
+ ],
+ "left_out": "p03, p04, p11 (building amenities), p10 (building courtyard), p12 (floor plan: used to plan, not shown)"
+}
