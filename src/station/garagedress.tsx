@@ -268,7 +268,7 @@ export function Blueprints() {
       {PLATES.map((p, i) => {
         const [x, z] = hallToWorld(-9.55 + i * 2.2, GARAGE.depth - 0.1)
         return (
-          <group key={p.kind} position={[x, 2.6, z]} rotation-y={Math.PI}>
+          <group key={p.kind} position={[x, 3.32, z]} rotation-y={Math.PI}>
             <mesh position-z={0.02} material={rig.frame}>
               <boxGeometry args={[w + 0.12, h + 0.12, 0.05]} />
             </mesh>

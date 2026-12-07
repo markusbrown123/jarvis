@@ -118,21 +118,12 @@ export const SCONCES: Sconce[] = [
 ]
 
 /** The equipment corner: stacks of tyres (right, deep, how many), and crates and drums. */
-export const TYRE_STACKS: [number, number, number][] = [
-  [-6.4, 25.0, 5],
-  [-7.2, 25.0, 4],
-  [-8.0, 25.0, 3],
-  [-6.7, 23.9, 2],
-  [-9.0, 23.8, 4],
-]
-export const DRUMS: [number, number][] = [
-  [-6.1, 22.4],
-  [-6.9, 22.2],
-]
-export const CRATES: [number, number, number][] = [
-  [-9.4, 22.2, 0],
-  [-9.5, 22.2, 1],
-]
+// The loose tyres, drums and crates are gone: the storage wall (STORAGE) stands there now, its floor kept clear.
+export const TYRE_STACKS: [number, number, number][] = []
+export const DRUMS: [number, number][] = []
+export const CRATES: [number, number, number][] = []
+/** The storage wall along the far wall's left side (right r0..r1, 0.6 m deep against the wall, under 2.4 m: the blueprints hang above it). */
+export const STORAGE = { r0: -10.4, r1: -4.4, depth: 0.6, top: 2.4 }
 
 /** The far end fades to black from here (metres in) over this far: the Batcave's deep dark. */
 export const FAR_DARK = { from: 19, span: 7, floor: 0.2 }

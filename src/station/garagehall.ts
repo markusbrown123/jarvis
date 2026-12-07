@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BEAMS, BENCH, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS } from './garage'
+import { BEAMS, BENCH, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STORAGE, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS } from './garage'
 import type { ZoneName } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
 
@@ -220,6 +220,8 @@ export function buildHall(): HallPart[] {
   h.box('carbon', wall + 0.4, 1.02, TOOLS.deep, 0.78, 0.05, 2.25)
   for (const y of [0.2, 0.4, 0.6, 0.8]) h.box('steel', wall + 0.78, y, TOOLS.deep, 0.02, 0.012, 2.0)
 
+  storageWall(h)
+
   // ---- the workbench: rubber floor, glass partitions, island, bench run, stools (the blue probe)
   h.zone = 'bench'
   const { right0: r0, right1: r1, deep0: d0, deep1: d1 } = BENCH
@@ -304,6 +306,117 @@ export function buildHall(): HallPart[] {
 }
 
 /** Everything standing along the walls: shelving with crates and tyres, helmets, wheels on the wall, red roller cabinets, extinguishers. */
+/**
+ * The storage wall on the far wall's left, beside the tool wall: two tall closed cabinets (cases and
+ * accessories), a backlit glass-front display (replica rifles, helmets, collector pieces), and a 2 m
+ * workbench on a drawer base with a pegboard. Dark brushed metal and carbon, soft cool LED edges.
+ * Its front is 0.6 m off the wall; the walkway in front of it and round the turntable stays clear.
+ */
+function storageWall(h: Hall) {
+  const back = L
+  const D = STORAGE.depth
+  const front = back - D
+  const mid = back - D / 2
+  const TOP = STORAGE.top
+  // Plinth and a continuous top, so the run reads as one piece of joinery.
+  h.box('carbon', (STORAGE.r0 + STORAGE.r1) / 2, 0.05, mid, STORAGE.r1 - STORAGE.r0, 0.1, D - 0.04)
+  // Tall cabinets: two doors each, a recessed pull, a shadow gap between doors.
+  let r = STORAGE.r0
+  for (let i = 0; i < 2; i++) {
+    const w = 0.9
+    const c = r + w / 2
+    h.box('dark', c, 0.1 + (TOP - 0.1) / 2, mid, w - 0.01, TOP - 0.1, D)
+    for (const k of [-1, 1]) {
+      h.box('steel', c + k * (w / 4), 0.1 + (TOP - 0.1) / 2, front - 0.005, w / 2 - 0.02, TOP - 0.16, 0.012)
+      h.box('dark', c + k * 0.035, 1.15, front - 0.02, 0.018, 0.5, 0.02)
+    }
+    r += w
+  }
+  // The display: a dark carcass, lit back panel edges, three glass shelves, a glass front in a thin frame.
+  const dw = 2.2
+  const dc = r + dw / 2
+  h.box('steel', dc, TOP / 2 + 0.05, back - 0.03, dw, TOP - 0.1, 0.05)
+  for (const k of [-1, 1]) h.box('dark', dc + k * (dw / 2 - 0.03), TOP / 2 + 0.05, mid, 0.06, TOP - 0.1, D)
+  h.box('dark', dc, TOP - 0.04, mid, dw, 0.08, D)
+  h.box('dark', dc, 0.16, mid, dw, 0.12, D)
+  // Backlight: cool LED lines up the inside corners and under each shelf's front edge.
+  for (const k of [-1, 1]) h.box('cool', dc + k * (dw / 2 - 0.075), TOP / 2 + 0.05, back - 0.07, 0.015, TOP - 0.3, 0.015)
+  const shelves = [0.78, 1.38, 1.96]
+  for (const y of shelves) {
+    h.box('glass', dc, y, mid, dw - 0.14, 0.02, D - 0.1)
+    h.box('cool', dc, y - 0.02, front + 0.06, dw - 0.2, 0.01, 0.012)
+  }
+  h.box('glass', dc, TOP / 2 + 0.05, front + 0.01, dw - 0.1, TOP - 0.22, 0.012)
+  for (const k of [-1, 1]) h.box('steel', dc + k * (dw / 2 - 0.05), TOP / 2 + 0.05, front + 0.012, 0.02, TOP - 0.2, 0.02)
+  // Bottom shelf and the one above it: replica rifles on two low pegs each (stock, receiver, barrel, magazine, optic).
+  const rifle = (y: number, at: number, len: number) => {
+    const d = mid + 0.05
+    h.box('carbon', at - len * 0.36, y + 0.06, d, len * 0.26, 0.09, 0.045)
+    h.box('dark', at - len * 0.04, y + 0.075, d, len * 0.38, 0.07, 0.05)
+    h.cyl('steel', at + len * 0.3, y + 0.085, d, 0.012, len * 0.32, 'x', 10)
+    h.box('dark', at, y + 0.02, d, 0.05, 0.11, 0.04)
+    h.cyl('dark', at - len * 0.02, y + 0.14, d, 0.022, len * 0.2, 'x', 12)
+    for (const k of [-1, 1]) h.box('steel', at + k * len * 0.22, y + 0.035, back - 0.08, 0.012, 0.06, 0.06)
+  }
+  rifle(0.24, dc - 0.45, 0.95)
+  rifle(0.24, dc + 0.55, 0.8)
+  rifle(0.8, dc - 0.2, 1.1)
+  // Middle shelf: helmets on short stands (shell, visor band).
+  for (const k of [-1, 0, 1]) {
+    const at = dc + k * 0.66
+    h.cyl('steel', at, 1.44, mid, 0.025, 0.1, 'y', 10)
+    h.geo('dark', new THREE.SphereGeometry(0.15, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.08, 1.12), at, 1.5, mid)
+    h.geo('carbon', new THREE.SphereGeometry(0.153, 20, 6, -Math.PI * 0.35, Math.PI * 0.7, Math.PI * 0.42, Math.PI * 0.14).scale(1, 1.08, 1.12), at, 1.5, mid)
+  }
+  // Top shelf: collector pieces, small boxed figures and a model car.
+  for (const [k, w, hh] of [[-0.75, 0.18, 0.26], [-0.45, 0.14, 0.2], [0.5, 0.2, 0.28], [0.78, 0.12, 0.18]] as const) h.box(k < 0 ? 'dark' : 'steel', dc + k, 1.97 + hh / 2, mid, w, hh, 0.14)
+  h.box('carbon', dc + 0.05, 2.04, mid, 0.5, 0.1, 0.22)
+  for (const k of [-1, 1]) h.cyl('rubber', dc + 0.05 + k * 0.16, 2.0, mid, 0.035, 0.24, 'z', 12)
+  r += dw
+  // The workbench: drawer base (eight drawers in two stacks), a thick worktop, a pegboard behind with a light under its shelf.
+  const bw = STORAGE.r1 - r
+  const bc = r + bw / 2
+  h.box('dark', bc, 0.47, mid + 0.03, bw - 0.02, 0.74, D - 0.06)
+  for (const k of [-1, 1])
+    for (let i = 0; i < 4; i++) {
+      const y = 0.22 + i * 0.18
+      h.box('steel', bc + k * (bw / 4), y, front + 0.02, bw / 2 - 0.06, 0.15, 0.012)
+      h.box('dark', bc + k * (bw / 4), y + 0.03, front + 0.005, 0.22, 0.016, 0.02)
+    }
+  // Worktop: deeper than the base so you can stand at it, its front edge in steel.
+  h.box('carbon', bc, 0.9, back - 0.36, bw, 0.05, 0.72)
+  h.box('steel', bc, 0.9, back - 0.72, bw, 0.05, 0.02)
+  h.box('steel', bc, 1.55, back - 0.02, bw - 0.1, 1.1, 0.02)
+  h.box('dark', bc, 2.12, back - 0.13, bw - 0.1, 0.03, 0.24)
+  h.box('cool', bc, 2.1, back - 0.24, bw - 0.2, 0.01, 0.012)
+  let n = 7
+  for (const y of [1.85, 1.45]) for (let d = r + 0.25; d < STORAGE.r1 - 0.2; d += 0.32) farTool(h, n++, d, y, back - 0.05)
+  // A vise at one end of the worktop, a parts tray at the other.
+  h.box('steel', r + 0.3, 1.0, back - 0.62, 0.16, 0.12, 0.2)
+  h.box('dark', STORAGE.r1 - 0.4, 0.95, back - 0.4, 0.4, 0.05, 0.28)
+}
+
+/** A tool hung on the far wall's pegboard, facing into the room (`tool` hangs them on the left wall). */
+function farTool(h: Hall, type: number, right: number, y: number, deep: number) {
+  switch (type % 4) {
+    case 0:
+      h.box('steel', right, y, deep, 0.03, 0.26, 0.02)
+      h.box('steel', right, y + 0.14, deep, 0.07, 0.04, 0.02)
+      break
+    case 1:
+      h.box('paintRed', right, y - 0.06, deep, 0.035, 0.12, 0.03)
+      h.box('steel', right, y + 0.06, deep, 0.012, 0.13, 0.012)
+      break
+    case 2:
+      h.box('steel', right, y, deep, 0.025, 0.22, 0.015)
+      h.box('dark', right, y - 0.1, deep, 0.05, 0.06, 0.03)
+      break
+    default:
+      h.box('paintYellow', right, y - 0.04, deep, 0.06, 0.1, 0.04)
+      h.box('dark', right, y + 0.06, deep, 0.04, 0.08, 0.03)
+  }
+}
+
 function props(h: Hall) {
   h.zone = 'bay'
   const rnd = (i: number) => {
@@ -394,6 +507,7 @@ export function hallSolids() {
   for (const s of [-1, 1]) line(s * 6.2, 0.45, s * 8.4, 0.45, 0.5, 0.8)
   line(HW - 0.45, 2.0, HW - 0.45, 10.8, 0.45, 0.7)
   line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5, 0.5)
+  line(STORAGE.r0 + 0.3, L - 0.42, STORAGE.r1 - 0.3, L - 0.42, 0.42, 0.6)
   for (const [right, deep] of TYRE_STACKS) at(right, deep, 0.5)
   for (const [right, deep] of DRUMS) at(right, deep, 0.45)
   for (const [right, deep] of CRATES) at(right, deep, 0.7)
