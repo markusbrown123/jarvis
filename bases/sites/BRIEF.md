@@ -18,6 +18,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - [x] Lead bot: a chat assistant for automaton.llc that answers from a written FAQ (services, price ranges, timelines), qualifies the lead and offers a call — the site kit (`kit/`): assistant, widget and lead capture, the facts in `kit/sites/automaton.mjs`, the key only in the server function
 - [x] Follow-up automation: when a lead comes in or books, a reply drafted onto Markus's Needs list — JARVIS reads the kit's feed (`bridge/hub/sitekit.mjs`) and drafts it; nothing sent
 - [x] A reminder drafted the day before each booked call, for Markus to send
+- [x] Trade site kit (issue #4): an instant `/quote/` page on every trade template (short form into the kit's lead flow, owner-confirmed estimate ranges only on live sites), trade-site leads and bookings land on Needs with a drafted reply (`bridge/hub/sitekit.mjs`), `ship.mjs --booking markus` for Markus's Cal.com page, missed-call text-back designed in `TEXTBACK.md` with one Needs item for the keys; not deployed, nothing sent
 - [x] Test the reminder with one real Cal.com booking: check the join link (`metadata.videoCallUrl`) and the attendee's time zone arrive as the kit expects (live once Markus makes the Cal.com account) — prepared: shape confirmed from Cal.com's source, `kit/tools/check-booking.mjs` and the steps in `MEETINGS.md` ready; only the booking itself is left
 - [x] Premium site playbook: the `website-standards` loop as a checklist, and one showcase rebuild of a real client site from `premium-client-redesigns` to that bar, rendered at phone, tablet and desktop
 - [x] Premium property explorer: a template (scroll hero, floor hover cards, isometric cutaway with hotspots, level switcher, ft/m, room views, booking and bot wired in, one JSON data file, per-client theme and voice, image-slot spec and a no-key placeholder pipeline) and a labelled concept demo (Calder Tower, fictional) — `kit/public/explorer/`, `EXPLORER.md`; the three-tier ladder is written up in `TIERS.md`
@@ -46,6 +47,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
+2026-12-07 — Quote page on all 14 trade templates (tests, desktop and phone screenshots in `out/quote-shots`), follow-up Needs flow for trade-site leads, text-back design and keys list; nothing deployed or sent.
 2026-12-07 — Ridge Rd's walk plays all 8 real Kling clips (staged, Chrome pass green, 75 kit tests); Furman St's 10-clip Kling run (62.5 credits, about $3.06, dry run re-checked) waits on Markus's yes and a cap, nothing spent; not deployed.
 
 ## From Markus

@@ -56,7 +56,7 @@ test('site package: no assistant script, no booking link, a form that posts to t
 test('bot package: the assistant script on every page from the kit only, a booking link that opens in a new tab, and the CSP allows that one script', () => {
   const { s, html, pages } = ship('bot')
   assert.deepEqual(s.admin.features, { assistant: true, booking: true, followup: false })
-  assert.equal(pages().length, 8)
+  assert.equal(pages().length, 9)
   for (const p of pages()) {
     const h = html(p)
     assert.equal([...h.matchAll(/<script\b[^>]*src="https:\/\/kit\.example\.app\/kit\/widget\.js"[^>]*>/g)].length, 1, `${p} loads the widget once`)

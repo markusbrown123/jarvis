@@ -82,13 +82,15 @@ export function take(e, runner) {
   if (!r) return
   // A paying client's progress (agreement, payment, intake form): the closing flow takes it.
   if (['agreed', 'paid', 'intake'].includes(e.type)) return void closing.onEvent(e).catch((err) => console.warn('[hub] closing:', err.message))
-  // An enquiry on a client's own site already went to the client; Markus just sees it happened.
-  if (e.type === 'lead' && !PROJECT[e.site]) {
+  // An enquiry on a client's own site already went to the client. With the follow-up package it also lands on
+  // Needs with a drafted reply; without it, Markus just sees that it happened.
+  const followup = !!e.siteInfo?.features?.followup
+  if (e.type === 'lead' && !PROJECT[e.site] && !followup) {
     hub.activity({ source: 'jarvis', project: 'automaton', title: `Enquiry on a client's site (${e.site}): ${r.name || r.phone || r.email}`, level: 'info' })
     return
   }
   const project = PROJECT[e.site] ?? 'automaton'
-  const site = LABEL[e.site] ?? e.site
+  const site = LABEL[e.site] ?? e.siteInfo?.name ?? e.site
   if (e.type === 'lead') {
     const who = r.name || r.phone || r.email
     const contact = [r.phone && `Phone: ${r.phone}`, r.email && `Email: ${r.email}`].filter(Boolean).join(' · ')
@@ -109,7 +111,7 @@ export function take(e, runner) {
     draft(
       runner,
       item,
-      `A visitor to the ${site} website (${e.site === 'walkthroughs' ? 'listing video walkthroughs for real estate agents' : "Automaton's custom websites for trade businesses"}) left their details and wants to hear back.\n\n${item.instructions}`,
+      `A visitor to the ${site} website (${e.site === 'walkthroughs' ? 'listing video walkthroughs for real estate agents' : PROJECT[e.site] ? "Automaton's custom websites for trade businesses" : 'a trade business Automaton built the site for; the reply goes out in the business owner\'s name, so offer a call back and book a time, and give no prices'}) left their details and wants to hear back.\n\n${item.instructions}`,
     )
     return
   }
@@ -170,7 +172,33 @@ export async function tick(runner) {
   }
 }
 
+/**
+ * One Needs item for the missed-call text-back keys (design: bases/sites/TEXTBACK.md). Added once; if Markus has
+ * already seen it (done or dismissed) it stays as he left it. No keys live in files or git.
+ */
+export function ensureTextbackNeed() {
+  if (hub.getItem('sites:textback-keys')) return
+  hub.upsertItem({
+    id: 'sites:textback-keys',
+    source: 'jarvis',
+    project: 'automaton',
+    title: 'Missed-call text-back: 3 keys and a registration for Twilio',
+    why: 'The trade sites are designed to text back anyone whose call is missed. Nothing is sent until these exist, and the registration takes days to approve, so start it early.',
+    instructions: [
+      'All from console.twilio.com (a paid account, about $1 a month per number plus about 1 cent per text):',
+      '1. TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN: Console home, "Account Info" box.',
+      '2. TWILIO_FROM_NUMBER: Phone Numbers, Manage, Buy a number (local, SMS and voice). One per client, so the text comes from a number their customers can call back.',
+      '3. US texting needs A2P 10DLC registration: Messaging, Regulatory Compliance, register the brand and a "customer care" campaign (approval takes a few days).',
+      'Put the first two in the kit\'s Netlify environment (Site settings, Environment variables), never in a file. Full design and the flow: bases/sites/TEXTBACK.md.',
+    ].join('\n'),
+    priority: 'P3',
+    state: 'open',
+    actions: [{ kind: 'open', label: 'Open Twilio console', url: 'https://console.twilio.com' }],
+  })
+}
+
 export function start({ runner }) {
+  try { ensureTextbackNeed() } catch (err) { console.warn('[hub] textback need:', err.message) }
   setTimeout(() => void tick(runner), 45_000).unref()
   setInterval(() => void tick(runner), EVERY).unref()
 }

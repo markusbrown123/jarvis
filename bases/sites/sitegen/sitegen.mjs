@@ -17,6 +17,7 @@
  *
  * Every value from the business is escaped; JSON-LD has "<" escaped so it can't close its tag.
  */
+import { fmtRange, quoteWords, rangesFor } from './quote.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { glyph, scene } from './art.mjs'
@@ -133,6 +134,7 @@ const NAV = [
   ['/', 'Home'],
   ['/services/', 'Services'],
   ['/about/', 'About'],
+  ['/quote/', 'Get a quote'],
   ['/contact/', 'Contact'],
 ]
 
@@ -252,7 +254,7 @@ const factList = (m, cls) => {
   return f.length ? `<ul class="${cls}" aria-label="At a glance">${f.map(factHtml).join('')}</ul>` : ''
 }
 const art = (m, tone) => scene(m.look, m.trade, tone ?? (m.look.pal.theme === 'dusk' ? 'dark' : 'light'))
-const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/contact/">Request an estimate</a>${bookLink(m, 'btn btn-ghost')}</div>`
+const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/quote/">Request an estimate</a>${bookLink(m, 'btn btn-ghost')}</div>`
 
 // ---------------------------------------------------------------- the kit's parts (assistant, booking)
 
@@ -325,7 +327,7 @@ ${header(m, '/services/')}
 <section class="page-head"><div class="wrap"><h1>Services</h1><p class="lead">${esc(cap(m.noun))} for homes and businesses${m.areaText ? ` in ${esc(m.areaText)}` : ''}.</p></div></section>
 <section class="band"><div class="wrap">
   ${m.services.map((s, i) => `<article class="service" id="${esc(s.id)}">${glyph(m.look, i)}<div><h2>${esc(s.name)}</h2><p>${esc(s.description)}</p></div></article>`).join('\n  ')}
-  <p class="svc-cta"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a> <a class="btn btn-ghost" href="/contact/">Request an estimate</a></p>
+  <p class="svc-cta"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a> <a class="btn btn-ghost" href="/quote/">Request an estimate</a></p>
 </div></section>
 ${footer(m)}`
 }
@@ -341,6 +343,43 @@ ${header(m, '/about/')}
   ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
 </div>
 <div class="about-art">${art(m)}</div>
+</div></section>
+${footer(m)}`
+}
+
+/** The instant-quote page: short form, and the ranges the owner confirmed (placeholders only in a preview). */
+function quotePage(m, kit) {
+  const off = m.preview || !kit
+  const w = quoteWords(m.look)
+  const { rows, placeholder } = rangesFor(m, m.preview)
+  const jobs = rows.length ? rows.map((r) => r.job) : m.services.map((s) => s.name)
+  const list = rows.length
+    ? `<ul class="qz qz-${m.look.services}" aria-label="${esc(w.rangeHead)}">${rows.map((r) => `<li><span class="qz-job">${esc(r.job)}</span><strong class="qz-range">${esc(fmtRange(r))}</strong></li>`).join('')}</ul><p class="small">${placeholder ? '' : 'Ranges are a guide. '}Every job gets a written estimate after we know the details.</p>`
+    : `<p>Prices depend on the job, so ${esc(m.name.replace(/\.+$/, ''))} gives a written estimate once the details are known. Send the form and you'll get a call back.</p>`
+  return `${head(m, { title: w.title, description: `${w.title} from ${m.name.replace(/\.+$/, "")}: tell us about the job and get a written estimate. Call ${m.phone}.`, path: '/quote/' })}
+${header(m, '/quote/')}
+<section class="page-head"><div class="wrap"><h1>${esc(w.title)}</h1><p class="lead">${esc(w.lead)}</p></div></section>
+<section class="band"><div class="wrap contact quote quote-${m.look.services}">
+  <form class="form" id="estimate" data-quote="1"${off ? '' : ` data-kit="${esc(kit.url.replace(/\/$/, ''))}" data-site="${esc(kit.site)}"`} novalidate>
+    <h2>Tell us about the job</h2>
+    ${off ? gap(m, 'This form is switched off in the preview. On the live site it sends straight to the owner, who calls back with a price.') : ''}
+    <label for="q-job">What do you need?</label><select id="q-job" name="job"${off ? ' disabled' : ''}>${jobs.map((j) => `<option>${esc(j)}</option>`).join('')}<option>Something else</option></select>
+    <label for="q-name">Name</label><input id="q-name" name="name" autocomplete="name" required${off ? ' disabled' : ''}>
+    <label for="q-phone">Phone</label><input id="q-phone" name="phone" type="tel" autocomplete="tel" required${off ? ' disabled' : ''}>
+    <label for="q-where">Town or ZIP</label><input id="q-where" name="where" autocomplete="postal-code"${off ? ' disabled' : ''}>
+    <label for="q-msg">Anything we should know? <span class="opt">(optional)</span></label><textarea id="q-msg" name="message" rows="3"${off ? ' disabled' : ''}></textarea>
+    <div class="trap" aria-hidden="true"><label for="q-web">Leave this empty</label><input id="q-web" name="website" tabindex="-1" autocomplete="off"></div>
+    <button class="btn btn-call" type="submit"${off ? ' disabled' : ''}>${esc(w.button)}</button>
+    <p class="small">We use these details only to get back to you. <a href="/privacy/">Privacy policy</a>.</p>
+    <p class="form-status" role="status" aria-live="polite"></p>
+  </form>
+  <div class="quote-side">
+    ${rows.length || m.preview ? `<h2>${esc(w.rangeHead)}</h2>` : ''}
+    ${rows.length && placeholder ? gap(m, `These numbers are placeholders for ${m.name.replace(/\.+$/, "")}. Only ranges the owner confirms are shown on the live site.`) : ''}
+    ${list}
+    <p>Rather talk? <a class="big-tel" href="tel:${esc(m.tel)}">${esc(m.phone)}</a></p>
+    ${bookLink(m, 'btn btn-ghost')}
+  </div>
 </div></section>
 ${footer(m)}`
 }
@@ -400,7 +439,7 @@ const SECURITY = `  Strict-Transport-Security: max-age=31536000; includeSubDomai
   Cross-Origin-Opener-Policy: same-origin`
 // The pages the generator writes, so a tour folder can have its own policy (Netlify combines every matching rule,
 // and two policies would both apply, so the strict one is listed per path instead of as /*).
-const SITE_PATHS = ['/', '/index.html', '/services/*', '/about/*', '/contact/*', '/privacy/*', '/terms/*', '/accessibility/*', '/404.html', '/assets/*', '/favicon.svg', '/robots.txt', '/sitemap.xml']
+const SITE_PATHS = ['/', '/index.html', '/services/*', '/about/*', '/quote/*', '/contact/*', '/privacy/*', '/terms/*', '/accessibility/*', '/404.html', '/assets/*', '/favicon.svg', '/robots.txt', '/sitemap.xml']
 
 function headers(m, kit) {
   const kitOrigin = kit && !m.preview ? new URL(kit.url).origin : ''
@@ -549,6 +588,7 @@ p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.sm
 /* inner pages */
 .prose{max-width:46rem}.service{display:grid;grid-template-columns:3.4rem 1fr;gap:0 1.2rem;border-bottom:1px solid var(--line);padding:1.3rem 0}.service h2{font-size:1.5rem}.service p{margin:0;color:var(--soft)}.svc-cta{margin-top:1.8rem}.hours{list-style:none;padding:0}
 .about{display:grid;gap:2.5rem}@media(min-width:56rem){.about{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}}.about-art{border-radius:calc(var(--r) * 1.6);overflow:hidden;background:var(--alt);aspect-ratio:4/3;align-self:start}
+.qz{list-style:none;padding:0;margin:0 0 1rem;display:grid;gap:.6rem}.qz li{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;border-bottom:1px solid var(--line);padding:.7rem 0}.qz-range{font:${f.weight} 1.15rem/1.2 var(--display);white-space:nowrap}.qz-tiles,.qz-cards{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}.qz-tiles li,.qz-cards li{display:block;border:1px solid var(--line);border-radius:var(--r);padding:1rem;background:var(--card)}.qz-tiles li{border-top:4px solid var(--spark)}.qz-tiles .qz-range,.qz-cards .qz-range{display:block;margin-top:.4rem;font-size:1.35rem}.qz-split li{border-left:4px solid var(--spark);padding-left:.8rem;border-bottom:0}.form select{width:100%;font:inherit;padding:.7rem .8rem;border:1px solid var(--soft);border-radius:var(--r);min-height:48px;background:var(--bg);color:var(--ink)}.quote-rows,.quote-split{align-items:start}@media(min-width:56rem){.quote-cards,.quote-tiles{grid-template-columns:2fr 3fr}.quote-split{grid-template-columns:2fr 3fr}.quote-split .form{order:2}}
 .contact{display:grid;gap:2.5rem}@media(min-width:56rem){.contact{grid-template-columns:3fr 2fr}}
 .form{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) * 1.4);padding:1.4rem}
 .form label{display:block;font-weight:600;margin:.9rem 0 .3rem}.opt{font-weight:400;color:var(--soft)}
@@ -567,6 +607,7 @@ if (form && form.dataset.kit) {
     e.preventDefault()
     const status = form.querySelector('.form-status')
     const data = Object.fromEntries(new FormData(form))
+    if (form.dataset.quote) { data.message = ['Quote request: ' + (data.job || 'a job'), data.where && 'Where: ' + data.where, data.message].filter(Boolean).join('\\n'); delete data.job; delete data.where }
     if (!data.name || !data.phone) { status.textContent = 'Please add your name and phone number.'; return }
     const button = form.querySelector('button'); button.disabled = true; status.textContent = 'Sending…'
     try {
@@ -628,6 +669,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'index.html': home(m),
     'services/index.html': servicesPage(m),
     'about/index.html': about(m),
+    'quote/index.html': quotePage(m, kit),
     'contact/index.html': contact(m, kit),
     'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, assistant: !!business.assistant || !!m.kit?.features.assistant, booking: !!m.kit?.features.booking }), 'What happens to the details you send us.'),
     'terms/index.html': legal(m, 'Terms of use', '/terms/', terms(m, { date: m.date })),
@@ -640,7 +682,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'robots.txt': m.preview ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`,
   }
   if (!m.preview) {
-    const pages = ['', 'services/', 'about/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
+    const pages = ['', 'services/', 'about/', 'quote/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
     files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${esc(m.base + p)}</loc><lastmod>${m.date}</lastmod></url>`).join('\n')}\n</urlset>\n`
   }
   for (const [rel, body] of Object.entries(files)) {

@@ -5,7 +5,7 @@
  *   <out>/admin.json   the body for the kit's /api/admin/clients: the package's switches and the assistant's facts
  *
  *   node tools/ship.mjs --business business.json --package site|bot|followup --kit https://<kit>.netlify.app \
- *        --client acme-heating-ab12 [--booking https://cal.com/<their-user>/<event>] [--label "Book a call"] [--out out/ship/acme]
+ *        --client acme-heating-ab12 [--booking https://cal.com/<their-user>/<event> | markus] [--label "Book a call"] [--out out/ship/acme]
  *        [--tour <folder with property.json and img/> | calder]
  *
  * --tour adds the property explorer and walk mode to the site under /tour/, in the client's palette and type, with their
@@ -34,7 +34,9 @@ try {
   const missing = check(business)
   if (missing.length) throw new Error(`the business record is missing: ${missing.join(', ')}`)
   const out = resolve(opt('--out') ?? join(here, '../../out/ship', clientId))
-  const s = kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl: opt('--booking'), bookingLabel: opt('--label') })
+  // `--booking markus` is Markus's own Cal.com page (Discovery call and Walkthrough demo), for the demo and template sites.
+  const bookingArg = (v) => (v === 'markus' ? 'https://cal.com/markus-brown-tg4mc0' : v)
+  const s = kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl: bookingArg(opt('--booking')), bookingLabel: opt('--label') })
   const tour = opt('--tour')
   build(business, { mode: 'live', outDir: join(out, 'site'), kit: s.build, tour: tour ? { href: '/tour/', label: opt('--tour-label') ?? 'Tour' } : null })
   const packed = tour ? packTour({ business, tourDir: tour === 'calder' ? EXPLORER_DIR : resolve(tour), siteDir: join(out, 'site'), kit: s.build }) : null
