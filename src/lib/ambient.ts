@@ -28,13 +28,20 @@ import { masterMuted, onVoiceVolume } from './voicevolume'
  * Level and mute are kept in this browser only. The level is the gain itself:
  * 2.5 percent by default (halved Dec 7). It is meant to be heard only for the
  * rain and the water, outdoors: the air and wind sit far under them, and the
- * whole bed follows EARS.air, a faint trace indoors with the glass shut.
+ * whole bed follows EARS.air, a faint trace indoors with the glass shut. The bus is
+ * capped at a quarter of full volume whatever the slider, and every change (door,
+ * glass, rain, wind) is eased with time constants of 1.5 to 2 seconds.
  */
 
 const KEY = 'jarvis.ambient.v1'
 const DEFAULT_LEVEL = 0.025
 /** Whole bed trimmed down (0.55 cut by 30%, then about half again, Dec 7); the slider still sets the level. */
 const MASTER_TRIM = 0.2
+/** The bed's bus never goes above this, whatever the slider says: ambient stays a low bed, about a quarter of full volume at most (Markus, Dec 7). */
+const BED_CAP = 0.25
+/** Time constants (seconds) for the weather and for where you are: long, so a door, a window or rain starting is a slow fade, never a step. */
+const WEATHER_TAU = 2
+const ROOM_TAU = 1.5
 /** Air, wind and gusts sit this far under the rain (Markus, Dec 6: wind stays low; Dec 7: much quieter). */
 const WIND_MIX = 0.25
 /** Rain stays clear when it plays. */
@@ -181,7 +188,7 @@ function panner(ctx: AudioContext, pan: number): StereoPannerNode {
 }
 
 function build(ctx: AudioContext): Rig {
-  const master = ambientBus(ctx, MASTER_TRIM)
+  const master = ambientBus(ctx, MASTER_TRIM, BED_CAP)
   const duck = gain(ctx, 1)
   const room = gain(ctx, EARS.air)
   duck.connect(room).connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master)
@@ -260,7 +267,8 @@ function dropVoices(r: Rig): DropVoice[] {
  */
 function glassDrops(r: Rig, rain: number) {
   const voices = dropVoices(r)
-  const count = Math.round(2 + rain * 9)
+  // No floor: faint rain is a drop or none a second, so rain starting is a few drops that thicken, not a burst.
+  const count = Math.floor(rain * 11 + Math.random())
   const t0 = r.ctx.currentTime
   for (let i = 0; i < count; i++) {
     const at = t0 + (i + Math.random() * 0.8) / count
@@ -271,7 +279,7 @@ function glassDrops(r: Rig, rain: number) {
     v.band.frequency.setValueAtTime(heavy ? rand(350, 700) : rand(700, 2100), at)
     v.soft.frequency.setValueAtTime(heavy ? 1600 : 3000, at)
     v.pan.pan.setValueAtTime(rand(-0.9, 0.9), at)
-    const peak = (heavy ? rand(0.2, 0.4) : rand(0.06, 0.2)) * (0.5 + rain) * RAIN_MIX
+    const peak = (heavy ? rand(0.2, 0.4) : rand(0.06, 0.2)) * (0.25 + 0.75 * rain) * RAIN_MIX
     const attack = heavy ? 0.014 : 0.008
     const len = heavy ? rand(0.05, 0.1) : rand(0.02, 0.045)
     const g = v.gain.gain
@@ -289,17 +297,18 @@ function tick() {
   const t = r.ctx.currentTime
   for (const g of r.gusts) if (g.next < t + 1.5) gust(g, Math.max(g.next, t))
   const wind = clamp(0.4 + WEATHER.wind / 12, 0.4, 1.3)
-  r.airGain.gain.setTargetAtTime((0.32 + 0.1 * wind) * WIND_MIX, t, 3)
-  r.windGain.gain.setTargetAtTime(1.1 * wind * WIND_MIX, t, 3)
-  const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
-  r.rainGain.gain.setTargetAtTime(rain * RAIN_MIX, t, 4)
-  if (rain > 0) glassDrops(r, rain)
+  r.airGain.gain.setTargetAtTime((0.32 + 0.1 * wind) * WIND_MIX, t, WEATHER_TAU)
+  r.windGain.gain.setTargetAtTime(1.1 * wind * WIND_MIX, t, WEATHER_TAU)
+  // Rain follows its intensity continuously (no on/off threshold); how exposed you are is the room gain.
+  const rain = clamp(SKY.uRain.value)
+  r.rainGain.gain.setTargetAtTime(rain * RAIN_MIX, t, WEATHER_TAU)
+  if (rain > 0.01) glassDrops(r, rain)
 }
 
-/** Follow where the listener is: out on the terrace it is all heard, indoors with the glass shut next to nothing. */
+/** Follow where the listener is: out on the terrace it is all heard, indoors with the glass shut next to nothing, and between the two a slow fade. */
 function listen() {
   const r = rig
-  if (r && r.ctx.state === 'running') r.room.gain.setTargetAtTime(EARS.air, r.ctx.currentTime, 0.5)
+  if (r && r.ctx.state === 'running') r.room.gain.setTargetAtTime(EARS.air, r.ctx.currentTime, ROOM_TAU)
 }
 
 let beat = 0

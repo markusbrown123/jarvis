@@ -17,8 +17,12 @@ import { EARS, HOUSE } from './layout'
 
 /** The bus is the slider's level times this: what the water's own gains used to be multiplied by. */
 const BUS_TRIM = 1.5
-/** The water's own level, under the bus (Markus, Dec 7: the ambient much quieter, the water only clear when outside). */
-const POOL_MIX = 0.55
+/** The water's bus never goes above this, so even the slider at full leaves the waves a low bed (Markus, Dec 7: waves too loud). */
+const BUS_CAP = 0.5
+/** The water's own level, under the bus (Markus, Dec 7: waves much lower again, the water only clear when outside). */
+const POOL_MIX = 0.25
+/** Time constant (seconds) for the water following where you stand and how outside you are: a slow fade, never a step. */
+const WATER_TAU = 1.5
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a))
@@ -71,7 +75,7 @@ function build(): Rig | null {
   const hp = c.createBiquadFilter()
   hp.type = 'highpass'
   hp.frequency.value = 50
-  out.connect(tone).connect(hp).connect(ambientBus(c, BUS_TRIM))
+  out.connect(tone).connect(hp).connect(ambientBus(c, BUS_TRIM, BUS_CAP))
   const stops: (() => void)[] = []
   // One voice: noise through a filter, a slow swell, then its level.
   const loop = (type: BiquadFilterType, f: number, q: number, offset: number, rate: number, swellHz: number) => {
@@ -144,8 +148,8 @@ export function poolSoundStop() {
   const t = r.c.currentTime
   r.out.gain.cancelScheduledValues(t)
   r.out.gain.setValueAtTime(r.out.gain.value, t)
-  r.out.gain.linearRampToValueAtTime(0, t + 0.15)
-  setTimeout(r.stop, 250)
+  r.out.gain.linearRampToValueAtTime(0, t + 1.2)
+  setTimeout(r.stop, 1400)
 }
 
 /** One splash: a wet burst, `v` 0..1 for how hard (a step, a stride). */
@@ -198,7 +202,7 @@ export function poolSoundStep(x: number, z: number, wade: number, nowMs: number)
   const gain = near * near * room
   const wading = 1 + wade * 2.2
   const t = c.currentTime
-  const to = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.3)
+  const to = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, WATER_TAU)
   to(rig.out.gain, POOL_MIX)
   to(rig.lap.gain, 0.9 * gain * wading)
   to(rig.slosh.gain, 0.7 * gain * wading)
