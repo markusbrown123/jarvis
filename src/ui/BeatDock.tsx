@@ -29,6 +29,8 @@ const SAY_NOTHING = { head: 'Nothing playing on this Mac', body: 'Play something
 /** The top-bar pill: beat dot, name, tempo and level meter. */
 export function MusicButton() {
   const on = useMusicSync((s) => s.on)
+  const half = useMusicSync((s) => s.half)
+  const setHalf = useMusicSync((s) => s.setHalf)
   const bpm = useMusicSync((s) => s.bpm)
   const locked = useMusicSync((s) => s.locked)
   const status = useMusicSync((s) => s.status)
@@ -138,6 +140,18 @@ export function MusicButton() {
             <span>Music sync</span>
             <i aria-hidden />
           </button>
+          {on && (
+            <button
+              className="tt-switch"
+              role="switch"
+              aria-checked={half}
+              onClick={() => setHalf(!half)}
+              title="Pulse on every other beat (the one and the three), for slow-feeling music like jazz"
+            >
+              <span>Half time</span>
+              <i aria-hidden />
+            </button>
+          )}
         </div>,
         document.body,
       )}

@@ -67,16 +67,18 @@ interface Saved {
   hidden: boolean
   /** He has said the microphone may be used for music even while JARVIS's own mic is muted. */
   mic: boolean
+  /** Half time: the room pulses on every other beat (the one and the three), for slow-feeling music like jazz. */
+  half: boolean
 }
 
 function load(): Saved {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null
-    if (raw) return { on: raw.on === true, hidden: raw.hidden === true, mic: raw.mic === true }
+    if (raw) return { on: raw.on === true, hidden: raw.hidden === true, mic: raw.mic === true, half: raw.half === true }
   } catch {
     /* unreadable or blocked — start on, like a first visit */
   }
-  return { on: true, hidden: false, mic: false }
+  return { on: true, hidden: false, mic: false, half: false }
 }
 
 interface MusicSync extends Saved {
@@ -106,11 +108,12 @@ interface MusicSync extends Saved {
   setHidden: (hidden: boolean) => void
   /** Allow (or stop allowing) the microphone for music while JARVIS's own mic is muted. Call it from a click. */
   setMic: (mic: boolean) => void
+  setHalf: (half: boolean) => void
 }
 
 function persist(s: Saved) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ on: s.on, hidden: s.hidden, mic: s.mic }))
+    localStorage.setItem(KEY, JSON.stringify({ on: s.on, hidden: s.hidden, mic: s.mic, half: s.half }))
   } catch {
     /* per-browser preference only */
   }
@@ -179,6 +182,10 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
   },
   setHidden: (hidden) => {
     set({ hidden })
+    persist(get())
+  },
+  setHalf: (half) => {
+    set({ half })
     persist(get())
   },
   setMic: (mic) => {
@@ -618,7 +625,7 @@ function step(now: number) {
         for (let i = 0; i < 4; i++) slotScore[i] *= 0.96
         beatLog.push({ beat: shot.at, fired: t })
         if (beatLog.length > LOG) beatLog.shift()
-        floorBeat.beats++
+        if (!offBeat()) floorBeat.beats++
         lastShot = shot.at
       }
       // A kick belongs to the beat it is nearest; the count it lands on hardest is the one.
@@ -631,7 +638,7 @@ function step(now: number) {
           if (slotScore[best] > slotScore[downSlot] * 1.25 + 0.3) downSlot = best
         }
       }
-      if (shot) peak = ACCENT[(beatNo - downSlot) & 3]
+      if (shot && !offBeat()) peak = ACCENT[(beatNo - downSlot) & 3]
     } else {
       // No kick yet, or the music has stopped: a lone hit is not music, so nothing moves (but see the free clock below).
       barLocked = false
@@ -659,8 +666,10 @@ function step(now: number) {
     if (shot) {
       beatNo++
       lastShot = shot.at
-      floorBeat.beats++
-      peak = ACCENT[beatNo & 3] * (blind ? BLIND : IDLE)
+      if (!offBeat()) {
+        floorBeat.beats++
+        peak = ACCENT[beatNo & 3] * (blind ? BLIND : IDLE)
+      }
     }
   } else {
     freePulser.reset()
@@ -732,8 +741,13 @@ export function tapBeat(bpm: number): boolean {
 /** Forget the taps: the tempo and the beat are found from the music again. */
 export function unTapBeat(): void {
   const trk = boundSys ? sysTracker : tracker
-  trk?.reset()
+  trk?.release()
   barLocked = false
+}
+
+/** In half time, the two and the four are not pulsed: only the one and the three are. */
+function offBeat(): boolean {
+  return useMusicSync.getState().half && ((beatNo - downSlot) & 1) !== 0
 }
 
 function start() {

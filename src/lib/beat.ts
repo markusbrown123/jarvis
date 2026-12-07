@@ -173,6 +173,11 @@ export class BeatTracker {
   /** The last kick taken as the beat (its time), and when the clock was last pulled by one. */
   private lastKick = -10
   private pllAt = -10
+  /**
+   * A tempo tapped in by hand (setTempo): it holds until release(), whatever the search hears. Music with no
+   * steady kick (jazz, a swing ride) would otherwise lose it within seconds. The kicks may still nudge its phase.
+   */
+  private held = 0
   /** Slow averages of the raw level in the three bands: what the room's spectrum looks like. */
   private slow = [0, 0, 0]
   /** How far behind a hit its spot in the onset history falls: a quarter of the analyser's window, found by measuring click tracks in Chrome. */
@@ -238,10 +243,11 @@ export class BeatTracker {
     }
   }
 
-  /** A tap on the one count: take this tempo (0 keeps the one found) and put the beat at `now`. False when there is no tempo to go on. */
+  /** A tap on the one count: take this tempo (0 keeps the one found) and put the beat at `now`. False when there is no tempo to go on. The tempo then holds until release(). */
   setTempo(bpm: number, now: number): boolean {
     if (bpm > 0) this.bpm = bpm
     if (this.bpm <= 0) return false
+    this.held = this.bpm
     this.locked = true
     this.prov = false
     this.candidateRuns = 0
@@ -250,10 +256,21 @@ export class BeatTracker {
     return true
   }
 
+  /** Let go of a tapped tempo: the tempo and the beat are found from the music again. */
+  release() {
+    this.held = 0
+    this.reset()
+  }
+
   /** `ignore`: a key is being pressed, so this frame's clicks are not music: no hit is taken from it and nothing is learned from it. */
   push(spectrum: ArrayLike<number>, now: number, ignore = false): BeatFrame {
     if (this.last < 0 || now - this.last > 1) {
       this.reset()
+      // A gap in the audio does not forget a tapped tempo: the clock carries on from the tap's phase.
+      if (this.held) {
+        this.bpm = this.held
+        this.locked = true
+      }
       this.prev.set(spectrum as Uint8Array)
       this.t0 = now
       this.nextEstimate = now + ESTIMATE_EVERY
@@ -363,7 +380,12 @@ export class BeatTracker {
     }
     if (this.quiet > STOP_QUIET) this.locked = this.prov = false
     // Room noise is not silence, but nothing in it is a hit: no kick, snare or hat for that long and the music has stopped.
-    if (now - Math.max(this.bands[0].lastHit, this.bands[1].lastHit, this.bands[2].lastHit) > STOP_QUIET) this.locked = this.prov = false
+    // A tapped tempo only stops on real silence (soft music can go a while with no hit), and comes back with the sound.
+    else if (this.held) {
+      this.bpm = this.held
+      this.locked = true
+      this.prov = false
+    } else if (now - Math.max(this.bands[0].lastHit, this.bands[1].lastHit, this.bands[2].lastHit) > STOP_QUIET) this.locked = this.prov = false
     this.musical = musical
     // A provisional kick snapped the clock: fire on it now, unless the rising edge already did.
     if (this.snapKick) {
@@ -531,6 +553,8 @@ export class BeatTracker {
   }
 
   private estimate(now: number) {
+    // A tapped tempo is his: the search does not move it.
+    if (this.held) return
     if (this.firstBin < 0) return
     // Typing is not music, but it is not the music stopping either: hold what there is.
     if (now - this.keyAt < KEY_HOLD) return

@@ -462,3 +462,21 @@ test('once the music really stops, the clock stops', () => {
   const fired = play(spec, 24)
   assert.ok(!fired.some((p) => p > 112 + 4), `pulses after silence: ${fired.filter((p) => p > 116).length}`)
 })
+
+test('a tapped tempo holds: the search does not take it back over music it disagrees with, through uneven kicks or a gap in the audio, until it is released', () => {
+  const tracker = new g.BeatTracker(SR, BINS)
+  feed(tracker, 10, (t, rand) => spectrum(t, 120, rand))
+  assert.ok(tracker.push(spectrum(110, 120, rng(3)), 110).locked, 'found 120 first')
+  assert.ok(tracker.setTempo(70, 110.01))
+  // The music goes on at 120 (the search would want that) and then turns uneven: the tap holds.
+  let frames = feed(tracker, 15, (t, rand) => spectrum(t, 120, rand), { from: 110.02 })
+  frames = frames.concat(feed(tracker, 8, (t, rand) => spectrum(t, 120, rand, { kick: Math.floor(t * 1.7) % 3 !== 0 }), { from: 125.1 }))
+  assert.ok(frames.every((f) => f.locked && Math.abs(f.bpm - 70) < 0.01), `held at 70: ${[...new Set(frames.map((f) => f.bpm.toFixed(1)))].join(',')}`)
+  // A gap of a couple of seconds in the audio, then the music again: still 70.
+  frames = feed(tracker, 3, (t, rand) => spectrum(t, 120, rand), { from: 135.5 })
+  assert.ok(frames.every((f) => f.locked && Math.abs(f.bpm - 70) < 0.01), 'held through the gap')
+  // Released: the tempo is found from the music again.
+  tracker.release()
+  frames = feed(tracker, 14, (t, rand) => spectrum(t, 120, rand), { from: 140 })
+  assert.ok(Math.abs(frames.at(-1).bpm - 120) < 4, `found 120 again: ${frames.at(-1).bpm.toFixed(1)}`)
+})
