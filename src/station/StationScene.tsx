@@ -18,7 +18,8 @@ import { Console } from './console'
 import { Lair } from './lair'
 import { Outside } from './outside'
 import { HouseEnvironment } from './environment'
-import { patchHouseLight, ROOM } from './houselight'
+import { patchHouseLight, ROOM, SKY_BASE } from './houselight'
+import { naturalGain } from '../lib/roomlight'
 import { setSkyTime, SKY, SKY_STATE, updateSky, WEATHER } from './sky'
 import { easeWeather, startWeather, tryWeather } from './weather'
 import { Rain } from './rain'
@@ -87,7 +88,9 @@ function KeyLight({ q }: { q: (typeof QUALITY)[Graphics] }) {
     const k = SKY_STATE.key
     l.position.copy(k.dir).multiplyScalar(40)
     l.color.copy(k.color)
-    l.intensity = k.intensity
+    // The sun and the moon are natural light: Daylight and the blinds scale them, and at night the master level does too.
+    const nat = naturalGain(SKY.uNight.value)
+    l.intensity = k.intensity * nat
     // Lightning lights everything for an instant.
     if (SKY.uFlash.value > 0) {
       l.color.lerp(FLASH, Math.min(1, SKY.uFlash.value))
@@ -117,14 +120,14 @@ function KeyLight({ q }: { q: (typeof QUALITY)[Graphics] }) {
  * and how the house's lights and the sky's light share the room — the warm
  * lights carry the house at night and soften by day.
  */
-function applySky() {
-  updateSky()
 /** The coolest the room's sky light ever gets (the lightmaps' blue). */
 const ROOM_COOL = new THREE.Color(0.1, 0.14, 0.22)
 
+function applySky() {
+  updateSky()
   // Indoors the eye adjusts too: daylight through the glass fills the room.
   // The sky's own light goes near zero at night and under thick cloud; the room keeps a cool base so it never reads as unlit.
-  const sky = ROOM.roomSky.value.copy(SKY_STATE.ambient).multiplyScalar(3.5)
+  const sky = SKY_BASE.copy(SKY_STATE.ambient).multiplyScalar(3.5)
   sky.setRGB(Math.max(sky.r, ROOM_COOL.r), Math.max(sky.g, ROOM_COOL.g), Math.max(sky.b, ROOM_COOL.b))
   const day = Math.min(1, Math.max(0, (SKY_STATE.sunAlt + 4) / 14))
   ROOM.roomWarm.value.setRGB(1, 0.74, 0.5).multiplyScalar(1.4 - 0.5 * day)

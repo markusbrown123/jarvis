@@ -117,6 +117,9 @@ export const ROOM = {
   roomSky: { value: new THREE.Color(0.3, 0.4, 0.6) },
 }
 
+/** The sky's light through the glass as the clock gives it, before Markus's daylight and blinds scale it into ROOM.roomSky (lair.tsx). */
+export const SKY_BASE = new THREE.Color(0.3, 0.4, 0.6)
+
 const done = new WeakSet<THREE.Material>()
 /**
  * Have a material read its lightmap as the house's three kinds of light;

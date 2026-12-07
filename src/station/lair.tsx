@@ -7,8 +7,8 @@ import { SlidingDoor } from './balcony'
 import { reactorState } from './shared'
 import { useStation } from './stationStore'
 import { HOUSE } from './layout'
-import { ROOM, roomify } from './houselight'
-import { LAMP } from '../lib/roomlight'
+import { ROOM, roomify, SKY_BASE } from './houselight'
+import { LAMP, naturalGain } from '../lib/roomlight'
 
 // The terrace's downlights, softer on its pale stone than indoors.
 const TERRACE_WARM = { value: new THREE.Color() }
@@ -385,14 +385,16 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
     TERRACE_WARM.value.copy(ROOM.roomWarm.value).multiplyScalar(0.15)
     // Markus's room light: the house's warm lights and the warm LEDs, scaled and tinted; JARVIS's and the sky's stay as they are.
     ROOM.roomLamp.value.setRGB(LAMP.ceiling * LAMP.r, LAMP.ceiling * LAMP.g, LAMP.ceiling * LAMP.b)
+    // The sky's light through the glass is natural light: Daylight and the blinds scale it, and at night the master level gates it.
+    ROOM.roomSky.value.copy(SKY_BASE).multiplyScalar(naturalGain(SKY.uNight.value))
     mats.led.color.copy(LED_WARM).multiplyScalar(2.4 * LAMP.ceiling).multiply(ROOM_TINT.setRGB(LAMP.r, LAMP.g, LAMP.b))
     // JARVIS's own light: the coffer's halo, the line round the stage, and
     // the light they throw on the room (the lightmaps' green).
-    ROOM.roomJarvis.value.copy(st.color).multiplyScalar(0.55 + st.level * 0.9)
+    ROOM.roomJarvis.value.copy(st.color).multiplyScalar((0.55 + st.level * 0.9) * LAMP.master)
     mats.halo.color.copy(st.color).multiplyScalar(1.6 + st.level * 1.4)
     mats.edge.color.copy(st.color).multiplyScalar(1.1 + st.level)
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.4) / 6))
-    mats.glass.uniforms.uInterior.value.copy(ROOM.roomWarm.value).multiplyScalar(0.05 + 0.2 * dusk)
+    mats.glass.uniforms.uInterior.value.copy(ROOM.roomWarm.value).multiplyScalar((0.05 + 0.2 * dusk) * LAMP.ceiling)
     mats.water.uniforms.uGlow.value.setRGB(0.05, 0.42, 0.5).multiplyScalar(0.06 + 0.5 * dusk)
     // After rain the terrace goes dark and glossy, puddled.
     const wet = SKY.uWet.value

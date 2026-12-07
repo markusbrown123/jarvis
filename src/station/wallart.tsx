@@ -65,6 +65,11 @@ function spillTexture() {
 function Framed({ piece, tex, spill, lamp, frame }: { piece: Piece; tex: THREE.Texture; spill: THREE.Texture; lamp: THREE.Material; frame: ReturnType<typeof useFrameMaterials> }) {
   const st = STYLES[piece.frame]
   const m = frame[piece.frame]
+  const face = useRef<THREE.MeshStandardMaterial>(null)
+  // The picture's own glow is a fill light: it goes down with the room's.
+  useFrame(() => {
+    if (face.current) face.current.emissiveIntensity = 0.75 * LAMP.ceiling
+  })
   const { w, h } = piece
   const iw = w + 2 * st.matW
   const ih = h + 2 * st.matW
@@ -115,7 +120,7 @@ function Framed({ piece, tex, spill, lamp, frame }: { piece: Piece; tex: THREE.T
       </mesh>
       <mesh position={[0, 0, 0.0115]}>
         <planeGeometry args={[w, h]} />
-        <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.75} roughness={0.6} metalness={0} envMapIntensity={0.25} />
+        <meshStandardMaterial ref={face} map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.75} roughness={0.6} metalness={0} envMapIntensity={0.25} />
       </mesh>
       <mesh position={[0, h * 0.1, 0.0135]} renderOrder={2}>
         <planeGeometry args={[w, h * 0.8]} />

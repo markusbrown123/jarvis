@@ -182,19 +182,21 @@ export function Console({ graphics }: { graphics: Graphics }) {
     }
     deskCol.copy(col)
     if (v.rgb > 0.001) deskCol.lerp(rgbTarget, v.rgb)
-    // Markus's room light scales the desk's own level; the beat is added on top of it.
-    strip.color.copy(deskCol).multiplyScalar((1.5 + lift + v.hot * 1.2) * LAMP.desk + beat * 4)
-    ring.color.copy(col).multiplyScalar(1.9 + lift + v.hot * 1.6 + beat * 6)
+    // Markus's room light scales the desk's own level; his desk RGB is a light of its own at its own level, ignores that dimmer, and is the only thing the beat drives.
+    const rgbGain = LAMP.rgbDesk * v.rgb
+    const deskGain = LAMP.desk * (1 - v.rgb) + rgbGain
+    strip.color.copy(deskCol).multiplyScalar((1.5 + lift + v.hot * 1.2) * deskGain + beat * 4 * rgbGain)
+    ring.color.copy(col).multiplyScalar((1.9 + lift + v.hot * 1.6) * LAMP.rgbDesk + beat * 6 * rgbGain)
     glass.emissive.copy(deskCol)
-    glass.emissiveIntensity = 0.04 + v.level * 0.1
+    glass.emissiveIntensity = (0.04 + v.level * 0.1) * deskGain
     if (light.current) {
-      light.current.color.copy(deskCol).lerp(BEAT_TINT, beat * 0.25)
-      light.current.intensity = (DESK_BASE + v.level * 18 + (st.busy ? 4 : 0)) * LAMP.desk + beat * 30
+      light.current.color.copy(deskCol).lerp(BEAT_TINT, beat * 0.25 * rgbGain)
+      light.current.intensity = (DESK_BASE + v.level * 18 + (st.busy ? 4 : 0)) * deskGain + beat * 30 * rgbGain
     }
     // Needs input: the desk's two holo pads go amber and pulse.
     const model = useStation.getState().model
     const waiting = (model?.items.length ?? 0) > 0 || (model?.jobs.waiting.length ?? 0) > 0
-    pads.color.copy(waiting ? COL.amber : deskCol).multiplyScalar(waiting ? 1.6 + Math.sin(v.t * 2.4) * 0.6 : 1.4)
+    pads.color.copy(waiting ? COL.amber : deskCol).multiplyScalar(waiting ? 1.6 + Math.sin(v.t * 2.4) * 0.6 : 1.4 * LAMP.rgbDesk)
     // Error: a red segment on the platform ring — local, not the whole room.
     errMat.opacity += ((st.error || model?.zones.core.state === 'error' ? 0.95 : 0) - errMat.opacity) * k
     // Completed: a ring of light leaves the platform.
@@ -209,7 +211,7 @@ export function Console({ graphics }: { graphics: Graphics }) {
     // Typing lights the keys; they fade back over a second.
     v.typed += ((performance.now() - typing.at < 900 ? 1 : 0) - v.typed) * Math.min(1, dt * 6)
     keys.color.copy(KEYS_DEFAULT).lerp(rgbTarget, v.rgb)
-    keys.opacity = 0.2 + v.typed * 0.7 + v.rgb * 0.12
+    keys.opacity = (0.2 + v.typed * 0.7 + v.rgb * 0.12) * LAMP.rgbDesk
   })
 
   return (

@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { HOUSE } from './layout'
 import { ROOM } from './houselight'
-import { SKY_STATE, skyMaterial } from './sky'
+import { LAMP, naturalGain } from '../lib/roomlight'
+import { SKY, SKY_STATE, skyMaterial } from './sky'
 
 /**
  * What shiny things reflect, and the soft light they pick up from all
@@ -17,6 +18,9 @@ import { SKY_STATE, skyMaterial } from './sky'
  * sky all round over a dark sea.
  */
 
+const SKY_ENV = new THREE.Color()
+const WARM_ENV = new THREE.Color()
+
 /** Materials that live outdoors take the outdoor reflections. */
 export const OUTDOOR = new Set<THREE.MeshStandardMaterial>()
 
@@ -25,6 +29,9 @@ const EYE = 1.6
 function indoorScene() {
   const s = new THREE.Scene()
   s.add(new THREE.Mesh(new THREE.SphereGeometry(80, 48, 24), skyMaterial(false)))
+  // A black shell just inside the sky: how much of the sky the room's reflections get.
+  const dim = new THREE.Mesh(new THREE.SphereGeometry(79, 32, 16), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false }))
+  s.add(dim)
   const m = {
     floor: new THREE.MeshBasicMaterial({ color: '#000', side: THREE.DoubleSide }),
     stage: new THREE.MeshBasicMaterial({ color: '#030304', side: THREE.DoubleSide }),
@@ -53,7 +60,7 @@ function indoorScene() {
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, HOUSE.ceiling, 64, 1, true, 1.5 * Math.PI, Math.PI), m.wall)
   wall.position.y = HOUSE.ceiling / 2 - EYE
   s.add(wall)
-  return { s, m }
+  return { s, m, dim }
 }
 
 function outdoorScene() {
@@ -70,7 +77,7 @@ function outdoorScene() {
 export function HouseEnvironment({ size }: { size: number }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
-  const env = useMemo(() => ({ pmrem: new THREE.PMREMGenerator(gl), indoor: indoorScene(), outdoor: outdoorScene(), drawn: -1, at: 0, rts: [] as THREE.WebGLRenderTarget[] }), [gl])
+  const env = useMemo(() => ({ pmrem: new THREE.PMREMGenerator(gl), indoor: indoorScene(), outdoor: outdoorScene(), drawn: -1, gains: -1, at: 0, rts: [] as THREE.WebGLRenderTarget[] }), [gl])
   useEffect(
     () => () => {
       env.rts.forEach((rt) => rt.dispose())
@@ -80,12 +87,23 @@ export function HouseEnvironment({ size }: { size: number }) {
     [env, scene],
   )
   useFrame((st) => {
-    // Redrawn when the sky moves on (every few seconds at most).
-    if (env.drawn === SKY_STATE.version || st.clock.elapsedTime - env.at < 2) return
+    // Redrawn when the sky moves on (every few seconds at most) or Markus's lights or daylight change.
+    // What shiny things pick up from the room is the house's lights as Markus has them and the sky's light as his daylight and blinds let it in:
+    // the whole of it is scaled by the stronger of the two (every frame), and the redraw shares it between them.
+    const lamp = Math.round(LAMP.ceiling * 20) / 20
+    const night = SKY.uNight.value
+    const nat = Math.round(naturalGain(night) * 20) / 20
+    const top = Math.max(lamp, nat)
+    scene.environmentIntensity = Math.max(LAMP.ceiling, naturalGain(night))
+    const gains = lamp * 1000 + nat
+    const skyMoved = env.drawn !== SKY_STATE.version
+    if ((!skyMoved && env.gains === gains) || st.clock.elapsedTime - env.at < (skyMoved ? 2 : 0.6)) return
     env.drawn = SKY_STATE.version
+    env.gains = gains
     env.at = st.clock.elapsedTime
-    const sky = SKY_STATE.ambient
-    const warm = ROOM.roomWarm.value
+    const sky = SKY_ENV.copy(SKY_STATE.ambient).multiplyScalar(top > 0 ? nat / top : 0)
+    const warm = WARM_ENV.copy(ROOM.roomWarm.value).multiplyScalar(top > 0 ? lamp / top : 0)
+    env.indoor.dim.material.opacity = top > 0 ? 1 - nat / top : 1
     const m = env.indoor.m
     const lit = (base: [number, number, number], kw: number, ks: number) => new THREE.Color(base[0] * (warm.r * kw + sky.r * ks), base[1] * (warm.g * kw + sky.g * ks), base[2] * (warm.b * kw + sky.b * ks))
     m.floor.color.copy(lit([0.5, 0.44, 0.35], 0.35, 1.2))
