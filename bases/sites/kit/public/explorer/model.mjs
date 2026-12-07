@@ -44,6 +44,9 @@ export const DEFAULT_COPY = {
   availableCount: '{n} available',
   noneAvailable: 'None available',
   exploreResidence: 'Explore residence',
+  wholeFloor: 'Entire floor',
+  facing: 'Faces',
+  floorPlan: 'Floor plan',
   exploreFloor: 'Explore floor',
   backToTower: 'Back to tower',
   backToPlan: 'Back to floor plan',
@@ -93,8 +96,35 @@ export const merge = (base, over) => {
   return out
 }
 
+/** A building where every residence is a whole floor: `property.fullFloor: true`. */
+export const isFullFloor = (p) => p?.property?.fullFloor === true
+
+/**
+ * A full-floor building is written without plates or slots: each type is the whole floor (its footprint, its
+ * cutaway `image` and `alt`) and a floor names the type it uses (`plan`), its `status`, `price` and, if it
+ * differs from the type's, its `view`, `name` and `blurb`. This turns that into the plates, slots and units
+ * the rest of the model reads, so the page, the checks, the walk and the assistant all share one shape.
+ * A file that is not full-floor comes back untouched.
+ */
+export function normalizeFullFloor(raw) {
+  if (!isFullFloor(raw) || raw.__fullFloor) return raw
+  const plates = {}
+  for (const [k, t] of Object.entries(raw.types ?? {})) {
+    plates[k] = { image: t.image, alt: t.alt, footprint: t.footprint, slots: { R: { type: k, origin: [0, 0], ...(t.pin ? { pin: t.pin } : {}), ...(t.hotspots ? { hotspots: t.hotspots } : {}) } } }
+  }
+  const floors = (raw.floors ?? []).map((f) => {
+    if (!f.plan) return f
+    const { plan, status, price, view, name, blurb, id, cutaway, ...rest } = f
+    return { ...rest, plate: plan, ...(cutaway ? { cutaway } : {}), units: [{ id: id ?? String(f.level), slot: 'R', status, ...(price != null ? { price } : {}), ...(view ? { view } : {}), ...(name ? { name } : {}), ...(blurb ? { blurb } : {}) }] }
+  })
+  return { ...raw, plates, floors, __fullFloor: true }
+}
+
 /** Defaults under the file's own theme and copy. */
-export const withDefaults = (p) => ({ ...p, theme: merge(DEFAULT_THEME, p.theme ?? {}), copy: { ...DEFAULT_COPY, ...(p.copy ?? {}) } })
+export const withDefaults = (p) => {
+  const n = normalizeFullFloor(p)
+  return { ...n, theme: merge(DEFAULT_THEME, n.theme ?? {}), copy: { ...DEFAULT_COPY, ...(n.copy ?? {}) } }
+}
 
 export const fill = (s, vars) => String(s ?? '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`))
 
@@ -139,12 +169,13 @@ export function indexProperty(raw) {
         level: f.level,
         slot: u.slot,
         typeKey: slot.type,
-        name: type.name,
+        name: u.name ?? type.name,
+        fullFloor: isFullFloor(raw),
         beds: type.beds,
         baths: type.baths,
         area: type.area,
-        view: type.view,
-        blurb: type.blurb,
+        view: u.view ?? type.view,
+        blurb: u.blurb ?? type.blurb,
         status: u.status,
         price: u.price ?? null,
         image: f.cutaway?.image ?? plate.image,
@@ -223,6 +254,24 @@ export function validate(raw, { exists } = {}) {
   }
 
   if (!isObj(raw)) return { errors: ['the file is not a JSON object'], warnings }
+  if (isFullFloor(raw)) {
+    for (const [tk, t] of Object.entries(raw.types ?? {})) {
+      if (!str(t.image)) err(`types.${tk}: a full-floor type needs its floor-plan cutaway "image"`)
+      if (!str(t.alt)) err(`types.${tk}: a full-floor type needs the cutaway's "alt" text`)
+    }
+    const per = new Map()
+    for (const f of raw.floors ?? []) {
+      if (f.plan == null) {
+        if (f.units?.length || f.plate) err(`floors[${f.level}]: a full-floor building has one residence per floor: use "plan", not "plate" or "units"`)
+        continue
+      }
+      if (f.units?.length || f.plate) err(`floors[${f.level}]: use either "plan" (a full-floor residence) or an amenity floor with a name, not both`)
+      if (!raw.types?.[f.plan]) err(`floors[${f.level}].plan "${f.plan}" is not in types`)
+      per.set(f.plan, (per.get(f.plan) ?? 0) + 1)
+    }
+    for (const tk of Object.keys(raw.types ?? {})) if (!per.has(tk)) warn(`types.${tk} is not used by any floor`)
+    raw = normalizeFullFloor(raw)
+  }
   const p = raw.property
   if (!isObj(p) || !str(p.name)) err('property.name missing')
   if (isObj(p) && !str(p.id)) err('property.id missing')

@@ -1,0 +1,781 @@
+{
+  "schema": 1,
+  "property": {
+    "id": "aurelle",
+    "name": "Aurelle Tower",
+    "tagline": "One residence on every floor.",
+    "location": "Meridian Quay",
+    "developer": "Aurelle & Vane Development (fictional)",
+    "currency": "USD",
+    "locale": "en-US",
+    "fullFloor": true
+  },
+  "disclosure": {
+    "imagery": "placeholder",
+    "concept": true,
+    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The images are illustrated placeholders, not photographs or renders of a real building."
+  },
+  "booking": {
+    "site": "aurelle"
+  },
+  "theme": {
+    "palette": {
+      "bg": "#0a0e16",
+      "surface": "#111826",
+      "ink": "#f2eee7",
+      "muted": "#9ca6b6",
+      "line": "rgba(242,238,231,.17)",
+      "accent": "#e3ac8c",
+      "accentInk": "#1b0f09"
+    },
+    "fonts": {
+      "display": "\"Didot\", \"Bodoni 72\", \"Bodoni MT\", \"Playfair Display\", \"Times New Roman\", serif",
+      "body": "\"Avenir Next\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+      "files": []
+    },
+    "shape": "pill",
+    "caps": "none",
+    "placeholder": {
+      "sky": [
+        "#091030",
+        "#86a9da"
+      ],
+      "glass": "#8db0d8",
+      "glow": "#ffe2b0",
+      "crown": "setback",
+      "cols": 7
+    }
+  },
+  "copy": {
+    "conceptTag": "Concept demo · fictional",
+    "heroEyebrow": "Meridian Quay · Full-floor residences",
+    "heroSub": "One residence on every floor. Hover a floor and step inside.",
+    "facts": "{residences} residences\nOne to every floor",
+    "exploreHint": "Hover a floor to see its residence",
+    "exploreHintTouch": "Tap a floor to see its residence",
+    "exploreResidence": "Step inside",
+    "residencesLede": "The whole floor is the home. Choose a floor, then walk it.",
+    "amenitiesLede": "Two levels at the foot of the tower and a terrace at its crown.",
+    "contactTitle": "See your floor in person",
+    "contactLede": "Arrange a private tour of any residence, or a call with the sales team.",
+    "imageryPlaceholder": "Concept demo · fictional building · illustrated placeholder imagery"
+  },
+  "hero": {
+    "image": "img/hero.svg",
+    "alt": "Aurelle Tower at blue hour: a slender glass tower with a stepped crown rising from the water, lit windows against a deep blue sky",
+    "size": [
+      2880,
+      1620
+    ],
+    "tower": {
+      "x": [
+        0.43,
+        0.57
+      ],
+      "y": [
+        0.17,
+        0.8
+      ]
+    }
+  },
+  "types": {
+    "A": {
+      "name": "The Quay Residence",
+      "beds": 3,
+      "baths": 3,
+      "area": 3460,
+      "footprint": [
+        92,
+        40
+      ],
+      "view": "East, over the quay and the harbor",
+      "blurb": "The entire floor, one family of rooms: a great room and kitchen along the glass, a primary suite at the harbor end and two further bedrooms behind, all reached from your own lift.",
+      "image": "img/plates/A.svg",
+      "alt": "Isometric cutaway of the whole floor of The Quay Residence: great room, kitchen, primary suite along the glass, two bedrooms and the private lift lobby behind",
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Great Room",
+          "kind": "living",
+          "rect": [
+            0,
+            0,
+            28,
+            24
+          ],
+          "image": "img/rooms/A-living.svg",
+          "alt": "The great room of The Quay Residence, a long glass wall facing the harbor",
+          "blurb": "Twenty-eight feet of floor-to-ceiling glass, with room for a long sofa group at one end and a dining table at the other."
+        },
+        {
+          "id": "kitchen",
+          "name": "Kitchen & Dining",
+          "kind": "kitchen",
+          "rect": [
+            28,
+            0,
+            20,
+            24
+          ],
+          "image": "img/rooms/A-kitchen.svg",
+          "alt": "The kitchen of The Quay Residence with a long island and a wall of oak cabinets",
+          "blurb": "A long island, oak cabinets to the ceiling and a window wall over the water, open to the great room."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [
+            48,
+            0,
+            26,
+            24
+          ],
+          "image": "img/rooms/A-primary.svg",
+          "alt": "The primary bedroom of The Quay Residence looking out over the harbor",
+          "blurb": "The bed faces the water. A dressing room sits behind it, and a door leads straight to the bath."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [
+            74,
+            0,
+            18,
+            24
+          ],
+          "image": "img/rooms/A-bath.svg",
+          "alt": "The primary bath of The Quay Residence in pale stone with a freestanding tub",
+          "blurb": "Honed stone, a freestanding tub at the window and a double vanity."
+        },
+        {
+          "id": "bed2",
+          "name": "Second Bedroom",
+          "kind": "bed",
+          "rect": [
+            0,
+            24,
+            18,
+            16
+          ]
+        },
+        {
+          "id": "bed3",
+          "name": "Third Bedroom",
+          "kind": "bed",
+          "rect": [
+            18,
+            24,
+            18,
+            16
+          ]
+        },
+        {
+          "id": "bath2",
+          "name": "Shared Bath",
+          "kind": "bath",
+          "rect": [
+            36,
+            24,
+            10,
+            16
+          ]
+        },
+        {
+          "id": "lift",
+          "name": "Private Lift Lobby",
+          "kind": "other",
+          "rect": [
+            46,
+            24,
+            12,
+            16
+          ]
+        },
+        {
+          "id": "dressing",
+          "name": "Dressing Room",
+          "kind": "other",
+          "rect": [
+            58,
+            24,
+            16,
+            16
+          ]
+        },
+        {
+          "id": "laundry",
+          "name": "Laundry",
+          "kind": "laundry",
+          "rect": [
+            74,
+            24,
+            8,
+            16
+          ]
+        },
+        {
+          "id": "powder",
+          "name": "Powder Room",
+          "kind": "bath",
+          "rect": [
+            82,
+            24,
+            10,
+            16
+          ]
+        }
+      ]
+    },
+    "B": {
+      "name": "The Meridian Residence",
+      "beds": 4,
+      "baths": 3,
+      "area": 4100,
+      "footprint": [
+        104,
+        42
+      ],
+      "view": "South-east, harbor and open water",
+      "blurb": "A four-bedroom residence on the whole floor, with a wider great room, a separate kitchen and dining room, and a primary suite with its own dressing room.",
+      "image": "img/plates/B.svg",
+      "alt": "Isometric cutaway of the whole floor of The Meridian Residence: great room, kitchen, primary suite, three further bedrooms and the private lift lobby",
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Great Room",
+          "kind": "living",
+          "rect": [
+            0,
+            0,
+            32,
+            26
+          ],
+          "image": "img/rooms/B-living.svg",
+          "alt": "The great room of The Meridian Residence with a long sofa and a wall of glass",
+          "blurb": "Thirty-two feet of glass facing south-east, so the harbor fills the room from the morning on."
+        },
+        {
+          "id": "kitchen",
+          "name": "Kitchen & Dining",
+          "kind": "kitchen",
+          "rect": [
+            32,
+            0,
+            22,
+            26
+          ],
+          "image": "img/rooms/B-kitchen.svg",
+          "alt": "The kitchen of The Meridian Residence with an island and a dining table beyond",
+          "blurb": "A kitchen made for hosting: a long island, a pantry behind and a dining table that seats ten."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [
+            54,
+            0,
+            28,
+            26
+          ],
+          "image": "img/rooms/B-primary.svg",
+          "alt": "The primary bedroom of The Meridian Residence with the harbor beyond the bed",
+          "blurb": "A quiet corner of glass, the bed set against the view and a dressing room behind the headboard wall."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [
+            82,
+            0,
+            22,
+            26
+          ],
+          "image": "img/rooms/B-bath.svg",
+          "alt": "The primary bath of The Meridian Residence in stone and brushed metal",
+          "blurb": "Stone floors and walls, a soaking tub by the window and a walk-in shower."
+        },
+        {
+          "id": "bed2",
+          "name": "Second Bedroom",
+          "kind": "bed",
+          "rect": [
+            0,
+            26,
+            18,
+            16
+          ]
+        },
+        {
+          "id": "bed3",
+          "name": "Third Bedroom",
+          "kind": "bed",
+          "rect": [
+            18,
+            26,
+            18,
+            16
+          ]
+        },
+        {
+          "id": "bed4",
+          "name": "Fourth Bedroom",
+          "kind": "bed",
+          "rect": [
+            36,
+            26,
+            18,
+            16
+          ]
+        },
+        {
+          "id": "bath2",
+          "name": "Second Bath",
+          "kind": "bath",
+          "rect": [
+            54,
+            26,
+            8,
+            16
+          ]
+        },
+        {
+          "id": "bath3",
+          "name": "Third Bath",
+          "kind": "bath",
+          "rect": [
+            62,
+            26,
+            8,
+            16
+          ]
+        },
+        {
+          "id": "lift",
+          "name": "Private Lift Lobby",
+          "kind": "other",
+          "rect": [
+            70,
+            26,
+            12,
+            16
+          ]
+        },
+        {
+          "id": "dressing",
+          "name": "Dressing Room",
+          "kind": "other",
+          "rect": [
+            82,
+            26,
+            12,
+            16
+          ]
+        },
+        {
+          "id": "laundry",
+          "name": "Laundry",
+          "kind": "laundry",
+          "rect": [
+            94,
+            26,
+            10,
+            16
+          ]
+        }
+      ]
+    },
+    "P": {
+      "name": "The Crown Penthouse",
+      "beds": 4,
+      "baths": 4,
+      "area": 5100,
+      "footprint": [
+        118,
+        46
+      ],
+      "view": "East, south and north: water and skyline on three sides",
+      "blurb": "The top of the building, one residence: a library, a great room with a double-height ceiling, a kitchen and a primary suite, with a wraparound terrace on three sides.",
+      "image": "img/plates/P.svg",
+      "alt": "Isometric cutaway of the whole floor of The Crown Penthouse: library, great room, kitchen and primary suite along the glass, three bedrooms behind",
+      "rooms": [
+        {
+          "id": "library",
+          "name": "Library",
+          "kind": "living",
+          "rect": [
+            0,
+            0,
+            22,
+            28
+          ],
+          "image": "img/rooms/P-library.svg",
+          "alt": "The library of The Crown Penthouse with shelves to the ceiling and a deep sofa",
+          "blurb": "Shelves to the ceiling, a deep sofa and a corner of glass that looks north along the quay."
+        },
+        {
+          "id": "living",
+          "name": "Great Room",
+          "kind": "living",
+          "rect": [
+            22,
+            0,
+            34,
+            28
+          ],
+          "image": "img/rooms/P-living.svg",
+          "alt": "The great room of The Crown Penthouse under a double-height ceiling with the harbor beyond",
+          "blurb": "A double-height ceiling and thirty-four feet of glass, opening onto the terrace."
+        },
+        {
+          "id": "kitchen",
+          "name": "Kitchen & Dining",
+          "kind": "kitchen",
+          "rect": [
+            56,
+            0,
+            22,
+            28
+          ],
+          "image": "img/rooms/P-kitchen.svg",
+          "alt": "The kitchen of The Crown Penthouse with a stone island and a long dining table",
+          "blurb": "A stone island, a wall of cabinets and a dining table for twelve, with the terrace beyond."
+        },
+        {
+          "id": "primary",
+          "name": "Primary Bedroom",
+          "kind": "bed",
+          "rect": [
+            78,
+            0,
+            22,
+            28
+          ],
+          "image": "img/rooms/P-primary.svg",
+          "alt": "The primary bedroom of The Crown Penthouse with the water on two sides",
+          "blurb": "Glass on two sides, a dressing room and a private terrace door."
+        },
+        {
+          "id": "bath",
+          "name": "Primary Bath",
+          "kind": "bath",
+          "rect": [
+            100,
+            0,
+            18,
+            28
+          ],
+          "image": "img/rooms/P-bath.svg",
+          "alt": "The primary bath of The Crown Penthouse in dark stone with a freestanding tub",
+          "blurb": "Dark stone, a freestanding tub and a steam shower."
+        },
+        {
+          "id": "bed2",
+          "name": "Second Bedroom",
+          "kind": "bed",
+          "rect": [
+            0,
+            28,
+            20,
+            18
+          ]
+        },
+        {
+          "id": "bed3",
+          "name": "Third Bedroom",
+          "kind": "bed",
+          "rect": [
+            20,
+            28,
+            20,
+            18
+          ]
+        },
+        {
+          "id": "bed4",
+          "name": "Fourth Bedroom",
+          "kind": "bed",
+          "rect": [
+            40,
+            28,
+            20,
+            18
+          ]
+        },
+        {
+          "id": "bath2",
+          "name": "Second Bath",
+          "kind": "bath",
+          "rect": [
+            60,
+            28,
+            7,
+            18
+          ]
+        },
+        {
+          "id": "bath3",
+          "name": "Third Bath",
+          "kind": "bath",
+          "rect": [
+            67,
+            28,
+            7,
+            18
+          ]
+        },
+        {
+          "id": "bath4",
+          "name": "Fourth Bath",
+          "kind": "bath",
+          "rect": [
+            74,
+            28,
+            7,
+            18
+          ]
+        },
+        {
+          "id": "lift",
+          "name": "Private Lift Lobby",
+          "kind": "other",
+          "rect": [
+            81,
+            28,
+            12,
+            18
+          ]
+        },
+        {
+          "id": "dressing",
+          "name": "Dressing Room",
+          "kind": "other",
+          "rect": [
+            93,
+            28,
+            11,
+            18
+          ]
+        },
+        {
+          "id": "laundry",
+          "name": "Laundry",
+          "kind": "laundry",
+          "rect": [
+            104,
+            28,
+            14,
+            18
+          ]
+        }
+      ]
+    }
+  },
+  "floors": [
+    {
+      "level": 1,
+      "name": "Lobby & Arrival",
+      "blurb": "A double-height lobby with a concierge desk and a private motor court."
+    },
+    {
+      "level": 2,
+      "name": "Residents’ Club",
+      "blurb": "A lounge, a fitness studio and a private dining room, for residents and their guests."
+    },
+    {
+      "level": 3,
+      "plan": "A",
+      "status": "available",
+      "price": 2650000,
+      "view": "East, over the quay and the marina"
+    },
+    {
+      "level": 4,
+      "plan": "A",
+      "status": "reserved",
+      "view": "East, over the quay and the marina"
+    },
+    {
+      "level": 5,
+      "plan": "A",
+      "status": "available",
+      "price": 2725000,
+      "view": "East, over the quay and the marina"
+    },
+    {
+      "level": 6,
+      "plan": "A",
+      "status": "sold",
+      "view": "East, over the quay and the marina"
+    },
+    {
+      "level": 7,
+      "plan": "A",
+      "status": "available",
+      "price": 2800000,
+      "view": "East, over the harbor and the city lights"
+    },
+    {
+      "level": 8,
+      "plan": "A",
+      "status": "sold",
+      "view": "East, over the harbor and the city lights"
+    },
+    {
+      "level": 9,
+      "plan": "A",
+      "status": "available",
+      "price": 2880000,
+      "view": "East, over the harbor and the city lights"
+    },
+    {
+      "level": 10,
+      "plan": "A",
+      "status": "sold",
+      "view": "East, over the harbor and the city lights"
+    },
+    {
+      "level": 11,
+      "plan": "A",
+      "status": "reserved",
+      "view": "East, over the harbor and open water"
+    },
+    {
+      "level": 12,
+      "plan": "A",
+      "status": "available",
+      "price": 2990000,
+      "view": "East, over the harbor and open water"
+    },
+    {
+      "level": 13,
+      "plan": "A",
+      "status": "sold",
+      "view": "East, over the harbor and open water"
+    },
+    {
+      "level": 14,
+      "plan": "A",
+      "status": "available",
+      "price": 3070000,
+      "view": "East, over the harbor and open water"
+    },
+    {
+      "level": 15,
+      "plan": "B",
+      "status": "reserved",
+      "view": "South-east, harbor and open water"
+    },
+    {
+      "level": 16,
+      "plan": "B",
+      "status": "sold",
+      "view": "South-east, harbor and open water"
+    },
+    {
+      "level": 17,
+      "plan": "B",
+      "status": "available",
+      "price": 4340000,
+      "view": "South-east, harbor and open water"
+    },
+    {
+      "level": 18,
+      "plan": "B",
+      "status": "available",
+      "price": 4390000,
+      "view": "South-east, harbor and open water"
+    },
+    {
+      "level": 19,
+      "plan": "B",
+      "status": "sold",
+      "view": "South-east, harbor and open water"
+    },
+    {
+      "level": 20,
+      "plan": "B",
+      "status": "sold",
+      "view": "South-east, harbor and open water"
+    },
+    {
+      "level": 21,
+      "plan": "B",
+      "status": "sold",
+      "view": "South-east, open water to the horizon"
+    },
+    {
+      "level": 22,
+      "plan": "B",
+      "status": "available",
+      "price": 4570000,
+      "view": "South-east, open water to the horizon"
+    },
+    {
+      "level": 23,
+      "plan": "B",
+      "status": "available",
+      "price": 4620000,
+      "view": "South-east, open water to the horizon"
+    },
+    {
+      "level": 24,
+      "plan": "B",
+      "status": "reserved",
+      "view": "South-east, open water to the horizon"
+    },
+    {
+      "level": 25,
+      "plan": "B",
+      "status": "available",
+      "price": 4710000,
+      "view": "South-east, open water to the horizon"
+    },
+    {
+      "level": 26,
+      "plan": "B",
+      "status": "available",
+      "price": 4755000,
+      "view": "South-east, open water to the horizon"
+    },
+    {
+      "level": 27,
+      "plan": "P",
+      "status": "available",
+      "price": 9800000,
+      "name": "The Crown Penthouse, lower level"
+    },
+    {
+      "level": 28,
+      "plan": "P",
+      "status": "available",
+      "price": 10950000,
+      "name": "The Crown Penthouse, upper level"
+    },
+    {
+      "level": 29,
+      "name": "Sky Terrace",
+      "blurb": "A lounge and a terrace at the crown, for residents."
+    }
+  ],
+  "amenities": [
+    {
+      "name": "Concierge & Arrival",
+      "level": 1,
+      "blurb": "A staffed lobby and a private motor court."
+    },
+    {
+      "name": "Residents’ Club",
+      "level": 2,
+      "blurb": "A lounge, a fitness studio and a private dining room with a full kitchen."
+    },
+    {
+      "name": "Sky Terrace",
+      "level": 29,
+      "blurb": "A terrace and lounge at the crown, above every residence."
+    }
+  ]
+}

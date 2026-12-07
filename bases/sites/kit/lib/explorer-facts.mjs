@@ -2,7 +2,7 @@
  * The assistant's facts for a property explorer, written out of its property.json and nothing
  * else: change the file and the assistant changes with it. Nothing here is invented.
  */
-import { indexProperty, totals, makeFormat } from '../public/explorer/model.mjs'
+import { indexProperty, totals, makeFormat, isFullFloor } from '../public/explorer/model.mjs'
 
 export function explorerFacts(raw) {
   const ix = indexProperty(raw)
@@ -11,6 +11,8 @@ export function explorerFacts(raw) {
   const p = raw.property
   const out = []
   out.push(`${p.name}${p.location ? `, ${p.location}` : ''}. ${t.floors} floors, ${t.residences} residences, ${t.available} of them available now.${p.developer ? ` Developer: ${p.developer}.` : ''}`)
+  const full = isFullFloor(raw)
+  if (full) out.push('Every residence is a whole floor: one residence per floor, so the floor number is the residence. The unit id is the floor number.')
   if (raw.disclosure?.note) out.push(`IMPORTANT: ${raw.disclosure.note}`)
   if (p.tagline) out.push(p.tagline)
 
@@ -24,7 +26,7 @@ export function explorerFacts(raw) {
   }
 
   out.push('\nAVAILABLE RESIDENCES (unit, floor, price from)')
-  for (const fl of ix.floors) for (const u of fl.resolved ?? []) if (u.status === 'available') out.push(`- ${u.id}: ${u.name}, floor ${u.level}, ${f.beds(u.beds)}, ${f.baths(u.baths)}, ${f.area(u.area)}, from ${f.price(u.price)}`)
+  for (const fl of ix.floors) for (const u of fl.resolved ?? []) if (u.status === 'available') out.push(`- ${u.id}: ${u.name}, floor ${u.level}, ${f.beds(u.beds)}, ${f.baths(u.baths)}, ${f.area(u.area)}, from ${f.price(u.price)}${full && u.view ? `, faces ${u.view}` : ''}`)
   out.push('Reserved and sold residences are not listed. No other prices are known.')
 
   out.push('\nFLOORS WITHOUT RESIDENCES')
@@ -36,7 +38,7 @@ export function explorerFacts(raw) {
   }
 
   const rooms = [...new Set(Object.values(raw.types).flatMap((ty) => ty.rooms.filter((r) => r.image).map((r) => r.name)))]
-  out.push(`\nTHE PAGE: visitors scroll the tower, hover or tap a floor to see its residences, step into a floor plan, and open room views (${rooms.join(', ')}). The Private Tour and Book a Call buttons arrange a visit.`)
+  out.push(`\nTHE PAGE: visitors scroll the tower, hover or tap a floor to see ${full ? 'its residence' : 'its residences'}, step into ${full ? 'the whole-floor plan' : 'a floor plan'}, and open room views (${rooms.join(', ')}). The Private Tour and Book a Call buttons arrange a visit.`)
   out.push('Nothing else is known: not completion dates, fees, taxes, financing, parking or floor-by-floor differences beyond what is listed. For those, offer to have the sales team follow up.')
   return out.join('\n')
 }

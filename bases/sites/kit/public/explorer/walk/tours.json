@@ -4,6 +4,12 @@
       "id": "calder",
       "property": "../property.json",
       "back": "../index.html"
+    },
+    {
+      "id": "aurelle",
+      "property": "../aurelle/property.json",
+      "back": "../index.html?p=aurelle",
+      "assets": "../aurelle"
     }
   ],
   "booking": {

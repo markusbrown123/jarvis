@@ -7,8 +7,9 @@ import { createHmac } from 'node:crypto'
 import automaton from '../sites/automaton.mjs'
 import walkthroughs from '../sites/walkthroughs.mjs'
 import calder from '../sites/calder.mjs'
+import aurelle from '../sites/aurelle.mjs'
 
-const SITES = { automaton, walkthroughs, calder }
+const SITES = { automaton, walkthroughs, calder, aurelle }
 
 export const getSite = (id) => (typeof id === 'string' && Object.hasOwn(SITES, id) ? SITES[id] : null)
 

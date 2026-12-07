@@ -98,7 +98,7 @@ function resolveTour(id) {
   for (const tw of state.towers) {
     const prefix = `${tw.ix.p.property.id}-`
     if (!id?.startsWith(prefix)) continue
-    const t = unitTour(tw.ix, id.slice(prefix.length), { backHref: tw.back })
+    const t = unitTour(tw.ix, id.slice(prefix.length), { backHref: tw.back, assetBase: tw.assets ?? '..' })
     if (t) {
       state.made.set(id, t)
       return t

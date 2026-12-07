@@ -74,7 +74,7 @@ a.btn { text-decoration: none; }
 .intro h1 { font: 400 clamp(2.9rem, 8.4vw, 7rem)/.92 var(--display); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
 .intro p { max-width: 36ch; color: color-mix(in srgb, var(--ink) 82%, transparent); font-size: clamp(16px, 1.5vw, 19px); }
 .facts { position: absolute; left: var(--pad); bottom: clamp(88px, 14vh, 140px); opacity: var(--i2, 0); transform: translateY(calc((1 - var(--i2, 0)) * 24px)); pointer-events: none; }
-.facts b { display: block; white-space: pre-line; font: 400 clamp(1.8rem, 4.2vw, 3.4rem)/1.05 var(--display); max-width: 14ch; text-wrap: balance; }
+.facts b { display: block; white-space: pre-line; font: 400 clamp(1.8rem, 4.2vw, 3.4rem)/1.05 var(--display); max-width: 18ch; text-wrap: balance; }
 .cue { position: absolute; left: var(--pad); bottom: 28px; display: flex; align-items: center; gap: 12px; opacity: var(--i1, 1); pointer-events: none; }
 .cue i { display: block; width: 1px; height: 38px; background: linear-gradient(var(--ink), transparent); transform-origin: top; animation: drip 2s var(--ease) infinite; }
 @keyframes drip { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
@@ -241,6 +241,7 @@ footer.foot b { color: var(--ink); font-weight: 600; }
   .hero { height: 300vh; height: 300svh; }
   .imagery { top: 66px; left: var(--pad); right: auto; max-width: 30ch; text-align: left; font-size: 10.5px; }
   .canvas { width: 165%; max-width: none; margin: 0; }
+  html[data-full] .canvas { width: 132%; }
   .hint { bottom: 20px; }
   .specs dd { font-size: 19px; }
   .types { grid-template-columns: 1fr; }
@@ -268,3 +269,19 @@ html.debug .band { opacity: .5; }
 
 .room-meta .key-hint { margin-top: 6px; font-size: 11px; letter-spacing: .08em; color: rgba(244, 241, 234, .6); }
 @media (hover: none) { .key-hint { display: none; } }
+
+/* full-floor building: the hover card is one residence */
+.card .res { font-size: 28px; line-height: 1.1; margin: 2px 0 6px; }
+.card .s { color: var(--muted); font-size: 14px; }
+.card .faces { display: flex; gap: 10px; align-items: baseline; margin-top: 12px; font-size: 14px; }
+.card .faces small, .card-foot .p small { font: 500 10.5px/1.5 var(--body); letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); }
+.card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.card-foot .p { font: 400 26px/1 var(--display); color: var(--accent); }
+.card-foot .p small { display: block; margin-bottom: 6px; }
+
+/* reveal on scroll: only below-the-fold blocks start hidden (explorer.js drops the class once shown) */
+html.rv-on .rv { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease) var(--rv-d, 0ms), transform .9s var(--ease) var(--rv-d, 0ms); }
+html.rv-on .rv.in { opacity: 1; transform: none; }
+.type .thumb { width: calc(100% + 48px); max-width: none; margin: -24px -24px 6px; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 55%; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--bg); transition: transform .6s var(--ease); }
+.type { overflow: hidden; }
+.type:hover .thumb { transform: scale(1.04); }

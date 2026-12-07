@@ -1,7 +1,10 @@
 // The property explorer: tower to floor to unit to room, all from property.json.
-import { indexProperty, floorSummary, totals, makeFormat, fill, imageryLabel, merge } from './model.mjs'
+import { indexProperty, floorSummary, totals, makeFormat, fill, imageryLabel, merge, isFullFloor } from './model.mjs'
 
-const DATA = new URL('property.json', import.meta.url)
+// `?p=aurelle` opens aurelle/property.json beside this file; a client's own page just ships its property.json.
+const WHICH = new URLSearchParams(location.search).get('p')
+const DATA = new URL(WHICH && /^[\w-]+$/.test(WHICH) ? `${WHICH}/property.json` : 'property.json', import.meta.url)
+const ROOT = new URL('.', import.meta.url)
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -86,6 +89,9 @@ async function boot() {
   const label = imageryLabel(p)
   const vars = { name: P.name, tagline: P.tagline ?? '', location: P.location ?? '', ...tot, residences: tot.residences }
   const concept = !!p.disclosure?.concept
+  const full = isFullFloor(p)
+  if (full) document.documentElement.dataset.full = ''
+  document.title = concept ? `${P.name}: concept demo of the Automaton property explorer` : `${P.name}${P.location ? `, ${P.location}` : ''}`
 
   const floorsAsc = ix.floors
   const n = floorsAsc.length
@@ -174,7 +180,7 @@ async function boot() {
     const small = cam.vw < 760
     cam.small = small
     cam.s1 = clamp(((small ? 0.7 : 0.78) * cam.vh) / th, 1, 3)
-    cam.s0 = cam.s1 * 1.7
+    cam.s0 = cam.s1 * (small ? 1.3 : 1.7)
     cam.cx = ((tower.x[0] + tower.x[1]) / 2) * cam.Ww
     cam.cy = ((zTop + zBot) / 2) * cam.Wh
     cam.base = zBot * cam.Wh
@@ -292,10 +298,19 @@ async function boot() {
     const gone = u.status !== 'available'
     return `<li><button type="button" class="unit-row${gone ? ' gone' : ''}" data-act="unit" data-id="${esc(u.id)}"><span class="n">${esc(u.name)}</span><span class="s">${esc(f.beds(u.beds))} · ${esc(f.baths(u.baths))} · ${esc(f.area(u.area))}</span><span class="p"><small>${esc(gone ? '' : `${f.status(u.status)} · ${c.from}`)}</small>${gone ? esc(f.status(u.status)) : esc(f.priceShort(u.price))}</span></button></li>`
   }
+  function renderFullCard(fl, u) {
+    const gone = u.status !== 'available'
+    card.innerHTML = `<div class="card-head"><span class="lvl"><small>${esc(c.floor)}</small>${esc(fl.level)}</span><span class="chip${gone ? '' : ' ok'}">${esc(f.status(u.status))}</span></div>
+<p class="res display">${esc(u.name)}</p>
+<p class="s">${esc(f.beds(u.beds))} · ${esc(f.baths(u.baths))} · ${esc(f.area(u.area))}</p>
+<p class="faces"><small>${esc(c.facing)}</small>${esc(u.view ?? '')}</p>
+<div class="card-foot"><span class="p"><small>${esc(gone ? c.wholeFloor : `${c.wholeFloor} · ${c.from}`)}</small>${gone ? esc(f.status(u.status)) : esc(f.priceShort(u.price))}</span><button type="button" class="btn small" data-act="unit" data-id="${esc(u.id)}">${esc(c.exploreResidence)}</button></div>`
+  }
   function renderCard() {
     const fl = ix.byLevel.get(shown)
     if (!fl) return
     const us = fl.resolved ?? []
+    if (full && us.length) return renderFullCard(fl, us[0])
     const s = floorSummary(fl)
     let html = `<div class="card-head"><span class="lvl"><small>${esc(c.floor)}</small>${esc(fl.level)}</span>`
     html += us.length ? `<span class="chip${s.available ? ' ok' : ''}">${esc(s.available ? fill(c.availableCount, { n: s.available }) : c.noneAvailable)}</span>` : `<span class="chip">${esc(c.amenityFloor)}</span>`
@@ -319,9 +334,14 @@ async function boot() {
   card.addEventListener('pointerleave', () => {
     hideTimer = setTimeout(() => setShown(pinned), 320)
   })
+  let lastPointer = 'mouse'
+  zone.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType))
   zone.addEventListener('click', (e) => {
     if (!live) return
-    pinned = levelAtPoint(e.clientY)
+    const level = levelAtPoint(e.clientY)
+    const u = full ? ix.byLevel.get(level)?.resolved?.[0] : null
+    if (u && (lastPointer !== 'touch' || pinned === level)) return openUnit(u.id, zone)
+    pinned = level
     setShown(pinned)
   })
   stage.addEventListener('click', (e) => {
@@ -362,7 +382,7 @@ async function boot() {
         const open = us.filter((u) => u.status === 'available')
         const lv = us.map((u) => u.level)
         const from = open.length ? Math.min(...open.map((u) => u.price)) : null
-        return `<button type="button" class="type" data-act="type" data-key="${esc(key)}"><p class="eyebrow">${lv.length ? esc(`${c.floor} ${Math.min(...lv)}${Math.max(...lv) !== Math.min(...lv) ? `–${Math.max(...lv)}` : ''}`) : ''}</p><h3>${esc(ty.name)}</h3><p class="spec">${esc(f.beds(ty.beds))} · ${esc(f.baths(ty.baths))} · ${esc(f.area(ty.area))}</p><p class="spec">${esc(ty.view ?? '')}</p><p class="price"><small>${esc(open.length ? `${fill(c.availableCount, { n: open.length })} · ${c.from}` : c.noneAvailable)}</small>${from ? esc(f.priceShort(from)) : '–'}</p></button>`
+        return `<button type="button" class="type" data-act="type" data-key="${esc(key)}">${ty.image ? `<img class="thumb" src="${esc(asset(ty.image))}" alt="" loading="lazy" decoding="async">` : ''}<p class="eyebrow">${lv.length ? esc(`${c.floor} ${Math.min(...lv)}${Math.max(...lv) !== Math.min(...lv) ? `–${Math.max(...lv)}` : ''}`) : ''}</p><h3>${esc(ty.name)}</h3><p class="spec">${esc(f.beds(ty.beds))} · ${esc(f.baths(ty.baths))} · ${esc(f.area(ty.area))}</p><p class="spec">${esc(ty.view ?? '')}</p><p class="price"><small>${esc(open.length ? `${fill(c.availableCount, { n: open.length })} · ${c.from}` : c.noneAvailable)}</small>${from ? esc(f.priceShort(from)) : '–'}</p></button>`
       })
       .join('')
   }
@@ -387,7 +407,7 @@ async function boot() {
   const roomOpen = () => !roomEl.hidden
 
   const walkable = (u) => u.rooms.filter((r) => r.image).length >= 2
-  const walkHref = (u, roomId) => new URL(`walk/#/${P.id}-${u.id}${roomId ? `/${roomId}` : ''}`, DATA).href
+  const walkHref = (u, roomId) => new URL(`walk/#/${P.id}-${u.id}${roomId ? `/${roomId}` : ''}`, ROOT).href
   const walkLink = (u, roomId, cls) => (walkable(u) ? `<a class="${cls}" data-walk href="${esc(walkHref(u, roomId))}">${esc(c.walk)}</a>` : '')
 
   const crumb = (u, extra = '') => `<span class="crumbs">${esc(P.name)} · ${esc(c.floor)} <b>${esc(u.level)}</b> · <b>${esc(u.name)}</b>${extra}</span>`
@@ -421,13 +441,13 @@ async function boot() {
     <nav class="levels" aria-label="${esc(c.levels)}"><span class="cap">${esc(c.levels)}</span>${levels}</nav>
   </div>
   <aside class="panel" aria-label="${esc(u.name)}">
-    <div class="top-row"><p class="eyebrow">${esc(c.floor)} ${esc(u.level)} · ${esc(u.id)}</p><span class="chip${u.status === 'available' ? ' ok' : ''}">${esc(f.status(u.status))}</span></div>
+    <div class="top-row"><p class="eyebrow">${esc(c.floor)} ${esc(u.level)} · ${esc(full ? c.wholeFloor : u.id)}</p><span class="chip${u.status === 'available' ? ' ok' : ''}">${esc(f.status(u.status))}</span></div>
     <h2>${esc(u.name)}</h2>
     ${us.length > 1 ? `<div class="unit-tabs" role="group" aria-label="${esc(c.tableUnit)}">${us.map((x) => `<button type="button" data-act="unit" data-id="${esc(x.id)}" aria-pressed="${x.id === u.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
     <dl class="specs"><div><dt>${esc(c.tableBeds)}</dt><dd>${esc(u.beds)}</dd></div><div><dt>${esc(c.tableBaths)}</dt><dd>${esc(u.baths)}</dd></div><div><dt>${esc(c.tableSize)}</dt><dd>${esc(f.area(u.area))}</dd></div></dl>
     <div class="price-row"><span class="eyebrow">${esc(u.status === 'available' ? c.from : f.status(u.status))}</span>${u.status === 'available' ? `<b>${esc(f.price(u.price))}</b>` : ''}</div>
     <p class="blurb">${esc(u.blurb ?? '')}</p>
-    ${u.view ? `<p class="kv"><span>${esc(c.view)}</span>${esc(u.view)}</p>` : ''}
+    ${u.view ? `<p class="kv"><span>${esc(full ? c.facing : c.view)}</span>${esc(u.view)}</p>` : ''}
     <div class="cta">${walkLink(u, null, 'btn')}<button type="button" class="btn${walkable(u) ? ' ghost' : ''}" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn ghost" data-act="book-unit">${esc(c.book)}</button></div>
     <h3>${esc(c.rooms)}</h3>
     <ol class="rooms" style="list-style:none;padding:0;margin:0">${u.rooms
@@ -606,6 +626,16 @@ async function boot() {
         first.focus()
       }
     }
+    if (planOpen() && !roomOpen() && full && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.target.closest('input, textarea, select')) {
+      const lv = ix.levelsWithUnits
+      const at = lv.indexOf(ix.units.get(current.id).level)
+      const next = lv[clamp(at + (e.key === 'ArrowUp' ? 1 : -1), 0, lv.length - 1)]
+      if (next != null && next !== lv[at]) {
+        e.preventDefault()
+        nav(`/u/${ix.byLevel.get(next).resolved[0].id}`, 'replace')
+      }
+      return
+    }
     const step = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key]
     if (roomOpen() && step && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select')) {
       const u = ix.units.get(current.id)
@@ -686,6 +716,30 @@ async function boot() {
       if (pick) openUnit(pick.id, t)
     }
   })
+
+  // ---------------------------------------------------------------- reveal on scroll
+  // Content is visible unless this runs: only blocks below the fold start hidden, each is revealed when it
+  // arrives (or if it is already above the view), and the hiding class is dropped afterwards.
+  if (!reduced && 'IntersectionObserver' in window) {
+    const els = $$('.block .eyebrow, .block h2, .block .lede, .type, .filters, .tbl-wrap, .amen article, .contact .actions')
+    els.forEach((el, i) => {
+      el.classList.add('rv')
+      el.style.setProperty('--rv-d', `${(i % 5) * 70}ms`)
+    })
+    document.documentElement.classList.add('rv-on')
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting && e.boundingClientRect.top >= 0) continue
+          io.unobserve(e.target)
+          e.target.classList.add('in')
+          setTimeout(() => e.target.classList.remove('rv', 'in'), 1400)
+        }
+      },
+      { rootMargin: '0px 0px -5% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+  }
 
   // ---------------------------------------------------------------- go
   renderTypes()

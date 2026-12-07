@@ -51,9 +51,9 @@ export function unitGraph(u, tourId) {
  * The walk tour for one residence. `ix` is indexProperty(raw). Rooms without an image are not stood in;
  * the route follows the order the plan lists the rooms that have one, and every link is written the way
  * the plan actually turns (a room east of the last one, then one south of that, is forward then right).
- * Clips come from `walk.clips[typeKey]["from>to"]` in the property file, paths relative to the explorer folder.
+ * Clips come from `walk.clips[typeKey]["from>to"]` in the property file, paths relative to the property file's folder (`assetBase` is that folder as seen from walk/).
  */
-export function unitTour(ix, unitId, { backHref = '../index.html' } = {}) {
+export function unitTour(ix, unitId, { backHref = '../index.html', assetBase = '..' } = {}) {
   const u = ix.units.get(unitId)
   if (!u || !walkable(u)) return null
   const P = ix.p.property
@@ -76,10 +76,10 @@ export function unitTour(ix, unitId, { backHref = '../index.html' } = {}) {
       links[turn(heading, delta)] = next.id
       heading = delta
     }
-    return { id: r.id, level: 'unit', name: r.name, image: `../${r.image}`, alt: r.alt ?? r.name, blurb: r.blurb ?? '', at: at(r), links, ...(ix.p.disclosure?.imagery === 'placeholder' ? { placeholder: true } : {}) }
+    return { id: r.id, level: 'unit', name: r.name, image: `${assetBase}/${r.image}`, alt: r.alt ?? r.name, blurb: r.blurb ?? '', at: at(r), links, ...(ix.p.disclosure?.imagery === 'placeholder' ? { placeholder: true } : {}) }
   })
   const clips = {}
-  for (const [key, path] of Object.entries(ix.p.walk?.clips?.[u.typeKey] ?? {})) clips[key] = `../${path}`
+  for (const [key, path] of Object.entries(ix.p.walk?.clips?.[u.typeKey] ?? {})) clips[key] = `${assetBase}/${path}`
   const facts = `${u.beds === 0 ? 'Studio' : `${u.beds} bed`}, ${u.baths} bath, ${u.area.toLocaleString('en-US')} sq ft. ${ix.p.disclosure?.note ?? ''}`.trim()
   return {
     id: `${P.id}-${u.id}`,

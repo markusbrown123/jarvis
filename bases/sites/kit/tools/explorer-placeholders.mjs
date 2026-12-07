@@ -101,7 +101,7 @@ export function heroSvg(raw) {
   sceneBody += `<g fill="${mix(c.bg, '#000', 0.25)}">${near.join('')}</g><g fill="${c.glow}" opacity=".55">${dots.join('')}</g>`
 
   // the tower: glass, slabs, mullions, lit windows, crown, podium
-  const cols = 9
+  const cols = p.theme.placeholder.cols ?? 9
   const cw = (R - L) / cols
   let tower = `<rect x="${n1(L)}" y="${n1(T)}" width="${n1(R - L)}" height="${n1(B - T)}" fill="url(#glass)"/>`
   let lit = ''
@@ -117,8 +117,22 @@ export function heroSvg(raw) {
   tower += `<g fill="${c.glow}" opacity=".82" filter="url(#soft)">${lit}</g><g fill="${lighten(c.glow, 0.35)}" opacity=".9">${lit}</g>`
   tower += `<rect x="${n1(L)}" y="${n1(T)}" width="${n1((R - L) * 0.1)}" height="${n1(B - T)}" fill="#fff" opacity=".1"/>`
   tower += `<rect x="${n1(L + (R - L) * 0.82)}" y="${n1(T)}" width="${n1((R - L) * 0.18)}" height="${n1(B - T)}" fill="#000" opacity=".2"/>`
-  tower += `<rect x="${n1(L + 7)}" y="${n1(T - lvlH * 1.5)}" width="${n1(R - L - 14)}" height="${n1(lvlH * 1.5)}" fill="url(#glass)"/><rect x="${n1(L + 7)}" y="${n1(T - lvlH * 1.5)}" width="${n1(R - L - 14)}" height="${n1(lvlH * 1.5)}" fill="${c.glow}" opacity=".16"/>`
-  tower += `<path d="M${n1((L + R) / 2)} ${n1(T - lvlH * 1.5)}V${n1(T - lvlH * 1.5 - 46)}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><circle cx="${n1((L + R) / 2)}" cy="${n1(T - lvlH * 1.5 - 48)}" r="3" fill="#ff7a6a"/>`
+  const mid = (L + R) / 2
+  if (p.theme.placeholder.crown === 'setback') {
+    const steps = [[0.1, 2.4], [0.22, 1.8]]
+    let y0 = T
+    for (const [inset, hh] of steps) {
+      const x0 = L + (R - L) * inset
+      const w = (R - L) * (1 - 2 * inset)
+      y0 -= lvlH * hh
+      tower += `<rect x="${n1(x0)}" y="${n1(y0)}" width="${n1(w)}" height="${n1(lvlH * hh + 1)}" fill="url(#glass)"/><rect x="${n1(x0)}" y="${n1(y0)}" width="${n1(w)}" height="${n1(lvlH * hh + 1)}" fill="${c.glow}" opacity=".2"/><rect x="${n1(x0 - 2)}" y="${n1(y0 - 3)}" width="${n1(w + 4)}" height="4" fill="${lighten(c.skyLow, 0.5)}" opacity=".8"/>`
+      tower += `<rect x="${n1(x0 + w * 0.08)}" y="${n1(y0 + lvlH * 0.3)}" width="${n1(w * 0.84)}" height="${n1(lvlH * 0.5)}" fill="${lighten(c.glow, 0.35)}" opacity=".85"/>`
+    }
+    tower += `<path d="M${n1(mid)} ${n1(y0 - 3)}V${n1(y0 - 40)}" stroke="#fff" stroke-opacity=".5" stroke-width="1.6"/>`
+  } else {
+    tower += `<rect x="${n1(L + 7)}" y="${n1(T - lvlH * 1.5)}" width="${n1(R - L - 14)}" height="${n1(lvlH * 1.5)}" fill="url(#glass)"/><rect x="${n1(L + 7)}" y="${n1(T - lvlH * 1.5)}" width="${n1(R - L - 14)}" height="${n1(lvlH * 1.5)}" fill="${c.glow}" opacity=".16"/>`
+    tower += `<path d="M${n1(mid)} ${n1(T - lvlH * 1.5)}V${n1(T - lvlH * 1.5 - 46)}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><circle cx="${n1(mid)}" cy="${n1(T - lvlH * 1.5 - 48)}" r="3" fill="#ff7a6a"/>`
+  }
   tower += `<rect x="${n1(L - 56)}" y="${n1(B - lvlH * 2.2)}" width="${n1(R - L + 112)}" height="${n1(lvlH * 2.2)}" fill="${darken(c.glass, 0.7)}"/><rect x="${n1(L - 56)}" y="${n1(B - lvlH * 1.4)}" width="${n1(R - L + 112)}" height="${n1(lvlH * 0.9)}" fill="${c.glow}" opacity=".85"/><rect x="${n1(L - 74)}" y="${n1(B - lvlH * 2.4)}" width="${n1(R - L + 148)}" height="5" fill="${lighten(c.skyLow, 0.5)}" opacity=".7"/>`
   sceneBody += `<g>${tower}</g>`
 
@@ -164,6 +178,7 @@ const COL = (c) => ({
   floorBed: mix(c.linen, c.tint, 0.35),
   floorBath: mix(c.stone, '#fff', 0.1),
   floorOther: mix(c.stone, c.oak, 0.12),
+  floorKitchen: mix(c.stone, c.oak, 0.3),
   core: mix(c.stone, '#000', 0.22),
   wallTop: '#f4efe6',
   wallL: '#e2dbcd',
@@ -223,6 +238,24 @@ function furnitureFor(room, c) {
     b(x + 0.55, y + d - 4.2, x + 0.7, y + d - 0.6, 6.2, lighten(c.glass, 0.6), lighten(c.glass, 0.8))
     b(x + 0.55, y + d - 0.75, x + 4, y + d - 0.6, 6.2, lighten(c.glass, 0.6), lighten(c.glass, 0.8))
     b(x + w - 2.6, y + d - 2.4, x + w - 0.6, y + d - 0.6, 1.5, '#fbf8f2', '#ffffff')
+  } else if (room.kind === 'kitchen') {
+    b(x + 0.5, y + 0.5, x + w - 0.5, y + 2.7, 3, '#e7e0d2', '#faf7f0')
+    b(x + 0.5, y + 0.5, x + 3, y + 2.7, 7, '#d3cabb', '#e6dfd1')
+    b(x + w - 3, y + 0.5, x + w - 0.5, y + 2.7, 7, '#d3cabb', '#e6dfd1')
+    b(x + w * 0.4, y + 0.55, x + w * 0.4 + 3, y + 2.6, 3.1, c.charcoal, mix(c.charcoal, '#fff', 0.2))
+    const ix0 = x + w * 0.22
+    const iy0 = y + d * 0.34
+    b(ix0, iy0, x + w * 0.8, iy0 + 4, 3.1, '#ece6da', '#ffffff')
+    for (let i = 0; i < 4; i++) b(ix0 + 1 + i * ((x + w * 0.8 - ix0 - 3) / 3), iy0 + 4.7, ix0 + 2.3 + i * ((x + w * 0.8 - ix0 - 3) / 3), iy0 + 6, 2.2, c.charcoal, mix(c.charcoal, '#fff', 0.2))
+    if (d >= 18) {
+      const tx = x + w * 0.2
+      const ty = y + d * 0.72
+      b(tx, ty, tx + 9, ty + 3.6, 2.4, wood, mix(wood, '#fff', 0.3))
+      for (let i = 0; i < 4; i++) {
+        b(tx + 0.8 + i * 2, ty - 1.7, tx + 2 + i * 2, ty - 0.4, 1.5, c.charcoal, mix(c.charcoal, '#fff', 0.2))
+        b(tx + 0.8 + i * 2, ty + 4, tx + 2 + i * 2, ty + 5.3, 1.5, c.charcoal, mix(c.charcoal, '#fff', 0.2))
+      }
+    }
   } else if (room.kind === 'laundry') {
     b(x + 0.6, y + 0.8, x + 3.1, y + 3.3, 3, '#e6e0d4', '#faf7f0')
     if (w >= 6) b(x + 3.5, y + 0.8, x + 6, y + 3.3, 3, '#e6e0d4', '#faf7f0')
@@ -301,7 +334,7 @@ export function plateSvg(raw, plateKey) {
 
   for (const r of roomsAll) {
     const [x, y, w, d] = r.abs
-    const fc = { living: col.floorLiving, bed: col.floorBed, bath: col.floorBath }[r.kind] ?? col.floorOther
+    const fc = { living: col.floorLiving, bed: col.floorBed, bath: col.floorBath, kitchen: col.floorKitchen }[r.kind] ?? col.floorOther
     floor += poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], fc)
     let lines = ''
     if (r.kind === 'living' || r.kind === 'bed') for (let yy = y + 2; yy < y + d; yy += 2) lines += `M${P(x, yy, 0.03)}L${P(x + w, yy, 0.03)}`
@@ -481,6 +514,14 @@ export function roomSvg(raw, typeKey, room) {
     items.push(pbox(-0.52, -0.37, 0.88, 0.96, 84, c.oakDark, mix(c.oakDark, '#fff', 0.25)))
     items.push(pbox(0.37, 0.52, 0.88, 0.96, 84, c.oakDark, mix(c.oakDark, '#fff', 0.25)))
     for (const side of [-1, 1]) s += `<circle cx="${n1(px(side * 0.445, 0.92))}" cy="${n1(py(0.92) - 84 * fS(0.92) - 56 * fS(0.92))}" r="${n1(40 * fS(0.92))}" fill="${c.glow}" opacity=".9"/>`
+  } else if (kind === 'kitchen') {
+    s += viewPane(BX0 + 40, BY0 + 28, BX0 + 340, BY1 - 40, c, 'k', 1)
+    s += `<rect x="${BX0 + 400}" y="${BY0}" width="${BX1 - BX0 - 400}" height="${BY1 - BY0}" fill="${mix(c.oak, '#fff', 0.14)}"/><path d="M${BX0 + 480} ${BY0}V${BY1}M${BX0 + 560} ${BY0}V${BY1}M${BX0 + 640} ${BY0}V${BY1}M${BX0 + 720} ${BY0}V${BY1}" stroke="#000" stroke-opacity=".14" stroke-width="3"/><rect x="${BX0 + 400}" y="${BY0 + 260}" width="${BX1 - BX0 - 400}" height="40" fill="${mix(c.stone, '#fff', 0.25)}"/>`
+    s += wallQuad('R', 0.3, 1, 0.1, 0.9, mix(c.oak, c.plaster, 0.3))
+    items.push(pbox(0.0, 0.92, 0.9, 0.99, 100, '#e7e0d2', '#faf7f0'))
+    items.push(pbox(-0.55, 0.3, 0.38, 0.6, 104, '#ece6da', '#ffffff'))
+    for (let i = 0; i < 4; i++) items.push(pbox(-0.46 + i * 0.2, -0.36 + i * 0.2, 0.28, 0.34, 72, c.charcoal, mix(c.charcoal, '#fff', 0.2)))
+    for (let i = 0; i < 3; i++) s += `<path d="M${n1(px(-0.3 + i * 0.28, 0.5))} 0V${n1(py(0.5) - 104 * fS(0.5) - 150)}" stroke="${c.charcoal}" stroke-width="2"/><ellipse cx="${n1(px(-0.3 + i * 0.28, 0.5))}" cy="${n1(py(0.5) - 104 * fS(0.5) - 146)}" rx="30" ry="11" fill="${c.glow}" opacity=".92"/>`
   } else {
     s += `<rect x="${BX0 + 120}" y="${BY0 + 60}" width="300" height="300" fill="${lighten(c.glass, 0.55)}"/><rect x="${BX0 + 130}" y="${BY0 + 70}" width="280" height="280" fill="${lighten(c.glass, 0.75)}"/><path d="M${BX0 + 130} ${BY0 + 130}H${BX0 + 410}M${BX0 + 130} ${BY0 + 210}H${BX0 + 410}" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>`
     s += viewPane(BX0 + 520, BY0 + 40, BX1 - 40, BY0 + 180, c, 'c', 2)

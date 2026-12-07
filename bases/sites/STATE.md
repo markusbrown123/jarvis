@@ -99,3 +99,13 @@ Alongside that is a second, hand-built route for the premium work: a person plus
 - Merge or retire the 33-commit branch and the 23 older unmerged ones, so there is one builder to improve.
 - Check the live Netlify and Supabase accounts (builds, functions, env vars) before relying on this document's "works".
 - Decide whether to move the builder's Claude call behind a function, which Markus's own `BUILDER_AI_PROXY_TODO.md` already describes.
+
+## Update 2026-12-07: the explorer now does full-floor towers
+
+The premium explorer (`kit/public/explorer/`, `EXPLORER.md`) has a full-floor mode for buildings where each floor is one residence:
+`"fullFloor": true` in the data file, one JSON per client plus a floor plan and photos. A fictional demo, Aurelle Tower, shows it
+(`?p=aurelle`): scroll the tower, hover a floor (card with price, size, view and floor number), click into that floor's cutaway
+with room pins, room views, level switcher, ft/m, Private Tour, Book a Call, then Walk this residence. Checked in Chrome at 1440
+and 390 wide and by unit tests; images are labelled placeholders, nothing is deployed or paid for. It still needs a first client's
+real plans and photos (or Markus's go-ahead to spend on renders) before it is a sale, not a demo.
+

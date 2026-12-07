@@ -14,23 +14,27 @@ Where it lives, all inside `kit/`:
 | `public/explorer/model.mjs`, `iso.mjs` | Resolving, checking and formatting the data, and the isometric projection. Shared by the page, the tools and the tests. |
 | `public/explorer/themes/*.json` | Theme overlays for previewing: `?theme=linen`, `?theme=slate`. |
 | `public/explorer/img/` | The demo's placeholder images (drawn by the tool, below). |
+| `public/explorer/aurelle/` | **The full-floor demo** (Aurelle Tower, fictional): its own `property.json` and `img/`. Open it with `?p=aurelle`. |
 | `tools/explorer.mjs`, `tools/explorer-placeholders.mjs` | `check`, `slots`, `placeholders`. Send nothing, need no key. |
-| `sites/calder.mjs`, `lib/explorer-facts.mjs` | The demo's assistant and bookings. Its facts are written out of `property.json`, so the page and the assistant cannot disagree. |
-| `test/explorer.test.mjs` | The data checks, formatting, hotspot maths, placeholder pipeline and assistant facts. |
+| `sites/calder.mjs`, `sites/aurelle.mjs`, `lib/explorer-facts.mjs` | Each demo's assistant and bookings. Its facts are written out of `property.json`, so the page and the assistant cannot disagree. |
+| `test/explorer.test.mjs` | The data checks, formatting, hotspot maths, placeholder pipeline, assistant facts and the full-floor mode. |
+| `tools/explorer-browser-check.mjs` | A real Chrome pass over the full-floor demo (1440 and 390 wide) and Calder as a regression; needs Playwright. |
 
 ## Run it
 
 ```bash
 cd bases/sites/kit
 KIT_FAKE_MODEL=1 node dev.mjs          # http://localhost:8888/explorer/   (canned assistant, no key, no cost)
-node tools/explorer.mjs check          # the data file: errors, warnings, what the page will say about its imagery
+node tools/explorer-browser-check.mjs  # Chrome: full-floor demo at 1440 and 390, Calder regression, screenshots to /tmp/explorerqa
+node tools/explorer.mjs check          # the data file: errors, warnings, what the page will say about its imagery (add --data public/explorer/aurelle/property.json)
 node tools/explorer.mjs slots          # every image slot, its state, and a Higgsfield prompt for each (out/explorer/slots.md)
 node tools/explorer.mjs placeholders   # draw a placeholder for every missing .svg slot (add --force to redraw ours)
 npm test
 ```
 
 `?debug` on the page outlines the tower's hover zone, which is how you tune `hero.tower` to a real render.
-Deep links work: `#/u/21A` opens a residence's cutaway, `#/u/21A/primary` its primary bedroom.
+Deep links work: `#/u/21A` opens a residence's cutaway, `#/u/21A/primary` its primary bedroom. `?p=aurelle` opens the full-floor demo
+(`#/u/21` is floor 21's whole residence). A client's own build just ships its own `property.json` beside the page and needs no `?p=`.
 
 ## The data file
 
@@ -130,6 +134,48 @@ existing feed; nothing is sent from here. In the browser the page loads the kit'
 6. Render the slots, drop them in, set `hero.tower` and any hotspots with `?debug`, set `disclosure.imagery`, `check` again.
 7. Render at phone, tablet and desktop widths and look at each state. Then Markus deploys; JARVIS never does.
 
+## Full-floor buildings (every floor is the whole residence)
+
+For a tower where each floor is one apartment or penthouse, set `"fullFloor": true` in `property`. The file is then shorter, and
+the page behaves the way the reference reels sell it: scroll the tower, hover a floor for its residence card, click and you are
+in that floor's cutaway with its room hotspots, then room views, then Walk this residence. Demo: **Aurelle Tower** (fictional,
+26 residences on floors 3 to 28, three whole-floor plans, `?p=aurelle`).
+
+```
+property     ... plus "fullFloor": true
+types        A, B, P: the whole floor. name beds baths area footprint[w,d] view blurb rooms[], and the floor's own cutaway:
+               image, alt            (one image per floor plan, 16:10; the placeholder tool draws it)
+               (optional) pin, hotspots   placed by eye over a real render, as for a plate
+floors       a residence floor: level, plan ("A"), status, price? , and if it differs from the type's: view, name, blurb, id
+             an amenity floor:  level, name, blurb
+```
+
+No `plates`, `slots` or `units`: `normalizeFullFloor` (`model.mjs`) turns each type into a plate and each floor into one unit
+(its id is the floor number, `#/u/21`), so the checks, the walk, the assistant facts and the placeholder tool all keep working.
+`check` refuses `plan` mixed with `plate` or `units`, a `plan` that is not a type, a type with no cutaway `image` or `alt`, a
+duplicate id, and an available floor with no price, like the rest.
+
+What changes on the page when it is on:
+- **Hover card** (desktop) is one residence: floor number, name, beds, baths, size, **Faces** (the view direction, per floor if
+  it differs), the price or its status, and a Step inside button. With a mouse a click on the floor goes straight into the
+  cutaway; on a phone the first tap shows the card and Step inside (or a second tap) opens it.
+- **Cutaway** has no other-unit pins or tabs (there is one residence), the room hotspots, the level switcher over every residence
+  floor (ArrowUp and ArrowDown also change floor), the panel with Entire floor, price, view, Walk this residence, Private Tour and Book a Call, and
+  the ft/m toggle. Room views and A/D or arrow keys work as before.
+- **Residences** shows each plan's cutaway as the card's picture, then a table by floor with the view.
+- The page title is set from the file; the walk (`walk/#/aurelle-21/primary`) builds a tour for any floor, reading its images from the
+  property's own folder (`towers[].assets` in `walk/tours.json`, and `back` carries `?p=aurelle` so Back to the floor plan returns to it).
+
+**A real client supplies:** the one JSON (`property.json` with their theme and copy), a floor plan image or render per plan, a render per room
+view, and the hero. Draw every missing image with `node tools/explorer.mjs placeholders --data <their property.json>` so they see a
+working explorer straight away; copy `sites/aurelle.mjs` to `sites/<id>.mjs` and add the line in `lib/sites.mjs` for the assistant.
+
+**Different from a template, by data:** the demo uses a Didot-style display face, Avenir/Helvetica body, rose-copper on blue-hour navy,
+pill buttons and sentence case, against Calder's Palatino, brass on verdigris and tracked capitals. `theme.placeholder` also takes
+`crown: "setback"` (a stepped top instead of a mast) and `cols` (window columns) so even the stand-in hero is not the same tower. The
+scroll-reveal on the sections below the hero only hides a block until it arrives and always shows it (blocks above the view are
+revealed at once, reduced-motion skips it), so no gap is left blank.
+
 ## Walk mode (Street View for a property)
 
 `kit/public/explorer/walk/` (open `http://localhost:8888/explorer/walk/`): click a floor, see its rooms, then walk room to room with
@@ -211,6 +257,11 @@ In the tower explorer itself the room view now has **Book a Call** beside Privat
 `node tools/walk.mjs rooms [tour id]` (free) prints each tour's graph and sorts every planned clip into a reframe (same room, reads as a pan), a move through an opening (through an unphotographed indoor room counts; the weakest evidence on the way is named) or a cut (the rooms do not touch, so the model dissolves through a wall) and prices the cuts: **Ridge Rd's 8 clips reproduce the eyes-on audit** (the sitting room to billiard room clip crosses a wall); **Furman St's planned 10 include 3 across a wall** (living room to primary bedroom, bedroom to bath, gym to playroom): 18.75 credits, about $0.92, better as hard cuts before anything is paid for. `check` validates every graph (every photo in exactly one room, one best view each, connections between real rooms, pins inside their crop). `stage` also copies each level's plan image (`p12.jpg`) from the inbox into `walk/media/` (ignored, like the photos).
 
 ## What is not done, or not verified
+
+- Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call
+  with a stubbed Cal.com, the assistant, the walk, reveal, no sideways scroll). Not in Safari, Firefox, on a real phone or with a screen
+  reader. Its images are drawn placeholders (the room views are the weakest, plain boxes in perspective), so nothing about it looks like
+  a finished sale until real renders replace them; the page says so. No real floor plan, photos or client yet.
 
 - Checked in Chromium by script at 390, 820, 1024 and 1440 widths (touch and mouse): scroll, hover, tap, cutaway, level switcher, room views, back stack, deep links, ft/m, the assistant opening with the unit, Book a Call with a stubbed link. **Not** in Safari or Firefox, on a real phone, or with a screen reader.
 - `playwright-cli` and the `website-standards` / `site-audit` skills (`~/auto/.claude/skills/`) are not on this Mac, so the loop was run with the Playwright library and by eye, and `site-audit` has not been run. Run it before a client sees a build.
