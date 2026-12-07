@@ -63,7 +63,7 @@ def cutaway(plan: str, name: str, size: str, layout: str, style: str) -> str:
             "are cut at knee height so we see inside, the far walls stand full height with tall glass windows; a continuous terrace with a "
             "glass balustrade runs along the whole long glass side at the back of the image, facing the bay. Fully furnished. "
             f"{layout} {style}. Soft studio lighting, small warm glowing lamps, a plain dark pine-green background, clean 3D architectural "
-            "render, extremely tidy. " + TAIL + " Leave a margin around the slab.")
+            "render, extremely tidy. The slab is a clean simple rectangle with no notches, and every interior partition wall is cut low at waist height so every room is fully visible from above. " + TAIL + " Leave a margin around the slab.")
 
 
 SPEC: list[dict] = [

@@ -51,7 +51,7 @@ One paying agent. Before that: three test listings, and a delivery time of under
 - Nothing is sent to an agent or posted without Markus.
 
 ## Status
-2026-12-07 (late) — Demo-property still waits only on Markus's yes and a cap (suggest 20 credits, about $0.98; plan is 15 credits, $0.73): re-checked, `demo_property.py plan` clean, tests pass, nothing bought. Next after his yes: `python3 demo_property.py run --max-credits 20 --go`, then `sheet` to review.
+2026-12-07 (night) — Demo-property still waits only on Markus's yes and a cap (suggest 20 credits, about $0.98; plan 15 credits, $0.73): re-checked again, `demo_property.py plan` clean, 8 tests pass (their "created this run" lines are the stand-in CLI, not spend), spend ledger has no demo-property line. After his yes: `python3 demo_property.py run --max-credits 20 --go`, then `sheet`.
 
 2026-12-07 (late) — Luxury real estate lead engine built and tested, not yet searching: needs JARVIS restarted, then Markus saying "set up the real estate leads" (about $1 a week cap). Its previews show the sample walkthrough once the demo-property cut is approved and dropped in; until then they say it is being made. Details in `engine/README.md`.
 
@@ -81,6 +81,7 @@ One paying agent. Before that: three test listings, and a delivery time of under
 2026-10-26 — Higgsfield wired in (its official SDKs' protocol, tested against a stand-in), one command from photos to both cuts, and an inbox JARVIS renders on his own; the agents' page and its assistant built in the site kit. Waiting on Markus: the Higgsfield key and per-clip price, photos he has the right to use, and putting the kit live.
 
 ## From Markus
+- 2026-12-07: Markus, Dec 7: do NOT work on, show or mention Ridge Rd or Furman St until tomorrow. Research only: NYC apartment style, Miami apartment visuals, the scan approach. No paid calls.
 - 2026-12-07: Markus (Dec 7): do not ask about or offer Furman St again ("one more strike"); do not re-ask settled decisions. Proceed on defaults and ask only genuinely new decisions.
 - 2026-12-07: Markus (Dec 7, after research): approved the Miami concept tower demo with real AI images, hard cap 10 dollars (about 204 credits). Priority from TOWER_RESEARCH.md move 1. Furman St 3D walk and the data and filters upgrade not chosen yet. Unknowns deep-research job was running.
 - 2026-12-07: Dec 7, Markus: for both NYC and Miami tower apartments, the product is a visual scan turned into a 3D sims-style layout, plus a WASD or arrow-key video-game walkthrough showing price, view and amenities, on a clean premium website with moving and shifting design based on his reference images (already added or in Downloads). Tonight is research only; no visual builds or paid calls. Do not mention Ridge Rd until tomorrow; the focus is the NYC apartment (Furman St) style and Miami apartment visuals.
