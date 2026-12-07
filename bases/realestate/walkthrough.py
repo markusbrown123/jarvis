@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """A folder of listing photos in, a finished walkthrough out — one command.
 
-    python3 walkthrough.py ~/RealEstate/Inbox/elm-road
-    python3 walkthrough.py ~/RealEstate/Inbox/elm-road \
-        --backend higgsfield:dop-turbo --max-spend 5
+    python3 walkthrough.py ~/RealEstate/Inbox/elm-road        # transition cut, free draft
+    python3 walkthrough.py ~/RealEstate/Inbox/elm-road --backend kenburns   # old zoom draft
+
+Default is the walkthrough: start/end-frame transitions between neighbouring
+photos, stitched in order. Until the paid clips exist (the command is printed
+and saved as "paid_step" in result.json; it needs Markus's yes and a credit
+cap) the cut is a DRAFT of free crossfades, named *-draft.mp4. Single-photo
+backends (Ken Burns, Runway, single-image Higgsfield) are drafts or trials,
+not the product.
 
 The folder holds the photos, played in file-name order, and optionally a
 listing.json (the shape of fixtures/listing-demo.json) for the address, the
@@ -29,9 +35,11 @@ import sys
 import time
 
 import edit
+import ledger
 import motion
 import qc
 import shotplan
+import transitions
 
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 HEIC_EXT = {".heic", ".heif"}
@@ -135,12 +143,15 @@ def review_page(out: pathlib.Path, listing: dict, plan: dict, manifest: dict,
     cost = ("price not set" if manifest["cost_usd"] is None
             else f"${manifest['cost_usd']:.2f}")
     videos = ""
+    outs = cut.get("outputs", {})
+    wide = pathlib.Path(outs.get("16x9", {}).get("path", "walkthrough-16x9.mp4")).name
+    tall = pathlib.Path(outs.get("9x16", {}).get("path", "walkthrough-9x16.mp4")).name
     if cut.get("ok"):
         videos = (
             '<div class="cuts"><figure><video controls playsinline preload="metadata" '
-            'poster="thumbnail.jpg" src="walkthrough-16x9.mp4"></video><figcaption>16:9 — '
+            f'poster="thumbnail.jpg" src="{e(wide)}"></video><figcaption>16:9 — '
             'listing, YouTube</figcaption></figure><figure class="tall"><video controls '
-            'playsinline preload="metadata" src="walkthrough-9x16.mp4"></video><figcaption>'
+            f'playsinline preload="metadata" src="{e(tall)}"></video><figcaption>'
             '9:16 — Instagram, TikTok</figcaption></figure></div>')
     else:
         videos = f'<p class="warn">No cut: {e(cut.get("reason", "the clips did not render"))}</p>'
@@ -178,8 +189,66 @@ th {{ color:var(--muted); font-weight:500; }}
     return path
 
 
-def render(folder: pathlib.Path, backend: str = "kenburns",
-           max_spend: float | None = None, out: pathlib.Path | None = None) -> dict:
+def render_transitions(folder: pathlib.Path, out: pathlib.Path, listing: dict,
+                       fp: str, clips: pathlib.Path | None = None) -> dict:
+    """The product path: transition clips (made by `transitions.py run --go`,
+    the paid step, never from here) stitched in order. Clips not made yet are
+    stood in by free crossfades and the cut is a DRAFT (*-draft.mp4)."""
+    clips = (clips or out / "transitions" / transitions.JOB).expanduser().resolve()
+    listing_file = out / "listing.json"
+    listing_file.write_text(json.dumps(listing, indent=2) + "\n")
+    ps = transitions.pairs(listing, folder)
+    print(f"{listing['listing_id']}: {len(listing['shots'])} stills, {len(ps)} transitions, "
+          f"{len(listing['shots']) - 1 - len(ps)} hard cut(s)")
+    cut = edit.build_transitions(listing, folder, clips, out, draft_fill=True)
+    draft = bool(cut.get("draft"))
+    checks = {}
+    if cut.get("ok") and not draft:
+        transitions.qc_run(ps, clips)
+        rows = json.loads((clips / "qc.json").read_text())
+        checks = {"shots": [{"index": r["index"], "flags": r.get("flags", [])} for r in rows]}
+        (out / "qc.json").write_text(json.dumps(checks, indent=2) + "\n")
+    made = [s for s in cut.get("segments", []) if s["source"] == "model"]
+    paid = sum(r["est_usd"] or 0 for r in ledger.rows()
+               if r.get("listing") == listing["listing_id"] and r["model"] == transitions.JOB)
+    segs = cut.get("segments", [])
+    plan_like = {"shots": [{"index": i + 1, "room": s["label"], "move": s["source"],
+                            "duration_s": s["duration_s"]} for i, s in enumerate(segs)],
+                 "shot_count": len(segs),
+                 "planned_duration_s": sum(s["duration_s"] for s in segs)}
+    manifest_like = {"shots": [{"status": {"model": "kling clip", "draft": "free crossfade",
+                                           "hold": "held photo"}[s["source"]]} for s in segs],
+                     "cost_usd": paid, "simulated": False,
+                     "label": ("DRAFT, free crossfades in place of paid transition clips"
+                               if draft else "transition clips, start/end frame")}
+    # review rows are keyed by position here, so map QC (keyed by transition number) onto it
+    by_t = {c["index"]: c for c in checks.get("shots", [])}
+    checks_by_pos = {"shots": [{"index": i + 1, "flags": by_t[s["index"]]["flags"]}
+                               for i, s in enumerate(segs) if s.get("index") in by_t]}
+    page = review_page(out, listing, plan_like, manifest_like, cut, checks_by_pos)
+    flagged = [s for s in checks.get("shots", []) if s.get("flags")]
+    quote = (f"python3 transitions.py run --listing {listing_file} --photos {folder} "
+             f"--out {out / 'transitions'} --max-credits <cap> --go")
+    result = {
+        "listing_id": listing["listing_id"], "address": listing.get("address_line"),
+        "folder": str(folder), "fingerprint": fp, "backend": "transitions",
+        "ok": bool(cut.get("ok")), "reason": None if cut.get("ok") else cut.get("reason"),
+        "draft": draft, "simulated": False, "cost_usd": paid, "spent_usd": paid,
+        "shots": len(listing["shots"]), "transitions": len(ps), "model_clips": len(made),
+        "duration_s": plan_like["planned_duration_s"], "qc_flagged": len(flagged),
+        "review": str(page),
+        "outputs": {k: (v["path"] if isinstance(v, dict) else v)
+                    for k, v in cut.get("outputs", {}).items()},
+        "paid_step": quote if draft else None,
+        "finished_at": int(time.time()),
+    }
+    (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def render(folder: pathlib.Path, backend: str = "transitions",
+           max_spend: float | None = None, out: pathlib.Path | None = None,
+           clips: pathlib.Path | None = None) -> dict:
     folder = folder.expanduser().resolve()
     out = (out or folder / "walkthrough").expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -188,6 +257,8 @@ def render(folder: pathlib.Path, backend: str = "kenburns",
         raise SystemExit(f"{folder}: {len(photos)} photo(s); a walkthrough needs at least 3")
     listing = listing_for(folder, photos)
     fp = fingerprint(photos + [p for p in [folder / "listing.json"] if p.exists()])
+    if backend == "transitions":
+        return render_transitions(folder, out, listing, fp, clips)
 
     plan = shotplan.build(listing, folder)
     (out / "shotplan.json").write_text(json.dumps(plan, indent=2) + "\n")
@@ -243,7 +314,11 @@ def render(folder: pathlib.Path, backend: str = "kenburns",
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
-    ap.add_argument("--backend", default="kenburns", choices=list(motion.MODELS))
+    ap.add_argument("--backend", default="transitions",
+                    choices=["transitions", *motion.MODELS],
+                    help="transitions = start/end-frame clips stitched in order (free "
+                         "draft until `transitions.py run --go`); kenburns = old one-zoom-per-photo draft")
+    ap.add_argument("--clips", help="folder of transition clips t-NN.mp4 (default <out>/transitions/kling_o3_flf)")
     ap.add_argument("--max-spend", type=float, default=None,
                     help="dollars; never pay for more than this in this run")
     ap.add_argument("--out")
@@ -252,7 +327,8 @@ def main() -> int:
         print("ffmpeg is not installed (brew install ffmpeg)", file=sys.stderr)
         return 1
     r = render(pathlib.Path(args.folder), args.backend, args.max_spend,
-               pathlib.Path(args.out) if args.out else None)
+               pathlib.Path(args.out) if args.out else None,
+               pathlib.Path(args.clips) if args.clips else None)
     print(f"\n{'done' if r['ok'] else 'not rendered'}: {r['review']}")
     return 0 if r["ok"] else 1
 

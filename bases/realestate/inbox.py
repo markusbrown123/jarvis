@@ -12,8 +12,10 @@ rendered. Each listing is rendered once, into <listing>/walkthrough/;
 adding or changing photos renders it again. One that failed is retried only
 when its photos change.
 
-The free Ken Burns cut unless WALKTHROUGH_BACKEND names a model (e.g.
-higgsfield:dop-turbo); a paid model never spends more than
+The walkthrough path (start/end-frame transitions stitched in order): a free
+DRAFT of crossfades until the paid clips exist, which only Markus starts with
+`transitions.py run --go`. WALKTHROUGH_BACKEND=kenburns gives the old free zoom
+draft; a single-image model (e.g. higgsfield:dop-turbo) never spends more than
 WALKTHROUGH_MAX_SPEND dollars a listing (default 5), and never runs with its
 price unset (HF_USD_PER_CLIP). Nothing is sent to anyone.
 """
@@ -34,7 +36,7 @@ import walkthrough
 INBOX = pathlib.Path(os.environ.get("WALKTHROUGH_INBOX",
                                     "~/RealEstate/Inbox")).expanduser()
 SETTLE_S = float(os.environ.get("WALKTHROUGH_SETTLE_MIN", "5")) * 60
-BACKEND = os.environ.get("WALKTHROUGH_BACKEND", "kenburns")
+BACKEND = os.environ.get("WALKTHROUGH_BACKEND", "transitions")
 MAX_SPEND = float(os.environ.get("WALKTHROUGH_MAX_SPEND", "5"))
 
 
@@ -91,8 +93,8 @@ def main() -> int:
         (lambda d: print(f"{d['listing']:<32} {d['status']}"
                          + (f"  {d['result']['review']}" if d.get("result") else "")))
 
-    if BACKEND not in motion.MODELS:
-        print(f"WALKTHROUGH_BACKEND={BACKEND} isn't one of: {', '.join(motion.MODELS)}",
+    if BACKEND != "transitions" and BACKEND not in motion.MODELS:
+        print(f"WALKTHROUGH_BACKEND={BACKEND} isn't one of: transitions, {', '.join(motion.MODELS)}",
               file=sys.stderr)
         return 2
     if not INBOX.is_dir():
@@ -110,7 +112,8 @@ def main() -> int:
                 say({"listing": folder.name, "status": status,
                      **({"result": prev} if prev and status == "done" else {})})
                 continue
-            spend = MAX_SPEND if motion.MODELS[BACKEND]["provider"] != "local" else None
+            spend = (MAX_SPEND if BACKEND != "transitions"
+                     and motion.MODELS[BACKEND]["provider"] != "local" else None)
             log = io.StringIO()
             try:
                 # The pipeline's progress goes to a log beside the cut, not the JSON stream.

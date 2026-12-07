@@ -80,19 +80,23 @@ def cmd_plan(a, listing, ps):
           f"(at ${USD_PER_CREDIT}/credit; Higgsfield Plus balance is separate, `higgsfield account status`)")
 
 
+def crossfade(p: dict, dst: pathlib.Path) -> None:
+    """A free 5 s ffmpeg crossfade from the start still to the end still."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", "5", "-i", str(p["start"]),
+                    "-loop", "1", "-t", "5", "-i", str(p["end"]), "-filter_complex",
+                    "[0:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30[a];"
+                    "[1:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30[b];"
+                    "[a][b]xfade=transition=fade:duration=2:offset=1.5,format=yuv420p",
+                    "-t", "5", str(dst)], check=True)
+
+
 def cmd_control(a, listing, ps):
     """Free control: a plain ffmpeg crossfade. Scores ~1.0 open and close by
     construction, so the point is the jump number and a clip to watch beside."""
     d = pathlib.Path(a.out) / "crossfade-control"
     d.mkdir(parents=True, exist_ok=True)
     for p in ps:
-        dst = d / f"t-{p['index']:02d}.mp4"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", "5", "-i", str(p["start"]),
-                        "-loop", "1", "-t", "5", "-i", str(p["end"]), "-filter_complex",
-                        "[0:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30[a];"
-                        "[1:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30[b];"
-                        "[a][b]xfade=transition=fade:duration=2:offset=1.5,format=yuv420p",
-                        "-t", "5", str(dst)], check=True)
+        crossfade(p, d / f"t-{p['index']:02d}.mp4")
     qc_run(ps, d)
 
 
