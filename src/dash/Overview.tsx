@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useHub, fileUrl, type View } from '../hub/client'
 import type { HubState, Job } from '../hub/types'
 import { ago, until, tone } from '../hub/format'
-import { CoreView } from '../scene/CoreView'
 import { openItems, useTick } from './state'
 import { VoiceWave } from './VoiceWave'
+
+const CoreView = lazy(() => import('../scene/CoreView').then((m) => ({ default: m.CoreView })))
 
 /**
  * The overview: one look answers what is running, what changed, what there is
@@ -274,7 +275,9 @@ export function Overview() {
     return (
       <div className="overview">
         <div className="overview-core">
-          <CoreView mode="compact" />
+          <Suspense fallback={null}>
+            <CoreView mode="compact" />
+          </Suspense>
         </div>
         <div className="overview-loading">Connecting to the command center…</div>
       </div>
@@ -319,7 +322,9 @@ export function Overview() {
       </div>
       <div className="overview-map">
         <div className="overview-core">
-          <CoreView mode="compact" />
+          <Suspense fallback={null}>
+            <CoreView mode="compact" />
+          </Suspense>
         </div>
         <Constellation sectors={sectors} />
         <div className="core-wave">

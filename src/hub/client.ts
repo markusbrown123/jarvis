@@ -99,7 +99,9 @@ export type CodeSession = {
   project: string
   cwd: string
   title: string
-  state: 'working' | 'approval' | 'ready'
+  state: 'working' | 'approval' | 'ready' | 'queued'
+  /** Place in the line for a free slot while state is 'queued' (bridge/hub/queue.mjs). */
+  queuePosition?: number | null
   approval: { id: string; tool: string; detail: string } | null
   cost: number
   createdAt: number
@@ -414,6 +416,7 @@ export const hubActions = {
   phonePair: () => post('/api/phone/pair'),
   phoneUnpair: () => post('/api/phone/unpair'),
   phoneSettings: (p: Record<string, unknown>) => post('/api/phone/settings', p),
+  queueSettings: (limit: number) => post('/api/queue/settings', { limit }),
   phoneTest: (channel: 'telegram' | 'pushover' | 'pushover-urgent') => post('/api/phone/test', { channel }),
   proactiveAck: (id: string, result: 'shown' | 'away') => post('/api/proactive/ack', { id, result }),
 }

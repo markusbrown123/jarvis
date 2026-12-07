@@ -64,6 +64,7 @@ function draft(runner, item, brief, voice = 'in his voice') {
       title: `Draft a reply: ${item.title}`.slice(0, 120),
       project: item.project,
       cwd: baseDir('automaton'),
+      origin: 'auto',
       instructions: `${brief}
 
 Write the message Markus could send, ${voice}: short, warm, plain, specific to what they asked, ending with one clear next step. Use only what's written above and in BRIEF.md here (no prices or promises that aren't there). Don't send anything, don't use any tools, and don't write files. Put the message, and nothing else, between <draft> and </draft>.`,

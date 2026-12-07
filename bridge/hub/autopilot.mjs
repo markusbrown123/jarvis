@@ -78,7 +78,7 @@ publishBlocked()
 
 const streamOf = (project) => STREAMS.find((s) => s.project === project)
 const jobsOf = (project) => Object.values(hub.snapshot().jobs).filter((j) => j.project === project && j.autopilot)
-const running = (project) => jobsOf(project).some((j) => j.state === 'running' || j.state === 'cancel_requested')
+const running = (project) => jobsOf(project).some((j) => j.state === 'running' || j.state === 'queued' || j.state === 'cancel_requested')
 /** What's waiting on Markus for this project (open, from these runs). */
 const waiting = (project) => Object.values(hub.snapshot().items).filter((i) => i.id.startsWith(`${project}:need:`) && !['resolved', 'canceled'].includes(i.state))
 
@@ -183,6 +183,7 @@ export function work(project, { runner, by = 'markus' } = {}) {
     cwd: baseDir(project),
     notify: 'phone',
     autopilot: true,
+    origin: by === 'markus' ? 'user' : 'auto',
     onDone: (output) => takeResult(project, output, startedAt),
   })
   saved.lastAt[project] = Date.now()

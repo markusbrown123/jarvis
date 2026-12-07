@@ -19,6 +19,8 @@ export type Job = {
   state: JobState
   stale?: boolean
   stage?: string
+  /** While queued: its place in the line for a free slot (bridge/hub/queue.mjs). */
+  queuePosition?: number | null
   /** The last line the job wrote (a background agent's latest message). */
   last?: string
   nextStep?: string
@@ -301,8 +303,20 @@ export type PhoneStatus = {
   inQuietHours: boolean
 }
 
+/** The session queue: how many heavy Claude sessions may run at once, and who waits (bridge/hub/queue.mjs). */
+export type QueueStatus = {
+  limit: number
+  running: number
+  waiting: { id: string; title: string; tier: 'focus' | 'fix' | 'research'; position: number }[]
+  load: number
+  cores: number
+  loadHigh: boolean
+  updatedAt: number
+}
+
 export type HubState = {
   version: number
+  queue?: QueueStatus
   phone?: PhoneStatus
   memory?: { facts: MemoryFact[]; turns: number }
   expenses?: { month: ExpenseSummary; lastMonth: ExpenseSummary; year: ExpenseSummary; recent: Expense[]; total: number }

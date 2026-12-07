@@ -17,6 +17,7 @@ import * as hub from './store.mjs'
 import { mayRestart } from './restartguard.mjs'
 import * as ledger from './expenses.mjs'
 import { ledger as taskLedger } from './ledger.mjs'
+import { queue } from './queue.mjs'
 import * as memory from './memory.mjs'
 import * as ideas from './ideas.mjs'
 import * as builds from './builds.mjs'
@@ -58,6 +59,14 @@ Then check it: npx tsc -b, npx oxlint, npm run build — and fix whatever they r
 Then commit on the current branch with a clear message, git pull --rebase, and git push, so the copy on GitHub (and Claude in the cloud) has it. Never push to main, never force-push.
 Never restart, update or reload JARVIS yourself (no jarvis restart, jarvis update, kill or launchctl): only Markus does, by saying so.
 End with two short lines for Markus: what changed, and whether he should say "restart yourself".`
+
+/** The session queue in words: the limit, what runs, who waits, and the Mac's load. */
+function queueReport() {
+  const q = queue.status()
+  const line = `${q.running} of ${q.limit} heavy sessions running, ${q.waiting.length} waiting.`
+  const wait = q.waiting.slice(0, 10).map((w) => `${w.position}. ${w.title} (${w.tier})`).join('\n')
+  return `${line} Load ${q.load} on ${q.cores} cores${q.loadHigh ? ' (too busy to start queued ones)' : ''}.${wait ? `\n${wait}` : ''}`
+}
 
 function ago(ts) {
   if (!ts) return 'unknown'
@@ -357,7 +366,8 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         },
         async ({ notify, ...args }) => {
           try {
-            const { id, cwd } = runner.start({ ...args, notify: notify ?? null })
+            const { id, cwd, queued } = runner.start({ ...args, notify: notify ?? null })
+            if (queued) return ok(`Queued background job ${id}: ${queue.limit()} heavy sessions are already running, so it is number ${hub.getJob(id)?.queuePosition ?? '?'} in line and starts by itself when a slot frees. It shows on the Jobs page.`)
             return ok(`Started background job ${id} in ${cwd}. It shows on the dashboard; it keeps running whatever happens in this conversation.`)
           } catch (err) {
             return ok(`Not started: ${err.message}`)
@@ -428,7 +438,21 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
             .sort((a, b) => b.updatedAt - a.updatedAt)
             .slice(0, 20)
           const list = jobs.map((j) => `${j.id} "${j.title}" [${j.state}${j.stale ? ', stale' : ''}] ${j.stage ?? ''} — ${ago(j.updatedAt)}${j.output ? ` — result: ${j.output.slice(0, 300)}` : ''}`).join('\n') || 'No jobs.'
-          return ok(`${list}\n\nTASK LEDGER:\n${taskLedger.statusReport()}`)
+          return ok(`${list}\n\nSESSION QUEUE:\n${queueReport()}\n\nTASK LEDGER:\n${taskLedger.statusReport()}`)
+        },
+      ),
+      tool(
+        'session_limit',
+        'How many heavy Claude sessions (desk Claude Code, self builds, background jobs, project work) may run at once; the rest wait in a line and start by themselves, Markus\'s focus first, and only while the Mac is not overloaded. Use when he says "allow five sessions at once", "run two at a time", "raise / lower the session limit" (limit 1-24), or asks how many run at once or what is queued (omit limit). Changing it never stops anything already running; it only decides new starts. It is also in Settings.',
+        { limit: z.number().int().min(1).max(24).optional() },
+        async ({ limit }) => {
+          if (limit === undefined) return ok(queueReport())
+          try {
+            queue.setLimit(limit)
+            return ok(`Done: up to ${queue.limit()} sessions at once from now on. Nothing already running was touched.\n${queueReport()}`)
+          } catch (err) {
+            return ok(`Not changed: ${err.message}`)
+          }
         },
       ),
       tool(
@@ -589,6 +613,7 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
           if (!code) return ok('The desk terminal is not running.')
           try {
             const s = session ? code.send(session, task) : code.start({ project: project ?? 'other', prompt: task })
+            if (s.state === 'queued') return ok(`Queued at the desk (session ${s.id}): number ${s.queuePosition} in line, and it starts by itself when a slot frees.`)
             return ok(`Claude Code is on it at the desk (session ${s.id}, in ${s.cwd}).`)
           } catch (err) {
             return ok(`Couldn't start it: ${err.message}`)
@@ -603,6 +628,7 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
           if (!code) return ok('The desk terminal is not running.')
           try {
             const s = code.start({ project: 'jarvis', prompt: SELF_BUILD(what) })
+            if (s.state === 'queued') return ok(`Queued at the desk (session ${s.id}): number ${s.queuePosition} in line, and the build starts by itself when a slot frees.`)
             return ok(`Building it into myself at the desk (session ${s.id}). When it's done, "restart yourself" loads anything that needs it.`)
           } catch (err) {
             return ok(`Couldn't start it: ${err.message}`)

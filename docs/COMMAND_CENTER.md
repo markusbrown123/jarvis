@@ -192,6 +192,22 @@ project's folder, behind the same read-only/write gate. Talking over him,
 "stop" and "cancel reply" never touch them; "cancel that task" or the job's
 cancel shows *cancellation requested* until the session has really stopped.
 
+**One line for heavy sessions** (`bridge/hub/queue.mjs`). Desk Claude Code
+(`desk_code`, `self_build`), background jobs (`job_start`, `project_work`, the
+autopilot, reviews) are whole agent processes, so only a few run at once (default
+3, Settings → Heavy sessions, or by voice: "allow five sessions at once", tool
+`session_limit`; kept in `~/.jarvis/queue.json`). The rest are **queued** — state
+"queued" with their place in line on Jobs and in `job_list`, and on the desk tab —
+and start by themselves, never ahead of their turn: Markus's current focus first
+(real estate walkthroughs, the tower explorer, premium sites), then fixes he just
+asked for, then self-review, research and the autopilot's own picks, each in the
+order they came. A queued session is only started while the 1-minute load average
+is no higher than the Mac's core count (checked every 20 seconds). A start into a
+free slot with nothing waiting is immediate. The limit only governs new starts:
+sessions already running are never paused, killed or counted out, a lowered limit
+just means nothing new starts until fewer than that are running, and a restart
+drops the line (queued jobs show as stopped; the task ledger can resume them).
+
 **He speaks first** (Settings → Proactive talk, on by default; `bridge/hub/proactive.mjs`). When a job, desk session or cloud build finishes, fails, gets stuck (a running session or job with no progress for ten minutes, once per stall) or needs you (a new P1/P2 Needs item, a cloud build's question, a desk session waiting on a decision), the bridge sends the page one short line, "Sir, ...", with no paths. A page that is open, visible and not idle past *Go Clean after idle* says it aloud (even with the mic muted, never over a conversation) and shows a small toast; otherwise the bridge texts it to your phone, and rings (`phone_call`, never urgent, so its 11pm-8am hold and daily cap apply) only for a genuine blocker (a P1 item, a cloud question, a held decision) and only once you have been gone for the phone's away time. Events within 30 seconds of the last line are one line, at most ten lines an hour, and nothing is said in the phone's quiet hours (Settings → Phone; a blocker still texts, silently). What the phone report already texts when you are away is not texted twice. Anything naming Ridge Rd or Furman St is dropped before it is said or sent, whatever the date. The older page-side announcer (Settings → "Say important things out loud") only speaks while Proactive talk is off.
 
 ## The desk: Claude Code and ideas

@@ -25,6 +25,7 @@ import { query } from '@anthropic-ai/claude-agent-sdk'
 import { cwdFor } from './runner.mjs'
 import * as hub from './store.mjs'
 import { ledger } from './ledger.mjs'
+import { queue, tierFor } from './queue.mjs'
 import { BASE_PROJECTS } from './streams.mjs'
 
 export const PROJECTS = ['jarvis', 'automaton', 'roblox', 'finance', ...BASE_PROJECTS, 'other']
@@ -71,6 +72,7 @@ export function createCode({ model, effort, decide, writes }) {
     cwd: s.cwd,
     title: s.title,
     state: s.state,
+    queuePosition: s.queuePosition ?? null,
     approval: s.approval ? { id: s.approval.id, tool: s.approval.tool, detail: s.approval.detail } : null,
     cost: s.cost,
     createdAt: s.createdAt,
@@ -149,13 +151,73 @@ export function createCode({ model, effort, decide, writes }) {
       : { behavior: 'deny', message: 'Markus denied this at the desk. Do not retry it; say what you would have done instead.' }
   }
 
+  /** The stand-in job that lets a waiting desk turn show in Jobs (and be cancelled there). */
+  const standIn = (s) => `desk:${s.id}`
+
+  /** A turn that has not started leaves the line; the session stays open for the next thing. */
+  function cancelQueued(s) {
+    if (!queue.cancel(s.id)) return false
+    hub.forgetCanceller(standIn(s))
+    hub.removeJob(standIn(s))
+    ledger.update(s.id, { status: 'done', outcome: 'stopped', note: 'Stopped before it started.' })
+    s.queuePosition = null
+    s.state = 'ready'
+    add(s, 'note', 'Stopped before it started.')
+    touch(s)
+    return true
+  }
+
+  /** Runs now if a slot is free, else waits its turn (queue.mjs); either way it shows at the desk. */
   function turn(s, text) {
+    add(s, 'you', text)
+    ledger.update(s.id, { status: 'queued', outcome: null, note: null })
+    queue.submit({
+      id: s.id,
+      title: s.title,
+      tier: tierFor({ project: s.project, title: s.title, text }),
+      start: () => run(s, text),
+      wait: ({ position, total, why }) => {
+        const first = s.state !== 'queued'
+        s.state = 'queued'
+        s.queuePosition = position
+        if (first) add(s, 'note', `Queued: ${position} of ${total} in line (${why}). It starts by itself when a slot is free.`)
+        hub.upsertJob({
+          id: standIn(s),
+          source: 'jarvis',
+          project: s.project,
+          title: `Claude Code at the desk: ${s.title}`,
+          worker: 'Claude Code (desk)',
+          state: 'queued',
+          queuePosition: position,
+          stage: `queued — ${position} of ${total} in line (${why})`,
+          summary: text.slice(0, 400),
+          cwd: s.cwd,
+          cancel: 'supported',
+        })
+        if (first) hub.registerCanceller(standIn(s), () => cancelQueued(s))
+        touch(s)
+      },
+      failed: (err) => {
+        hub.forgetCanceller(standIn(s))
+        hub.removeJob(standIn(s))
+        ledger.update(s.id, { status: 'died', outcome: 'failed', note: 'It could not start.' })
+        s.queuePosition = null
+        s.state = 'ready'
+        add(s, 'error', String(err?.message ?? err).slice(0, 400))
+        touch(s)
+      },
+    })
+  }
+
+  function run(s, text) {
+    hub.forgetCanceller(standIn(s))
+    hub.removeJob(standIn(s))
+    s.queuePosition = null
     const abort = new AbortController()
     s.abort = abort
     s.state = 'working'
-    add(s, 'you', text)
     touch(s)
-    ledger.update(s.id, { status: 'running', outcome: null, note: null })
+    ledger.update(s.id, { status: 'running' })
     let outcome = 'completed'
     const session = query({
       prompt: text,
@@ -226,6 +288,7 @@ export function createCode({ model, effort, decide, writes }) {
         s.abort = null
         s.state = 'ready'
         touch(s)
+        queue.release(s.id)
       }
     })()
   }
@@ -235,7 +298,7 @@ export function createCode({ model, effort, decide, writes }) {
     if (!text) throw new Error('Say what Claude Code should do.')
     return text
   }
-  const busy = (s) => s.state === 'working' || s.state === 'approval'
+  const busy = (s) => s.state === 'working' || s.state === 'approval' || s.state === 'queued'
   const need = (id) => {
     const s = sessions.get(id)
     if (!s) throw Object.assign(new Error('No such session.'), { status: 404 })
@@ -272,7 +335,7 @@ export function createCode({ model, effort, decide, writes }) {
         updatedAt: now,
       }
       sessions.set(s.id, s)
-      ledger.record({ id: s.id, kind: 'desk', title: s.title, request: text, owner: 'desk', project: proj, cwd: s.cwd, status: 'running' })
+      ledger.record({ id: s.id, kind: 'desk', title: s.title, request: text, owner: 'desk', project: proj, cwd: s.cwd, status: 'queued' })
       add(s, 'note', `Claude Code in ${s.cwd} · ${writes ? 'write mode: it can edit files and run commands' : 'read-only: changes ask you first'}`)
       turn(s, text)
       return meta(s)
@@ -287,6 +350,7 @@ export function createCode({ model, effort, decide, writes }) {
     },
     stop(id) {
       const s = need(id)
+      cancelQueued(s)
       s.abort?.abort()
       return meta(s)
     },
@@ -298,6 +362,7 @@ export function createCode({ model, effort, decide, writes }) {
     },
     close(id) {
       const s = need(id)
+      cancelQueued(s)
       s.abort?.abort()
       sessions.delete(id)
       emit({ op: 'gone', id })

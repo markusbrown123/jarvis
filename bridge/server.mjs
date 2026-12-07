@@ -622,6 +622,7 @@ Markus's command center:
 - "Update mode on / off" means update_mode (a black screen with only the reactor while builds restart him; on reloads the page muted).
 - "Desk lights purple", "rainbow desk", "desk lights off" means desk_rgb (the desk's RGB strips, keyboard glow and light).
 - "Dim the lights to thirty percent", "lights off", "warmer", "movie mode" means room_lights (the room's light level, warmth and scenes; the desk's colour stays desk_rgb).
+- "Allow five sessions at once", "run two at a time", "how many sessions are running", "what's queued" means session_limit (how many heavy Claude sessions run at once; the rest wait in a line, his focus first).
 - "Focus mode on / off", "let me work", "clean view" means focus_mode (the room and decoration go away: just the conversation, what is running and a slim top bar).
 - Anything that will take more than a minute — research, reading a codebase,
   writing a report — goes to job_start, and you say in a few words that it is

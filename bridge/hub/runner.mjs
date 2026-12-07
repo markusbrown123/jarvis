@@ -23,22 +23,15 @@ import { ledger } from './ledger.mjs'
 import { SEED } from './ledger-seed.mjs'
 import { expand, loadConfig } from './config.mjs'
 import { BASE_PROJECTS, baseDir, priorities } from './streams.mjs'
+import { queue, tierFor } from './queue.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
-const DEFAULT_MAX_RUNNING = 8
-const HARD_CEILING = 24
-// Runaway guard: even under the concurrency cap, starts per minute are limited,
-// so a loop that starts, fails and restarts jobs can't churn through sessions.
+// Runaway guard: the queue (queue.mjs) limits how many run at once; starts per
+// minute are limited too, so a loop that starts, fails and restarts jobs can't
+// churn through sessions or fill the line.
 const START_WINDOW_MS = 60_000
 const START_BURST = 16
-
-/** JARVIS_MAX_JOBS, clamped to 1..HARD_CEILING; anything unparseable falls back to the default. */
-export function maxRunning(env = process.env) {
-  const n = Math.floor(Number(env.JARVIS_MAX_JOBS))
-  if (!Number.isFinite(n) || n < 1) return DEFAULT_MAX_RUNNING
-  return Math.min(n, HARD_CEILING)
-}
 
 /** Where a job for this project should run: its local repo if there is one. */
 export function cwdFor(project) {
@@ -58,29 +51,32 @@ export function cwdFor(project) {
 }
 
 export function createRunner({ model, effort, canUseTool, mcpServers }) {
-  const running = new Map()
   const recentStarts = []
 
   // A job of ours still marked running from before a restart (jarvis update,
   // restart, a reboot) can't be: its session went with the old bridge. Left
-  // as it was, it would read "running" for good and hold the autopilot up.
+  // as it was, it would read "running" for good and hold the autopilot up. The
+  // same for one still waiting in the queue, which was only in memory.
   for (const j of Object.values(hub.snapshot().jobs)) {
-    if (j.worker === 'JARVIS background agent' && ['running', 'cancel_requested'].includes(j.state))
-      hub.upsertJob({ id: j.id, state: j.state === 'cancel_requested' ? 'canceled' : 'failed', stage: 'stopped: JARVIS restarted mid-run', updatedAt: Date.now() })
+    if (j.worker === 'JARVIS background agent' && ['running', 'cancel_requested', 'queued'].includes(j.state))
+      hub.upsertJob({ id: j.id, state: j.state === 'cancel_requested' ? 'canceled' : 'failed', stage: j.state === 'queued' ? 'stopped: JARVIS restarted before it started' : 'stopped: JARVIS restarted mid-run', queuePosition: null, updatedAt: Date.now() })
   }
+  // The dashboard's view of the line, now and on every change.
+  queue.onChange((s) => hub.setQueue(s))
+  hub.setQueue(queue.status())
   // The same for the task ledger: what was running is marked died, once, before anything new starts.
   ledger.recover()
   ledger.seed(SEED)
 
-  /** `onDone(output)` is called with the job's final text when it finishes properly. */
-  function start({ title, project = 'other', instructions, notify = null, onDone = null, autopilot = false, cwd: at = null }) {
+  /**
+   * `onDone(output)` is called with the job's final text when it finishes properly.
+   * It runs now if there is a free slot, otherwise it is queued (state "queued")
+   * and starts by itself when its turn comes. `origin` is 'auto' for what JARVIS
+   * starts on his own, which waits behind what Markus asked for.
+   */
+  function start({ title, project = 'other', instructions, notify = null, onDone = null, autopilot = false, cwd: at = null, origin = 'user' }) {
     // Roblox is paused (bases/PRIORITIES.md): nothing, however it was triggered, starts a job for it.
     if (project === 'roblox') throw new Error('Roblox is paused; no new Roblox jobs are started.')
-    const live = [...running.keys()].filter((id) => hub.getJob(id)?.state === 'running').length
-    const limit = maxRunning()
-    if (live >= limit) {
-      throw new Error(`${live} background jobs are already running (limit ${limit}, set JARVIS_MAX_JOBS to change); wait for one or cancel one first.`)
-    }
     const nowMs = Date.now()
     while (recentStarts.length && nowMs - recentStarts[0] > START_WINDOW_MS) recentStarts.shift()
     if (recentStarts.length >= START_BURST) {
@@ -89,35 +85,71 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
     recentStarts.push(nowMs)
     const id = `jarvis:${Date.now().toString(36)}`
     const cwd = at ?? cwdFor(project)
-    const abort = new AbortController()
     const now = Date.now()
-    hub.upsertJob({
+    const base = {
       id,
       source: 'jarvis',
       project,
       title,
-      state: 'running',
       worker: 'JARVIS background agent',
-      stage: 'starting',
       summary: instructions.slice(0, 400),
       cwd,
       cancel: 'supported',
       notify,
       // Started by JARVIS's own autopilot on a project (autopilot.mjs).
       autopilot,
+      createdAt: now,
+    }
+    ledger.record({ id, kind: 'job', title, request: instructions, owner: autopilot ? 'jarvis autopilot' : 'jarvis', project, cwd, status: 'queued' })
+    const abort = new AbortController()
+    const { queued } = queue.submit({
+      id,
+      title,
+      tier: tierFor({ project, title, text: instructions, origin }),
+      start: () => launch({ ...base, abort, instructions, onDone }),
+      wait: ({ position, total, why }) => {
+        const first = !hub.getJob(id)
+        hub.upsertJob({ ...base, state: 'queued', queuePosition: position, stage: `queued — ${position} of ${total} in line (${why})` })
+        if (first) hub.registerCanceller(id, () => dequeue(id))
+      },
+      failed: (err) => {
+        hub.forgetCanceller(id)
+        settle(id, 'died', 'failed', `Error: ${String(err?.message ?? err).slice(0, 200)}`)
+        hub.upsertJob({ id, state: 'failed', stage: `error: ${String(err?.message ?? err).slice(0, 200)}`, queuePosition: null, updatedAt: Date.now() })
+      },
+    })
+    return { id, cwd, queued }
+  }
+
+  /** Whichever way the job ends, the ledger hears it once; a job that reached `done` or `died` is not touched again. */
+  const settle = (id, status, outcome, note = null) => {
+    if (['running', 'queued'].includes(ledger.get(id)?.status)) ledger.update(id, { status, outcome, note })
+  }
+
+  /** Cancelling a job that has not started: out of the line, and it says so. */
+  function dequeue(id) {
+    queue.cancel(id)
+    settle(id, 'done', 'canceled', 'Canceled on request before it started.')
+    hub.forgetCanceller(id)
+    hub.upsertJob({ id, state: 'canceled', stage: 'canceled before it started', queuePosition: null, updatedAt: Date.now() })
+  }
+
+  /** The job's session itself: called by the queue once a slot is free. */
+  function launch({ abort, instructions, onDone, ...base }) {
+    const { id, title, project, cwd } = base
+    const now = Date.now()
+    hub.upsertJob({
+      ...base,
+      state: 'running',
+      stage: 'starting',
+      queuePosition: null,
       expectsHeartbeat: true,
       staleAfterMs: 10 * 60000,
       heartbeatAt: now,
-      createdAt: now,
       updatedAt: now,
     })
     hub.registerCanceller(id, () => abort.abort())
-    ledger.record({ id, kind: 'job', title, request: instructions, owner: autopilot ? 'jarvis autopilot' : 'jarvis', project, cwd, status: 'running' })
-    // Whichever way the job ends, the ledger hears it once; a job that reached `done` or `died` is not touched again.
-    const settle = (status, outcome, note = null) => {
-      if (ledger.get(id)?.status === 'running') ledger.update(id, { status, outcome, note })
-    }
-
+    ledger.update(id, { status: 'running' })
     const session = query({
       prompt: instructions,
       options: {
@@ -147,8 +179,6 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
         canUseTool,
       },
     })
-    running.set(id, session)
-
     ;(async () => {
       let lastText = ''
       try {
@@ -180,8 +210,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
               costUsd: msg.total_cost_usd ?? 0,
             })
             const okResult = msg.subtype === 'success' && !msg.is_error
-            if (okResult) settle('done', 'completed')
-            else settle('died', 'failed', `Ended early: ${msg.subtype}`)
+            if (okResult) settle(id, 'done', 'completed')
+            else settle(id, 'died', 'failed', `Ended early: ${msg.subtype}`)
             const output = String(msg.result ?? lastText)
             if (okResult && onDone) {
               try {
@@ -211,8 +241,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
         }
       } catch (err) {
         const at = Date.now()
-        if (abort.signal.aborted) settle('done', 'canceled', 'Canceled on request before it finished.')
-        else settle('died', 'failed', `Error: ${String(err?.message ?? err).slice(0, 200)}`)
+        if (abort.signal.aborted) settle(id, 'done', 'canceled', 'Canceled on request before it finished.')
+        else settle(id, 'died', 'failed', `Error: ${String(err?.message ?? err).slice(0, 200)}`)
         hub.upsertJob(
           abort.signal.aborted
             ? { id, state: 'canceled', stage: 'stopped on request', output: lastText.slice(-2000), updatedAt: at }
@@ -221,18 +251,16 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
       } finally {
         // An abort that lands between messages can end the stream without
         // throwing; the job still has to say it stopped.
-        if (abort.signal.aborted) settle('done', 'canceled', 'Canceled on request before it finished.')
-        else settle('died', 'failed', 'The session ended without a result.')
+        if (abort.signal.aborted) settle(id, 'done', 'canceled', 'Canceled on request before it finished.')
+        else settle(id, 'died', 'failed', 'The session ended without a result.')
         const job = hub.getJob(id)
         if (job && (job.state === 'running' || job.state === 'cancel_requested')) {
           hub.upsertJob({ id, state: abort.signal.aborted ? 'canceled' : 'failed', stage: abort.signal.aborted ? 'stopped on request' : 'ended without a result', updatedAt: Date.now() })
         }
         hub.forgetCanceller(id)
-        running.delete(id)
+        queue.release(id)
       }
     })()
-
-    return { id, cwd }
   }
 
   return { start }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { hubActions, useHub } from '../hub/client'
+import type { QueueStatus } from '../hub/types'
 import { ago, clock } from '../hub/format'
 import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
@@ -207,6 +208,44 @@ function MusicSyncPanel() {
   )
 }
 
+/** How many heavy Claude sessions (desk Claude Code, self builds, background jobs) run at once; the rest queue (bridge/hub/queue.mjs). */
+function SessionLimit({ queue }: { queue?: QueueStatus }) {
+  const [busy, setBusy] = useState(false)
+  const limit = queue?.limit ?? 3
+  const set = async (n: number) => {
+    setBusy(true)
+    try {
+      await hubActions.queueSettings(n)
+    } catch (err) {
+      useHub.getState().say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="card">
+      <header className="card-head">
+        <h3>Heavy sessions</h3>
+      </header>
+      <label className="field">
+        <span>At most this many running at once</span>
+        <select className="input" value={limit} disabled={busy || !queue} onChange={(e) => void set(Number(e.target.value))}>
+          {[...new Set([...Array.from({ length: 12 }, (_, i) => i + 1), limit])].map((n) => (
+            <option key={n} value={n}>
+              {n}
+              {n === 3 ? ' (default)' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="fine">
+        Desk Claude Code, self builds, background jobs and project work. Beyond the limit they wait in a line (what you are focused on first, then fixes you asked for, then research) and start by themselves when a slot frees and the Mac's 1-minute load is under its core count. Changing it never stops anything already running. You can also say "allow five sessions at once".
+        {queue && ` Now: ${queue.running} running, ${queue.waiting.length} waiting, load ${queue.load} on ${queue.cores} cores.`}
+      </p>
+    </section>
+  )
+}
+
 export function Settings() {
   useTick(500)
   const s = useHub((x) => x.state)
@@ -300,6 +339,8 @@ export function Settings() {
         <MemoryPanel />
 
         <PhonePanel phone={s?.phone} />
+
+        <SessionLimit queue={s?.queue} />
 
         <section className="card">
           <header className="card-head">

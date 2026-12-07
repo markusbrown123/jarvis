@@ -437,6 +437,14 @@ export function upsertJob(patch) {
   return true
 }
 
+/** Take a job out entirely (a stand-in that did its work, not one that finished). */
+export function removeJob(id) {
+  if (!state.jobs[id]) return false
+  delete state.jobs[id]
+  changed()
+  return true
+}
+
 /** Drop jobs a source no longer reports (e.g. pruned from its queue). */
 export function pruneJobs(source, keepIds) {
   const keep = new Set(keepIds)
@@ -578,6 +586,13 @@ export function setMemory(data) {
 /** The expense ledger's summary and recent entries (the ledger itself is its own file). */
 export function setExpenses(data) {
   state.expenses = data
+  changed()
+}
+
+/** The session queue (queue.mjs): the limit, what runs, what waits and the Mac's load, for Jobs and Settings. */
+export function setQueue(data) {
+  if (JSON.stringify({ ...state.queue, updatedAt: 0 }) === JSON.stringify({ ...data, updatedAt: 0 })) return
+  state.queue = data
   changed()
 }
 

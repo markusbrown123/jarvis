@@ -247,7 +247,7 @@ Commit.
 **Jobs (`bridge/hub/runner.mjs`)**
 
 - **A job is a background agent session:** `query()` with `cwd` set to the project's folder, behind the same gate, with its own abort controller.
-- **Concurrency:** at most `JARVIS_MAX_JOBS` run at once (default 2). The rest queue.
+- **Concurrency:** at most a set number run at once (default 3, `bridge/hub/queue.mjs`, changeable in Settings or by voice). The rest queue, and start when a slot frees and the machine's load is under its core count.
 - **Each job records:**
   - its prompt and project;
   - its status, and start and finish times;

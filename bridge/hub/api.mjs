@@ -30,6 +30,7 @@ import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
 import * as projectview from './projectview.mjs'
 import { ledger as taskLedger } from './ledger.mjs'
+import { queue } from './queue.mjs'
 
 const MAX_BODY = 1024 * 1024
 
@@ -584,6 +585,16 @@ export function startHub({ runner, phone, code, proactive } = {}) {
       if (req.method === 'POST' && path === '/api/proactive/ack') {
         const body = JSON.parse((await readBody(req)) || '{}')
         return json(res, cors, 200, { ok: proactive?.()?.ack({ id: String(body.id ?? ''), result: body.result }) === true })
+      }
+
+      // How many heavy Claude sessions run at once (queue.mjs); Settings and Jobs.
+      if (req.method === 'POST' && path === '/api/queue/settings') {
+        const body = JSON.parse((await readBody(req)) || '{}')
+        try {
+          return json(res, cors, 200, { ok: true, limit: queue.setLimit(body.limit) })
+        } catch (err) {
+          return json(res, cors, 400, { error: err.message })
+        }
       }
 
       m = path.match(/^\/api\/phone\/(pair|unpair|settings|test)$/)

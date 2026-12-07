@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, sourceLabel } from '../store'
 import { useHub, connectHub, type View, TOUCH } from '../hub/client'
 import { ago, JOB_LABEL, tone } from '../hub/format'
-import { CoreView } from '../scene/CoreView'
-import { BurstView } from '../scene/BurstView'
-import { Backdrop } from '../backdrop/Backdrop'
 import { Blades } from '../ui/Blades'
 import { Effects } from '../ui/Effects'
 import { Pointer } from '../ui/Pointer'
@@ -23,7 +20,6 @@ import { Automaton } from './Automaton'
 import { Needs, Activity, Settings } from './Pages'
 import { Jobs } from './Jobs'
 import { Terminal } from './Terminal'
-import { Station } from '../station/Station'
 import { useStation } from '../station/stationStore'
 import { MoneyRail } from '../station/moneyrail'
 import { UsageChip } from './Usage'
@@ -32,6 +28,12 @@ import { NeedsFeed } from './NeedsFeed'
 import { inputState, openItems, useMedia, useNeedQueue, useTick } from './state'
 import './dash.css'
 import './phone.css'
+
+// The 3D views are separate chunks, fetched when first shown, so the first screen is not waiting on three.js and the whole station.
+const Station = lazy(() => import('../station/Station').then((m) => ({ default: m.Station })))
+const CoreView = lazy(() => import('../scene/CoreView').then((m) => ({ default: m.CoreView })))
+const BurstView = lazy(() => import('../scene/BurstView').then((m) => ({ default: m.BurstView })))
+const Backdrop = lazy(() => import('../backdrop/Backdrop').then((m) => ({ default: m.Backdrop })))
 
 const NAV: { id: View; label: string; key: string }[] = [
   { id: 'station', label: 'Station', key: '0' },
@@ -400,7 +402,7 @@ function Immersive() {
   const live = phase === 'listening' || phase === 'waking'
   return (
     <div className="immersive">
-      {voiceVisual === 'burst' ? <BurstView /> : <CoreView mode="immersive" />}
+      <Suspense fallback={null}>{voiceVisual === 'burst' ? <BurstView /> : <CoreView mode="immersive" />}</Suspense>
       <button className="btn btn-quiet immersive-close" onClick={() => setPrefs({ immersive: false })} title="Back to the dashboard (Esc)">
         Dashboard
       </button>
@@ -528,12 +530,18 @@ export function Dashboard({ onStart }: { onStart: () => void }) {
     <>
       {(station || screen) && (
         <div className={prefs.reducedMotion ? 'reduced' : ''}>
-          <Station />
+          <Suspense fallback={null}>
+            <Station />
+          </Suspense>
         </div>
       )}
       {!station && (
         <div className={`dash ${inScreen ? 'dash-screen' : ''} ${prefs.navCollapsed ? 'nav-collapsed' : ''} ${prefs.needsCollapsed ? 'needs-collapsed' : ''} view-${prefs.view} ${prefs.reducedMotion ? 'reduced' : ''} ${showBackdrop ? 'with-backdrop' : ''}`}>
-          {showBackdrop && <Backdrop />}
+          {showBackdrop && (
+            <Suspense fallback={null}>
+              <Backdrop />
+            </Suspense>
+          )}
           <TopBar />
           <NavRail />
           <main className="workspace">{prefs.immersive ? null : view}</main>

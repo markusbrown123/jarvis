@@ -96,6 +96,12 @@ function CodeLog({ s }: { s: CodeSession }) {
           <span className="st-code-text">Working…</span>
         </div>
       )}
+      {s.state === 'queued' && (
+        <div className="st-code-line k-busy">
+          <span className="st-code-mark">…</span>
+          <span className="st-code-text">Waiting for a free slot{s.queuePosition ? ` — number ${s.queuePosition} in line` : ''}</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -187,7 +193,7 @@ export function DeskCode() {
   const s = sessions.find((x) => x.id === id) ?? null
   const [reply, setReply] = useState('')
   const [err, setErr] = useState<string | null>(null)
-  const busy = s?.state === 'working' || s?.state === 'approval'
+  const busy = s?.state === 'working' || s?.state === 'approval' || s?.state === 'queued'
   const send = async () => {
     if (!s || !reply.trim() || busy) return
     setErr(null)
@@ -243,7 +249,7 @@ export function DeskCode() {
               void send()
             }}
           >
-            <textarea value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={keys(() => void send())} placeholder={busy ? 'Working — you can type the next thing' : 'Reply to Claude Code…'} rows={2} aria-label="Reply to Claude Code" spellCheck={false} />
+            <textarea value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={keys(() => void send())} placeholder={s.state === 'queued' ? 'Waiting for a free slot' : busy ? 'Working — you can type the next thing' : 'Reply to Claude Code…'} rows={2} aria-label="Reply to Claude Code" spellCheck={false} />
             {busy ? (
               <button type="button" className="stop" onClick={() => void hubActions.codeStop(s.id)}>
                 Stop

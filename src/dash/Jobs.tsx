@@ -72,6 +72,7 @@ export function JobCard({ job }: { job: Job }) {
           </div>
           <div className="job-sub">
             <Chip tone={t}>{JOB_LABEL[job.state] ?? job.state}</Chip>
+            {job.state === 'queued' && job.queuePosition ? <Chip tone="idle">#{job.queuePosition} in line</Chip> : null}
             {job.stale && <Chip tone="need">no heartbeat</Chip>}
             <span>
               {job.worker ?? job.source} · {job.project}
@@ -175,6 +176,19 @@ function StartJob() {
   )
 }
 
+/** How many heavy sessions run at once, who waits, and whether the Mac's load is holding the line (set in Settings). */
+function QueueBar() {
+  const q = useHub((x) => x.state?.queue)
+  if (!q) return null
+  return (
+    <p className="muted small queue-bar">
+      <b>{q.running}</b> of {q.limit} heavy sessions running · <b>{q.waiting.length}</b> waiting
+      {q.waiting.length > 0 && ` · load ${q.load} on ${q.cores} cores${q.loadHigh ? ' — too busy, waiting for it to drop' : ''}`}
+      {' · '}the limit is in Settings
+    </p>
+  )
+}
+
 export function Jobs() {
   useTick(5000)
   const s = useHub((x) => x.state)
@@ -202,6 +216,7 @@ export function Jobs() {
           ))}
         </div>
       </header>
+      <QueueBar />
       <LedgerPanel />
       <StartJob />
       {GROUPS.map((g) => {
