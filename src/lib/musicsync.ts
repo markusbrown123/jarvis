@@ -26,7 +26,7 @@ import { useStore } from '../store'
  * fade out.
  */
 
-export type MusicStatus = 'off' | 'muted' | 'opening' | 'blocked' | 'paused' | 'listening' | 'quiet'
+export type MusicStatus = 'off' | 'muted' | 'opening' | 'denied' | 'blocked' | 'paused' | 'listening' | 'quiet'
 
 const KEY = 'jarvis.musicSync.v3'
 const FFT = 1024
@@ -37,16 +37,18 @@ interface Saved {
   on: boolean
   /** The beat dot and tempo in the corner are folded away. The sync keeps running. */
   hidden: boolean
+  /** He has said the microphone may be used for music even while JARVIS's own mic is muted. */
+  mic: boolean
 }
 
 function load(): Saved {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null
-    if (raw) return { on: raw.on === true, hidden: raw.hidden === true }
+    if (raw) return { on: raw.on === true, hidden: raw.hidden === true, mic: raw.mic === true }
   } catch {
     /* unreadable or blocked — start off */
   }
-  return { on: false, hidden: false }
+  return { on: false, hidden: false, mic: false }
 }
 
 interface MusicSync extends Saved {
@@ -62,17 +64,23 @@ interface MusicSync extends Saved {
   note: string
   setOn: (on: boolean) => void
   setHidden: (hidden: boolean) => void
+  /** Allow (or stop allowing) the microphone for music while JARVIS's own mic is muted. Call it from a click. */
+  setMic: (mic: boolean) => void
 }
 
 function persist(s: Saved) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ on: s.on, hidden: s.hidden }))
+    localStorage.setItem(KEY, JSON.stringify({ on: s.on, hidden: s.hidden, mic: s.mic }))
   } catch {
     /* per-browser preference only */
   }
 }
 
-let micFailed = false
+/** Until when the voice microphone stands in for a music one that would not open (seconds, performance.now()/1000). */
+let micFailedUntil = 0
+/** Not before when the music microphone may be asked for again. */
+let micRetryAt = 0
+let micDenied = false
 
 export const useMusicSync = create<MusicSync>((set, get) => ({
   ...load(),
@@ -87,7 +95,8 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
     persist(get())
     if (on) {
       // This runs inside his click: the one moment the browser lets the audio engine start and a share picker open.
-      micFailed = false
+      micFailedUntil = micRetryAt = 0
+      micDenied = false
       prime()
       start()
       if (!liveShare()) void shareAudio()
@@ -96,6 +105,13 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
   setHidden: (hidden) => {
     set({ hidden })
     persist(get())
+  },
+  setMic: (mic) => {
+    micFailedUntil = micRetryAt = 0
+    micDenied = false
+    set({ mic, note: '' })
+    persist(get())
+    if (get().on) prime()
   },
 }))
 
@@ -111,6 +127,8 @@ export const floorBeat = {
   flash: 0,
   /** The beat just fired, for the indicator. */
   beats: 0,
+  /** How loud the input is right now, 0..1, for the live meter. */
+  level: 0,
 }
 
 /** The last beats, newest last: when each fell on the clock and when its frame fired (seconds, performance.now()/1000). */
@@ -147,7 +165,7 @@ function prime() {
 }
 
 function wake() {
-  if (ctx && ctx.state !== 'running') void ctx.resume()
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {})
 }
 
 function bind(stream: MediaStream) {
@@ -179,7 +197,7 @@ function unbind() {
 
 function closeAudio() {
   unbind()
-  void ctx?.close()
+  if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {})
   ctx = null
   analyser = null
   spectrum = null
@@ -239,6 +257,10 @@ let lastT = 0
 let lastNote = 0
 let heardAt = -10
 let openingMic = false
+let graceUntil = 0
+let flatFor = 0
+/** The music microphone is being opened afresh because it went dead: still "no audio heard", not "opening". */
+let reopening = false
 const target: Bands = { bass: 0, mid: 0, high: 0 }
 const shown: Bands = { bass: 0, mid: 0, high: 0 }
 const KEYS = ['bass', 'mid', 'high'] as const
@@ -246,6 +268,9 @@ const KEYS = ['bass', 'mid', 'high'] as const
 const KICK_FALL = 5
 const FLASH_FALL = 9
 const SENSITIVITY = 0.5
+/** How long nothing may be heard before it is called out, and how long a stream may be digital silence before it is opened afresh. */
+const QUIET_AFTER = 3
+const DEAD_AFTER = 4
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Alt') altDown = e.type === 'keydown'
@@ -255,42 +280,57 @@ function onBlur() {
   altDown = false
 }
 
-function openMic() {
-  if (openingMic || micFailed) return
+function openMic(t: number) {
+  if (openingMic || t < micRetryAt) return
   openingMic = true
+  const hadVoice = Boolean(peekMic())
   openMusicMic()
     .then(() => {
-      // Two streams from one microphone should live side by side. If opening this one took the voice one with it, say so and stop.
-      if (!peekMic()) {
+      micDenied = false
+      useMusicSync.setState({ note: '' })
+      // Two streams from one microphone should live side by side. If opening this one took the voice one with it, say so and stand down for a while.
+      if (hadVoice && !peekMic()) {
         closeMusicMic()
-        micFailed = true
+        micRetryAt = micFailedUntil = performance.now() / 1000 + 30
         useMusicSync.setState({ note: "Opening the microphone a second time cut off JARVIS's own. Use tab audio instead." })
       }
     })
-    .catch(() => {
-      micFailed = true
-      useMusicSync.setState({ note: 'The microphone could not be opened without voice processing; listening through the voice microphone instead (tab audio works much better).' })
+    .catch((err: unknown) => {
+      const now = performance.now() / 1000
+      const name = err instanceof DOMException ? err.name : ''
+      micDenied = name === 'NotAllowedError' || name === 'SecurityError'
+      // Asked again every few seconds, so allowing the microphone in the browser (or plugging one in) is picked up without a refresh.
+      micRetryAt = now + (micDenied ? 3 : 5)
+      micFailedUntil = hadVoice ? now + 30 : 0
+      useMusicSync.setState({
+        note: micDenied
+          ? 'The browser is blocking the microphone: allow it from the address bar and this picks up by itself.'
+          : hadVoice
+            ? 'The microphone could not be opened without voice processing; listening through the voice microphone instead (tab audio works much better).'
+            : 'No microphone could be opened; trying again.',
+      })
     })
     .finally(() => {
       openingMic = false
     })
 }
 
-function listen(): { stream: MediaStream | null; status: MusicStatus } {
+function listen(t: number): { stream: MediaStream | null; status: MusicStatus } {
   const phase = useStore.getState().phase
   // Tab or system audio when he has shared it; otherwise the room, through the microphone.
   let stream = liveShare()
   if (stream) closeMusicMic()
   else {
     const voice = peekMic()
-    if (!voice) {
+    // A muted mic stays muted unless he has said, once, that music may use it.
+    if (!voice && !useMusicSync.getState().mic) {
       closeMusicMic()
       return { stream: null, status: 'muted' }
     }
-    stream = peekMusicMic() ?? (micFailed ? voice : null)
+    stream = peekMusicMic() ?? (voice && t < micFailedUntil ? voice : null)
     if (!stream) {
-      openMic()
-      return { stream: null, status: 'opening' }
+      openMic(t)
+      return { stream: null, status: micDenied ? 'denied' : reopening ? 'quiet' : 'opening' }
     }
   }
   // He is talking to JARVIS, or JARVIS is talking: that is not the music.
@@ -304,7 +344,9 @@ function step(now: number) {
   const dt = Math.min(0.1, Math.max(0.001, t - lastT))
   lastT = t
   const st = useMusicSync.getState()
-  const { stream, status: heard } = listen()
+  const { stream, status: heard } = listen(t)
+  // The audio engine can be closed from under us (a device change, a sleep): build it again.
+  if (ctx?.state === 'closed') closeAudio()
   let status: MusicStatus = heard
   let bpm = 0
   let locked = false
@@ -313,8 +355,15 @@ function step(now: number) {
 
   if (!stream && bound) unbind()
   if (stream && heard === 'listening') {
-    if (stream !== bound) bind(stream)
-    else if (!wasListening) tracker?.reset()
+    if (stream !== bound) {
+      bind(stream)
+      graceUntil = reopening ? t : t + QUIET_AFTER
+      flatFor = 0
+      reopening = false
+    } else if (!wasListening) {
+      tracker?.reset()
+      graceUntil = t + QUIET_AFTER
+    }
   }
   wasListening = heard === 'listening'
   if (wasListening && ctx && ctx.state !== 'running') {
@@ -333,6 +382,18 @@ function step(now: number) {
     }
     const db = 20 * Math.log10(Math.sqrt(sq / wave.length) + 1e-6)
     const level = clamp((db + 66) / 66, 0, 1)
+    floorBeat.level += (level - floorBeat.level) * (1 - Math.exp(-dt / (level > floorBeat.level ? 0.03 : 0.12)))
+    // A stream that delivers nothing at all, not even room noise, has died under us (the device was pulled, the Mac slept): open it afresh.
+    let dev = 0
+    for (let i = 0; i < wave.length; i++) dev = Math.max(dev, Math.abs(wave[i] - 128))
+    flatFor = dev === 0 ? flatFor + dt : 0
+    if (flatFor > DEAD_AFTER && stream === peekMusicMic()) {
+      flatFor = 0
+      closeMusicMic()
+      unbind()
+      reopening = true
+      micRetryAt = t + 3
+    }
 
     tracker.sensitivity = SENSITIVITY
     const f = tracker.push(spectrum, t)
@@ -358,10 +419,11 @@ function step(now: number) {
       const fall = Math.exp(-dt * 5)
       for (const k of KEYS) target[k] = Math.max(target[k] * fall, f.onset[k] * Math.max(f.level[k], 0.4) * gain)
     }
-    if (!hearing) status = 'quiet'
+    if (!hearing && t > graceUntil) status = 'quiet'
   } else {
     const fall = Math.exp(-dt * 4)
     for (const k of KEYS) target[k] *= fall
+    floorBeat.level *= fall
   }
 
   // Up quickly, back down a little slower. The beat itself is not smoothed: it must land on the beat.
@@ -392,6 +454,8 @@ function start() {
   window.addEventListener('blur', onBlur)
   window.addEventListener('pointerdown', wake, { capture: true })
   window.addEventListener('keydown', wake, { capture: true })
+  window.addEventListener('focus', wake)
+  document.addEventListener('visibilitychange', wake)
   wasListening = false
   lastT = performance.now() / 1000
   raf = requestAnimationFrame(step)
@@ -405,13 +469,16 @@ function stop() {
   window.removeEventListener('blur', onBlur)
   window.removeEventListener('pointerdown', wake, { capture: true })
   window.removeEventListener('keydown', wake, { capture: true })
+  window.removeEventListener('focus', wake)
+  document.removeEventListener('visibilitychange', wake)
   dropShare()
   closeMusicMic()
   closeAudio()
   altDown = false
   for (const k of KEYS) target[k] = shown[k] = floorBeat[k] = 0
-  floorBeat.kick = floorBeat.flash = 0
+  floorBeat.kick = floorBeat.flash = floorBeat.level = 0
   floorBeat.live = false
+  reopening = false
   beatLog.length = 0
   useMusicSync.setState({ status: 'off', bpm: 0, locked: false, engine: 'none', input: '', note: '' })
 }

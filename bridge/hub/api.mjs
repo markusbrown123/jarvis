@@ -27,6 +27,7 @@ import * as leadengine from './leadengine.mjs'
 import * as closing from './closing.mjs'
 import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
+import * as projectview from './projectview.mjs'
 
 const MAX_BODY = 1024 * 1024
 
@@ -285,7 +286,8 @@ export function startHub({ runner, phone, code } = {}) {
         // Ideas: the whole list, now and on every change (it's small).
         res.write(`event: ideas\ndata: ${JSON.stringify(ideas.list())}\n\n`)
         const offIdeas = ideas.subscribe((list) => res.write(`event: ideas\ndata: ${JSON.stringify(list)}\n\n`))
-        const ping = setInterval(() => res.write(': ping\n\n'), 25000)
+        // A named event so the page can tell a quiet bridge from a stalled connection (a comment line never reaches it).
+        const ping = setInterval(() => res.write('event: beat\ndata: {}\n\n'), 15000)
         req.on('close', () => {
           off()
           offTerm()
@@ -497,6 +499,19 @@ export function startHub({ runner, phone, code } = {}) {
       if (req.method === 'GET' && path === '/api/ideas') return json(res, cors, 200, { ideas: ideas.list() })
       // The streams of work, from their bases (streams.mjs): the Projects page.
       if (req.method === 'GET' && path === '/api/streams') return json(res, cors, 200, { streams: allStreams(), links: loadConfig().finance.links ?? [], autopilot: autopilot.status() })
+      // A project's own screen: its latest outputs, the Inbox's clips, the lead batch (projectview.mjs); and showing its folder, brief or a file on the Mac.
+      const pv = path.match(/^\/api\/projects\/([a-z]+)\/(view|open)$/)
+      if (pv) {
+        try {
+          if (req.method === 'GET' && pv[2] === 'view') return json(res, cors, 200, projectview.view(pv[1]))
+          if (req.method === 'POST' && pv[2] === 'open') {
+            const body = JSON.parse((await readBody(req)) || '{}')
+            return json(res, cors, 200, { ok: true, ...(await projectview.open(pv[1], String(body.what ?? ''), body.path)) })
+          }
+        } catch (err) {
+          return json(res, cors, 400, { error: err.message })
+        }
+      }
       // JARVIS building a project himself (autopilot.mjs): now, pause/resume, or Markus's word on it.
       const ap = path.match(/^\/api\/autopilot\/([a-z]+)\/(run|pause|note)$/)
       if (req.method === 'POST' && ap) {

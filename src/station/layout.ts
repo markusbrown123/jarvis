@@ -188,6 +188,16 @@ export const HOUSE = {
   sea: -28,
 }
 
+/** The middle glass bay is a sliding door on a track (balcony.tsx drives it): 0 shut, 1 fully open. It can only be walked through once open. */
+export const SLIDER = { open: 1 }
+
+/** The terrace's bar table, at the balustrade's far side of the pool (balcony.tsx stands the whiskey and cigarettes on it). */
+export const TABLE = (() => {
+  const a = (146 * Math.PI) / 180
+  const r = 22.3
+  return { x: r * Math.cos(a), z: -r * Math.sin(a), r: 0.45 }
+})()
+
 /**
  * The rest of the estate round the house (tools/blender/estate.py builds
  * it; these mirror its plan): the disc-roofed wings as circles on the
@@ -227,6 +237,7 @@ export const OBSTACLES: [number, number, number][] = [
   ...PROJECT_PADS.map((p): [number, number, number] => [p.pos[0], p.pos[2], PROJECT_PAD + 0.05]),
   [FOUNDRY[0], FOUNDRY[2], FOUNDRY_R],
   [DUME[0], DUME[2], 0.42],
+  [TABLE.x, TABLE.z, TABLE.r],
   // The six drone docks in the floor behind the build bay (drones.tsx DOCK_R, DOCK_DEG).
   ...[-27, -16, -5, 5, 16, 27].map((d): [number, number, number] => [7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180), 0.45]),
 ]
@@ -265,7 +276,7 @@ export function walkable(x: number, z: number, body = 0.3) {
   if (r < R - body) return true
   const step = Math.PI / HOUSE.bays
   const inDoor = a > HOUSE.door * step + body / R && a < (HOUSE.door + 1) * step - body / R
-  if (r <= R + body) return inDoor
+  if (r <= R + body) return inDoor && SLIDER.open > 0.97
   // Past the glass's ends the wall carries on, and the deck runs round behind it.
   if (a < 0 && r < R + HOUSE.wall + body + 0.05) return false
   const d = HOUSE.deck

@@ -23,3 +23,9 @@ export function beatFlash(): number {
   if (!floorBeat.live) return 0
   return useHub.getState().prefs.reducedMotion ? floorBeat.flash * 0.35 : floorBeat.flash
 }
+
+/** The beat as a movement: 0..1, 1 on the beat and falling away through it (the first of the bar is not special here), 0 when music sync is off or standing down. */
+export function beatKick(): number {
+  if (!floorBeat.live) return 0
+  return useHub.getState().prefs.reducedMotion ? floorBeat.kick * 0.35 : floorBeat.kick
+}

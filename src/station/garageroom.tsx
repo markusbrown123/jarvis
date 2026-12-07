@@ -4,10 +4,12 @@ import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
-import { BENCH, CAR_SPOTS, CASES, CEIL, darkEnd, GARAGE_OPEN, GQ, HERO, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, useGarageData, type CarEntry, type GarageQuality } from './garage'
+import { BENCH, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry, type GarageQuality } from './garage'
 import { Car, Suit } from './garagecars'
 import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehall'
-import { LIGHT, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
+import { applyLevels, LIGHT, LV, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
+import { enableReflect, makePlanar } from './garagereflect'
+import { GRADE } from './cinegrade'
 import { GARAGE, hallToWorld, SOLIDS } from './layout'
 import { motion } from './shared'
 import { SKY_STATE } from './sky'
@@ -49,6 +51,19 @@ const falloff = () =>
     g.fillStyle = r
     g.fillRect(0, 0, 128, 128)
   })
+
+/** The switches' levels (0..1) reach every light through this: each piece registers what to do when they change. */
+const LEVELS = new Set<(main: number, led: number) => void>()
+function useLevels(cb: (main: number, led: number) => void) {
+  const ref = useRef(cb)
+  ref.current = cb
+  useEffect(() => {
+    const f = (m: number, l: number) => ref.current(m, l)
+    LEVELS.add(f)
+    f(LV.main.value, LV.led.value)
+    return () => void LEVELS.delete(f)
+  }, [])
+}
 
 /** A schematic for the bench's screens and the hologram's blueprint: grids, rings, traces, labels. */
 function schematic(seed: number, w = 512, h = 288) {
@@ -131,6 +146,7 @@ function Shafts({ count }: { count: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const mat = useMemo(() => shaftMaterial(LIGHT.cool, 0.05), [])
   const geo = useMemo(() => new THREE.CylinderGeometry(0.1, 1.5, 6, 24, 1, true), [])
+  useLevels((m) => mat.uniforms.uColour.value.copy(LIGHT.cool).multiplyScalar(0.05 * m))
   useEffect(() => {
     const m = ref.current
     if (!m) return
@@ -157,6 +173,7 @@ function Decals({ cars }: { cars: CarEntry[] }) {
   )
   const blob = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, color: '#000', transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), [tex])
   const geo = useMemo(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), [])
+  useLevels((m) => pool.color.setScalar(0.03 + 0.97 * m))
   const pools = useRef<THREE.InstancedMesh>(null)
   const blobs = useRef<THREE.InstancedMesh>(null)
 
@@ -205,7 +222,7 @@ function Decals({ cars }: { cars: CarEntry[] }) {
 
 // ---------------------------------------------------------------- the ceiling
 
-/** The black acoustic ceiling, and the one big luminous section of white panels set in it. */
+/** The black acoustic ceiling, the one big luminous section of white panels set in it, and the light that bleeds out of it. */
 function Ceiling({ probe }: { probe: THREE.Texture }) {
   const parts = useMemo(() => {
     const grid = canvasTexture(256, 256, (g) => {
@@ -223,30 +240,208 @@ function Ceiling({ probe }: { probe: THREE.Texture }) {
     })
     grid.wrapS = grid.wrapT = THREE.RepeatWrapping
     grid.repeat.set((2 * GARAGE.half) / 1.2, GARAGE.depth / 1.2)
-    const white = canvasTexture(256, 128, (g) => {
-      const f = g.createLinearGradient(0, 0, 0, 128)
-      f.addColorStop(0, '#f4f7ff')
-      f.addColorStop(0.5, '#ffffff')
-      f.addColorStop(1, '#eef2fb')
-      g.fillStyle = f
-      g.fillRect(0, 0, 256, 128)
-      g.fillStyle = '#8d97a8'
-      g.fillRect(0, 0, 256, 3)
-      g.fillRect(0, 0, 3, 128)
+    // Four by four panels (1.2 × 0.6 m each), each lit a little differently, with a dark joint and a bright centre.
+    const white = canvasTexture(1024, 512, (g) => {
+      for (let ty = 0; ty < 4; ty++)
+        for (let tx = 0; tx < 4; tx++) {
+          const v = 0.88 + 0.12 * Math.random()
+          const x = tx * 256
+          const y = ty * 128
+          const f = g.createRadialGradient(x + 128, y + 64, 6, x + 128, y + 64, 170)
+          f.addColorStop(0, `rgb(${255 * v},${255 * v},${255 * v})`)
+          f.addColorStop(1, `rgb(${205 * v},${214 * v},${232 * v})`)
+          g.fillStyle = f
+          g.fillRect(x, y, 256, 128)
+        }
+      g.fillStyle = '#6f7888'
+      for (let i = 0; i < 4; i++) {
+        g.fillRect(i * 256 - 2, 0, 4, 512)
+        g.fillRect(0, i * 128 - 2, 1024, 4)
+      }
     })
     white.wrapS = white.wrapT = THREE.RepeatWrapping
-    white.repeat.set(LUMINOUS.wid / 1.2, LUMINOUS.len / 0.6)
+    white.repeat.set(LUMINOUS.wid / 4.8, LUMINOUS.len / 2.4)
+    // The glow spilling out past the panel's edge: a soft falloff from a rectangle.
+    const reach = 3.2
+    const hw = LUMINOUS.wid / 2
+    const hl = LUMINOUS.len / 2
+    const halo = canvasTexture(256, 256, (g) => {
+      const img = g.createImageData(256, 256)
+      for (let y = 0; y < 256; y++)
+        for (let x = 0; x < 256; x++) {
+          const px = ((x + 0.5) / 256 - 0.5) * 2 * (hw + reach)
+          const pz = ((y + 0.5) / 256 - 0.5) * 2 * (hl + reach)
+          const d = Math.hypot(Math.max(Math.abs(px) - hw, 0), Math.max(Math.abs(pz) - hl, 0))
+          const k = Math.round(255 * Math.exp(-(d * d) / 1.4))
+          img.data.set([k, k, k, 255], (y * 256 + x) * 4)
+        }
+      g.putImageData(img, 0, 0)
+    })
+    halo.colorSpace = THREE.NoColorSpace
     const black = noSun(darkEnd(new THREE.MeshStandardMaterial({ map: grid, roughness: 0.95, metalness: 0, envMap: probe, envMapIntensity: 0.5 })))
-    const lit = new THREE.MeshBasicMaterial({ map: white, color: new THREE.Color(1.4, 1.45, 1.6), toneMapped: false })
+    const lit = new THREE.MeshBasicMaterial({ map: white, color: new THREE.Color(2.1, 2.15, 2.35), toneMapped: false })
+    const glow = new THREE.MeshBasicMaterial({ map: halo, color: new THREE.Color(0.36, 0.47, 0.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     const down = (w: number, l: number) => new THREE.PlaneGeometry(w, l).rotateX(Math.PI / 2)
-    return { grid, white, black, lit, tiles: down(2 * GARAGE.half, GARAGE.depth), section: down(LUMINOUS.wid, LUMINOUS.len) }
+    return { grid, white, halo, black, lit, glow, tiles: down(2 * GARAGE.half, GARAGE.depth), section: down(LUMINOUS.wid, LUMINOUS.len), spill: down(LUMINOUS.wid + 2 * reach, LUMINOUS.len + 2 * reach) }
   }, [probe])
-  useEffect(() => () => (parts.grid.dispose(), parts.white.dispose(), parts.black.dispose(), parts.lit.dispose(), parts.tiles.dispose(), parts.section.dispose()), [parts])
+  useLevels((m) => {
+    parts.lit.color.setRGB(2.1 * (0.03 + 0.97 * m), 2.15 * (0.03 + 0.97 * m), 2.35 * (0.03 + 0.97 * m))
+    parts.glow.color.setRGB(0.36 * m, 0.47 * m, 0.8 * m)
+  })
+  useEffect(() => () => (parts.grid.dispose(), parts.white.dispose(), parts.halo.dispose(), parts.black.dispose(), parts.lit.dispose(), parts.glow.dispose(), parts.tiles.dispose(), parts.section.dispose(), parts.spill.dispose()), [parts])
   const [lx, lz] = hallToWorld(LUMINOUS.right, LUMINOUS.deep)
   return (
     <>
       <mesh geometry={parts.tiles} material={parts.black} position={[0, CEIL, GARAGE.z0 + GARAGE.depth / 2]} />
       <mesh geometry={parts.section} material={parts.lit} position={[lx, CEIL - 0.012, lz]} />
+      <mesh geometry={parts.spill} material={parts.glow} position={[lx, CEIL - 0.02, lz]} renderOrder={1} />
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- haze
+
+const hazeVert = /* glsl */ `
+varying vec3 vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`
+const hazeFrag = /* glsl */ `
+uniform vec3 uCool;
+uniform vec3 uPurple;
+uniform vec3 uBlue;
+uniform float uMain;
+uniform float uLed;
+varying vec3 vW;
+void main() {
+  float y = vW.y;
+  vec3 c = uCool * uMain * 0.02 * smoothstep(0.0, ${CEIL.toFixed(1)}, y)
+         + uPurple * uLed * 0.03 * exp(-abs(y - 5.3) * 0.9)
+         + uBlue * uLed * 0.024 * exp(-y * 1.1);
+  gl_FragColor = vec4(c, 1.0);
+}`
+
+/** A faint veil through the whole hall: pale from the ceiling's light, purple at the cove height, blue low down. Seen as the far faces of a box just inside the walls. */
+function Haze() {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: hazeVert,
+        fragmentShader: hazeFrag,
+        uniforms: { uCool: { value: LIGHT.cool }, uPurple: { value: LIGHT.purple }, uBlue: { value: LIGHT.blue }, uMain: LV.main, uLed: LV.led },
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  )
+  useEffect(() => () => mat.dispose(), [mat])
+  return (
+    <mesh position={[0, CEIL / 2 + 0.02, GARAGE.z0 + GARAGE.depth / 2]} material={mat} renderOrder={5} frustumCulled={false}>
+      <boxGeometry args={[2 * GARAGE.half - 0.2, CEIL - 0.1, GARAGE.depth - 0.2]} />
+    </mesh>
+  )
+}
+
+const curtainFrag = /* glsl */ `
+uniform vec3 uColour;
+varying vec2 vUv;
+void main() {
+  float along = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x);
+  gl_FragColor = vec4(uColour * pow(vUv.y, 2.4) * along, 1.0);
+}`
+const curtainVert = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`
+
+/** Sheets of light hanging from the gaps between the ceiling's dark beams: the light shafts of the Batcave's roof. */
+function Curtains() {
+  const mat = useMemo(
+    () => new THREE.ShaderMaterial({ vertexShader: curtainVert, fragmentShader: curtainFrag, uniforms: { uColour: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+    [],
+  )
+  useLevels((m) => mat.uniforms.uColour.value.copy(LIGHT.cool).multiplyScalar(0.07 * m))
+  useEffect(() => () => mat.dispose(), [mat])
+  const gaps = useMemo(() => BEAMS.slice(0, -1).map((b, i) => (b + BEAMS[i + 1]) / 2).filter((g) => Math.abs(g) < LUMINOUS.wid / 2), [])
+  const [, lz] = hallToWorld(0, LUMINOUS.deep)
+  return (
+    <>
+      {gaps.map((g) => (
+        <mesh key={g} position={[-g, CEIL - 2.5, lz]} rotation-y={Math.PI / 2} material={mat} renderOrder={4} frustumCulled={false}>
+          <planeGeometry args={[LUMINOUS.len - 1, 5]} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- the far door (locked) and the switches' labels
+
+const SLATS = 28
+
+/** The roll-up door at the far end. It is locked: trying it (E, walking) only shakes it, slat by slat, for a second or two. */
+function LockedDoor({ zone }: { zone: Zone }) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const geo = useMemo(() => new THREE.BoxGeometry(2 * DOOR.half - 0.1, DOOR.h / SLATS - 0.016, 0.06), [])
+  const [x, z] = hallToWorld(0, GARAGE.depth - 0.16)
+  const rest = useRef(false)
+  const m = useMemo(() => new THREE.Matrix4(), [])
+  const e = useMemo(() => new THREE.Euler(), [])
+  const q = useMemo(() => new THREE.Quaternion(), [])
+  const one = useMemo(() => new THREE.Vector3(1, 1, 1), [])
+  const p = useMemo(() => new THREE.Vector3(), [])
+  useEffect(() => () => geo.dispose(), [geo])
+  useFrame((st) => {
+    const mesh = ref.current
+    if (!mesh) return
+    const t = st.clock.elapsedTime - DOOR_TRY.at
+    const amp = t >= 0 && t < 2.2 ? Math.exp(-t * 2.4) * 0.05 * motion() : 0
+    if (amp === 0 && rest.current) return
+    rest.current = amp === 0
+    for (let i = 0; i < SLATS; i++) {
+      const sh = amp * Math.sin(t * 64 + i * 1.9)
+      p.set(x + sh, (i + 0.5) * (DOOR.h / SLATS), z + amp * 0.8 * Math.sin(t * 47 + i * 2.7))
+      q.setFromEuler(e.set(0, 0, amp * 0.1 * Math.sin(t * 55 + i)))
+      mesh.setMatrixAt(i, m.compose(p, q, one))
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  })
+  return <instancedMesh ref={ref} args={[geo, zone.steel, SLATS]} frustumCulled={false} />
+}
+
+/** "LEDS" and "MAIN" over the two wall switches. */
+function SwitchLabels() {
+  const tex = useMemo(
+    () =>
+      SWITCHES.map((sw) =>
+        canvasTexture(256, 64, (g) => {
+          g.font = '700 42px "Barlow Condensed", "Rajdhani", sans-serif'
+          g.textAlign = 'center'
+          g.textBaseline = 'middle'
+          g.fillStyle = '#dce8fa'
+          g.fillText(sw.label.toUpperCase().split('').join(' '), 128, 34, 240)
+        }),
+      ),
+    [],
+  )
+  useEffect(() => () => tex.forEach((t) => t.dispose()), [tex])
+  return (
+    <>
+      {SWITCHES.map((sw, i) => {
+        const [x, z] = hallToWorld(sw.right, 0.055)
+        return (
+          <mesh key={sw.kind} position={[x, sw.y + 0.4, z]}>
+            <planeGeometry args={[0.5, 0.125]} />
+            <meshBasicMaterial map={tex[i]} transparent toneMapped={false} color={new THREE.Color(0.85, 0.9, 1)} depthWrite={false} />
+          </mesh>
+        )
+      })}
     </>
   )
 }
@@ -290,6 +485,10 @@ function Slots({ cars }: { cars: CarEntry[] }) {
     return { frame, halo, tex, line, glow }
   }, [])
   useEffect(() => () => (parts.frame.dispose(), parts.halo.dispose(), parts.tex.dispose(), parts.line.dispose(), parts.glow.dispose()), [parts])
+  useLevels((_, l) => {
+    parts.line.color.copy(LIGHT.blue).multiplyScalar(4.2 * (0.01 + 0.99 * l))
+    parts.glow.color.copy(LIGHT.blue).multiplyScalar(0.9 * l)
+  })
   useEffect(() => {
     // The hero's turntable is round: no rectangle round it.
     const list = cars.filter((c) => Math.hypot(c.pos[0] - HERO[0], c.pos[1] - HERO[1]) > 1.2)
@@ -338,6 +537,7 @@ function Sconces({ glows }: { glows: Glows }) {
     const body = new THREE.MeshBasicMaterial({ color: '#07080a' })
     return { cone, wash, body, bodyGeo: new THREE.BoxGeometry(0.12, 0.4, 0.1), slitGeo: new THREE.BoxGeometry(0.09, 0.022, 0.012), washGeo: new THREE.PlaneGeometry(1.3, 2.3) }
   }, [])
+  useLevels((m) => parts.wash.color.setRGB(0.55 * m, 0.68 * m, 0.9 * m))
   useEffect(() => () => (parts.cone.dispose(), parts.wash.dispose(), parts.body.dispose(), parts.bodyGeo.dispose(), parts.slitGeo.dispose(), parts.washGeo.dispose()), [parts])
   useEffect(() => {
     const [b, sl, w] = [bodies.current, slits.current, washes.current]
@@ -388,17 +588,17 @@ function Holo({ glows, level, x, z }: { glows: Glows; level: GarageQuality['holo
   })
   return (
     <group position={[x, 0.95, z]}>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.002} material={glows.cyan}>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.002} material={glows.holo}>
         <circleGeometry args={[0.26, 32]} />
       </mesh>
       <group ref={rings} rotation-x={-Math.PI / 2} position-y={0.004}>
-        <mesh material={glows.cyan}>
+        <mesh material={glows.holo}>
           <ringGeometry args={[0.36, 0.4, 48, 1, 0.2, 5.4]} />
         </mesh>
-        <mesh material={glows.cyan}>
+        <mesh material={glows.holo}>
           <ringGeometry args={[0.5, 0.53, 48, 1, 0, 3.6]} />
         </mesh>
-        <mesh material={glows.cool}>
+        <mesh material={glows.holo}>
           <ringGeometry args={[0.64, 0.66, 64, 1, 0.4, 5.0]} />
         </mesh>
       </group>
@@ -429,7 +629,7 @@ function Holo({ glows, level, x, z }: { glows: Glows; level: GarageQuality['holo
             )}
           </group>
           {level > 1 && (
-            <mesh ref={sweep} rotation-x={-Math.PI / 2} position-y={-1} material={glows.cyan}>
+            <mesh ref={sweep} rotation-x={-Math.PI / 2} position-y={-1} material={glows.holo}>
               <ringGeometry args={[0.98, 1.0, 64]} />
             </mesh>
           )}
@@ -441,21 +641,9 @@ function Holo({ glows, level, x, z }: { glows: Glows; level: GarageQuality['holo
 
 // ---------------------------------------------------------------- the hall
 
-const PART_MATERIAL = (zone: Zone, glows: Glows, kind: HallPart['kind']): THREE.Material => {
-  switch (kind) {
-    case 'concrete':
-    case 'wall':
-    case 'steel':
-    case 'dark':
-    case 'carbon':
-    case 'rubber':
-    case 'tyre':
-    case 'glass':
-      return zone[kind]
-    default:
-      return glows[kind]
-  }
-}
+const ZONE_KINDS = ['concrete', 'wall', 'steel', 'dark', 'carbon', 'rubber', 'tyre', 'glass', 'paintRed', 'paintYellow', 'plastic'] as const
+const isZoneKind = (k: HallPart['kind']): k is (typeof ZONE_KINDS)[number] => (ZONE_KINDS as readonly string[]).includes(k)
+const PART_MATERIAL = (zone: Zone, glows: Glows, kind: HallPart['kind']): THREE.Material => (isZoneKind(kind) ? zone[kind] : glows[kind])
 
 const DEFAULT_SUITS = ['#b3202a', '#c9a227', '#1d4e89', '#3d3d46']
 
@@ -489,7 +677,12 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   const parts = useMemo(() => buildHall(), [])
   useEffect(() => () => parts.forEach((p) => p.geometry.dispose()), [parts])
   const floorGeo = useMemo(floorGeometry, [])
-  const floorMat = useMemo(() => makeFloor(tex.concrete, probes.probes.bay, graphics === 'low' ? 0.7 : 1), [tex, probes, graphics])
+  const planar = useMemo(() => (graphics === 'low' ? null : makePlanar(graphics === 'ultra' ? 0.6 : 0.45)), [graphics])
+  useEffect(() => () => planar?.dispose(), [planar])
+  const floorMat = useMemo(() => makeFloor(tex.concrete, probes.probes.bay, graphics === 'low' ? 0.7 : 1, planar), [tex, probes, graphics, planar])
+  const floorRef = useRef<THREE.Mesh>(null)
+  const group = useRef<THREE.Group>(null)
+  const camera = useThree((st) => st.camera)
   const shell = useMemo(() => {
     const roof = new THREE.MeshStandardMaterial({ color: '#1a1d23', roughness: 0.5, metalness: 0.7 })
     const wall = new THREE.MeshStandardMaterial({ color: '#2c2f35', roughness: 0.92 })
@@ -530,6 +723,41 @@ export function Garage({ graphics }: { graphics: Graphics }) {
     }
   }, [data])
 
+  // The switches ease the lights up and down; everything that glows follows.
+  const lit = useRef(false)
+  useFrame((_, dt) => {
+    const k = Math.min(1, dt * 6)
+    let changed = !lit.current
+    for (const key of ['main', 'led'] as const) {
+      const to = LIGHTS[`${key}To`]
+      if (LIGHTS[key] !== to) {
+        LIGHTS[key] += (to - LIGHTS[key]) * k
+        if (Math.abs(to - LIGHTS[key]) < 0.003) LIGHTS[key] = to
+        changed = true
+      }
+    }
+    if (changed) {
+      lit.current = true
+      LV.main.value = LIGHTS.main
+      LV.led.value = LIGHTS.led
+      applyLevels(glows, LIGHTS.main, LIGHTS.led)
+      for (const z of Object.values(zones)) z.setMain(LIGHTS.main)
+      floorMat.envMapIntensity = 1.1 * (0.2 + 0.8 * LIGHTS.main)
+      LEVELS.forEach((f) => f(LIGHTS.main, LIGHTS.led))
+    }
+    if (planar) planar.state.dirty = true
+    // The cinematic grade cools towards blue and violet while the camera is inside the hall.
+    const inside = !focus && camera.position.z > GARAGE.z0 - 2 ? 1 : 0
+    GRADE.garage += (inside - GRADE.garage) * Math.min(1, dt * 2)
+  })
+  // Things appear (cars load late), so the reflection layer is topped up every second or so, floor excepted.
+  const layerAt = useRef(-1e9)
+  useFrame((st) => {
+    if (!planar || st.clock.elapsedTime - layerAt.current < 1) return
+    layerAt.current = st.clock.elapsedTime
+    if (group.current) enableReflect(group.current, floorRef.current)
+  })
+
   // The skylights follow the sky.
   const skyAt = useRef(-1e9)
   useFrame((st) => {
@@ -565,11 +793,11 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   const [bx, bz] = hallToWorld(BENCH.island[0], BENCH.island[1])
 
   return (
-    <group visible={!focus}>
+    <group ref={group} visible={!focus}>
       {parts.map((p) => (
         <mesh key={`${p.zone}${p.kind}`} geometry={p.geometry} material={PART_MATERIAL(zones[p.zone], glows, p.kind)} renderOrder={p.kind === 'glass' ? 4 : 0} />
       ))}
-      <mesh geometry={floorGeo} material={floorMat} />
+      <mesh ref={floorRef} geometry={floorGeo} material={floorMat} onBeforeRender={(r, sc, cam) => cam === camera && planar?.render(r, sc, cam)} />
 
       {/* Outside: the hall's dark shell, taking the real sun and moon. */}
       <mesh position={[GARAGE.half + T + 0.02, (H + 0.3) / 2, cx]} rotation-y={Math.PI / 2} material={shell.wall}>
@@ -586,8 +814,8 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       </mesh>
 
       {sign && (
-        <mesh position={[0, 5.85, GARAGE.z0 + L - 0.06]} rotation-y={Math.PI}>
-          <planeGeometry args={[9, 1.125]} />
+        <mesh position={[0, 4.6, GARAGE.z0 + L - 0.24]} rotation-y={Math.PI}>
+          <planeGeometry args={[7.4, 0.925]} />
           <meshBasicMaterial map={sign} transparent toneMapped={false} color={new THREE.Color(2.2, 2.2, 2.2)} depthWrite={false} />
         </mesh>
       )}
@@ -615,6 +843,10 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       <Holo glows={glows} level={q.holo} x={bx} z={bz} />
 
       <Ceiling probe={probes.probes.bay} />
+      <LockedDoor zone={zones.bay} />
+      <SwitchLabels />
+      <Curtains />
+      <Haze />
       <Slots cars={data.cars} />
       <Sconces glows={glows} />
       <Decals cars={data.cars} />

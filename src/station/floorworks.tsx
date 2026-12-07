@@ -84,10 +84,10 @@ export function FloorWorks() {
       let h = 0
       if (s.live || s.phase === 'speaking') h = (0.012 + 0.045 * level) * (0.5 + 0.5 * Math.sin(t * 7 - p.mid * 3))
       else if (s.busy) h = 0.012 * (0.5 + 0.5 * Math.sin(t * 2.2 - p.mid * 4))
-      h += k * 0.05 * Math.sin(k * Math.PI) + beat * 0.11
+      h += k * 0.05 * Math.sin(k * Math.PI) + beat * 0.16
       m.position.y = DECK_TOP + h
     })
-    seam.color.copy(s.color).multiplyScalar(0.5 + level * 1.5 + (s.busy ? 0.3 : 0) + k + beat * 2.4)
+    seam.color.copy(s.color).multiplyScalar(0.5 + level * 1.5 + (s.busy ? 0.3 : 0) + k + beat * 6)
   })
 
   return (

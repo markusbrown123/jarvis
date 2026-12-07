@@ -3290,3 +3290,42 @@ body.dash-mode .bl {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ polish */
+
+/* The Needs page is the Needs feed: no second copy of it beside the page. */
+.dash.view-needs {
+  --needs-w: 0px;
+}
+.dash.view-needs > .needs {
+  display: none;
+}
+
+/* Content pages read on a calm ground; only the overview shows the backdrop in full. */
+.dash.with-backdrop:not(.view-overview) > .bd::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 4, 9, 0.78);
+}
+
+/* The state under the waveform wraps to two lines instead of being cut off. */
+.convo {
+  min-height: 96px;
+}
+.convo-center {
+  min-width: 360px;
+}
+.vw-bar .vw-word {
+  display: -webkit-box;
+  max-width: 360px;
+  margin-right: 0;
+  overflow: hidden;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

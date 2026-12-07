@@ -201,7 +201,11 @@ export function serveRoom(wss, room, startSession, log = () => {}) {
     if (resumed) room.sendTo(client, { type: 'sync', ...room.snapshot() })
     room.replayFeed(client)
 
-    socket.on('message', (raw) => shared?.onMessage(client, raw))
+    socket.on('message', (raw) => {
+      // The page's heartbeat: answered here so a stalled link shows as silence on its side.
+      if (raw.length < 40 && raw.toString().includes('"ping"')) return room.sendTo(client, { type: 'pong' })
+      shared?.onMessage(client, raw)
+    })
     socket.on('close', () => {
       const left = room.leave(client)
       log(`client disconnected (${left} open)`)

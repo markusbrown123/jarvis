@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { CAR_SPOTS } from './garage'
-import { CONSOLE_R, FOUNDRY, OBSTACLES, onIsland, PROJECT_PADS, SOLIDS, walkable, ZONES } from './layout'
+import { balconyUse } from './balconystate'
+import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
+import { CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, OBSTACLES, onIsland, PROJECT_PADS, SOLIDS, walkable, ZONES } from './layout'
 import { SCREENS, useStation } from './stationStore'
 
 /**
@@ -24,7 +25,7 @@ const WALK = 2.6
 const RUN = 5.2
 const BODY = 0.3
 const TURN = 0.0022
-const KEYS = new Set(['w', 'a', 's', 'd', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'])
+const KEYS = new Set(['w', 'a', 's', 'd', 'e', 'q', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'])
 /** How far off the desk and its monitors answer to what you look at. */
 const SCREEN_REACH = 5
 const DESK_REACH = 7
@@ -37,6 +38,7 @@ const typingIn = (e: Event) => {
 export function WalkControls() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
+  const clock = useThree((s) => s.clock)
   const scene = useThree((s) => s.scene)
   const aim = useMemo(() => ({ ray: new THREE.Raycaster(), centre: new THREE.Vector2(0, 0), hits: [] as THREE.Intersection[], targets: [] as THREE.Object3D[] }), [])
   const setEvents = useThree((s) => s.setEvents)
@@ -47,6 +49,7 @@ export function WalkControls() {
   const ground = useRef(0.16)
   const bob = useRef(0)
   const act = useRef<(() => void) | null>(null)
+  const actQ = useRef<(() => void) | null>(null)
 
   // Development: stand anywhere, facing any way (render tests and screenshots).
   useEffect(() => {
@@ -70,8 +73,8 @@ export function WalkControls() {
       if (!KEYS.has(k)) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (k === 'e') {
-        if (!e.repeat) act.current?.()
+      if (k === 'e' || k === 'q') {
+        if (!e.repeat) (k === 'e' ? act : actQ).current?.()
         return
       }
       keys.current.add(k)
@@ -184,8 +187,14 @@ export function WalkControls() {
     const st = useStation.getState()
     let hint: string | null = null
     act.current = null
+    actQ.current = null
     const looked = lookingAt()
-    if (looked?.screen !== undefined) {
+    const bar = balconyUse(pos.x, pos.z)
+    if (bar.hint) {
+      hint = bar.hint
+      act.current = bar.e
+      actQ.current = bar.q
+    } else if (looked?.screen !== undefined) {
       const mon = looked.screen
       hint = `E  ·  use the ${(st.screenSlots[mon] ?? SCREENS[mon]).name} screen`
       act.current = () => st.enterScreen(mon)
@@ -204,6 +213,16 @@ export function WalkControls() {
         ...PROJECT_PADS.map((p) => ({ x: p.pos[0], z: p.pos[2], hint: `${p.label} · open it on the Projects page`, go: () => useHub.getState().setPrefs({ view: 'projects' }) })),
         // The garage's cars: just their names, there is nothing to open.
         ...CAR_SPOTS.map((c) => ({ x: c.x, z: c.z, hint: c.label, go: () => {}, reach: 5, plain: true })),
+        // The garage's wall switches (LEDs, main lights), and its far door, which is locked and only rattles.
+        ...SWITCHES.map((sw) => {
+          const [x, z] = hallToWorld(sw.right, 0)
+          const on = (sw.kind === 'led' ? LIGHTS.ledTo : LIGHTS.mainTo) > 0.5
+          return { x, z, hint: `${sw.label} ${on ? 'off' : 'on'}`, go: () => toggleLights(sw.kind), reach: 1.7 }
+        }),
+        (() => {
+          const [x, z] = hallToWorld(0, GARAGE.depth)
+          return { x, z, hint: 'try the door', go: () => void (DOOR_TRY.at = clock.elapsedTime), reach: 4.6 }
+        })(),
       ]
       for (const z of spots) {
         const dx = z.x - pos.x

@@ -128,7 +128,7 @@ To rebuild the console's model and textures, see `tools/blender/console.py`.
 
 Click anything (or a panel row) to focus it; hover for a tooltip. Camera
 presets, Reset (`R`), Connections View (`L`), and **Talk / Command /
-Cinematic / Walk** (`J` / `C` / `Shift+F`) sit under the clock, with **Focus** (`F`: just the chat and what is running; STATION.md). Cinematic pulls the camera back and drifts round the
+Cinematic / Walk** (`J` / `Shift+C` / `Shift+F`) sit under the clock, with **Focus** (`F`: just the chat and what is running) and **Clean** (`C`: the room as a film with only the chat over it; STATION.md). Cinematic pulls the camera back and drifts round the
 whole station with a live caption strip — the same data, not a screensaver.
 The full element-by-element mapping is in [STATION.md](STATION.md).
 
@@ -165,7 +165,7 @@ Colours mean one thing everywhere: violet working, amber needs you, red
 failed, cyan healthy, grey dashed not connected.
 
 Keys (never while typing): `0` station · `1`–`9` sections · `[` `]` collapse panels · `I`
-voice view · in the station `J` talk, `F` focus, `Shift+F` walk (then `W A S D`, `E`), `C` cinematic, `R` reset view, `L` connections ·
+voice view · in the station `J` talk, `F` focus, `Shift+F` walk (then `W A S D`, `E`), `C` clean view, `Shift+C` cinematic, `R` reset view, `L` connections ·
 `⌘K` command palette · `Space` talk · `Enter` finish speaking ·
 `M` mic on/off · `Esc` stand down · `D` diagnostics · `T` audio test.
 

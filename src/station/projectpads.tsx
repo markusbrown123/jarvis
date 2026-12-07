@@ -159,7 +159,7 @@ function Wing({ pad }: { pad: ProjectPad }) {
     if (live) mats.rim.color.copy(color).multiplyScalar(1.6 + pulse * 0.8)
     else if (waiting) mats.rim.color.copy(amber).multiplyScalar(1.1 + 0.4 * Math.sin(t * 1.6))
     else mats.rim.color.copy(color).multiplyScalar(ap?.paused ? 0.35 : 0.95)
-    mats.rim.color.multiplyScalar(1 + beat * 2.2)
+    mats.rim.color.multiplyScalar(1 + beat * 4)
     mats.nextLine.opacity = live ? 0.55 + 0.45 * pulse : 0.38
     mats.nextLine.color.copy(color).multiplyScalar(live ? 1.8 : 1)
     mats.next.opacity = live ? 0.1 + 0.12 * pulse : 0.05

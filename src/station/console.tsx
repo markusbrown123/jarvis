@@ -7,6 +7,7 @@ import { COL, motion, reactorState, typing } from './shared'
 import { useStation } from './stationStore'
 import { BASE, CONSOLE_R, DECK_TOP } from './layout'
 import { Blob } from './floor'
+import { padDrive } from './beatdrive'
 import { DeskScreens } from './monitors'
 
 /**
@@ -160,13 +161,15 @@ export function Console({ graphics }: { graphics: Graphics }) {
     const lift = v.level * 1.6
     // Pointed at from across the room: the desk's light comes up to say "here".
     v.hot += ((useStation.getState().deskHover ? 1 : 0) - v.hot) * Math.min(1, dt * 8)
-    strip.color.copy(col).multiplyScalar(1.5 + lift + v.hot * 1.2)
-    ring.color.copy(col).multiplyScalar(1.9 + lift + v.hot * 1.6)
+    // With music on, the desk's light lines and the light over it pump on every beat: the part of the floor that is in view from the chair.
+    const beat = padDrive(BASE)
+    strip.color.copy(col).multiplyScalar(1.5 + lift + v.hot * 1.2 + beat * 4)
+    ring.color.copy(col).multiplyScalar(1.9 + lift + v.hot * 1.6 + beat * 6)
     glass.emissive.copy(col)
     glass.emissiveIntensity = 0.04 + v.level * 0.1
     if (light.current) {
       light.current.color.copy(col)
-      light.current.intensity = 6 + v.level * 18 + (st.busy ? 4 : 0)
+      light.current.intensity = 6 + v.level * 18 + (st.busy ? 4 : 0) + beat * 30
     }
     // Needs input: the desk's two holo pads go amber and pulse.
     const model = useStation.getState().model

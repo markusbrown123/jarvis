@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BEAMS, BENCH, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STRIP_Y, STRIPS, TOOLS, TYRE_STACKS } from './garage'
+import { BEAMS, BENCH, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS } from './garage'
 import type { ZoneName } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
 
@@ -13,8 +13,8 @@ import { GARAGE, hallToWorld } from './layout'
  * texel density from one tiled texture.
  */
 
-export type Kind = 'concrete' | 'wall' | 'steel' | 'dark' | 'carbon' | 'rubber' | 'tyre' | 'glass' | 'cool' | 'amber' | 'cyan' | 'blue' | 'red' | 'sky' | 'void'
-const TILE: Partial<Record<Kind, number>> = { concrete: 4, wall: 4, steel: 2, dark: 2, carbon: 0.9, rubber: 1.2, tyre: 1.2 }
+export type Kind = 'concrete' | 'wall' | 'steel' | 'dark' | 'carbon' | 'rubber' | 'tyre' | 'glass' | 'paintRed' | 'paintYellow' | 'plastic' | 'cool' | 'amber' | 'cyan' | 'blue' | 'purple' | 'red' | 'sky' | 'void'
+const TILE: Partial<Record<Kind, number>> = { concrete: 4, wall: 4, steel: 2, dark: 2, carbon: 0.9, rubber: 1.2, tyre: 1.2, paintRed: 1, paintYellow: 1, plastic: 1 }
 
 const HW = GARAGE.half
 const L = GARAGE.depth
@@ -164,10 +164,33 @@ export function buildHall(): HallPart[] {
     h.box('void', s.right, STRIP_Y + 0.03, s.deep, s.wid + 0.2, 0.05, s.len + 0.2)
   }
 
+  // ---- LED coves: purple under the ceiling and along the right wall, blue along the floor edges and the aisle
+  for (const k of [-1, 1]) {
+    h.box('purple', k * (HW - 0.3), CEIL - 0.13, L / 2, 0.06, 0.04, L - 1)
+    h.box('purple', k * (HW - 0.04), 5.3, L / 2, 0.04, 0.06, L - 1.5)
+    h.box('blue', k * 1.35, 0.012, 10.8, 0.05, 0.012, 20)
+  }
+  h.box('blue', HW - 0.04, 0.1, L / 2, 0.04, 0.05, L - 2)
+  for (const k of [-1, 1]) h.box('purple', k * (HW - 2.4), 6.15, L - 0.06, 3.6, 0.05, 0.04)
+  // Steel pilasters up the right wall and a cable tray along each wall.
+  for (const d of [0.9, 12.2]) h.box('dark', HW - 0.17, H / 2, d, 0.34, H, 0.4)
+  for (const k of [-1, 1]) {
+    h.box('dark', k * (HW - 0.25), 5.7, L / 2, 0.3, 0.05, L - 1)
+    h.box('plastic', k * (HW - 0.25), 5.74, L / 2, 0.22, 0.03, L - 1)
+  }
+
+  // ---- the two wall switches by the entrance: a plate, a rocker, and a lamp that follows the lights it controls
+  for (const sw of SWITCHES) {
+    h.box('dark', sw.right, sw.y, 0.025, 0.3, 0.5, 0.05)
+    h.box('steel', sw.right, sw.y - 0.02, 0.06, 0.15, 0.26, 0.04)
+    h.box('plastic', sw.right, sw.y + 0.03, 0.085, 0.11, 0.1, 0.02)
+    h.box(sw.kind === 'led' ? 'blue' : 'cool', sw.right, sw.y + 0.18, 0.06, 0.12, 0.025, 0.012)
+  }
+
   // ---- the hero turntable
   h.cyl('carbon', HERO[0], 0.06, HERO[1], 2.7, 0.12, 'y', 64)
-  h.ring('cyan', HERO[0], 0.125, HERO[1], 2.42, 2.52)
-  h.ring('cool', HERO[0], 0.125, HERO[1], 2.64, 2.68)
+  h.ring('purple', HERO[0], 0.125, HERO[1], 2.42, 2.52)
+  h.ring('blue', HERO[0], 0.125, HERO[1], 2.64, 2.7)
 
   // ---- the display wall: four glass cases (lit by the amber probe)
   h.zone = 'wall'
@@ -242,10 +265,17 @@ export function buildHall(): HallPart[] {
   h.box('cyan', HW - 0.4, 2.5, 19.3, 0.03, 0.03, 10)
   h.box('cyan', HW - 0.4, 1.02, 19.3, 0.03, 0.02, 10)
 
-  // ---- the far end: where the roll-up door was, a recess of pure black, the end of the hall lost in the dark
+  // ---- the far end: behind the locked roll-up door (garageroom.tsx) a recess of pure black; its frame, purple LED outline and lock lamp
   h.zone = 'bay'
   h.box('void', 0, DOOR.h / 2, L + 0.2, 2 * DOOR.half, DOOR.h, 0.4)
-  h.box('void', 0, DOOR.h / 2, L - 0.05, 2 * DOOR.half + 0.2, DOOR.h + 0.2, 0.02)
+  for (const s of [-1, 1]) {
+    h.box('dark', s * (DOOR.half + 0.14), DOOR.h / 2 + 0.1, L - 0.1, 0.28, DOOR.h + 0.2, 0.3)
+    h.box('purple', s * (DOOR.half - 0.02), DOOR.h / 2, L - 0.2, 0.04, DOOR.h - 0.1, 0.03)
+  }
+  h.box('dark', 0, DOOR.h + 0.14, L - 0.1, 2 * DOOR.half + 0.56, 0.3, 0.3)
+  h.box('purple', 0, DOOR.h - 0.06, L - 0.2, 2 * DOOR.half - 0.1, 0.04, 0.03)
+  h.box('plastic', DOOR.half + 0.9, 1.45, L - 0.04, 0.34, 0.5, 0.05)
+  h.box('red', DOOR.half + 0.9, 1.58, L - 0.07, 0.16, 0.05, 0.015)
 
   // ---- the near wall's flanks: lockers
   for (const s of [-1, 1]) {
@@ -270,7 +300,68 @@ export function buildHall(): HallPart[] {
     h.box('dark', right, 0.3 + level * 0.62, deep, 0.9, 0.6, 0.65)
     h.box('carbon', right, 0.62 + level * 0.62, deep, 0.94, 0.04, 0.69)
   }
+  props(h)
   return h.done()
+}
+
+/** Everything standing along the walls: shelving with crates and tyres, helmets, wheels on the wall, red roller cabinets, extinguishers. */
+function props(h: Hall) {
+  h.zone = 'bay'
+  const rnd = (i: number) => {
+    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
+    return x - Math.floor(x)
+  }
+  // Shelving down the right wall between the entrance and the workbench: three bays, four shelves.
+  const sx = HW - 0.34
+  const bays = [3.5, 6.4, 9.3]
+  const shelves = [0.4, 1.05, 1.7, 2.35]
+  for (const d of [bays[0] - 1.45, ...bays.map((b) => b + 1.45)]) for (const dx of [-0.25, 0.25]) h.box('dark', sx + dx, 1.3, d, 0.05, 2.6, 0.05)
+  let n = 0
+  for (const d of bays) {
+    for (const y of shelves) {
+      h.box('steel', sx, y, d, 0.55, 0.035, 2.9)
+      let at = d - 1.3
+      while (at < d + 1.2) {
+        const r = rnd(++n)
+        const w = 0.22 + r * 0.3
+        const t = Math.floor(rnd(n + 91) * 4)
+        const hh = 0.14 + rnd(n + 7) * 0.26
+        if (y === shelves[0] && t === 3) h.geo('tyre', new THREE.TorusGeometry(0.27, 0.11, 8, 20).rotateY(Math.PI / 2), sx, y + 0.17, at + 0.12)
+        else if (t === 0) h.box('paintRed', sx, y + 0.02 + hh / 2, at + w / 2, 0.4, hh, w)
+        else if (t === 1) h.box('plastic', sx, y + 0.02 + hh / 2, at + w / 2, 0.42, hh, w)
+        else if (t === 2) h.box('paintYellow', sx, y + 0.02 + hh / 2, at + w / 2, 0.38, hh * 0.8, w)
+        else h.geo('carbon', new THREE.SphereGeometry(0.13, 14, 10), sx, y + 0.16, at + 0.13)
+        at += w + 0.06 + rnd(n + 3) * 0.12
+      }
+    }
+  }
+  // Alloy wheels on the wall above the shelves.
+  const wheel = new THREE.LatheGeometry([[0.2, -0.1], [0.32, -0.1], [0.36, -0.06], [0.37, 0], [0.36, 0.06], [0.32, 0.1], [0.2, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 28).rotateZ(Math.PI / 2)
+  for (let i = 0; i < 5; i++) {
+    const d = 2.4 + i * 1.7
+    h.geo('tyre', wheel.clone(), HW - 0.14, 3.35, d)
+    h.cyl('steel', HW - 0.14, 3.35, d, 0.22, 0.12, 'x', 20)
+    h.cyl('dark', HW - 0.08, 3.35, d, 0.06, 0.06, 'x', 12)
+  }
+  wheel.dispose()
+  // Red roller cabinets by the entrance on the display-wall side, with a worktop and drawer fronts.
+  for (const d of [1.1, 1.95]) {
+    const r = -(HW - 0.45)
+    h.box('paintRed', r, 0.5, d, 0.62, 1.0, 0.8)
+    h.box('carbon', r, 1.02, d, 0.66, 0.045, 0.84)
+    for (const y of [0.2, 0.4, 0.6, 0.8]) h.box('steel', r + 0.32, y, d, 0.015, 0.012, 0.5)
+    for (const y of [0.3, 0.5, 0.7, 0.9]) h.box('dark', r + 0.315, y - 0.1, d, 0.012, 0.01, 0.76)
+  }
+  // Fire extinguishers on the walls.
+  for (const [r, d] of [[HW - 0.12, 11.5], [-(HW - 0.13), 4.0]] as const) {
+    h.cyl('paintRed', r, 0.95, d, 0.075, 0.42, 'y', 14)
+    h.cyl('steel', r, 1.2, d, 0.03, 0.08, 'y', 10)
+    h.box('dark', r, 1.1, d, 0.02, 0.04, 0.1)
+  }
+  // A trolley jack and a few jerrycans by the shelving.
+  h.box('paintRed', HW - 1.3, 0.13, 11.8, 0.28, 0.16, 0.8)
+  h.cyl('steel', HW - 1.3, 0.22, 11.4, 0.05, 0.3, 'z', 10)
+  for (let i = 0; i < 3; i++) h.box('paintYellow', HW - 1.1, 0.22, 12.6 + i * 0.28, 0.2, 0.44, 0.22)
 }
 
 /** The polished floor, with UVs for four-metre tiles. */
@@ -302,6 +393,8 @@ export function hallSolids() {
   line(BENCH.right0, 20.2, BENCH.right0, BENCH.deep1, 0.22, 0.5)
   line(BENCH.right0, BENCH.deep0, BENCH.right1, BENCH.deep0, 0.22, 0.5)
   for (const s of [-1, 1]) line(s * 6.2, 0.45, s * 8.4, 0.45, 0.5, 0.8)
+  line(HW - 0.45, 2.0, HW - 0.45, 10.8, 0.45, 0.7)
+  line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5, 0.5)
   for (const [right, deep] of TYRE_STACKS) at(right, deep, 0.5)
   for (const [right, deep] of DRUMS) at(right, deep, 0.45)
   for (const [right, deep] of CRATES) at(right, deep, 0.7)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { diag as voiceDiag } from '../lib/voice'
+import { hasStarted } from '../lib/keepalive'
 import { useHub } from '../hub/client'
 import type { Item } from '../hub/types'
 
@@ -34,7 +35,7 @@ export type InputState = { label: string; tone: 'off' | 'idle' | 'live' | 'held'
  */
 export function inputState(): InputState {
   const { phase, micArmed, wispr, talkMode, caption, activeTool } = useStore.getState()
-  if (phase === 'offline') return { label: 'Offline — press Start', tone: 'off' }
+  if (phase === 'offline') return hasStarted() ? { label: 'Reconnecting…', tone: 'busy' } : { label: 'Offline — press Start', tone: 'off' }
   if (phase === 'boot') return { label: 'Starting…', tone: 'busy' }
   if (wispr) return { label: 'Wispr Flow — mic off, paste or copy to talk', tone: 'off' }
   if (!micArmed) return { label: 'Muted — press M', tone: 'off' }

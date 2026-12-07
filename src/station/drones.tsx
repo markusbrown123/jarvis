@@ -6,7 +6,7 @@ import { useHub } from '../hub/client'
 import { CHAIR, DECK_TOP, FOUNDRY, STATUS, ZONE, ZONES, type ZoneId } from './layout'
 import { plated } from './metal'
 import { reactorState } from './shared'
-import { beatFlash } from './beatdrive'
+import { beatFlash, beatKick } from './beatdrive'
 import { useStation, type StationEvent } from './stationStore'
 
 /**
@@ -752,7 +752,11 @@ export function Drones() {
       d.spin += ((next ? 1 : 0) - d.spin) * Math.min(1, dt * 3)
 
       const o = kit[idx]
+      // With music on, each drone hops and swells on the beat, so it can be seen from the seat.
+      const hop = beatKick()
       o.root.position.copy(d.pos)
+      o.root.position.y += hop * 0.34
+      o.tilt.scale.setScalar(1 + hop * 0.24)
       o.tilt.quaternion.copy(d.quat)
       // The gimbal: pan and tilt the camera onto its subject, within its travel.
       o.root.updateMatrixWorld(true)

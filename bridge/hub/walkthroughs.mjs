@@ -22,7 +22,7 @@ import { baseDir } from './streams.mjs'
 
 export const INBOX = resolve((process.env.WALKTHROUGH_INBOX ?? '~/RealEstate/Inbox').replace(/^~(?=$|\/)/, homedir()))
 const EVERY = 5 * 60000
-const FILES = /^(review\.html|walkthrough-(16x9|9x16)\.mp4|thumbnail\.jpg)$/
+const FILES = /^(review\.html|walkthrough-(16x9|9x16)(-draft)?\.mp4|thumbnail\.jpg)$/
 const TYPES = { html: 'text/html; charset=utf-8', mp4: 'video/mp4', jpg: 'image/jpeg' }
 
 const slug = (t) =>
@@ -32,7 +32,8 @@ const slug = (t) =>
     .replace(/^-|-$/g, '')
     .slice(0, 60)
 const sign = (listing) => createHmac('sha256', hub.apiToken()).update(`walkthrough:${listing}`).digest('hex').slice(0, 32)
-export const reviewUrl = (listing) => `/api/walkthroughs/${sign(listing)}/${encodeURIComponent(listing)}/review.html`
+export const fileUrl = (listing, file) => `/api/walkthroughs/${sign(listing)}/${encodeURIComponent(listing)}/${file}`
+export const reviewUrl = (listing) => fileUrl(listing, 'review.html')
 
 /** inbox.py once; its JSON lines. */
 function runInbox() {

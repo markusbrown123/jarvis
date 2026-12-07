@@ -71,7 +71,7 @@ function Pad({ zone, model, children }: { zone: ZoneId; model: ZoneModel | undef
     const s = model?.state ?? 'loading'
     const t = st.clock.elapsedTime * motion()
     const pulse = s === 'active' ? 0.25 * Math.sin(t * 3) : s === 'attention' ? 0.35 * Math.sin(t * 4) : 0
-    rim.color.copy(s === 'error' ? warn : base).multiplyScalar(STATE_RIM[s] + pulse + (on ? 0.6 : 0) + padDrive(RING) * 2.2)
+    rim.color.copy(s === 'error' ? warn : base).multiplyScalar(STATE_RIM[s] + pulse + (on ? 0.6 : 0) + padDrive(RING) * 4)
     labelMat.opacity = s === 'unavailable' ? 0.35 : 0.75
   })
   return (

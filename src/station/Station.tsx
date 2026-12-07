@@ -24,6 +24,7 @@ import { FocusTasks, TaskSidebar } from './sidebar'
 import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
 import { MoneyRail } from './moneyrail'
+import { CleanTimer } from './cleantimer'
 import { WisprFlow } from './wispr'
 import './station.css'
 import './clean.css'
@@ -189,7 +190,7 @@ function ModeControls({ children }: { children: ReactNode }) {
         <button className={`m-focus${focus ? ' on' : ''}`} onClick={toggleFocus} aria-pressed={focus} title="Focus: just the chat and what is running (F)">
           Focus
         </button>
-        <button className={`m-clean${clean ? ' on' : ''}`} onClick={toggleClean} aria-pressed={clean} title="Clean view: the room and the sea as a film, with only the chat on screen (C)">
+        <button className={`m-clean${clean ? ' on' : ''}`} onClick={toggleClean} aria-pressed={clean} title="Clean view: the room and the sea as a film, with only the chat and what is running (C, or Option+C anywhere)">
           Clean
         </button>
         {(
@@ -390,6 +391,7 @@ function TopHud() {
         </div>
       </ModeControls>
       <nav className="st-nav">
+        <CleanTimer />
         <WisprFlow />
         {(
           [
@@ -581,6 +583,12 @@ export function Station() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
+      // Option+C works everywhere, even in the chat box, where a plain C is just a letter.
+      if (e.altKey && e.code === 'KeyC' && !e.metaKey && !e.ctrlKey && !e.repeat && !useStation.getState().screen) {
+        e.preventDefault()
+        useStation.getState().toggleClean()
+        return
+      }
       if (el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || el?.isContentEditable) return
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
       const st = useStation.getState()
@@ -637,7 +645,7 @@ export function Station() {
       {!focus && mode === 'talk' && (
         <>
           <TalkPanel />
-          {!clean && <TaskSidebar />}
+          {clean ? <FocusTasks /> : <TaskSidebar />}
         </>
       )}
       {!focus && !clean && (mode === 'command' || mode === 'talk') && <MoneyRail where="station" />}

@@ -126,12 +126,14 @@ OSA
 
 # His own processes still about: anything of his listening on the bridge's or
 # the page's port, and the starters that ran them — a start that was
-# interrupted, a copy the PID file has lost track of. Only ones running from
-# this folder, so another project's page server on 5173 is left alone.
+# interrupted, a copy the PID file has lost track of — including a bridge left
+# running with nothing listening, which would poll Telegram against the new one.
+# Only ones running from this folder, so another project's page server on 5173
+# is left alone.
 leftovers() {
   local here pid cwd
   here="$(cd "$DIR" && pwd -P)"
-  for pid in $({ lsof -nP -iTCP:8788 -iTCP:5173 -sTCP:LISTEN -t 2>/dev/null; pgrep -f "scripts/start.mjs" 2>/dev/null; } | sort -u); do
+  for pid in $({ lsof -nP -iTCP:8788 -iTCP:5173 -sTCP:LISTEN -t 2>/dev/null; pgrep -f "scripts/start.mjs" 2>/dev/null; pgrep -f "node bridge/server.mjs" 2>/dev/null; } | sort -u); do
     cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')"
     [ "$cwd" = "$here" ] && echo "$pid"
   done

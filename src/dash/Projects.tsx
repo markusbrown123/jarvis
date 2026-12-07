@@ -7,6 +7,8 @@ import { useStation } from '../station/stationStore'
 import { Chip, Empty, ItemCard } from './shared'
 import { BuildTower, LevelBar, MilestoneSteps, colorOf } from './progress'
 import { openItems, useTick } from './state'
+import { ProjectScreenHost } from './ProjectView'
+import { openProjectScreen } from './projectscreen'
 
 /**
  * Projects: the six streams of work, from their bases (bases/<id>/BRIEF.md,
@@ -160,7 +162,14 @@ function StreamCard({ s, ap, links, writes, onChange }: { s: Stream; ap?: Autopi
     <section className="card project-card" id={`project-${s.project}`}>
       <header className="card-head">
         <h3>{s.name}</h3>
-        <Chip tone={live ? 'work' : started ? 'ok' : 'idle'}>{live ? 'building now' : ap ? 'JARVIS builds it' : started ? 'running' : 'not started'}</Chip>
+        <span className="pv-head-r">
+          <Chip tone={live ? 'work' : started ? 'ok' : 'idle'}>{live ? 'building now' : ap ? 'JARVIS builds it' : started ? 'running' : 'not started'}</Chip>
+          {ap && (
+            <button className="btn" onClick={() => openProjectScreen(s.project)}>
+              Open screen
+            </button>
+          )}
+        </span>
       </header>
       <p className="project-line">{s.line}</p>
       {total > 0 && (
@@ -218,6 +227,7 @@ export function Projects() {
   const refresh = () => void refreshStreams()
   return (
     <div className="view">
+      <ProjectScreenHost />
       <header className="view-head">
         <div>
           <h1>Projects</h1>

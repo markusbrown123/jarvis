@@ -1,3 +1,13 @@
+## CURRENT FOCUS (Markus, 2026-12-06: overrides everything below)
+
+Work ONLY on these, in this order:
+1. Real estate AI video walkthroughs with Higgsfield (Kling start/end-frame transitions, room to room, see bases/realestate/WALKTHROUGH_METHOD.md), made for real clients.
+2. The interactive tower / premium building explorer (click a floor, room views, walk through with arrow keys or WASD like Street View).
+3. Premium websites for real estate agents and buildings AND for blue-collar trades (HVAC, roofing, plumbing, electrical, the rest), to make real money.
+
+PAUSED until he says otherwise: Roblox, finance, the Instagram influencer. Do not start, advance or list steps for them.
+Spend: be smart, price before every paid call, log every call, upscale only approved shots, no paid call without his yes and a stated cap.
+
 # What Markus wants, in his order
 
 What he's said he wants this work to become. JARVIS reads this in every

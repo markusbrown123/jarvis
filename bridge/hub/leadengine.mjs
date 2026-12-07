@@ -215,6 +215,30 @@ export function findLead(text) {
   return pool.find((l) => norm(l.name) === n) ?? pool.find((l) => norm(l.name).includes(n)) ?? null
 }
 
+/** The open call batch for a project view: who is in it, how it went, and the signed sheet and preview links. Nothing is called or sent from here. */
+export function batchRows() {
+  const st = S()
+  const b = openBatch(st)
+  const stages = {}
+  for (const l of Object.values(st.leads())) stages[l.stage] = (stages[l.stage] ?? 0) + 1
+  if (!b) return { batch: null, stages }
+  const rows = b.leadIds
+    .map((id) => st.lead(id))
+    .filter(Boolean)
+    .map((l) => ({
+      id: l.id,
+      name: l.name,
+      trade: trade(l),
+      city: l.city ?? l.state ?? '',
+      outcome: l.outcome ?? null,
+      tries: (l.calls ?? []).length,
+      callNow: callWindow(l).open,
+      sheet: sheetUrl(l.id),
+      preview: l.preview ? previewUrl(l.id) : null,
+    }))
+  return { batch: { n: b.n, rows }, stages }
+}
+
 export function summary() {
   const st = S()
   const all = Object.values(st.leads())

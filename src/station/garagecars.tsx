@@ -2,30 +2,38 @@ import { Component, Suspense, useMemo, type ReactNode } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BUILT_IN, isGlb, noSun, type CarEntry } from './garage'
+import { BUILT_IN, isGlb, noSun, type CarEntry, type Finish } from './garage'
 import type { Glows, Zone } from './garagemats'
 import { hallToWorld } from './layout'
 
 /**
  * What stands in the garage: placeholder cars (smooth lofted bodies, glass,
- * wheels, lights: a coupe, a supercar, an SUV), the armour suits in their
+ * wheels, lights: a coupe, a supercar, an SUV, a saloon, a GT, a hypercar, a
+ * pickup, two motorbikes), the armour suits in their
  * cases, and the swap for a real model: a car whose `model` in cars.json is a
  * .glb is that file instead (and falls back to the coupe if it won't load).
  * Cars face +z (towards the roll-up door) at rotation 0.
  */
 
 type Curve = [number, number][]
-/** A smooth value along 0..1 from a few key points. */
+/** A smooth value along 0..1 through a few key points (a cubic Hermite spline: no lumps between keys). */
 function at(k: Curve, u: number) {
+  const n = k.length
   if (u <= k[0][0]) return k[0][1]
-  for (let i = 1; i < k.length; i++) {
-    if (u <= k[i][0]) {
-      const t = (u - k[i - 1][0]) / (k[i][0] - k[i - 1][0])
-      const e = t * t * (3 - 2 * t)
-      return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * e
-    }
-  }
-  return k[k.length - 1][1]
+  if (u >= k[n - 1][0]) return k[n - 1][1]
+  let i = 1
+  while (u > k[i][0]) i++
+  const [u0, y0] = k[i - 1]
+  const [u1, y1] = k[i]
+  const a = k[Math.max(0, i - 2)]
+  const b = k[Math.min(n - 1, i + 1)]
+  const d = u1 - u0
+  const m0 = ((y1 - a[1]) / (u1 - a[0] || 1)) * d
+  const m1 = ((b[1] - y0) / (b[0] - u0 || 1)) * d
+  const t = (u - u0) / d
+  const t2 = t * t
+  const t3 = t2 * t
+  return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1
 }
 
 type Spec = {
@@ -36,49 +44,121 @@ type Spec = {
   half: Curve
   /** The glass canopy: where it runs, how high the roof is along it, and how much narrower than the body. */
   glass: { from: number; to: number; roof: Curve; narrow: number }
-  wheel: { r: number; width: number; front: number; rear: number }
+  wheel: { r: number; width: number; rearWidth: number; front: number; rear: number }
+  /** How square the body's cross-section is below and above the shoulder (2 = an ellipse, higher = a box). */
+  box: { lower: number; upper: number }
   wing: boolean
+  /** Panel lines: the doors' front and rear edge, the hood's and the boot's, along 0..1. */
+  panels: { door: [number, number]; hood: number; boot: number }
 }
 
-const SPECS: Record<(typeof BUILT_IN)[number], Spec> = {
-  supercar: {
-    length: 4.6,
-    top: [[0, 0.74], [0.08, 0.86], [0.25, 0.98], [0.45, 1.0], [0.62, 0.93], [0.82, 0.74], [0.95, 0.52], [1, 0.42]],
-    bottom: [[0, 0.38], [0.05, 0.2], [0.12, 0.16], [0.9, 0.16], [0.97, 0.2], [1, 0.26]],
-    half: [[0, 0.72], [0.08, 0.9], [0.25, 1.0], [0.5, 1.0], [0.8, 0.95], [0.95, 0.8], [1, 0.55]],
-    glass: { from: 0.3, to: 0.66, roof: [[0.3, 1.0], [0.38, 1.1], [0.48, 1.17], [0.57, 1.14], [0.66, 0.95]], narrow: 0.74 },
-    wheel: { r: 0.35, width: 0.3, front: 1.4, rear: -1.3 },
+type Bike = 'supermoto' | 'naked'
+const isBike = (k: string): k is Bike => k === 'supermoto' || k === 'naked'
+
+const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> = {
+  sedan: {
+    length: 4.98,
+    top: [[0, 0.62], [0.04, 0.8], [0.12, 0.94], [0.3, 0.98], [0.45, 1.0], [0.7, 1.04], [0.9, 1.06], [0.97, 1.0], [1, 0.88]],
+    bottom: [[0, 0.36], [0.04, 0.22], [0.1, 0.16], [0.9, 0.16], [0.97, 0.2], [1, 0.3]],
+    half: [[0, 0.74], [0.08, 0.9], [0.22, 0.96], [0.5, 0.97], [0.8, 0.96], [0.94, 0.9], [1, 0.76]],
+    glass: { from: 0.24, to: 0.76, roof: [[0.24, 1.0], [0.32, 1.3], [0.44, 1.44], [0.58, 1.45], [0.68, 1.38], [0.76, 1.05]], narrow: 0.84 },
+    wheel: { r: 0.355, width: 0.3, rearWidth: 0.34, front: 1.5, rear: -1.48 },
+    box: { lower: 5, upper: 2.6 },
+    wing: false,
+    panels: { door: [0.36, 0.72], hood: 0.8, boot: 0.2 },
+  },
+  gt: {
+    length: 4.66,
+    top: [[0, 0.64], [0.05, 0.82], [0.14, 0.95], [0.3, 0.97], [0.5, 0.97], [0.62, 0.96], [0.8, 0.88], [0.94, 0.74], [1, 0.6]],
+    bottom: [[0, 0.32], [0.05, 0.2], [0.12, 0.15], [0.88, 0.15], [0.97, 0.12], [1, 0.14]],
+    half: [[0, 0.76], [0.08, 0.92], [0.22, 0.99], [0.5, 0.98], [0.78, 0.96], [0.94, 0.84], [1, 0.62]],
+    glass: { from: 0.22, to: 0.6, roof: [[0.22, 0.98], [0.3, 1.14], [0.4, 1.26], [0.5, 1.27], [0.6, 1.0]], narrow: 0.76 },
+    wheel: { r: 0.36, width: 0.3, rearWidth: 0.37, front: 1.36, rear: -1.36 },
+    box: { lower: 5.5, upper: 2.6 },
+    wing: false,
+    panels: { door: [0.3, 0.54], hood: 0.64, boot: 0.14 },
+  },
+  hyper: {
+    length: 4.78,
+    top: [[0, 0.58], [0.06, 0.78], [0.16, 0.92], [0.3, 0.98], [0.42, 0.96], [0.58, 0.88], [0.78, 0.78], [0.92, 0.62], [1, 0.48]],
+    bottom: [[0, 0.28], [0.05, 0.18], [0.12, 0.13], [0.88, 0.13], [0.97, 0.1], [1, 0.12]],
+    half: [[0, 0.8], [0.08, 0.96], [0.25, 1.02], [0.5, 1.03], [0.8, 0.99], [0.94, 0.86], [1, 0.64]],
+    glass: { from: 0.3, to: 0.62, roof: [[0.3, 0.96], [0.38, 1.06], [0.46, 1.12], [0.54, 1.09], [0.62, 0.9]], narrow: 0.72 },
+    wheel: { r: 0.355, width: 0.31, rearWidth: 0.4, front: 1.38, rear: -1.34 },
+    box: { lower: 6, upper: 2.5 },
     wing: true,
+    panels: { door: [0.34, 0.56], hood: 0.7, boot: 0.22 },
+  },
+  pickup: {
+    length: 5.92,
+    top: [[0, 1.28], [0.04, 1.34], [0.38, 1.36], [0.46, 1.42], [0.66, 1.46], [0.8, 1.5], [0.93, 1.46], [0.98, 1.3], [1, 1.15]],
+    bottom: [[0, 0.52], [0.04, 0.42], [0.1, 0.37], [0.9, 0.37], [0.97, 0.42], [1, 0.52]],
+    half: [[0, 1.0], [0.1, 1.07], [0.5, 1.09], [0.9, 1.08], [0.98, 0.98], [1, 0.9]],
+    glass: { from: 0.4, to: 0.72, roof: [[0.4, 1.4], [0.45, 1.8], [0.52, 2.0], [0.62, 2.0], [0.7, 1.8], [0.72, 1.5]], narrow: 0.88 },
+    wheel: { r: 0.44, width: 0.34, rearWidth: 0.34, front: 1.8, rear: -1.78 },
+    box: { lower: 6, upper: 3.8 },
+    wing: false,
+    panels: { door: [0.42, 0.7], hood: 0.78, boot: 0.05 },
+  },
+  supercar: {
+    length: 4.55,
+    top: [[0, 0.6], [0.06, 0.8], [0.14, 0.93], [0.26, 0.98], [0.4, 0.98], [0.55, 0.9], [0.72, 0.78], [0.88, 0.62], [0.97, 0.46], [1, 0.38]],
+    bottom: [[0, 0.3], [0.05, 0.2], [0.12, 0.15], [0.88, 0.15], [0.97, 0.12], [1, 0.14]],
+    half: [[0, 0.74], [0.1, 0.92], [0.24, 1.0], [0.5, 0.97], [0.78, 0.92], [0.94, 0.82], [1, 0.62]],
+    glass: { from: 0.3, to: 0.64, roof: [[0.3, 0.98], [0.38, 1.08], [0.47, 1.14], [0.56, 1.09], [0.64, 0.92]], narrow: 0.7 },
+    wheel: { r: 0.35, width: 0.27, rearWidth: 0.33, front: 1.36, rear: -1.3 },
+    box: { lower: 5.5, upper: 2.6 },
+    wing: true,
+    panels: { door: [0.4, 0.62], hood: 0.74, boot: 0.2 },
   },
   coupe: {
-    length: 4.6,
-    top: [[0, 0.82], [0.08, 0.95], [0.25, 1.02], [0.5, 1.04], [0.68, 1.0], [0.85, 0.88], [0.96, 0.7], [1, 0.58]],
-    bottom: [[0, 0.42], [0.05, 0.28], [0.1, 0.22], [0.92, 0.22], [0.98, 0.26], [1, 0.3]],
-    half: [[0, 0.76], [0.1, 0.9], [0.3, 0.93], [0.7, 0.93], [0.92, 0.86], [1, 0.66]],
-    glass: { from: 0.2, to: 0.66, roof: [[0.2, 1.02], [0.3, 1.3], [0.45, 1.44], [0.58, 1.38], [0.66, 1.0]], narrow: 0.82 },
-    wheel: { r: 0.34, width: 0.26, front: 1.4, rear: -1.35 },
-    wing: true,
+    length: 4.7,
+    top: [[0, 0.78], [0.06, 0.92], [0.14, 0.99], [0.28, 1.01], [0.5, 1.0], [0.66, 0.97], [0.82, 0.88], [0.94, 0.72], [1, 0.58]],
+    bottom: [[0, 0.4], [0.05, 0.27], [0.1, 0.2], [0.9, 0.2], [0.97, 0.18], [1, 0.22]],
+    half: [[0, 0.76], [0.1, 0.9], [0.3, 0.93], [0.7, 0.93], [0.92, 0.87], [1, 0.68]],
+    glass: { from: 0.2, to: 0.64, roof: [[0.2, 1.01], [0.3, 1.26], [0.44, 1.38], [0.56, 1.33], [0.64, 1.0]], narrow: 0.82 },
+    wheel: { r: 0.34, width: 0.25, rearWidth: 0.28, front: 1.4, rear: -1.35 },
+    box: { lower: 5, upper: 2.5 },
+    wing: false,
+    panels: { door: [0.34, 0.6], hood: 0.76, boot: 0.14 },
   },
   suv: {
     length: 4.9,
-    top: [[0, 1.2], [0.06, 1.3], [0.2, 1.38], [0.5, 1.4], [0.7, 1.28], [0.9, 1.08], [1, 0.9]],
+    top: [[0, 1.2], [0.06, 1.3], [0.2, 1.37], [0.5, 1.38], [0.7, 1.3], [0.88, 1.12], [0.97, 0.98], [1, 0.9]],
     bottom: [[0, 0.5], [0.05, 0.36], [0.12, 0.3], [0.9, 0.3], [1, 0.36]],
-    half: [[0, 0.86], [0.1, 0.98], [0.5, 1.0], [0.9, 0.96], [1, 0.8]],
-    glass: { from: 0.12, to: 0.74, roof: [[0.12, 1.36], [0.2, 1.72], [0.5, 1.84], [0.66, 1.78], [0.74, 1.3]], narrow: 0.88 },
-    wheel: { r: 0.4, width: 0.3, front: 1.5, rear: -1.45 },
+    half: [[0, 0.86], [0.1, 0.96], [0.5, 1.0], [0.9, 0.96], [1, 0.82]],
+    glass: { from: 0.1, to: 0.74, roof: [[0.1, 1.34], [0.2, 1.7], [0.5, 1.84], [0.66, 1.78], [0.74, 1.3]], narrow: 0.9 },
+    wheel: { r: 0.4, width: 0.3, rearWidth: 0.3, front: 1.5, rear: -1.45 },
+    box: { lower: 6, upper: 3.2 },
     wing: false,
+    panels: { door: [0.3, 0.7], hood: 0.82, boot: 0.1 },
   },
 }
 
 type Detail = 0 | 1 | 2
-const STATIONS = [24, 36, 52] as const
-const RINGS = [20, 28, 36] as const
+const STATIONS = [36, 60, 84] as const
+const RINGS = [20, 30, 42] as const
+const SEG = [14, 22, 32] as const
 
-/** A smooth hull by lofting a rounded cross-section along the car. */
-function loft(spec: Spec, o: { from: number; to: number; top: (u: number) => number; bottom: (u: number) => number; half: (u: number) => number; detail: Detail; blunt: number }) {
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+type Wheel = { z: number; r: number }
+
+/**
+ * A smooth hull by lofting a cross-section along the car: square below the
+ * shoulder, rounder above. Wheel arches are scooped out of it, and its vertex
+ * colours carry baked darkening (under the car, inside the arches).
+ */
+function loft(spec: Spec, o: { from: number; to: number; top: (u: number) => number; bottom: (u: number) => number; half: (u: number) => number; detail: Detail; lower: number; upper: number; arches?: Wheel[]; ao?: boolean }) {
   const S = STATIONS[o.detail]
   const R = RINGS[o.detail]
+  const W = R + 1
   const pos: number[] = []
+  const uv: number[] = []
+  const col: number[] = []
   const idx: number[] = []
   for (let i = 0; i <= S; i++) {
     const u = o.from + ((o.to - o.from) * i) / S
@@ -88,19 +168,33 @@ function loft(spec: Spec, o: { from: number; to: number; top: (u: number) => num
     const hw = o.half(u)
     const mid = (y0 + y1) / 2
     const hh = (y1 - y0) / 2
-    for (let j = 0; j < R; j++) {
-      const a = (Math.PI * 2 * j) / R
+    for (let j = 0; j <= R; j++) {
+      const a = -Math.PI / 2 + (Math.PI * 2 * j) / R
       const c = Math.cos(a)
       const s = Math.sin(a)
-      pos.push(hw * Math.sign(c) * Math.abs(c) ** (2 / o.blunt), mid + hh * Math.sign(s) * Math.abs(s) ** (2 / o.blunt), z)
+      const n = s < 0 ? o.lower : o.upper
+      let x = hw * Math.sign(c) * Math.abs(c) ** (2 / n)
+      const y = mid + hh * Math.sign(s) * Math.abs(s) ** (2 / n)
+      let shade = 1
+      if (o.ao) {
+        shade = 0.3 + 0.7 * smooth(0.1, 0.5, y)
+        for (const w of o.arches ?? []) {
+          const d = Math.hypot(z - w.z, y - w.r) / (w.r * 1.26)
+          x *= 1 - 0.46 * smooth(1.0, 0.6, d)
+          shade *= 1 - 0.93 * smooth(1.04, 0.72, d)
+        }
+      }
+      pos.push(x, y, z)
+      uv.push(u, j / R)
+      col.push(shade, shade, shade)
     }
   }
   for (let i = 0; i < S; i++)
     for (let j = 0; j < R; j++) {
-      const a = i * R + j
-      const b = i * R + ((j + 1) % R)
-      const c = (i + 1) * R + j
-      const d = (i + 1) * R + ((j + 1) % R)
+      const a = i * W + j
+      const b = i * W + j + 1
+      const c = (i + 1) * W + j
+      const d = (i + 1) * W + j + 1
       idx.push(a, b, c, b, d, c)
     }
   // Close both ends with a fan to the middle of the last ring.
@@ -109,20 +203,24 @@ function loft(spec: Spec, o: { from: number; to: number; top: (u: number) => num
     let cy = 0
     let cz = 0
     for (let j = 0; j < R; j++) {
-      cx += pos[(ring * R + j) * 3]
-      cy += pos[(ring * R + j) * 3 + 1]
-      cz += pos[(ring * R + j) * 3 + 2]
+      cx += pos[(ring * W + j) * 3]
+      cy += pos[(ring * W + j) * 3 + 1]
+      cz += pos[(ring * W + j) * 3 + 2]
     }
     const centre = pos.length / 3
     pos.push(cx / R, cy / R, cz / R)
+    uv.push(0.995, 0.995)
+    col.push(0.3, 0.3, 0.3)
     for (let j = 0; j < R; j++) {
-      const a = ring * R + j
-      const b = ring * R + ((j + 1) % R)
+      const a = ring * W + j
+      const b = ring * W + j + 1
       idx.push(...(flip ? [b, a, centre] : [a, b, centre]))
     }
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   g.setIndex(idx)
   g.computeVertexNormals()
   return g
@@ -133,68 +231,405 @@ const placed = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0
   g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z))
   return g
 }
+/** Give a plain primitive what the hull has (a colour per vertex, and a UV in the panel map's blank corner) so they merge into one mesh. */
+const asPaint = (g: THREE.BufferGeometry) => {
+  const n = g.attributes.position.count
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0.995), 2))
+  return g
+}
 
-type CarParts = { paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; tyre: THREE.BufferGeometry; rim: THREE.BufferGeometry; carbon: THREE.BufferGeometry; white: THREE.BufferGeometry; red: THREE.BufferGeometry }
+type CarParts = Record<'paint' | 'glass' | 'tyre' | 'rim' | 'carbon' | 'white' | 'red' | 'plastic' | 'chrome' | 'brake' | 'caliper' | 'amber', THREE.BufferGeometry | null>
 const cache = new Map<string, CarParts>()
+const panelMaps = new Map<string, THREE.CanvasTexture>()
+
+/** The body's panel lines, drawn once per car shape: door outlines, hood and boot shut lines, a fuel flap, door handles. */
+function panelMap(kind: keyof typeof SPECS) {
+  const hit = panelMaps.get(kind)
+  if (hit) return hit
+  const spec = SPECS[kind]
+  const W = 2048
+  const H = 1024
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const g = c.getContext('2d')!
+  g.fillStyle = '#ffffff'
+  g.fillRect(0, 0, W, H)
+  g.strokeStyle = 'rgba(0,0,0,0.78)'
+  g.lineCap = 'round'
+  const X = (u: number) => u * W
+  const Y = (v: number) => (1 - v) * H
+  const line = (u0: number, v0: number, u1: number, v1: number, w: number) => {
+    g.lineWidth = w
+    g.beginPath()
+    g.moveTo(X(u0), Y(v0))
+    g.lineTo(X(u1), Y(v1))
+    g.stroke()
+  }
+  const [d0, d1] = spec.panels.door
+  for (const side of [0, 0.5]) {
+    const lo = side + 0.07
+    const hi = side + 0.4
+    line(d0, lo, d0, hi, 5)
+    line(d1, lo, d1, hi, 5)
+    line(d0, hi, d1, hi, 4)
+    line(d0, lo, d1, lo, 4)
+    line(d0 + 0.015, side + 0.3, d0 + 0.04, side + 0.3, 7)
+    line(spec.panels.boot - 0.05, side + 0.33, spec.panels.boot - 0.02, side + 0.33, 9)
+  }
+  line(spec.panels.hood, 0.38, spec.panels.hood, 0.62, 5)
+  line(spec.panels.boot, 0.38, spec.panels.boot, 0.62, 5)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  panelMaps.set(kind, t)
+  return t
+}
+
+/** A wheel: a rounded tyre, a spoked rim on a barrel, and (on the outside) a brake disc and caliper behind the spokes. */
+function wheel(parts: Record<'tyre' | 'rim' | 'brake' | 'caliper' | 'chrome', THREE.BufferGeometry[]>, side: number, x: number, y: number, z: number, r: number, w: number, detail: Detail) {
+  const seg = SEG[detail]
+  const ri = r * 0.64
+  const prof = [
+    [ri, -w / 2], [r * 0.93, -w / 2], [r * 0.985, -w * 0.4], [r, -w * 0.18], [r, w * 0.18], [r * 0.985, w * 0.4], [r * 0.93, w / 2], [ri, w / 2],
+  ].map(([a, b]) => new THREE.Vector2(a, b))
+  const tyre = new THREE.LatheGeometry(prof, seg * 2).rotateZ(Math.PI / 2)
+  parts.tyre.push(placed(tyre, x, y, z))
+  const barrel = new THREE.CylinderGeometry(ri, ri, w * 0.92, seg, 1, true).rotateZ(Math.PI / 2)
+  parts.rim.push(placed(barrel, x, y, z))
+  const face = x + side * (w / 2 - 0.035)
+  const spokes = detail === 0 ? 5 : 10
+  const hub = new THREE.CylinderGeometry(ri * 0.2, ri * 0.2, 0.05, seg).rotateZ(Math.PI / 2)
+  parts.chrome.push(placed(hub, face + side * 0.012, y, z))
+  parts.rim.push(placed(new THREE.CylinderGeometry(ri * 0.96, ri * 0.96, 0.012, seg).rotateZ(Math.PI / 2), face - side * 0.04, y, z))
+  for (let k = 0; k < spokes; k++) {
+    const a = (k / spokes) * Math.PI * 2
+    const len = ri * 0.86
+    const sp = new THREE.BoxGeometry(0.03, len, detail === 0 ? 0.07 : 0.045)
+    parts.rim.push(placed(sp, face, y + Math.cos(a) * len * 0.52, z + Math.sin(a) * len * 0.52, a, 0, 0))
+  }
+  parts.rim.push(placed(new THREE.TorusGeometry(ri * 0.98, 0.012, 6, seg * 2).rotateY(Math.PI / 2), face + side * 0.01, y, z))
+  if (detail > 0) {
+    parts.brake.push(placed(new THREE.CylinderGeometry(ri * 0.82, ri * 0.82, 0.022, seg).rotateZ(Math.PI / 2), x - side * 0.005, y, z))
+    parts.caliper.push(placed(new THREE.BoxGeometry(0.07, ri * 0.38, ri * 0.55), x + side * 0.0, y + ri * 0.45, z + ri * 0.1))
+  }
+}
+
+/** A lofted road car. */
+function buildRoadCar(kind: keyof typeof SPECS, detail: Detail): CarParts {
+  const spec = SPECS[kind]
+  const top = (u: number) => at(spec.top, u)
+  const half = (u: number) => at(spec.half, u)
+  const zOf = (u: number) => (u - 0.5) * spec.length
+  const uOf = (z: number) => z / spec.length + 0.5
+  const w = spec.wheel
+  const arches: Wheel[] = [
+    { z: w.front, r: w.r },
+    { z: w.rear, r: w.r },
+  ]
+  const hull = loft(spec, { from: 0, to: 1, top, bottom: (u) => at(spec.bottom, u), half, detail, lower: spec.box.lower, upper: spec.box.upper, arches, ao: true })
+  const gl = spec.glass
+  const gHalf = (u: number) => half(u) * gl.narrow
+  const glass = loft(spec, { from: gl.from, to: gl.to, top: (u) => at(gl.roof, u), bottom: (u) => top(u) - 0.03, half: gHalf, detail, lower: 2.2, upper: 2.2 })
+  const roof = loft(spec, { from: gl.from + 0.07, to: gl.to - 0.07, top: (u) => at(gl.roof, u) + 0.012, bottom: (u) => at(gl.roof, u) - 0.12, half: (u) => gHalf(u) * 0.86, detail, lower: 2.2, upper: 2.2 })
+  const paint: THREE.BufferGeometry[] = [hull, asPaint(roof)]
+
+  const T = { tyre: [] as THREE.BufferGeometry[], rim: [] as THREE.BufferGeometry[], brake: [] as THREE.BufferGeometry[], caliper: [] as THREE.BufferGeometry[], chrome: [] as THREE.BufferGeometry[] }
+  for (const [z, ww] of [[w.front, w.width], [w.rear, w.rearWidth]] as const)
+    for (const s of [-1, 1]) wheel(T, s, s * (half(uOf(z)) * 0.88 - 0.03), w.r, z, w.r, ww, detail)
+
+  const carbon: THREE.BufferGeometry[] = [
+    placed(new THREE.BoxGeometry(half(0.97) * 1.76, 0.035, 0.42), 0, 0.1, zOf(1) + 0.08),
+    placed(new THREE.BoxGeometry(half(0.03) * 1.5, 0.07, 0.34), 0, 0.2, zOf(0) - 0.04),
+  ]
+  for (const s of [-1, 1]) carbon.push(placed(new THREE.BoxGeometry(0.06, 0.1, (spec.panels.door[1] - spec.panels.door[0] + 0.3) * spec.length), s * (half(0.5) * 0.93), at(spec.bottom, 0.5) + 0.07, 0))
+  if (spec.wing) {
+    const y = top(0.07) + 0.2
+    carbon.push(placed(new THREE.BoxGeometry(half(0.1) * 1.9, 0.035, 0.36), 0, y, zOf(0.03)))
+    for (const s of [-1, 1]) {
+      carbon.push(placed(new THREE.BoxGeometry(0.03, 0.2, 0.4), s * half(0.1) * 0.95, y - 0.02, zOf(0.03)))
+      carbon.push(placed(new THREE.BoxGeometry(0.035, 0.26, 0.1), s * half(0.1) * 0.42, y - 0.13, zOf(0.05), 0.25))
+    }
+  } else if (kind === 'coupe') carbon.push(placed(new THREE.BoxGeometry(half(0.04) * 1.5, 0.03, 0.2), 0, top(0.05) + 0.01, zOf(0.03), -0.12))
+
+  // Lamps: LED slits at the nose, a red light bar across the tail; grille and intakes in black.
+  const white: THREE.BufferGeometry[] = []
+  const plastic: THREE.BufferGeometry[] = []
+  const red: THREE.BufferGeometry[] = []
+  const chrome: THREE.BufferGeometry[] = [...T.chrome]
+  for (const s of [-1, 1]) {
+    const un = 0.945
+    white.push(placed(new THREE.BoxGeometry(0.4, 0.028, 0.05), s * half(un) * 0.6, top(un) - 0.07, zOf(un) + 0.02, 0, s * 0.3, s * 0.05))
+    plastic.push(placed(new THREE.BoxGeometry(0.46, 0.09, 0.05), s * half(0.985) * 0.55, top(0.985) - 0.2, zOf(0.985) + 0.03))
+    chrome.push(placed(new THREE.CylinderGeometry(0.045, 0.04, 0.12, 14).rotateX(Math.PI / 2), s * 0.28, at(spec.bottom, 0) + 0.1, zOf(0) - 0.03))
+    // mirrors
+    plastic.push(placed(new THREE.BoxGeometry(0.05, 0.05, 0.08), s * (gHalf(gl.from + 0.04) + 0.15), at(gl.roof, gl.from + 0.04) - 0.28, zOf(gl.from + 0.05)))
+  }
+  plastic.push(placed(new THREE.BoxGeometry(half(0.985) * 1.0, 0.1, 0.05), 0, top(0.985) - 0.21, zOf(0.992)))
+  red.push(placed(new THREE.BoxGeometry(half(0.02) * 1.5, 0.035, 0.05), 0, top(0.02) - 0.12, zOf(0.0) - 0.01))
+  plastic.push(placed(new THREE.BoxGeometry(half(0.02) * 1.3, 0.12, 0.05), 0, at(spec.bottom, 0.02) + 0.14, zOf(0.0) - 0.015))
+
+  const m = (list: THREE.BufferGeometry[]) => (list.length ? merged(list) : null)
+  return {
+    paint: merged(paint),
+    glass,
+    tyre: m(T.tyre),
+    rim: m(T.rim),
+    carbon: m(carbon),
+    white: m(white),
+    red: m(red),
+    plastic: m(plastic),
+    chrome: m(chrome),
+    brake: m(T.brake),
+    caliper: m(T.caliper),
+    amber: null,
+  }
+}
+
+/** The Batmobile-style armoured car: a low wedge of black plates, big rear tyres, a turbine at the tail. */
+function buildTumbler(detail: Detail): CarParts {
+  const seg = SEG[detail]
+  const T = { tyre: [] as THREE.BufferGeometry[], rim: [] as THREE.BufferGeometry[], brake: [] as THREE.BufferGeometry[], caliper: [] as THREE.BufferGeometry[], chrome: [] as THREE.BufferGeometry[] }
+  const paint: THREE.BufferGeometry[] = []
+  const carbon: THREE.BufferGeometry[] = []
+  const white: THREE.BufferGeometry[] = []
+  const red: THREE.BufferGeometry[] = []
+  const plastic: THREE.BufferGeometry[] = []
+  const amber: THREE.BufferGeometry[] = []
+  const glass: THREE.BufferGeometry[] = []
+  const box = (list: THREE.BufferGeometry[], sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => list.push(placed(new THREE.BoxGeometry(sx, sy, sz), x, y, z, rx, ry, rz))
+  /** A side profile (z, y points) extruded across the car. */
+  const slab = (list: THREE.BufferGeometry[], pts: [number, number][], width: number, x = 0, bevel = 0.03) => {
+    const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)))
+    const g = new THREE.ExtrudeGeometry(sh, { depth: width - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 2 })
+    g.translate(0, 0, -(width - bevel * 2) / 2)
+    g.rotateY(-Math.PI / 2)
+    list.push(placed(g, x, 0, 0))
+  }
+  // The hull: nose wedge, long low tub, cockpit, a tall engine block over the rear axle.
+  slab(paint, [[2.35, 0.36], [2.45, 0.52], [1.5, 0.86], [0.2, 0.9], [-0.9, 0.96], [-1.8, 1.0], [-2.1, 0.82], [-2.2, 0.4], [-1.6, 0.3], [1.9, 0.28]], 1.5)
+  slab(paint, [[1.55, 0.84], [0.8, 1.14], [-0.1, 1.2], [-0.5, 1.06], [-0.6, 0.86]], 0.95, 0, 0.04)
+  slab(paint, [[-0.6, 0.9], [-0.8, 1.34], [-1.7, 1.38], [-2.1, 1.1], [-2.1, 0.9]], 1.35, 0, 0.05)
+  for (const s of [-1, 1]) {
+    box(paint, 0.12, 0.5, 2.7, s * 0.82, 0.62, -0.1)
+    // rear fenders over the big wheels, and front arches
+    box(paint, 0.62, 0.1, 1.5, s * 1.18, 1.34, -1.3, 0, 0, s * 0.12)
+    box(paint, 0.5, 0.08, 1.0, s * 0.95, 0.9, 1.4, 0, 0, s * 0.1)
+    box(carbon, 0.08, 0.04, 2.2, s * 0.6, 0.97, 0.1)
+    box(paint, 0.1, 0.34, 0.5, s * 0.74, 0.6, 1.95, 0, s * 0.35)
+  }
+  box(plastic, 1.3, 0.12, 0.08, 0, 0.5, 2.4, -0.4)
+  // Windscreen slit and the glow of the cockpit.
+  box(glass, 0.78, 0.04, 0.8, 0, 1.01, 0.95, 0.34)
+  box(glass, 0.5, 0.18, 0.04, 0, 1.0, 0.3, 0.1)
+  // Lamps: white bars at the nose, red at the tail, the turbine's glow.
+  for (const s of [-1, 1]) {
+    box(white, 0.32, 0.03, 0.05, s * 0.5, 0.48, 2.42, -0.4)
+    box(red, 0.2, 0.04, 0.05, s * 0.55, 1.2, -2.12)
+  }
+  const tail = new THREE.CylinderGeometry(0.36, 0.3, 0.5, seg).rotateX(Math.PI / 2)
+  plastic.push(placed(tail, 0, 0.8, -2.25))
+  amber.push(placed(new THREE.CircleGeometry(0.27, seg).rotateY(Math.PI), 0, 0.8, -2.52))
+  for (let k = 0; k < 8; k++) box(plastic, 0.03, 0.3, 0.02, Math.sin((k * Math.PI) / 4) * 0.14, 0.8 + Math.cos((k * Math.PI) / 4) * 0.14, -2.5, 0, 0, (k * Math.PI) / 4)
+  // Wheels: small up front, huge at the back.
+  for (const s of [-1, 1]) {
+    wheel(T, s, s * 0.98, 0.45, 1.35, 0.45, 0.34, detail)
+    wheel(T, s, s * 1.3, 0.66, -1.3, 0.66, 0.8, detail)
+  }
+  const m = (list: THREE.BufferGeometry[]) => (list.length ? merged(list.map((g) => asPaintAttrs(g.index ? g.toNonIndexed() : g))) : null)
+  return {
+    paint: m(paint),
+    glass: m(glass),
+    tyre: m(T.tyre),
+    rim: m(T.rim),
+    carbon: m(carbon),
+    white: m(white),
+    red: m(red),
+    plastic: m(plastic),
+    chrome: m(T.chrome),
+    brake: m(T.brake),
+    caliper: m(T.caliper),
+    amber: m(amber),
+  }
+}
+/** Make every piece carry the same attributes (position, normal, uv) so they merge. */
+function asPaintAttrs(g: THREE.BufferGeometry) {
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k)
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 2).fill(0), 2))
+  return g
+}
+
+type P3 = [number, number, number]
+/** A round rod between two points. */
+function rod(list: THREE.BufferGeometry[], a: P3, b: P3, r: number, seg = 8) {
+  const A = new THREE.Vector3(...a)
+  const B = new THREE.Vector3(...b)
+  const g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), seg)
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())
+  list.push(g.applyMatrix4(new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1))))
+}
+/** A stretched ball: tanks, seats, tail sections. `sx, sy, sz` are half-sizes. */
+const blob = (list: THREE.BufferGeometry[], seg: number, sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0) =>
+  list.push(placed(new THREE.SphereGeometry(1, seg, Math.max(6, seg >> 1)).scale(sx, sy, sz), x, y, z, rx))
+const slab = (list: THREE.BufferGeometry[], sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0) => list.push(placed(new THREE.BoxGeometry(sx, sy, sz), x, y, z, rx))
+
+type BikeBits = Record<'tyre' | 'rim' | 'brake' | 'caliper' | 'chrome', THREE.BufferGeometry[]>
+/** A motorbike wheel: round-shouldered tyre, a rim, spokes (laced, or cast) on both faces, discs and calipers. */
+function bikeWheel(T: BikeBits, z: number, r: number, w: number, laced: boolean, discs: number, detail: Detail) {
+  const seg = SEG[detail]
+  const ri = r * 0.69
+  const prof = [[ri, -w / 2], [r * 0.88, -w * 0.5], [r * 0.96, -w * 0.42], [r, -w * 0.2], [r, w * 0.2], [r * 0.96, w * 0.42], [r * 0.88, w * 0.5], [ri, w / 2]].map(([a, b]) => new THREE.Vector2(a, b))
+  T.tyre.push(placed(new THREE.LatheGeometry(prof, seg * 2).rotateZ(Math.PI / 2), 0, r, z))
+  T.rim.push(placed(new THREE.CylinderGeometry(ri, ri, w * 0.78, seg * 2, 1, true).rotateZ(Math.PI / 2), 0, r, z))
+  T.rim.push(placed(new THREE.CylinderGeometry(ri * 0.16, ri * 0.16, w * 0.9, seg).rotateZ(Math.PI / 2), 0, r, z))
+  for (const s of [-1, 1]) {
+    if (laced) {
+      const n = detail === 0 ? 10 : 18
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2
+        const b = a + (k % 2 ? 0.18 : -0.18)
+        rod(T.rim, [s * w * 0.4, r + Math.cos(a) * ri, z + Math.sin(a) * ri], [s * w * 0.12, r + Math.cos(b) * ri * 0.17, z + Math.sin(b) * ri * 0.17], 0.0035, 4)
+      }
+    } else {
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2
+        const len = ri * 0.9
+        T.rim.push(placed(new THREE.BoxGeometry(0.012, len, 0.05), s * w * 0.28, r + Math.cos(a) * len * 0.5, z + Math.sin(a) * len * 0.5, a, 0, 0))
+      }
+    }
+  }
+  const dr = ri * 1.18
+  for (let d = 0; d < discs; d++) {
+    const s = discs === 1 ? 1 : d ? 1 : -1
+    T.brake.push(placed(new THREE.CylinderGeometry(dr, dr, 0.006, seg * 2).rotateZ(Math.PI / 2), s * (w * 0.5 - 0.005), r, z))
+    T.caliper.push(placed(new THREE.BoxGeometry(0.03, 0.06, 0.09), s * (w * 0.5 - 0.005), r + dr * 0.95, z + 0.02))
+  }
+}
+
+/** A motorbike: a 450 supermoto, or a naked road bike. Faces +z like the cars, 2.1 m long. */
+function buildBike(kind: Bike, detail: Detail): CarParts {
+  const seg = SEG[detail]
+  const moto = kind === 'supermoto'
+  const r = moto ? 0.315 : 0.325
+  const wb = moto ? 1.5 : 1.45
+  const zf = wb / 2
+  const zr = -wb / 2
+  const T: BikeBits = { tyre: [], rim: [], brake: [], caliper: [], chrome: [] }
+  bikeWheel(T, zf, r, moto ? 0.11 : 0.12, moto, moto ? 1 : 2, detail)
+  bikeWheel(T, zr, r, moto ? 0.15 : 0.19, moto, 1, detail)
+  const paint: THREE.BufferGeometry[] = []
+  const plastic: THREE.BufferGeometry[] = []
+  const carbon: THREE.BufferGeometry[] = []
+  const chrome: THREE.BufferGeometry[] = []
+  const alu: THREE.BufferGeometry[] = [...T.brake]
+  const white: THREE.BufferGeometry[] = []
+  const red: THREE.BufferGeometry[] = []
+  const glass: THREE.BufferGeometry[] = []
+  const amber: THREE.BufferGeometry[] = []
+  const hx = moto ? 1.0 : 0.96
+  for (const s of [-1, 1]) {
+    // forks: upside-down stanchions, a lower leg, and the axle; the swingarm.
+    rod(chrome, [s * 0.098, hx + 0.04, zf - 0.34], [s * 0.088, r + 0.2, zf - 0.04], 0.0215)
+    rod(alu, [s * 0.088, r + 0.22, zf - 0.04], [s * 0.082, r, zf], 0.029)
+    rod(alu, [s * (moto ? 0.075 : 0.08), moto ? 0.5 : 0.47, zr + 0.42], [s * 0.11, r, zr], 0.024)
+    // frame spars from the headstock back to the swingarm pivot.
+    rod(alu, [s * 0.045, hx - 0.02, zf - 0.32], [s * (moto ? 0.07 : 0.09), moto ? 0.58 : 0.55, zr + 0.43], moto ? 0.016 : 0.028)
+    rod(alu, [s * (moto ? 0.07 : 0.09), moto ? 0.6 : 0.56, zr + 0.43], [s * 0.07, moto ? 0.9 : 0.86, zr + 0.15], moto ? 0.014 : 0.022)
+    rod(chrome, [s * 0.14, hx + 0.03, zf - 0.37], [s * 0.4, hx + (moto ? 0.12 : 0.06), zf - 0.42], 0.011)
+    rod(plastic, [s * 0.34, hx + (moto ? 0.12 : 0.06), zf - 0.42], [s * 0.46, hx + (moto ? 0.12 : 0.06), zf - 0.42], 0.018)
+    slab(plastic, 0.05, 0.03, 0.12, s * 0.2, 0.3, zr + 0.8)
+  }
+  slab(plastic, 0.27, 0.035, 0.08, 0, hx + 0.02, zf - 0.33)
+  // engine and cases, radiator.
+  if (moto) {
+    slab(plastic, 0.24, 0.32, 0.34, 0, 0.5, 0.06)
+    rod(alu, [0, 0.62, 0.08], [0, 0.82, 0.2], 0.075)
+    slab(carbon, 0.3, 0.2, 0.2, 0, 0.42, -0.04)
+  } else {
+    slab(plastic, 0.3, 0.34, 0.5, 0, 0.46, 0.02)
+    for (const s of [-1, 1]) slab(carbon, 0.04, 0.22, 0.3, s * 0.17, 0.44, 0)
+    slab(plastic, 0.24, 0.3, 0.07, 0, 0.58, zf - 0.38)
+  }
+  // tank, seat, tail, front bodywork.
+  if (moto) {
+    blob(paint, seg, 0.17, 0.14, 0.3, 0, 0.97, 0.06)
+    blob(paint, seg, 0.1, 0.075, 0.34, 0, 0.98, -0.5, -0.05)
+    for (const s of [-1, 1]) blob(paint, seg, 0.05, 0.15, 0.26, s * 0.13, 0.93, 0.26)
+    blob(plastic, seg, 0.11, 0.035, 0.42, 0, 0.99, -0.3)
+    slab(paint, 0.2, 0.22, 0.03, 0, 0.98, zf - 0.17)
+    slab(white, 0.1, 0.035, 0.012, 0, 1.0, zf - 0.15)
+    slab(plastic, 0.2, 0.05, 0.11, 0, 0.74, zf - 0.28)
+  } else {
+    blob(paint, seg, 0.155, 0.12, 0.31, 0, 0.9, 0.12)
+    blob(paint, seg, 0.14, 0.09, 0.2, 0, 0.86, -0.12)
+    blob(plastic, seg, 0.135, 0.045, 0.32, 0, 0.83, -0.34)
+    blob(paint, seg, 0.115, 0.085, 0.3, 0, 0.87, -0.64, -0.14)
+    blob(paint, seg, 0.17, 0.11, 0.1, 0, 1.0, zf - 0.19)
+    for (const s of [-1, 1]) {
+      slab(white, 0.1, 0.034, 0.014, s * 0.065, 0.985, zf - 0.075)
+      slab(plastic, 0.03, 0.14, 0.3, s * 0.13, 0.56, 0.02)
+    }
+    blob(glass, seg, 0.13, 0.1, 0.012, 0, 1.12, zf - 0.27, -0.55)
+  }
+  slab(red, moto ? 0.1 : 0.13, 0.03, 0.025, 0, moto ? 1.0 : 0.88, zr - (moto ? 0.1 : 0.0) - 0.34)
+  slab(amber, 0.03, 0.03, 0.03, 0.12, moto ? 0.99 : 0.86, zr - 0.3)
+  // exhaust.
+  if (moto) {
+    rod(chrome, [0.09, 0.4, 0.22], [0.13, 0.7, -0.05], 0.027)
+    rod(chrome, [0.13, 0.7, -0.05], [0.15, 0.86, -0.5], 0.03)
+    chrome.push(placed(new THREE.CylinderGeometry(0.048, 0.044, 0.36, seg).rotateX(Math.PI / 2), 0.16, 0.87, -0.55))
+  } else {
+    rod(chrome, [0.07, 0.28, 0.12], [0.14, 0.4, -0.3], 0.026)
+    chrome.push(placed(new THREE.CylinderGeometry(0.055, 0.05, 0.46, seg).rotateX(Math.PI / 2), 0.15, 0.4, -0.52))
+  }
+  // rear shock, and the mudguards.
+  rod(moto ? T.caliper : alu, [0, moto ? 0.86 : 0.78, zr + 0.5], [0, 0.44, zr + 0.28], 0.03)
+  const fender = (z: number, R: number, w: number, a0: number, a1: number) => paint.push(placed(new THREE.CylinderGeometry(R, R, w, seg * 2, 1, true, a0, a1).rotateZ(Math.PI / 2), 0, r, z))
+  if (moto) {
+    fender(zf, r + 0.1, 0.13, Math.PI * 0.62, Math.PI * 0.72)
+    fender(zr, r + 0.07, 0.17, Math.PI * 1.2, Math.PI * 0.45)
+  } else {
+    fender(zf, r + 0.05, 0.14, Math.PI * 0.72, Math.PI * 0.5)
+    fender(zr, r + 0.05, 0.22, Math.PI * 1.25, Math.PI * 0.4)
+  }
+  const m = (list: THREE.BufferGeometry[]) => (list.length ? merged(list.map((g) => asPaintAttrs(g.index ? g.toNonIndexed() : g))) : null)
+  return { paint: m(paint), glass: m(glass), tyre: m(T.tyre), rim: m(T.rim), carbon: m(carbon), white: m(white), red: m(red), plastic: m(plastic), chrome: m(chrome), brake: m(alu), caliper: m(T.caliper), amber: m(amber) }
+}
 
 function buildCar(kind: (typeof BUILT_IN)[number], detail: Detail): CarParts {
   const key = `${kind}${detail}`
   const hit = cache.get(key)
   if (hit) return hit
-  const spec = SPECS[kind]
-  const top = (u: number) => at(spec.top, u)
-  const half = (u: number) => at(spec.half, u)
-  const paint = loft(spec, { from: 0, to: 1, top, bottom: (u) => at(spec.bottom, u), half, detail, blunt: 2.7 })
-  const gl = spec.glass
-  const glass = loft(spec, { from: gl.from, to: gl.to, top: (u) => at(gl.roof, u), bottom: (u) => top(u) - 0.03, half: (u) => half(u) * gl.narrow, detail, blunt: 2.2 })
-
-  const zOf = (u: number) => (u - 0.5) * spec.length
-  const uOf = (z: number) => z / spec.length + 0.5
-  const tyre: THREE.BufferGeometry[] = []
-  const rim: THREE.BufferGeometry[] = []
-  const w = spec.wheel
-  const seg = [14, 20, 28][detail]
-  for (const z of [w.front, w.rear])
-    for (const s of [-1, 1]) {
-      const x = s * (half(uOf(z)) * 0.97 - 0.02)
-      tyre.push(placed(new THREE.CylinderGeometry(w.r, w.r, w.width, seg), x, w.r, z, 0, 0, Math.PI / 2))
-      rim.push(placed(new THREE.CylinderGeometry(w.r * 0.66, w.r * 0.66, w.width + 0.02, seg), x, w.r, z, 0, 0, Math.PI / 2))
-      if (detail > 0)
-        for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2
-          rim.push(placed(new THREE.BoxGeometry(0.03, w.r * 0.62, 0.06), x + s * (w.width / 2 + 0.012), w.r + Math.cos(a) * w.r * 0.32, z + Math.sin(a) * w.r * 0.32, a, 0, 0))
-        }
-    }
-
-  const carbon: THREE.BufferGeometry[] = [
-    placed(new THREE.BoxGeometry(half(0.97) * 1.7, 0.04, 0.4), 0, 0.15, zOf(1) + 0.1),
-    placed(new THREE.BoxGeometry(half(0.03) * 1.6, 0.06, 0.35), 0, 0.2, zOf(0) - 0.05),
-  ]
-  if (spec.wing) {
-    const y = top(0.05) + 0.16
-    carbon.push(placed(new THREE.BoxGeometry(half(0.1) * 1.7, 0.04, 0.34), 0, y, zOf(0.04)))
-    for (const s of [-1, 1]) carbon.push(placed(new THREE.BoxGeometry(0.04, 0.2, 0.34), s * half(0.1) * 0.5, y - 0.1, zOf(0.04)))
-  }
-  const white = [-1, 1].map((s) => placed(new THREE.BoxGeometry(0.42, 0.07, 0.12), s * half(0.95) * 0.58, top(0.95) - 0.1, zOf(0.985) - 0.1))
-  const red = [placed(new THREE.BoxGeometry(half(0.03) * 1.5, 0.06, 0.06), 0, top(0.03) - 0.06, zOf(0.0) + 0.03)]
-
-  const parts = { paint, glass, tyre: merged(tyre), rim: merged(rim), carbon: merged(carbon), white: merged(white), red: merged(red) }
+  const parts = kind === 'tumbler' ? buildTumbler(detail) : isBike(kind) ? buildBike(kind, detail) : buildRoadCar(kind, detail)
   cache.set(key, parts)
   return parts
 }
 
-/** One of the built-in placeholder cars, painted. */
-function PlaceholderCar({ kind, colour, zone, glows, detail }: { kind: (typeof BUILT_IN)[number]; colour: string; zone: Zone; glows: Glows; detail: Detail }) {
+/** One of the built-in cars, painted. */
+function PlaceholderCar({ kind, colour, finish, rim, zone, glows, detail }: { kind: (typeof BUILT_IN)[number]; colour: string; finish: Finish; rim: string; zone: Zone; glows: Glows; detail: Detail }) {
   const parts = useMemo(() => buildCar(kind, detail), [kind, detail])
+  const paint = kind === 'tumbler' ? zone.armour : zone.paint(colour, isBike(kind) ? null : panelMap(kind), finish)
+  const list: [keyof CarParts, THREE.Material][] = [
+    ['paint', paint],
+    ['glass', zone.carGlass],
+    ['tyre', zone.tyre],
+    ['rim', rim ? zone.rimOf(rim) : zone.rim],
+    ['carbon', zone.carbon],
+    ['white', glows.white],
+    ['red', glows.red],
+    ['plastic', zone.plastic],
+    ['chrome', zone.chrome],
+    ['brake', zone.brake],
+    ['caliper', zone.paintRed],
+    ['amber', glows.amber],
+  ]
   return (
     <group>
-      <mesh geometry={parts.paint} material={zone.paint(colour)} />
-      <mesh geometry={parts.glass} material={zone.carGlass} />
-      <mesh geometry={parts.tyre} material={zone.tyre} />
-      <mesh geometry={parts.rim} material={zone.rim} />
-      <mesh geometry={parts.carbon} material={zone.carbon} />
-      <mesh geometry={parts.white} material={glows.white} />
-      <mesh geometry={parts.red} material={glows.red} />
+      {list.map(([k, mat]) => {
+        const g = parts[k]
+        return g ? <mesh key={k} geometry={g} material={mat} /> : null
+      })}
     </group>
   )
 }
@@ -236,7 +671,7 @@ class FileGuard extends Component<{ fallback: ReactNode; children: ReactNode }, 
 
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
-  const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} zone={zone} glows={glows} detail={detail} />
+  const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={isGlb(entry.model) ? entry.scale : 1}>
       {isGlb(entry.model) ? (

@@ -22,6 +22,7 @@ import { patchHouseLight, ROOM } from './houselight'
 import { setSkyTime, SKY, SKY_STATE, updateSky, WEATHER } from './sky'
 import { easeWeather, startWeather, tryWeather } from './weather'
 import { Rain } from './rain'
+import { BarTable, HandProps } from './balcony'
 import { WalkControls } from './walk'
 import { Links } from './links'
 import { CameraRig, Controls, ScreenFlight, TalkFraming } from './camera'
@@ -375,7 +376,13 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {/* Dust hanging in the light. */}
       {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
       <Rain count={q.rain} />
-      {mode === 'walk' && <WalkControls />}
+      <BarTable />
+      {mode === 'walk' && (
+        <>
+          <WalkControls />
+          <HandProps />
+        </>
+      )}
       <Controls />
       <CameraRig />
       <CleanCamera />

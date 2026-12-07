@@ -1,0 +1,206 @@
+import { ambientMuted } from '../lib/ambient'
+import type { Beat } from './balconystate'
+
+/**
+ * The terrace's small sounds, all made here in Web Audio, nothing to download
+ * and nothing to pay for: a soft sip and swallow, glass clink, ice, a pour
+ * that climbs in pitch as the glass fills, the lighter, a cigar cutter, a
+ * drag's crackle and the breath out, an ash tap, a flicked butt, and the
+ * item wheel's ticks. Its own AudioContext, like the ambient bed (which it
+ * follows for mute): never the microphone or the voice.
+ */
+
+let ctx: AudioContext | null = null
+let out: GainNode | null = null
+let hiss: AudioBuffer | null = null
+
+const MASTER = 0.9
+
+function ac(): { c: AudioContext; o: GainNode; n: AudioBuffer } | null {
+  if (typeof AudioContext === 'undefined' || ambientMuted()) return null
+  if (!ctx) {
+    try {
+      ctx = new AudioContext()
+    } catch {
+      return null
+    }
+    out = ctx.createGain()
+    out.gain.value = MASTER
+    const soft = ctx.createDynamicsCompressor()
+    soft.threshold.value = -18
+    soft.ratio.value = 3
+    out.connect(soft).connect(ctx.destination)
+    hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+    const d = hiss.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  }
+  if (ctx.state === 'suspended') void ctx.resume()
+  return out && hiss ? { c: ctx, o: out, n: hiss } : null
+}
+
+type Rig = { c: AudioContext; o: GainNode; n: AudioBuffer }
+
+/** A burst or swell of filtered noise: [from, to] is the filter sweep in Hz, gain shaped attack / hold / release. */
+function noise(r: Rig, at: number, dur: number, type: BiquadFilterType, f0: number, f1: number, q: number, peak: number, attack = 0.02, release = 0.08, wobble = 0) {
+  const src = r.c.createBufferSource()
+  src.buffer = r.n
+  src.loop = true
+  src.playbackRate.value = 0.8 + Math.random() * 0.4
+  const f = r.c.createBiquadFilter()
+  f.type = type
+  f.Q.value = q
+  f.frequency.setValueAtTime(f0, at)
+  f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur)
+  const g = r.c.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.linearRampToValueAtTime(peak, at + attack)
+  g.gain.setValueAtTime(peak, at + Math.max(attack, dur - release))
+  g.gain.linearRampToValueAtTime(0.0001, at + dur)
+  src.connect(f).connect(g).connect(r.o)
+  if (wobble > 0) {
+    const lfo = r.c.createOscillator()
+    const depth = r.c.createGain()
+    lfo.frequency.value = wobble
+    depth.gain.value = peak * 0.55
+    lfo.connect(depth).connect(g.gain)
+    lfo.start(at)
+    lfo.stop(at + dur + 0.05)
+  }
+  src.start(at, Math.random() * 1.5)
+  src.stop(at + dur + 0.05)
+}
+
+/** A ringing tone that dies away, with an optional pitch slide. */
+function tone(r: Rig, at: number, f0: number, f1: number, dur: number, peak: number, type: OscillatorType = 'sine') {
+  const o = r.c.createOscillator()
+  o.type = type
+  o.frequency.setValueAtTime(f0, at)
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, at + dur)
+  const g = r.c.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.exponentialRampToValueAtTime(peak, at + 0.004)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur)
+  o.connect(g).connect(r.o)
+  o.start(at)
+  o.stop(at + dur + 0.02)
+}
+
+const jitter = (v: number, k = 0.02) => v * (1 + (Math.random() - 0.5) * 2 * k)
+
+function clink(r: Rig, at: number, gain: number) {
+  for (const [f, d, g] of [
+    [2870, 0.55, 1],
+    [4210, 0.32, 0.6],
+    [6120, 0.18, 0.35],
+  ])
+    tone(r, at, jitter(f), jitter(f, 0.004), d, 0.07 * gain * g)
+  noise(r, at, 0.018, 'bandpass', 5200, 5200, 1.2, 0.05 * gain, 0.001, 0.01)
+}
+
+function ice(r: Rig, at: number, n: number, gain: number) {
+  for (let i = 0; i < n; i++) {
+    const t = at + i * (0.05 + Math.random() * 0.07)
+    noise(r, t, 0.02, 'highpass', 3200, 3200, 0.7, 0.05 * gain, 0.001, 0.012)
+    tone(r, t, jitter(3600, 0.08), jitter(3000, 0.08), 0.1, 0.035 * gain)
+  }
+}
+
+export function sfx(beat: Beat, v?: number): void {
+  const r = ac()
+  if (!r) return
+  const t = r.c.currentTime + 0.01
+  switch (beat) {
+    case 'sip':
+      // A slurp: band-passed noise that rises and wobbles, with a lip tick at the start.
+      noise(r, t, 0.46, 'bandpass', 1300, 2600, 2.4, 0.13, 0.08, 0.2, 17)
+      noise(r, t, 0.02, 'bandpass', 3000, 3000, 1.5, 0.05, 0.001, 0.01)
+      break
+    case 'swallow':
+      tone(r, t, 165, 92, 0.16, 0.2 * (v ?? 1))
+      noise(r, t, 0.14, 'lowpass', 420, 180, 0.8, 0.07 * (v ?? 1), 0.02, 0.1)
+      break
+    case 'clink':
+      clink(r, t, v ?? 1)
+      break
+    case 'ice':
+      ice(r, t, 2 + Math.floor(Math.random() * 2), 1)
+      break
+    case 'pourStart': {
+      // A stream into a glass: hiss on top, a gurgle underneath whose pitch climbs as the glass fills.
+      const d = v ?? 1.9
+      noise(r, t, d, 'bandpass', 2300, 3000, 1.1, 0.085, 0.18, 0.28, 11)
+      noise(r, t, d, 'lowpass', 900, 1100, 0.7, 0.07, 0.25, 0.3, 6)
+      const o = r.c.createOscillator()
+      const g = r.c.createGain()
+      o.type = 'sine'
+      o.frequency.setValueAtTime(230, t)
+      o.frequency.exponentialRampToValueAtTime(820, t + d)
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.linearRampToValueAtTime(0.03, t + 0.3)
+      g.gain.setValueAtTime(0.03, t + d - 0.25)
+      g.gain.linearRampToValueAtTime(0.0001, t + d)
+      const lfo = r.c.createOscillator()
+      const depth = r.c.createGain()
+      lfo.frequency.value = 8
+      depth.gain.value = 0.02
+      lfo.connect(depth).connect(g.gain)
+      o.connect(g).connect(r.o)
+      o.start(t)
+      lfo.start(t)
+      o.stop(t + d + 0.05)
+      lfo.stop(t + d + 0.05)
+      ice(r, t + 0.2, 2, 0.5)
+      break
+    }
+    case 'pourEnd':
+      noise(r, t, 0.12, 'bandpass', 1800, 900, 1.5, 0.04, 0.005, 0.1)
+      clink(r, t + 0.05, 0.5)
+      break
+    case 'cut':
+      noise(r, t, 0.05, 'highpass', 4200, 4200, 0.8, 0.07, 0.002, 0.03)
+      tone(r, t, 1900, 1500, 0.08, 0.05, 'triangle')
+      noise(r, t + 0.07, 0.03, 'highpass', 5000, 5000, 0.8, 0.04, 0.001, 0.02)
+      break
+    case 'lighter':
+      // Flint scrape, then the flame's soft hiss.
+      noise(r, t, 0.09, 'highpass', 2600, 4200, 0.9, 0.08, 0.005, 0.05)
+      noise(r, t + 0.1, 0.012, 'bandpass', 2400, 2400, 2, 0.14, 0.001, 0.008)
+      noise(r, t + 0.12, 0.7, 'highpass', 3800, 5200, 0.6, 0.04, 0.05, 0.4)
+      break
+    case 'lit':
+      noise(r, t, 0.25, 'bandpass', 900, 1800, 1.4, 0.04, 0.03, 0.15, 24)
+      break
+    case 'inhale': {
+      const d = Math.max(0.5, v ?? 1)
+      noise(r, t, d, 'bandpass', 700, 2100, 1.2, 0.075, d * 0.4, d * 0.35)
+      for (let i = 0; i < 6; i++) noise(r, t + Math.random() * d * 0.9, 0.012, 'bandpass', 1500 + Math.random() * 1500, 2000, 1.5, 0.045, 0.001, 0.008)
+      break
+    }
+    case 'exhale':
+      noise(r, t, v ?? 1.1, 'highpass', 700, 500, 0.6, 0.065, 0.1, 0.7)
+      noise(r, t, v ?? 1.1, 'lowpass', 1500, 600, 0.6, 0.04, 0.12, 0.7)
+      break
+    case 'ashfall':
+      noise(r, t, 0.03, 'highpass', 3000, 3000, 0.7, 0.03, 0.001, 0.02)
+      break
+    case 'flick':
+      noise(r, t, 0.03, 'bandpass', 2800, 2200, 1.2, 0.05, 0.001, 0.02)
+      break
+    case 'toss':
+      noise(r, t, 0.34, 'bandpass', 900, 280, 1, 0.07, 0.05, 0.2)
+      break
+    case 'tick':
+      tone(r, t, 1500, 1200, 0.03, 0.03)
+      break
+    case 'open':
+      noise(r, t, 0.22, 'bandpass', 500, 1800, 0.8, 0.035, 0.04, 0.12)
+      tone(r, t, 520, 880, 0.12, 0.025)
+      break
+    case 'close':
+      noise(r, t, 0.18, 'bandpass', 1500, 450, 0.8, 0.03, 0.03, 0.1)
+      break
+    case 'nope':
+      tone(r, t, 240, 190, 0.12, 0.04, 'triangle')
+      break
+  }
+}

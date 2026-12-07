@@ -73,6 +73,9 @@ function onAmbient(cb: () => void): () => void {
   return () => listeners.delete(cb)
 }
 
+/** For other small sounds in the room (the terrace's), which follow the same mute. */
+export const ambientMuted = (): boolean => current.muted
+
 export function useAmbient(): Setting {
   return useSyncExternalStore(onAmbient, () => current)
 }

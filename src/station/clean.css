@@ -57,6 +57,73 @@
   }
 }
 
+/* The countdown timer is only on the clean bar. */
+.st-timer {
+  display: none;
+}
+.station.is-clean .st-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  order: -1;
+}
+.st-timer button {
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.st-timer button:hover,
+.st-timer.on button {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.st-timer.done button {
+  color: #ffb454;
+  border-color: rgba(255, 180, 84, 0.5);
+  animation: st-wispr-pulse 1.2s ease-in-out infinite;
+}
+.st-timer .st-timer-reset {
+  padding: 4px 6px;
+}
+
+/* The button itself: an accent pill, so it reads at a glance among the mode tabs (and is how you get back out). */
+.st-mode .m-clean {
+  color: #8fe9ff;
+  border: 1px solid rgba(143, 233, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(34, 211, 238, 0.1);
+}
+.st-mode .m-clean::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+.st-mode .m-clean:hover {
+  background: rgba(34, 211, 238, 0.2);
+}
+.st-mode .m-clean.on {
+  color: #04121a;
+  background: #8fe9ff;
+}
+
+/* What is running, on the right under the slim bar: the same cards as Focus mode's column, over the room. */
+.station.is-clean .tk-focus {
+  top: 62px;
+  right: 24px;
+  max-height: calc(100vh - 86px);
+  background: rgba(10, 9, 16, 0.72);
+  backdrop-filter: blur(10px);
+}
+
 /* The chat has the whole left edge: no dock under it any more. */
 @media (min-width: 641px) {
   .station.is-clean .st-talk {

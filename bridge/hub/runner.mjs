@@ -115,7 +115,7 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
         cwd,
         model,
         effort,
-        maxTurns: 40,
+        maxTurns: 120,
         settingSources: [],
         permissionMode: 'default',
         mcpServers,

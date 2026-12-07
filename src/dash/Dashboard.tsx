@@ -25,6 +25,7 @@ import { Jobs } from './Jobs'
 import { Terminal } from './Terminal'
 import { Station } from '../station/Station'
 import { useStation } from '../station/stationStore'
+import { MoneyRail } from '../station/moneyrail'
 import { UsageChip } from './Usage'
 import { VoiceWave } from './VoiceWave'
 import { NeedsFeed } from './NeedsFeed'
@@ -80,6 +81,7 @@ function TopBar() {
       <div className="topbar-mid">
         <span className="crumb">{NAV.find((n) => n.id === view)?.label}</span>
         {looking ? <span className="state-pill state-busy">{`Camera: ${looking}`}</span> : <HandsToggle />}
+        <MoneyRail where="bar" />
       </div>
       {phone && (
         <div className="topbar-phone">
@@ -523,7 +525,7 @@ export function Dashboard({ onStart }: { onStart: () => void }) {
         </div>
       )}
       {!station && (
-        <div className={`dash ${inScreen ? 'dash-screen' : ''} ${prefs.navCollapsed ? 'nav-collapsed' : ''} ${prefs.needsCollapsed ? 'needs-collapsed' : ''} ${prefs.reducedMotion ? 'reduced' : ''} ${showBackdrop ? 'with-backdrop' : ''}`}>
+        <div className={`dash ${inScreen ? 'dash-screen' : ''} ${prefs.navCollapsed ? 'nav-collapsed' : ''} ${prefs.needsCollapsed ? 'needs-collapsed' : ''} view-${prefs.view} ${prefs.reducedMotion ? 'reduced' : ''} ${showBackdrop ? 'with-backdrop' : ''}`}>
           {showBackdrop && <Backdrop />}
           <TopBar />
           <NavRail />

@@ -38,3 +38,9 @@ bases/*/out/
 .env.*
 !.env.example
 backups/
+
+# Local Netlify folder
+.netlify
+
+# Real-estate lead lists: customer data, never committed (repo is public)
+bases/realestate/leads/

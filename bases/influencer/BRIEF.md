@@ -36,3 +36,6 @@ A character people follow because she's good: nine posts that look like one pers
 - Account logins never go in a file.
 
 2026-12-06: Name check rechecked again, unchanged (noaaldrin free?, no namesake found); waiting on Markus's name pick and signup test. Look run waits on Runway key and spend OK. Next runnable milestone: posting calendar.
+
+## From Markus
+- 2026-12-07: noop

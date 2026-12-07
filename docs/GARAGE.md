@@ -47,8 +47,10 @@ the garage is (`estate.tsx` discards it, and keeps plants out of the hall).
 | Vehicle bay | −6…+6, 3–25 | Polished dark concrete, two rows of car slots at ±3.4 m, a hero turntable at the end of the aisle, a lit lane line either side |
 | Display wall | −11 (left wall), 4–25 | Four lit glass cases with armour suits (amber back-light, cool top light), then a pegboard wall of tools |
 | Holographic workbench | +5.2…+11, 13–25 | Behind glass panels on studded rubber: a steel and carbon island with an arc-reactor ring set in the top and a hologram over it (rotating wire frames, scan grid, blueprint), a bench run along the wall, monitors |
-| Roll-up door | 0, 26 | Ribbed steel slats in a hazard-striped frame, a gap of cool night light under it, the motto sign above |
-| Ceiling | all | Steel trusses every 5.1 m, a dark roof deck, ducting, cable trays, strip lights, skylight panels |
+| Roll-up door | 0, 26 | Ribbed steel slats in a dark frame with a purple LED outline, the motto sign above, a red lamp by the keypad. It is **locked**: trying it (look at it in Walk, `E`) only shakes the slats for a second or two |
+| Ceiling | all | A black acoustic ceiling with one big luminous section of white panels over the aisle between dark beams (the Batcave roof), light bleeding out past its edges, sheets of light hanging from the gaps, purple LED coves along both walls, cable trays |
+| Entrance wall | −4…+6 either side of the portal | Two **wall switches** (LEDs, main lights) on the right of the portal, red roller cabinets, lockers |
+| Right wall | +11, 1–12 | Shelving in three bays with crates, tyres and helmets, alloy wheels on the wall above, extinguishers, a trolley jack |
 
 ## Lighting plan
 
@@ -63,16 +65,32 @@ for each one, in the house too). It is lit the way a game bakes it:
 2. **Emissive strips** (HDR, so bloom picks them up): cool white-blue tubes in
    four lines along the ceiling, amber LED coves on the display wall and the
    door frame, cyan around the bench and the arc reactor.
-3. **The floor** reflects the strips exactly: its shader ray-traces the
-   reflection of the ceiling strips (a handful of rectangles) with blur that
-   follows the floor's roughness, so the sheen stretches and fades the way
-   polished concrete does. Light pools (additive gradients) sit under each
-   fixture; dark blobs under each car stand in for ambient occlusion.
-4. **Haze:** soft cone light shafts under the strips and a little dust
-   drifting in them (High and Ultra).
-5. **No sun.** The hall's materials ignore the sun and moon (the house's
+3. **The floor is a real mirror** (High and Ultra, `garagereflect.ts`): the
+   garage is drawn once more from under the floor, into a half-resolution HDR
+   target that only the garage's own objects are drawn into (a layer), and the
+   floor's shader samples it, blurred by its roughness and faded by Fresnel.
+   Cars, the ceiling grid, the LED outlines' glow and the hologram all show in
+   it. On Low the shader ray-traces the ceiling's light panels instead. Light
+   pools (additive gradients) sit under each fixture; dark blobs under each car
+   stand in for ambient occlusion.
+4. **Light falloff and haze:** the walls take the light that falls on them (a
+   spill down from the ceiling, a blue wash up from the floor LEDs and a
+   purple one at the cove height, in the wall shader), the luminous section has
+   a halo bleeding past its edges and blooms, sheets of light hang from the gaps
+   between its beams, and a faint veil fills the hall (pale high up, purple at the
+   cove, blue low). Cone shafts under the side panels and drifting dust on
+   High and Ultra.
+5. **LEDs and the two switches.** Blue (car outlines, floor lines, baseboard)
+   and purple (ceiling coves, the hero turntable, the door outline) LEDs, plus
+   the amber and cyan accents, answer to the **LEDs** switch; the ceiling
+   panels, wall sconces, light curtains, pools and the probe's strength answer to
+   the **main lights** switch. They are on the wall right of the portal as you
+   walk in: look at one and press `E` (hint: "LEDs off", "main lights on"). The
+   levels ease over about half a second and are kept until the page reloads.
+   The hologram and arc reactor are devices, not lights, and stay on.
+6. **No sun.** The hall's materials ignore the sun and moon (the house's
    shader patch is switched off for them); only the exterior shell takes them.
-6. **Bloom and tone mapping** are the scene's own (`StationScene.tsx`).
+7. **Bloom and tone mapping** are the scene's own (`StationScene.tsx`).
 
 ## Materials
 
@@ -83,7 +101,9 @@ for each one, in the house too). It is lit the way a game bakes it:
 | Carbon fibre | plinths, island top, bench front, car accents | `garage_carbon_*`, 2×2 twill, clear-coated |
 | Rubber | the workbench's floor, tyres, threshold plate, cable runs | `garage_rubber_*`, studs |
 | Glass | cases, partitions, skylights, car windows | physical material: faint tint, strong reflection, no refraction pass |
-| Paint | cars, suits | physical material with clear coat |
+| Paint | cars, suits | physical material with clear coat; on the cars it carries a panel-line map (doors, hood, boot, handles) and baked ambient occlusion in the vertex colours (dark under the car and inside the wheel arches) |
+| Armour | the Tumbler | near-black satin physical material |
+| Painted steel | roller cabinets, extinguishers, jerrycans | physical material, red and yellow |
 
 The four texture sets are made by `tools/textures/garage.py` (4096-class
 detail through 2048 px tiles repeated on the surfaces: 2048 on Ultra, 1024 on
@@ -95,9 +115,9 @@ High, 512 on Low) and tile seamlessly.
 |---|---|---|---|
 | Textures | 512 | 1024 | 2048 |
 | Light probe | 64 | 128 | 256 |
-| Floor reflection | soft sheen only | strips traced | strips traced, finer |
+| Floor reflection | strips traced (no mirror) | mirror at 45 % resolution | mirror at 60 % resolution |
 | Light shafts / dust | none | 6 / 60 | 12 / 140 |
-| Car and suit detail | low poly | mid | full |
+| Car and suit detail | 36 stations × 20 sides, 5-spoke rims | 60 × 30, 10 spokes, brakes | 84 × 42 |
 | Hologram | rings only | + wire frames | + blueprint, scan lines |
 
 All of it sits behind the camera from the desk, so it is frustum-culled
@@ -121,7 +141,7 @@ changes when you swap a car.
 }
 ```
 
-- `model`: `coupe`, `supercar` or `suv` (placeholders), **or** a URL such as
+- `model`: `coupe`, `supercar`, `suv` or `tumbler` (the armoured car on the hero turntable), **or** a URL such as
   `/garage/models/my-car.glb` (put the file in `public/garage/models/`). A
   glb that can't load falls back to the coupe. Optional `scale` and `lift`
   (metres) for a glb.
@@ -146,8 +166,12 @@ shows its label.
 | File | Role |
 |---|---|
 | `layout.ts` | `GARAGE` (the hall's box and portal), `garageWalkable`, `SOLIDS` |
-| `garage.ts` | cars.json: types, defaults, loading; the light strips; quality table; the portal cut and the shared open flag |
-| `garage.tsx` | The hall: shell, floor, trusses, strips, zones, probes, haze, hologram |
-| `garagecars.tsx` | The placeholder car models (lofted bodies), the armour suits, glb swap |
+| `garage.ts` | cars.json: types, defaults, loading; the light strips; the switches and their levels (`LIGHTS`); the door's rattle clock; quality table; the portal cut and the shared open flag |
+| `garageroom.tsx` | The hall as a component: ceiling and its halo, haze, light curtains, LED outlines, sconces, the locked door, switch labels, hologram, the floor mirror and the easing of the lights |
+| `garagehall.ts` | The fixed architecture as merged meshes: shell, LED coves, pilasters, switches, door frame, display and tool walls, bench, shelving and other props |
+| `garagemats.ts` | The PBR materials per zone, the wall light shader, the glows, the polished floor shader |
+| `garagereflect.ts` | The floor mirror: the mirrored camera and its target |
+| `garagecars.tsx` | The built-in cars (lofted bodies with arches, panel lines and AO; wheels; the Tumbler), the armour suits, glb swap |
+| `cinegrade.ts` | Clean view's colour grade, bluer and more violet in the shadows while the camera is inside the hall |
 | `tools/textures/garage.py` | The four PBR texture sets |
 | `public/garage/cars.json` | What stands where |

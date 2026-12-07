@@ -11,7 +11,9 @@ import { GARAGE, hallToWorld } from './layout'
 
 // ---------------------------------------------------------------- cars.json
 
-export type CarEntry = { model: string; colour: string; pos: [number, number]; rotation: number; label: string; scale: number; lift: number }
+export type Finish = 'gloss' | 'satin' | 'matte'
+/** `finish` is the paint (gloss with clear coat, satin, or matte), `rim` the wheels' colour ('' is bright silver). */
+export type CarEntry = { model: string; colour: string; pos: [number, number]; rotation: number; label: string; scale: number; lift: number; finish: Finish; rim: string }
 export type CaseEntry = { colour: string; label: string }
 export type GarageData = { motto: string; cars: CarEntry[]; cases: CaseEntry[] }
 
@@ -23,7 +25,25 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const objects = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object') : [])
 
 /** A model is one of the built-in placeholders, or a .glb served from this site. */
-export const BUILT_IN = ['coupe', 'supercar', 'suv'] as const
+export const BUILT_IN = ['coupe', 'supercar', 'suv', 'tumbler', 'sedan', 'gt', 'hyper', 'pickup', 'supermoto', 'naked'] as const
+/** Floor footprint of each built-in, [across, along] in metres: its LED outline, shadow and what stops you walking through it. */
+export const FOOTPRINT: Record<string, [number, number]> = {
+  coupe: [2.3, 5.0],
+  supercar: [2.5, 5.2],
+  suv: [2.5, 5.4],
+  tumbler: [3.2, 5.6],
+  sedan: [2.4, 5.5],
+  gt: [2.4, 5.2],
+  hyper: [2.5, 5.3],
+  pickup: [2.8, 6.4],
+  supermoto: [1.1, 2.5],
+  naked: [1.1, 2.5],
+}
+export const footprint = (c: Pick<CarEntry, 'model' | 'scale'>): [number, number] => {
+  const f = FOOTPRINT[c.model] ?? [2.5, 5.4]
+  return [f[0] * c.scale, f[1] * c.scale]
+}
+const FINISHES: readonly string[] = ['gloss', 'satin', 'matte']
 export const isGlb = (model: string) => model.startsWith('/') && !model.startsWith('//') && model.toLowerCase().endsWith('.glb')
 
 /** The file, read defensively: whatever is wrong with an entry, the garage still draws. */
@@ -40,6 +60,8 @@ export function parseGarage(raw: unknown): GarageData {
       label: str(c.label, 'Car'),
       scale: clamp(num(c.scale, 1), 0.1, 10),
       lift: clamp(num(c.lift, 0), -2, 2),
+      finish: (FINISHES.includes(c.finish as string) ? c.finish : 'gloss') as Finish,
+      rim: typeof c.rim === 'string' && /^#[0-9a-f]{6}$/i.test(c.rim.trim()) ? c.rim.trim() : '',
     }
   })
   const cases = objects(o.cases).map((c): CaseEntry => ({ colour: str(c.colour ?? c.color, ''), label: str(c.label, 'Suit') }))
@@ -107,7 +129,7 @@ export const CRATES: [number, number, number][] = [
 ]
 
 /** The far end fades to black from here (metres in) over this far: the Batcave's deep dark. */
-export const FAR_DARK = { from: 18.5, span: 7.5, floor: 0.035 }
+export const FAR_DARK = { from: 19, span: 7, floor: 0.2 }
 
 /** The suit cases along the left wall (metres in) and the tool wall after them. */
 export const CASES = [5.6, 10.2, 14.8, 19.4]
@@ -116,6 +138,23 @@ export const TOOLS = { deep: 23.5, width: 4.4 }
 export const BENCH = { right0: 5.2, right1: 10.8, deep0: 13.2, deep1: 25.3, island: [8.0, 19.2] as [number, number] }
 export const HERO: [number, number] = [0, 22.2]
 export const DOOR = { half: 4, h: 5.6 }
+
+/** The two wall switches by the entrance (hall-local right, height): LEDs (blue, purple, amber, cyan accents) and the main lights (ceiling, sconces, haze). */
+export const SWITCHES = [
+  { kind: 'led', label: 'LEDs', right: 4.55, y: 1.35 },
+  { kind: 'main', label: 'main lights', right: 5.35, y: 1.35 },
+] as const
+export type SwitchKind = (typeof SWITCHES)[number]['kind']
+
+/** What is on: `led` and `main` ease towards `ledTo` and `mainTo` (garageroom.tsx), the switches set the targets. */
+export const LIGHTS = { main: 1, led: 1, mainTo: 1, ledTo: 1 }
+export function toggleLights(kind: SwitchKind) {
+  if (kind === 'main') LIGHTS.mainTo = LIGHTS.mainTo > 0.5 ? 0 : 1
+  else LIGHTS.ledTo = LIGHTS.ledTo > 0.5 ? 0 : 1
+}
+
+/** The far door is locked: trying it only shakes it. `at` is the clock time (seconds) of the last try. */
+export const DOOR_TRY = { at: -1e9 }
 
 /** Where the cars are, in the world, and what they are called: for looking at one walking. Filled by garage.tsx. */
 export const CAR_SPOTS: { x: number; z: number; label: string }[] = []

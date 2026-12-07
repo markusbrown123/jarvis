@@ -129,7 +129,9 @@ export async function buildLive(id) {
     save({ id, live: { ...(l.live ?? {}), name: netlifyName, missing } })
     return { missing }
   }
-  build(b, { mode: 'live', outDir: dir, kit: { url: kit().url, site: l.client.id } })
+  // The package set on the client's kit record (bases/sites/kit/tools/ship.mjs writes it) decides whether the site carries the assistant and booking; none set means the form only.
+  const pkg = c.features ? { features: c.features, bookingUrl: c.site?.booking?.url, bookingLabel: c.site?.booking?.label } : {}
+  build(b, { mode: 'live', outDir: dir, kit: { url: kit().url, site: l.client.id, ...pkg } })
   // The copy check from the website skills, when this Mac has them (~/auto).
   const checker = join(homedir(), 'auto/.claude/skills/local-service-copy/scripts/copy-check.mjs')
   const copy = existsSync(checker) ? spawnSync(process.execPath, [checker, dir], { encoding: 'utf8', timeout: 60000 }).stdout.trim().split('\n').at(-1) : 'copy check not available here'

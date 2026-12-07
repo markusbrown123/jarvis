@@ -3,6 +3,7 @@ import { useFrame, useLoader } from '@react-three/fiber'
 import { MeshReflectorMaterial, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { TOUCH, type Graphics } from '../hub/client'
+import { SlidingDoor } from './balcony'
 import { reactorState } from './shared'
 import { useStation } from './stationStore'
 import { HOUSE } from './layout'
@@ -428,6 +429,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       )}
       {cliff && nodes.cliff && show('cliff') && cliff.map((g, i) => <mesh key={`cliff${i}`} geometry={g} {...at(nodes.cliff)} material={mats.cliff} />)}
       {nodes.glass && <mesh geometry={nodes.glass.geometry} {...at(nodes.glass)} material={mats.glass} renderOrder={5} />}
+      <SlidingDoor glass={mats.glass} />
       {led && nodes.led_warm && <mesh geometry={led.low} {...at(nodes.led_warm)} material={mats.led} />}
       {led && nodes.led_warm && inside && <mesh geometry={led.high} {...at(nodes.led_warm)} material={mats.led} />}
       {nodes.emit_stage && <mesh geometry={nodes.emit_stage.geometry} {...at(nodes.emit_stage)} material={mats.edge} />}

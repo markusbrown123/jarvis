@@ -27,6 +27,7 @@ import { randomInt } from 'node:crypto'
 import * as hub from './store.mjs'
 import { saveReceipt } from './expenses.mjs'
 import { logTurn } from './memory.mjs'
+import { holdPollerLock } from './pollerlock.mjs'
 
 const FILE = join(hub.DATA_DIR, 'phone.json')
 const TG = process.env.TELEGRAM_API_BASE ?? 'https://api.telegram.org'
@@ -97,6 +98,37 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * start({ makeChat, transcribe, speak }) — makeChat() returns { ask(text) }
  * for the phone conversation; transcribe/speak are the ElevenLabs helpers.
  */
+
+/** Telegram HTML: the action first, then what happened, with room to breathe. */
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+export function formatForTelegram({ title, message, urgent = false }) {
+  const lines = String(message ?? '').replace(/\r/g, '').split('\n')
+  const actions = []
+  const rest = []
+  for (const raw of lines) {
+    const m = raw.match(/^\s*NEED:\s*(.*)$/i)
+    if (m) actions.push(m[1].replace(/\s*::\s*/, '\n'))
+    else rest.push(raw)
+  }
+  const inline = (t) =>
+    esc(t)
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+      .replace(/^\s*#{1,6}\s*(.+)$/, '<b>$1</b>')
+      .replace(/^\s*[-*]\s+/, '• ')
+  const body = rest
+    .map(inline)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^(•[^\n]*)\n(?=•)/gm, '$1\n')
+    .trim()
+  const out = []
+  if (title && title !== 'JARVIS') out.push(`${urgent ? '🚨 ' : ''}<b>${esc(title)}</b>`)
+  if (actions.length) out.push(`▶ <b>Your action</b>\n${actions.map((a) => inline(a)).join('\n\n')}`)
+  if (body) out.push(actions.length ? `<b>Details</b>\n${body}` : body)
+  return out.join('\n\n──────────\n\n')
+}
+
 export function startPhone({ makeChat, transcribe, speak }) {
   const tgToken = () => secret('TELEGRAM_BOT_TOKEN', 'jarvis-telegram')
   const poUser = () => secret('PUSHOVER_USER_KEY', 'jarvis-pushover-user')
@@ -133,10 +165,19 @@ export function startPhone({ makeChat, transcribe, speak }) {
   }
 
   /** Text to the paired chat. Long text is split; quiet hours send silently. */
-  async function sendText(text, { silent = false } = {}) {
+  async function sendText(text, { silent = false, html = false } = {}) {
     if (!cfg.chatId) throw new Error('No phone is paired')
     for (let i = 0; i < text.length; i += 3900) {
-      await tg('sendMessage', { chat_id: cfg.chatId, text: text.slice(i, i + 3900), disable_notification: silent })
+      const chunk = text.slice(i, i + 3900)
+      if (html) {
+        try {
+          await tg('sendMessage', { chat_id: cfg.chatId, text: chunk, parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: silent })
+          continue
+        } catch {
+          /* bad markup: send it plain below */
+        }
+      }
+      await tg('sendMessage', { chat_id: cfg.chatId, text: html ? chunk.replace(/<[^>]+>/g, '') : chunk, disable_notification: silent })
     }
     lastOutbound = Date.now()
     publish()
@@ -183,7 +224,7 @@ export function startPhone({ makeChat, transcribe, speak }) {
     const silent = !urgent && inQuietHours()
     if (cfg.chatId && tgToken()) {
       try {
-        await sendText(`${urgent ? '🚨 ' : ''}${title === 'JARVIS' ? '' : `${title}\n`}${message}`, { silent })
+        await sendText(formatForTelegram({ title, message, urgent }), { silent, html: true })
         sent.push('telegram')
       } catch (err) {
         lastError = err.message
@@ -347,6 +388,13 @@ export function startPhone({ makeChat, transcribe, speak }) {
         await sleep(10000)
         continue
       }
+      // Another bridge on this Mac is already polling this bot: wait for it to
+      // go rather than make both lose their requests.
+      if (!holdPollerLock()) {
+        lastError = 'another JARVIS process on this Mac is polling Telegram'
+        await sleep(15000)
+        continue
+      }
       try {
         if (!botName) {
           botName = (await tg('getMe', {})).username ?? null
@@ -367,7 +415,8 @@ export function startPhone({ makeChat, transcribe, speak }) {
       } catch (err) {
         lastError = err.message
         if (!warned) {
-          hub.activity({ source: 'phone', project: 'jarvis', title: `Telegram unreachable: ${err.message}`, level: 'warn' })
+          const other = /terminated by other getUpdates|Conflict/i.test(err.message)
+          hub.activity({ source: 'phone', project: 'jarvis', title: other ? 'Telegram: another copy of JARVIS (or another bot instance elsewhere) is polling this bot' : `Telegram unreachable: ${err.message}`, level: 'warn' })
           warned = true
         }
         publish()
@@ -414,7 +463,7 @@ export function startPhone({ makeChat, transcribe, speak }) {
         for (const i of Object.values(s.items)) {
           if (i.state !== 'open' || !['P1', 'P2'].includes(i.priority)) continue
           if (reportedOnce(`item:${i.id}`)) continue
-          void notify({ title: `Needs you: ${i.title}`, message: [i.why, i.instructions].filter(Boolean).join('\n\n').slice(0, 1500) })
+          void notify({ title: `Needs you: ${i.title}`, message: [i.instructions && `NEED: ${i.instructions}`, i.why].filter(Boolean).join('\n\n').slice(0, 1500) })
         }
       }
     })

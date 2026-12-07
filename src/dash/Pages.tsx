@@ -133,16 +133,17 @@ function StatRow({ name, s, target }: { name: string; s: Stat; target: string })
 /** The music sync switch (lib/musicsync.ts); once on, a beat dot and the tempo sit in the corner (ui/BeatDock.tsx). Off by default. */
 const MUSIC_STATUS: Record<MusicStatus, string> = {
   off: 'Off.',
-  muted: 'No tab audio shared and the microphone is muted: turn it on (M) or share a tab.',
+  muted: 'No tab audio shared and the microphone is muted: turn it on (M), share a tab, or let music use the microphone.',
   opening: 'Opening the microphone…',
+  denied: 'The browser is blocking the microphone: allow it from the address bar.',
   blocked: 'The audio engine is asleep: click anywhere.',
   paused: 'Paused while you or JARVIS are talking.',
-  quiet: 'Listening: nothing playing.',
+  quiet: 'No audio heard: play something, or share the tab it is playing in.',
   listening: 'Listening.',
 }
 
 function MusicSyncPanel() {
-  const { on, hidden, status, bpm, note, setOn, setHidden } = useMusicSync()
+  const { on, hidden, mic, status, bpm, note, setOn, setHidden, setMic } = useMusicSync()
   return (
     <section className="card">
       <header className="card-head">
@@ -156,6 +157,9 @@ function MusicSyncPanel() {
         <div className="field-row">
           <button className="btn" onClick={() => void shareAudio()}>
             Share tab audio…
+          </button>
+          <button className="btn" onClick={() => setMic(!mic)} title="Lets music listen through the microphone even while JARVIS's own mic is muted">
+            {mic ? 'Music may use the mic while muted: on' : 'Let music use the mic while muted'}
           </button>
           {hidden && (
             <button className="btn" onClick={() => setHidden(false)}>
