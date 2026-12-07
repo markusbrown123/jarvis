@@ -24,7 +24,7 @@ Each model has a shortest clip it will generate (Seedance 4s, Kling 3s, Runway 2
 | ffmpeg Ken Burns (control), synthetic demo frames | 0.955 | 0.906 | 1.9x | 0 | measured (re-scored 2026-11-11) |
 | ffmpeg Ken Burns (control), **real photos** (Penfield House test set) | 0.989 | 0.346 | 2.5x | 0 | measured 2026-11-11 |
 | Runway Gen-4 Turbo, **real photos** (Penfield, shots 1/3/4 only) | 0.886 (0.862-0.924) | 0.231 (control, same 3 shots: 0.186) | 1.3x | 0 | measured 2026-12-06, $0.75 actually spent |
-| Higgsfield Kling o3 start/end frame (pro, 5 s), **real photos** (Ridge Rd, 9 clips scored of 10 bought) | 0.921 (0.795-0.972) | 0.40 | 1.2-2.2x | 8 of 9 ("ends off-photo"; 1 also "opens off-photo") | measured 2026-12-06 at full-frame SSIM; at 128 px 6 of 9 land at 0.97+ (see below). 62.5 credits = $3.06 |
+| Higgsfield Kling o3 start/end frame (pro, 5 s), **real photos** (Ridge Rd, 9 clips scored of 10 bought) | 0.921 (0.795-0.972) | 0.40 | 1.2-2.2x | 8 of 9 ("ends off-photo"; 1 also "opens off-photo") | measured 2026-12-06 at full-frame SSIM; at 128 px 5 of 9 land at 0.97+ (see below). 62.5 credits = $3.06 |
 | Seedance 2.0 Fast | — | — | — | — | simulated — no key |
 | Kling 3.0 Pro | — | — | — | — | simulated — no key |
 | Runway Gen-4 Turbo | — | — | — | — | simulated — no key |
@@ -103,4 +103,4 @@ How to read it:
 - **Opening SSIM 0.92 mean vs Runway's 0.886** is not like-for-like (different photos, and Kling has the photo as its first frame by design); t-01 (0.795) is the outlier, a visible zoom-in on the facade.
 - **Cost.** 10 clips bought = 62.5 credits = $3.06 (balance 554.8 -> 492.3, matches the ledger). $0.31 per 5 s clip against Runway's $0.15 per 3 s with no end frame; per second of finished walkthrough Kling is about $0.061 vs Runway $0.05, and only Kling delivers a room-to-room move.
 - **Not yet answered:** Markus's eyes on the clips (do the moves read as one walk, does the room stay the room). These numbers say the clips are smooth and mostly land; they cannot say they look good. Cut for him: `out/ridge-rd/cut-kling/walkthrough-16x9-draft.mp4`.
-- **Suggested change, not made:** the closing check should compare at low resolution (or after aligning), otherwise it flags nine good clips of nine. Left alone because it changes the QC contract that `tests/` pins; say if you want it.
+- **Suggested change, not made:** the closing check should compare at low resolution (or after aligning), otherwise it flags clips that are the right room with a small framing shift. Left alone because it changes the QC contract that `tests/` pins; say if you want it.
