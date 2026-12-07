@@ -33,6 +33,7 @@ import { IntroFlight } from './intro'
 import { Estate, Grounds } from './estate'
 import { Garage } from './garageroom'
 import { WallArt } from './wallart'
+import { RealArt } from './art'
 import { useStation } from './stationStore'
 import { renderStats, useRenderCap } from './renderbudget'
 
@@ -435,6 +436,9 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       <Terrace />
       <ConsoleGuard what="wall art">
         <WallArt graphics={graphics} />
+      </ConsoleGuard>
+      <ConsoleGuard what="real art">
+        <RealArt />
       </ConsoleGuard>
       {mode === 'walk' && (
         <>

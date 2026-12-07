@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { Blob } from './floor'
 import { HOUSE, SCULPTURES } from './layout'
-import { paintToyFace, PIECES, type FrameName, type Piece } from './artwork'
+import { paintToyFace, PIECES as DRAWN, type FrameName, type Piece } from './artwork'
+import { REPLACED } from './artplan'
 import { useStation } from './stationStore'
 
 /**
@@ -16,6 +17,8 @@ import { useStation } from './stationStore'
  */
 
 const R = HOUSE.r
+/** The drawn pieces still hung: the ones Markus's own (art.tsx) have not taken the place of. */
+const PIECES = DRAWN.filter((p) => !REPLACED.includes(p.id))
 const PPM: Record<Graphics, number> = { low: 300, high: 460, ultra: 640 }
 
 type Style = { bar: string; liner: string; mat: string; matW: number; barW: number; metal: number; rough: number }
