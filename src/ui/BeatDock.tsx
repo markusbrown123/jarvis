@@ -34,7 +34,7 @@ export function MusicButton() {
     let raf = 0
     const draw = () => {
       raf = requestAnimationFrame(draw)
-      const k = floorBeat.live ? floorBeat.flash : 0
+      const k = floorBeat.live ? floorBeat.pulse : 0
       if (dot.current) {
         dot.current.style.opacity = String(0.35 + 0.65 * k)
         dot.current.style.transform = `scale(${1 + 0.6 * k})`

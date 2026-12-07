@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
 import { DECK_TOP, ZONES } from './layout'
-import { padDrive } from './beatdrive'
+import { beatPulse } from './beatdrive'
 import { useStation, type StationEvent } from './stationStore'
 
 /**
@@ -89,7 +89,7 @@ export function ZoneLight() {
       // Attention and errors keep a zone visibly lit even when idle.
       const want = !zm ? 0 : zm.state === 'active' ? 0.35 + zm.level * 0.65 : zm.state === 'attention' ? 0.45 : zm.state === 'error' ? 0.25 : zm.state === 'unavailable' ? 0 : 0.08
       shown.current[i] += (want - shown.current[i]) * Math.min(1, dt * 2)
-      u.uZoneLevel.value[i] = shown.current[i] + padDrive(Math.hypot(z.pos[0], z.pos[2])) * 1.1
+      u.uZoneLevel.value[i] = shown.current[i] + beatPulse() * 1.1
       const f = since(events, z.id, ['fail'], now)
       const errorGlow = zm?.state === 'error' ? 0.18 + 0.12 * Math.sin(state.clock.elapsedTime * 2) * (reduced ? 0 : 1) : 0
       u.uZoneFlash.value[i] = Math.max(errorGlow, f >= 0 && f < 2 ? 1 - f / 2 : 0)

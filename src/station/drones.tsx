@@ -6,7 +6,6 @@ import { useHub } from '../hub/client'
 import { CHAIR, DECK_TOP, FOUNDRY, STATUS, ZONE, ZONES, type ZoneId } from './layout'
 import { plated } from './metal'
 import { reactorState } from './shared'
-import { beatFlash, beatKick } from './beatdrive'
 import { useStation, type StationEvent } from './stationStore'
 
 /**
@@ -52,7 +51,6 @@ import { useStation, type StationEvent } from './stationStore'
 type V3 = THREE.Vector3
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const G = 9.81
-const WHITE = new THREE.Color('#ffffff')
 
 const DOCK_R = 7.25
 const DOCK_DEG = [-27, -16, -5, 5, 16, 27]
@@ -752,11 +750,7 @@ export function Drones() {
       d.spin += ((next ? 1 : 0) - d.spin) * Math.min(1, dt * 3)
 
       const o = kit[idx]
-      // With music on, each drone hops and swells on the beat, so it can be seen from the seat.
-      const hop = beatKick()
       o.root.position.copy(d.pos)
-      o.root.position.y += hop * 0.34
-      o.tilt.scale.setScalar(1 + hop * 0.24)
       o.tilt.quaternion.copy(d.quat)
       // The gimbal: pan and tilt the camera onto its subject, within its travel.
       o.root.updateMatrixWorld(true)
@@ -771,9 +765,7 @@ export function Drones() {
       o.rotors.forEach((r, k) => (r.rotation.y += (k === 1 || k === 2 ? -1 : 1) * rate * dt))
       // Spinning props are a blur: the blades fade and a disc shows instead.
       const lit = d.cargo ?? d.beam ?? reactorState().color
-      // With music on, every LED strobes white on the beat (the same clock as the floor pads).
-      const beat = beatFlash()
-      fleets[d.kind].set(d.kind === 'quad' ? idx : idx - 6, d.spin, tmp.c.copy(lit).lerp(WHITE, beat * 0.7).multiplyScalar((d.spin > 0.1 ? 3.5 : 1.2) * (1 + beat * 5)))
+      fleets[d.kind].set(d.kind === 'quad' ? idx : idx - 6, d.spin, tmp.c.copy(lit).multiplyScalar(d.spin > 0.1 ? 3.5 : 1.2))
       const carrying = Boolean(d.cargo) && !d.legs.some((l) => l.kind === 'hold' && l.act === 'pick') && d.legs.some((l) => l.kind === 'hold' && l.act === 'drop')
       o.packet.visible = carrying
       if (carrying && d.cargo) {

@@ -7,7 +7,7 @@ import { COL, motion, reactorState, typing } from './shared'
 import { useStation } from './stationStore'
 import { BASE, CONSOLE_R, DECK_TOP } from './layout'
 import { Blob } from './floor'
-import { padDrive } from './beatdrive'
+import { beatPulse } from './beatdrive'
 import { DeskScreens } from './monitors'
 
 /**
@@ -31,6 +31,7 @@ import { DeskScreens } from './monitors'
  */
 
 const MODEL = '/station/console.glb'
+const BEAT_TINT = new THREE.Color('#ffffff')
 const BAKED = ['desk', 'dais', 'chair'] as const
 
 /** One baked texture set — colour, ORM, normal — at the quality's size. */
@@ -97,7 +98,6 @@ export function Console({ graphics }: { graphics: Graphics }) {
   const errMat = useMemo(() => new THREE.MeshBasicMaterial({ color: COL.red, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }), [])
   const waveMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#b9f5d0', toneMapped: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), [])
   const keys = useMemo(() => new THREE.MeshBasicMaterial({ map: keyboardTexture(), color: '#7cc8ff', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
-  const clean = useStation((st) => st.clean && st.intro === 'done')
   const light = useRef<THREE.PointLight>(null)
   const wave = useRef<THREE.Mesh>(null)
   const col = useMemo(() => new THREE.Color('#7c8bff'), [])
@@ -161,14 +161,14 @@ export function Console({ graphics }: { graphics: Graphics }) {
     const lift = v.level * 1.6
     // Pointed at from across the room: the desk's light comes up to say "here".
     v.hot += ((useStation.getState().deskHover ? 1 : 0) - v.hot) * Math.min(1, dt * 8)
-    // With music on, the desk's light lines and the light over it pump on every beat: the part of the floor that is in view from the chair.
-    const beat = padDrive(BASE)
+    // With music on, the desk's light lines and the light over it pulse on the beat, with a gentle tint towards white.
+    const beat = beatPulse()
     strip.color.copy(col).multiplyScalar(1.5 + lift + v.hot * 1.2 + beat * 4)
     ring.color.copy(col).multiplyScalar(1.9 + lift + v.hot * 1.6 + beat * 6)
     glass.emissive.copy(col)
     glass.emissiveIntensity = 0.04 + v.level * 0.1
     if (light.current) {
-      light.current.color.copy(col)
+      light.current.color.copy(col).lerp(BEAT_TINT, beat * 0.25)
       light.current.intensity = 6 + v.level * 18 + (st.busy ? 4 : 0) + beat * 30
     }
     // Needs input: the desk's two holo pads go amber and pulse.
@@ -215,8 +215,8 @@ export function Console({ graphics }: { graphics: Graphics }) {
         <cylinderGeometry args={[CONSOLE_R - 0.25, CONSOLE_R - 0.25, 1.4, 24]} />
         <meshBasicMaterial visible={false} />
       </mesh>
-      {/* Clean view: the monitors go dark, no pages on them. */}
-      <DeskScreens mounts={clean ? [] : mounts} />
+      {/* The monitors stay up in every view, Clean view and music sync included. */}
+      <DeskScreens mounts={mounts} />
     </group>
   )
 }

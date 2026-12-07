@@ -1,14 +1,15 @@
 import { create } from 'zustand'
 import { closeMusicMic, openMusicMic, peekMic, peekMusicMic } from './audio'
-import { BeatTracker, type Bands } from './beat'
+import { BeatTracker } from './beat'
 import { useStore } from '../store'
 
 /**
- * Music for the floor pads and the drones: listens to whatever Markus is
- * playing, keeps a beat clock locked to it, and publishes `floorBeat` for the
- * station to read each frame (station/beatdrive.ts): the bass, mid and high
- * hits for the pads, and a kick on every beat (stronger on the first of the
- * bar) that the pads and the drones' lights are locked to.
+ * Music for the floor pads and the room's lights: listens to whatever Markus
+ * is playing, keeps a beat clock locked to it, and publishes `floorBeat` for
+ * the station to read each frame (station/beatdrive.ts): one pulse, 0..1, with
+ * a quick attack and a smooth decay on every beat, the one count of each bar
+ * strongest and 2, 3 and 4 softer. Nothing else moves: no furniture, no
+ * screens, no scene changes.
  *
  * On by default, and fully automatic: one switch, no tempo to type. The
  * preferred source is a tab's (or the system's) audio, which he shares with
@@ -22,9 +23,9 @@ import { useStore } from '../store'
  * The tempo (60 to 200) and the beat's phase are found from the kick and
  * bass (40 to 150 Hz) and followed as the music drifts; nothing counts as a
  * beat until those kicks have repeated at a steady tempo for several seconds
- * (beat.ts), so typing, a knock or a voice does not start it. The pads and
- * lights follow the kick through a quarter-beat clock; the highs stay with the
- * outer pads. It stands down while he talks to JARVIS, while JARVIS answers
+ * (beat.ts), so typing, a knock or a voice does not start it. The pulse rides
+ * the quarter-beat clock; which beat is the one is the one the kicks land on
+ * hardest, counted bar by bar. It stands down while he talks to JARVIS, while JARVIS answers
  * (his own voice is not music), while the mic is muted and while Option is
  * held, and ignores the instant of every key press; the pulses fade out.
  */
@@ -118,16 +119,11 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
   },
 }))
 
-/** What the pads and drones read every frame. All 0..1; `live` is false once everything has faded out. */
+/** What the pads and lights read every frame. All 0..1; `live` is false once everything has faded out. */
 export const floorBeat = {
   live: false,
-  bass: 0,
-  mid: 0,
-  high: 0,
-  /** A kick on every beat, falling away through the beat. */
-  kick: 0,
-  /** The same beat, sharper: for lights. */
-  flash: 0,
+  /** The beat as a pulse: a quick rise on the beat, a smooth fall after it. 1 on the one count of the bar, softer on 2, 3 and 4. */
+  pulse: 0,
   /** The beat just fired, for the indicator. */
   beats: 0,
   /** How loud the input is right now, 0..1, for the live meter. */
@@ -266,12 +262,18 @@ let graceUntil = 0
 let flatFor = 0
 /** The music microphone is being opened afresh because it went dead: still "no audio heard", not "opening". */
 let reopening = false
-const target: Bands = { bass: 0, mid: 0, high: 0 }
-const shown: Bands = { bass: 0, mid: 0, high: 0 }
-const KEYS = ['bass', 'mid', 'high'] as const
-/** What the beat leaves of itself over one whole beat, as a rate: e^-5 at the next beat. */
-const KICK_FALL = 5
-const FLASH_FALL = 9
+/** How strongly each count of the bar lands, from the one. */
+const ACCENT = [1, 0.45, 0.6, 0.45]
+/** The pulse leaves this much of itself by the next beat (e^-DECAY) and takes this long to rise (seconds). */
+const DECAY = 3.5
+const ATTACK = 0.025
+/** The beat count, and how hard the kicks have landed on each of the four counts lately: the heaviest is the one. */
+let beatNo = 0
+let downSlot = 0
+const slotScore = [0, 0, 0, 0]
+let barLocked = false
+let peak = 0
+let env = 0
 const SENSITIVITY = 0.5
 /** How long nothing may be heard before it is called out, and how long a stream may be digital silence before it is opened afresh. */
 const TYPING_HOLD = 0.25
@@ -357,8 +359,6 @@ function step(now: number) {
   let status: MusicStatus = heard
   let bpm = 0
   let locked = false
-  let kick = 0
-  let flash = 0
 
   if (!stream && bound) unbind()
   if (stream && heard === 'listening') {
@@ -409,40 +409,47 @@ function step(now: number) {
     locked = f.locked && hearing
     bpm = f.bpm
 
-    const gain = 0.6 + 0.8 * SENSITIVITY
     if (locked) {
       const period = 60 / bpm
+      if (!barLocked) {
+        barLocked = true
+        beatNo = downSlot = 0
+        slotScore.fill(0)
+      }
       if (f.beat) {
+        beatNo++
+        for (let i = 0; i < 4; i++) slotScore[i] *= 0.96
         beatLog.push({ beat: t - f.phase * period, fired: t })
         if (beatLog.length > LOG) beatLog.shift()
         floorBeat.beats++
       }
-      kick = Math.exp(-f.phase * KICK_FALL)
-      flash = Math.exp(-f.phase * FLASH_FALL)
-      // Bass and mids ride the kick; the highs keep their own hits, for the outer pads.
-      for (const k of ['bass', 'mid'] as const) target[k] = Math.max(f.level[k] * gain * (0.35 + 0.65 * kick), f.onset[k] * f.level[k] * gain * 0.6)
-      target.high = Math.max(target.high * Math.exp(-dt * 8), f.onset.high * Math.max(f.level.high, 0.4) * gain)
+      // A kick belongs to the beat it is nearest; the count it lands on hardest is the one.
+      if (f.onset.bass > 0) {
+        slotScore[(beatNo + (f.phase > 0.5 ? 1 : 0)) & 3] += f.onset.bass
+        let best = 0
+        for (let i = 1; i < 4; i++) if (slotScore[i] > slotScore[best]) best = i
+        if (slotScore[best] > slotScore[downSlot] * 1.25 + 0.3) downSlot = best
+      }
+      if (f.beat) {
+        peak = ACCENT[(beatNo - downSlot) & 3]
+      }
+      peak *= Math.exp((-dt * DECAY) / period)
     } else {
       // No tempo yet, or none to find: a lone hit is not music, so nothing moves.
-      const fall = Math.exp(-dt * 5)
-      for (const k of KEYS) target[k] *= fall
+      barLocked = false
+      peak *= Math.exp(-dt * 6)
     }
     if (!hearing && t > graceUntil) status = 'quiet'
   } else {
-    const fall = Math.exp(-dt * 4)
-    for (const k of KEYS) target[k] *= fall
-    floorBeat.level *= fall
+    barLocked = false
+    peak *= Math.exp(-dt * 6)
+    floorBeat.level *= Math.exp(-dt * 4)
   }
 
-  // Up quickly, back down a little slower. The beat itself is not smoothed: it must land on the beat.
-  for (const k of KEYS) {
-    const tc = target[k] > shown[k] ? 0.02 : 0.06
-    shown[k] += (Math.min(1, target[k]) - shown[k]) * (1 - Math.exp(-dt / tc))
-    floorBeat[k] = shown[k]
-  }
-  floorBeat.kick = kick
-  floorBeat.flash = flash
-  floorBeat.live = shown.bass + shown.mid + shown.high + kick + flash > 0.004
+  // Up in a few frames, down as smoothly as the beat's own fall: never a jump, never a flicker.
+  env = peak > env ? env + (peak - env) * (1 - Math.exp(-dt / ATTACK)) : peak
+  floorBeat.pulse = env
+  floorBeat.live = env > 0.004
 
   // The panels show this; they do not need it sixty times a second.
   if (t - lastNote > 0.25 || status !== st.status) {
@@ -483,8 +490,9 @@ function stop() {
   closeMusicMic()
   closeAudio()
   altDown = false
-  for (const k of KEYS) target[k] = shown[k] = floorBeat[k] = 0
-  floorBeat.kick = floorBeat.flash = floorBeat.level = 0
+  peak = env = 0
+  barLocked = false
+  floorBeat.pulse = floorBeat.level = 0
   floorBeat.live = false
   reopening = false
   beatLog.length = 0

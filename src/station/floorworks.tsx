@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { DECK_TOP, ZONES } from './layout'
 import { plated } from './metal'
 import { motion, reactorState } from './shared'
-import { padDrive } from './beatdrive'
+import { beatPulse } from './beatdrive'
 import { useStation } from './stationStore'
 
 /**
@@ -77,7 +77,7 @@ export function FloorWorks() {
     }
     kick.current.t += dt
     const k = Math.max(0, 1 - kick.current.t / 0.9)
-    const beat = padDrive((R0 + R1) / 2)
+    const beat = beatPulse()
     plates.forEach((p, i) => {
       const m = refs.current[i]
       if (!m) return
