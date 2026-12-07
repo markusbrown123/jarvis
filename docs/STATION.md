@@ -10,6 +10,21 @@ the scene, the labels, the tooltips and the panels can't disagree. Recent
 changes become one-shot events in `src/station/events.ts`, always by
 comparing one hub snapshot with the next — never from a timer.
 
+## Status
+
+What is built, queued and missing on the Station's list (updated 2026-12-07). Check `git log` for the latest.
+
+| # | Item | State | Notes |
+|---|---|---|---|
+| 1 | UI and monitors match | **Built** | Needs Markus has one ranked queue (`dash/state.ts` `needQueue`) behind the nav badge, the page count, the next-step card and the top-bar chip, so they cannot disagree; the desk monitors have dark casings so they read from behind; wall art and the two companion sculptures; the in-room camera limits clear them. Part of this is in `bridge/hub/needsfocus.mjs`: needs a restart |
+| 2 | System-audio music sync | **Built, untested against real music** | The bridge listens to what the Mac plays through a small ScreenCaptureKit helper (`bridge/sysaudio.mjs`, `bridge/sysaudio/sysaudio.swift`) and the page's beat tracker reads it ahead of the microphone (a shared tab still wins). Tested end to end with a stand-in helper (a drum loop locks to its tempo) and the real helper compiles; not yet heard Spotify on this Mac. Needs a restart, then macOS's Screen & System Audio Recording allowed once (a Needs card gives the exact path); the first run builds the helper, about a minute |
+| 3 | Tab item wheel (cigarette, whiskey, weed cart, beaker bong, Johnnie Walker) | **Partly built, in another session's working tree** | The wheel, its HUD, the cart and the bong were being written by another session (`itemwheel.ts`, `wheelhud.tsx`, `balcony.tsx`, `balconystate.ts`) and were uncommitted when this was written. **Missing:** the Johnnie Walker bottle as a wheel slot (`bottle` exists only as the table's refill) and its model with label; check the bong's bubbling water, the lighter and the cart's dispenser-style animation against that session's result |
+| 4 | The eight garage vehicles | **Built (stand-in shapes)** | `public/garage/cars.json`: BMW M5 CS (grey), Koenigsegg CC850, Ferrari 812 Superfast (matte black), Range Rover Sport (matte black), Dodge Ram TRX (blue, black rims), Porsche 911 Turbo S (matte black), a custom 450 supermoto and a BMW M1000R. Drawn by the hall's own builder (`garagecars.tsx`), so the silhouettes are close, not scans. Colours not given: the CC850 is white, the supermoto orange, the M1000R white; change them in the file |
+| 5 | First-person hands | **Queued: the hand is built, not yet attached** | `fphands.ts`: a jointed hand and sleeved forearm with grip, pinch and relaxed poses, checked in a test render. It still has to be parented to the held items in `balcony.tsx` (glass, cigarette, cart, bong, bottle), which waits for item 3 to land so the two do not fight over that file |
+| 6 | Malibu house and pool | **Built earlier** | The pavilion on its cliff with the infinity pool and live water (`lair.tsx`), the estate, helipad and grounds (`estate.tsx`), the coast. Nothing added or duplicated |
+
+**A restart is needed** for items 1 and 2 (anything under `bridge/` only takes effect when JARVIS restarts): say "restart yourself".
+
 ## Modes and controls
 
 | Control | What it does |
@@ -181,6 +196,7 @@ In development, `window.__gl` reads the last frame's draw calls and triangles.
 | `cleantimer.tsx` | The Clean view's countdown timer |
 | `liquidglass.css`, `../ui/BeatDock.tsx` | The Liquid Glass look over the whole station; the Music pill and the no-sound prompt |
 | `../lib/musicsync.ts`, `bridge/sysaudio.mjs`, `bridge/sysaudio/sysaudio.swift` | Music sync's sources, in order: a shared tab, then the Mac's own sound (a small ScreenCaptureKit helper the bridge builds once and runs only while a page has the sync on; it streams a spectrum, nothing is recorded; needs macOS 13+ and Screen & System Audio Recording allowed, with a Needs card giving the exact path), then the microphone. Bridge changes need "restart yourself" |
+| `fphands.ts` | First-person hands: a jointed hand with a sleeved forearm and grip, pinch and relaxed poses, drawn after a depth clear |
 | `labels.tsx` | Zone/link labels with collision avoidance (never over the console), tooltip |
 | `describe.ts` | Words for any selected thing, and which terminal lines are about it |
 | `Detail.tsx`, `Station.tsx` | Detail panel; HUD, toolbar, modes, the desk panel |
