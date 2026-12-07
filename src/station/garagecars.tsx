@@ -656,6 +656,16 @@ function PlaceholderCar({ kind, colour, finish, rim, zone, glows, detail }: { ki
   )
 }
 
+/** Keeps a material's roughness (after its map) at least `min`, so a baked mirror finish can't hide the colour. */
+function floorRoughness(m: THREE.Material, min: number) {
+  const before = m.onBeforeCompile
+  m.onBeforeCompile = (shader, r) => {
+    before.call(m, shader, r)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, ${min.toFixed(3)});`)
+  }
+  m.customProgramCacheKey = () => `rough-floor-${min}`
+}
+
 /** A model from a file (glTF faces +z, like the placeholders), standing on the floor and lit by the hall's probe. Matte cars keep their baked finish; the glossy ones get a clear coat. Its reflections follow the main lights like the placeholders'. */
 function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; finish: Finish }) {
   const { scene } = useGLTF(url, false)
@@ -666,17 +676,27 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
     const lit = (m: THREE.Material) => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m
       let n: THREE.MeshStandardMaterial = m.clone()
+      // The scans' files double the specular (KHR_materials_specular 2.0) and bake the paint nearly
+      // mirror-smooth, so the hall's reflection drowns its colour (the blue TRX read as chrome). Normal
+      // specular, a floor under the base coat's roughness, and the mirror left to a clear coat, like real paint.
+      if (n instanceof THREE.MeshPhysicalMaterial) {
+        n.specularColor.setRGB(1, 1, 1)
+        n.specularIntensity = 1
+      }
       if (gloss) {
         const p = new THREE.MeshPhysicalMaterial()
         p.copy(n as THREE.MeshPhysicalMaterial)
-        p.clearcoat = 0.3
-        p.clearcoatRoughness = 0.1
+        p.clearcoat = 0.85
+        p.clearcoatRoughness = 0.05
         n = p
       }
+      floorRoughness(n, gloss ? 0.18 : 0.45)
       noSun(n)
       n.envMap = probe
       if (!gloss) n.color.multiplyScalar(0.6)
-      n.envMapIntensity = gloss ? 1.6 : 0.9
+      // Paint is a dielectric under its lacquer: half the scans' baked metalness, so the colour lights up instead of the hall's mirror image.
+      n.metalness *= 0.5
+      n.envMapIntensity = gloss ? 1.15 : 0.9
       for (const t of [n.map, n.normalMap, n.roughnessMap, n.metalnessMap]) if (t) t.anisotropy = 8
       mats.push({ m: n, base: n.envMapIntensity })
       return n
