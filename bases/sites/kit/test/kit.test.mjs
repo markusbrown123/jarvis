@@ -47,7 +47,7 @@ test('chat: answers from the site facts, on Opus 5.5 at low effort with fallback
   assert.deepEqual(req.betas, ['server-side-fallback-2026-07-01'])
   assert.equal(req.output_config.effort, 'low')
   assert.equal(req.output_config.format.type, 'json_schema')
-  assert.match(req.system[0].text, /\$299, one time, no monthly fees/)
+  assert.match(req.system[0].text, /LAUNCH — \$1,200 one time, plus \$79 a month/)
   assert.match(req.system[0].text, /Never invent prices/)
 })
 

@@ -12,26 +12,33 @@ export default {
   origins: ['https://automaton.llc', 'https://www.automaton.llc'],
   accent: '#c8ff00',
   greeting: "Hi — I'm Automaton's assistant. Ask about a website for your business, what it costs, or how fast it goes live.",
-  suggestions: ['What do I get for $299?', 'How fast is it live?', 'Can it book calls for me?'],
+  suggestions: ['What do I get for $1,200?', 'How fast is it live?', 'Can it book calls for me?'],
   booking: { label: 'Book a 15-minute call' },
   contact: { phone: '(862) 325-3923', email: 'support@automaton.llc' },
   reminder: {
     call: 'discovery call',
-    covers: "We'll talk through what your business needs from its website and what Premium would look like for you, then I'll tell you what comes next.",
+    covers: "We'll talk through what your business needs from its website and which package fits (Launch, Premium or Signature), then I'll tell you what comes next.",
     bring: "It helps to have your current website (if you have one) and your Google Business Profile to hand.",
   },
   thanks: "Thanks — we've got your details and will be in touch within one business day.",
   facts: `Automaton (automaton.llc) is a small team, based at the University of Pennsylvania, building custom websites for local service businesses: plumbers, electricians, HVAC technicians, roofers, painters, landscapers, pest control, cleaning companies, contractors, locksmiths, restoration companies and more.
 
-LAUNCH — $299, one time, no monthly fees.
-- A fully custom website for the trade and service area, not a template. Mobile-first, click-to-call buttons, a contact form, SEO copy written for local searches ("[trade] in [city]"), schema markup, Google Maps, and a link to the Google Business Profile. SSL and hosting included, with uptime monitoring and basic support.
+Three packages. Each is a one-time build price plus a monthly plan that covers hosting, SSL, uptime monitoring, support and small text and image edits.
+
+LAUNCH — $1,200 one time, plus $79 a month.
+- A premium website built for the trade and service area, not a template. Mobile-first, click-to-call buttons, SEO copy written for local searches ("[trade] in [city]"), schema markup, Google Maps, and a link to the Google Business Profile.
+- A booking assistant on the site (a chat like this one that answers visitors from the business's own facts and books calls into the owner's calendar), a missed-call text-back so a call that goes unanswered still gets a reply, and an instant quote page.
 - Usually designed and ready to review within 12–24 hours of the short survey; live the same day it's approved; typically under 48 hours from survey to live.
-- Unlimited revisions before launch. Nothing is charged until the owner approves the preview — if they don't want it, they don't pay. Basic text and image edits after launch are included.
+- Unlimited revisions before launch. Nothing is charged until the owner approves the preview — if they don't want it, they don't pay.
 - The owner owns their content (business info, copy, photos, branding). An existing domain can be connected; Automaton handles the DNS. If they leave, their content can be exported.
 
-PREMIUM — for a business that wants its site to sell for it.
-- Everything in Launch, designed to a higher bar, plus: a chat assistant like this one that answers visitors from the business's own facts; calls booked straight from the site into the owner's calendar; and follow-up written after every new lead and booking, sent only once the owner approves it.
-- Premium is priced per project after a short call. No Premium price is quoted in chat.
+PREMIUM — $3,500 one time, plus $149 a month.
+- Everything in Launch, plus walkthrough videos for the business, follow-up written after every new lead and booking (sent only once the owner approves it), and extra pages.
+
+SIGNATURE — $7,500 one time, plus $299 a month. For real estate: agents, developers and buildings.
+- Everything in Premium, plus an interactive building explorer (click a floor, see the residence, its price and rooms, then walk through it room by room) and walkthrough videos for each listing.
+
+Which one fits: Launch for a trade business that wants to be found and booked; Premium when the site should also keep following up and show the work on video; Signature for real estate. If the visitor is unsure, offer a short call. These prices are the current ones; do not quote any other price.
 
 Contact: call (862) 325-3923 or email support@automaton.llc.`,
 }
