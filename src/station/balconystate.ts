@@ -5,10 +5,10 @@ import { TABLE } from './layout'
  * a whiskey in the left hand, or a bottle, cigarette, vape cart or bong in
  * the right. The item wheel (itemwheel.ts, Tab) only equips: choosing a slot
  * takes that item, choosing the equipped one again puts it away, and nothing
- * is used. Mouse 1 or E uses what is equipped (a sip, a pour, a light, then a
- * draw); Q does that for a smoke, taking a cigarette first if none is out; E
- * takes the whiskey first if nothing is. The bar table only refills the
- * glass. No text anywhere: the hand is the whole display. Pure state and its
+ * is used. Mouse 1 uses what is equipped (a sip, a pour, a light, then a
+ * draw); Q uses the item in the left hand (the whiskey) and E the one in the
+ * right (bottle, smoke, cart, bong), and neither ever takes an item out. The
+ * bar table only refills the glass. No text anywhere: the hand is the whole display. Pure state and its
  * rules, with a few "beats" (a sip, a flame, a breath out) that the sound and
  * the particles listen for. balcony.tsx draws it, walk.tsx offers it.
  */
@@ -272,7 +272,7 @@ function nope(): false {
   return false
 }
 
-/** Mouse 1, or E: use what is equipped. A sip or a pour, a light and then a draw, a burnt butt flicked away. */
+/** Mouse 1, or Q or E for the hand holding it: use what is equipped. A sip or a pour, a light and then a draw, a burnt butt flicked away. */
 export function activate(): boolean {
   if (HAND.act !== 'none' || !HAND.equipped) return false
   if (HAND.equipped === 'whiskey') return drink()
@@ -280,18 +280,19 @@ export function activate(): boolean {
   return puff(HAND.equipped)
 }
 
-/** E: use what is equipped; with nothing in hand, take the whiskey first. Works anywhere on foot. */
-export function itemE(): boolean {
-  if (HAND.act !== 'none') return false
-  if (!HAND.equipped) equip('whiskey')
+/** The glass is held in the left hand; the bottle, the smokes, the cart and the bong in the right. */
+export const handOf = (id: ItemId): 'left' | 'right' => (id === 'whiskey' ? 'left' : 'right')
+
+/** Uses the equipped item only if it is in this hand. It never takes anything out: nothing equipped, or the other hand's item, does nothing. */
+function fromHand(hand: 'left' | 'right'): boolean {
+  if (HAND.act !== 'none' || !HAND.equipped || handOf(HAND.equipped) !== hand) return false
   return activate()
 }
 
-/** Q: use a smoke that is equipped; otherwise take a cigarette and light it. Works anywhere on foot. */
-export function itemQ(): boolean {
-  if (HAND.act !== 'none') return false
-  if (!HAND.smoke) equip('cigarette')
-  return activate()
-}
+/** E: the right hand uses what it holds (the bottle, a smoke, the cart, the bong). Works anywhere on foot. */
+export const itemE = () => fromHand('right')
+
+/** Q: the left hand uses what it holds (the whiskey glass). Works anywhere on foot. */
+export const itemQ = () => fromHand('left')
 
 export { doorTarget } from './door'

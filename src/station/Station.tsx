@@ -661,7 +661,7 @@ function WalkHud() {
       <ItemWheel />
       <HintIcon
         className="st-walk-keys"
-        text={`${locked ? '' : 'Click the room to look around with the mouse (Esc lets go). '}W A S D move · Shift run · mouse look · E use · Q smoke · Tab items · Space talk · F sit back down`}
+        text={`${locked ? '' : 'Click the room to look around with the mouse (Esc lets go). '}W A S D move · Shift run · mouse look · Q left hand · E right hand · Tab items · Space talk · F sit back down`}
       />
     </>
   )

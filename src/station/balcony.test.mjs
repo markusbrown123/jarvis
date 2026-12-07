@@ -1,4 +1,4 @@
-// node --test src/station/balcony.test.mjs — the terrace: the sliding door gates the walk-out; on foot, anywhere, the wheel only equips (slowing time while open), using the equipped item is separate, E sips the whiskey and Q lights and draws a cigarette.
+// node --test src/station/balcony.test.mjs — the terrace: the sliding door gates the walk-out; on foot, anywhere, the wheel only equips (slowing time while open), using the equipped item is separate, Q sips the whiskey (left hand) and E lights and draws a cigarette (right hand).
 import assert from 'node:assert/strict'
 import test, { after, before, beforeEach } from 'node:test'
 import { createServer } from 'vite'
@@ -42,33 +42,40 @@ test('the door is open for every view but walking, which opens it only near', ()
 })
 
 for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
-  test(`${name}: E takes the whiskey and sips it, Q lights a cigarette and draws`, () => {
+  test(`${name}: Q sips the equipped whiskey (left hand), E lights and draws an equipped cigarette (right hand)`, () => {
     b.handStep(0.1, ...p)
-    assert.equal(b.itemE(), true)
-    assert.equal(b.HAND.equipped, 'whiskey')
+    b.equip('whiskey')
+    assert.equal(b.itemE(), false)
+    assert.equal(b.HAND.act, 'none')
+    assert.equal(b.itemQ(), true)
     assert.equal(b.HAND.glass, true)
     assert.equal(b.HAND.act, 'sip')
     b.handStep(b.SIP_S + 0.1, ...p)
     assert.ok(b.HAND.level < 1)
-    assert.equal(b.itemQ(), true)
-    assert.equal(b.HAND.equipped, 'cigarette')
-    assert.equal(b.HAND.smoke, 'cigarette')
-    assert.equal(b.HAND.glass, false)
+    b.equip('cigarette')
+    assert.equal(b.itemQ(), false)
+    assert.equal(b.itemE(), true)
     assert.equal(b.HAND.act, 'light')
     b.handStep(b.actSeconds('light', 'cigarette') + 0.1, ...p)
     assert.equal(b.HAND.lit, true)
-    assert.equal(b.itemQ(), true)
+    assert.equal(b.itemE(), true)
     assert.equal(b.HAND.act, 'drag')
     b.handStep(b.DRAG_S + 0.1, ...p)
     assert.ok(b.HAND.len < 1)
   })
 }
 
-test('with a cigarette equipped E uses it; nothing equipped, E takes the whiskey', () => {
-  b.equip('cigarette')
-  assert.equal(b.itemE(), true)
-  assert.equal(b.HAND.act, 'light')
+test('with empty hands neither E nor Q takes anything out or drinks', () => {
+  assert.equal(b.itemE(), false)
+  assert.equal(b.itemQ(), false)
+  assert.equal(b.HAND.equipped, null)
+  assert.equal(b.HAND.act, 'none')
   assert.equal(b.HAND.glass, false)
+})
+
+test('the bottle and the smokes are the right hand, the glass the left', () => {
+  assert.equal(b.handOf('whiskey'), 'left')
+  for (const id of ['bottle', 'cigarette', 'cigar', 'vape', 'bong']) assert.equal(b.handOf(id), 'right')
 })
 
 test('an empty glass is refilled at the bar table only', () => {
@@ -77,11 +84,11 @@ test('an empty glass is refilled at the bar table only', () => {
   b.handStep(0.1, ...HERE)
   const heard = []
   const off = b.onBeat((x) => heard.push(x))
-  assert.equal(b.itemE(), false)
+  assert.equal(b.itemQ(), false)
   off()
   assert.deepEqual(heard, ['nope'])
   b.handStep(0.1, ...AT_TABLE())
-  assert.equal(b.itemE(), true)
+  assert.equal(b.itemQ(), true)
   assert.equal(b.HAND.act, 'pour')
   b.handStep(5, ...AT_TABLE())
   assert.equal(b.HAND.level, 1)
@@ -91,12 +98,12 @@ test('a cigarette burns down to a butt that using it flicks away; what is in han
   b.equip('cigarette')
   b.HAND.lit = true
   for (let i = 0; i < 12 && b.HAND.len > 0.21; i++) {
-    b.itemQ()
+    b.itemE()
     b.handStep(b.DRAG_S + 0.1, ...TERRACE)
   }
   b.handStep(3, ...HERE)
   assert.equal(b.HAND.smoke, 'cigarette')
-  assert.equal(b.itemQ(), true)
+  assert.equal(b.itemE(), true)
   assert.equal(b.HAND.act, 'toss')
   b.handStep(2, ...HERE)
   assert.equal(b.HAND.smoke, null)
@@ -224,7 +231,7 @@ for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
     assert.equal(b.HAND.act, 'light')
     b.handStep(b.actSeconds('light', 'bong') + 0.1, ...p)
     assert.equal(b.HAND.lit, true)
-    assert.equal(b.itemQ(), true)
+    assert.equal(b.itemE(), true)
     assert.equal(b.HAND.act, 'drag')
     b.handStep(b.actSeconds('drag', 'bong') + 0.1, ...p)
     assert.equal(b.HAND.len, 1)

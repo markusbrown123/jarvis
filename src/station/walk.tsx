@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { activate, equip, HAND, itemE, itemQ } from './balconystate'
+import { activate, equip, HAND, handOf, itemE, itemQ } from './balconystate'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
@@ -21,11 +21,13 @@ import { SCREENS, useStation } from './stationStore'
  *
  * Items, anywhere on foot, with no text on screen: Tab opens the item wheel
  * (balconystate.ts, itemwheel.ts), which only equips: cigarette, whiskey, the
- * Johnnie Walker bottle, the cart, the bong. Mouse 1 or E uses what is
- * equipped; E with nothing in hand takes the whiskey and sips it, and Q lights
- * a cigarette and draws on it. What is in your hands is drawn with its two
- * hands (balcony.tsx, fphands.ts). Facing the desk, a screen or a zone, E
- * does that instead; Q and Tab never do.
+ * Johnnie Walker bottle, the cart, the bong. Mouse 1 uses what is equipped; Q
+ * uses the left hand's item (the whiskey), E the right hand's (bottle, smoke,
+ * cart, bong), and neither takes anything out of the pocket: with the wrong
+ * item or none equipped they do nothing. Both are ignored while a button,
+ * menu, panel or text box has focus. What is in your hands is drawn with its
+ * two hands (balcony.tsx, fphands.ts). Facing the desk, a screen or a zone,
+ * E does that unless a right-hand item is equipped; Q and Tab never do.
  *
  * While walking these keys belong to walking: they're taken before the
  * app's own shortcuts (E expands panels) see them.
@@ -45,6 +47,12 @@ const DESK_REACH = 7
 const typingIn = (e: Event) => {
   const el = e.target as HTMLElement | null
   return el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || Boolean(el?.isContentEditable)
+}
+
+/** True when something other than the room has the keyboard: a button, slider, menu, panel or text box. */
+const uiHasFocus = (e: Event, canvas: HTMLElement) => {
+  const own = (el: Element | null) => el !== null && el !== document.body && el !== document.documentElement && el !== canvas
+  return own(e.target as Element | null) || own(document.activeElement)
 }
 
 export function WalkControls() {
@@ -108,13 +116,14 @@ export function WalkControls() {
         return
       }
       if (!KEYS.has(k)) return
+      if ((k === 'e' || k === 'q') && uiHasFocus(e, gl.domElement)) return
       e.preventDefault()
       e.stopImmediatePropagation()
       if (k === 'e' || k === 'q') {
         if (e.repeat || wheelOpen()) return
-        // E uses what is in hand, like a click; with empty hands, or at the beaker's table, it does what is in front.
+        // Q is the left hand, E the right: each uses only what its own hand holds. E with nothing in the right hand, or at the beaker's table, does what is in front.
         if (k === 'q') itemQ()
-        else if (act.current && (actWins.current || !HAND.equipped)) act.current()
+        else if (act.current && (actWins.current || !HAND.equipped || handOf(HAND.equipped) !== 'right')) act.current()
         else itemE()
         return
       }

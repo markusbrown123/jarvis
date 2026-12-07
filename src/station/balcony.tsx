@@ -29,8 +29,8 @@ import { useStation } from "./stationStore";
  * slides open as you come near and shuts behind you (layout.ts SLIDER; you
  * can only walk through once it is open). Out on the terrace a bar table
  * holds a Johnnie Walker bottle, a tumbler of whiskey with ice, an ashtray and a pack.
- * On foot, E takes the whiskey and sips it, Q lights a cigarette and draws
- * on it, and Tab picks the cart or the bong, anywhere (balconystate.ts).
+ * On foot, Tab picks what is in hand (the whiskey in the left, the rest in the
+ * right), Q uses the left hand's item and E the right's, anywhere (balconystate.ts).
  */
 
 const STEP = Math.PI / HOUSE.bays;
