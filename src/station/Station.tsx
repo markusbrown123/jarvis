@@ -3,6 +3,7 @@ import { useHub, type Graphics, type View } from '../hub/client'
 import { useStore, sourceLabel } from '../store'
 import { afkSeconds } from '../lib/afk'
 import { setAmbientLevel, startAmbient, toggleAmbientMuted, useAmbient } from '../lib/ambient'
+import { setMusicLevel, toggleMusicMuted, useMusicVolume } from '../lib/musicvolume'
 import { setVoiceLevel, toggleVoiceMuted, useVoiceVolume } from '../lib/voicevolume'
 import { ago, clock, until } from '../hub/format'
 import { TerminalFeed, type TermFocus } from '../dash/Terminal'
@@ -308,7 +309,7 @@ function StationTerminal({ go }: { go: (v: View) => void }) {
 
 const QUALITIES: Graphics[] = ['low', 'high', 'ultra']
 
-function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on, air }: { air?: boolean; cls: string; name: string; level: number; muted: boolean; onLevel: (v: number) => void; onMute: () => void; off: string; on: string }) {
+function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on, air, note }: { air?: boolean; note?: boolean; cls: string; name: string; level: number; muted: boolean; onLevel: (v: number) => void; onMute: () => void; off: string; on: string }) {
   const shown = muted ? 0 : Math.round(level * 100)
   return (
     <span className={`st-vol${cls}`} role="group" aria-label={`${name} volume`}>
@@ -321,7 +322,14 @@ function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on, air 
         aria-label={muted ? off : on}
       >
         <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          {air ? (
+          {note ? (
+            <>
+              <path d="M6 12.2V3.4l7-1.6v8.8" />
+              <circle cx="4.5" cy="12.4" r="1.6" />
+              <circle cx="11.5" cy="10.8" r="1.6" />
+              {(muted || shown === 0) && <path d="M2.5 2.5l11 11" />}
+            </>
+          ) : air ? (
             <>
               <path d="M1.8 13.2 5.6 6.8 8 10.4 9.9 7.8 14.2 13.2Z" />
               <path d="M6.4 3.6h4.6a1.5 1.5 0 1 0-1.5-1.5" />
@@ -357,10 +365,11 @@ function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on, air 
   )
 }
 
-/** JARVIS's voice, and beside it the room's own quiet sound (lib/ambient.ts). */
+/** JARVIS's voice, beside it the room's own quiet sound (lib/ambient.ts) and the record player's music (lib/musicvolume.ts), each on its own level and mute. */
 function VoiceVolume() {
   const voice = useVoiceVolume()
   const ambient = useAmbient()
+  const music = useMusicVolume()
   return (
     <span className="st-vols">
       <VolumeControl
@@ -383,6 +392,17 @@ function VoiceVolume() {
         onMute={toggleAmbientMuted}
         off="Unmute ambient room sound"
         on="Mute ambient mountain air and wind"
+      />
+      <VolumeControl
+        cls=" st-amb"
+        note
+        name="Music"
+        level={music.level}
+        muted={music.muted}
+        onLevel={setMusicLevel}
+        onMute={toggleMusicMuted}
+        off="Unmute the record player"
+        on="Mute the record player's music"
       />
     </span>
   )
