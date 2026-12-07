@@ -9,8 +9,8 @@ import { SKY } from './sky'
 import { PERGOLA, PLANTERS, POST_H, POSTS } from './terraceplan'
 
 /**
- * The terrace's Christmas lights: classic warm-white fairy and string lights,
- * with the odd warm red and green bulb, and nothing else. Draped under the
+ * The terrace's Christmas lights: classic string lights with bulbs alternating
+ * red, green, red, green along every strand, each with its own matching glow. Draped under the
  * roof's lip with short drops, wound along the handrail, swagged from the
  * string-light posts and up to the roof over the pool, hung as a canopy over
  * the bar's pergola, and spiralled round the garden's trees and the planters.
@@ -23,14 +23,13 @@ import { PERGOLA, PLANTERS, POST_H, POSTS } from './terraceplan'
 
 const dusk = () => Math.min(1, Math.max(0, (SKY.uExposure.value - 1.4) / 6))
 
-const WARM = new THREE.Color(1.0, 0.8, 0.52)
 const RED = new THREE.Color(1.0, 0.2, 0.13)
 const GREEN = new THREE.Color(0.26, 1.0, 0.42)
 /** What a glow adds on top of the sky, per kind of bulb (HDR, additive). */
-const GLOW = [new THREE.Color(1.0, 0.64, 0.3), new THREE.Color(1.0, 0.16, 0.08).multiplyScalar(0.8), new THREE.Color(0.2, 1.0, 0.32).multiplyScalar(0.7)]
-const BEAD = [WARM, RED, GREEN]
+const GLOW = [new THREE.Color(1.0, 0.16, 0.08).multiplyScalar(0.8), new THREE.Color(0.2, 1.0, 0.32).multiplyScalar(0.7)]
+const BEAD = [RED, GREEN]
 
-type Bulb = { x: number; y: number; z: number; kind: 0 | 1 | 2 }
+type Bulb = { x: number; y: number; z: number; kind: 0 | 1 }
 
 /** The roof's outline over the terrace at a house angle (lair.py roof_edge). */
 const roofEdge = (a: number) => {
@@ -67,11 +66,12 @@ function build() {
   const wire: number[] = []
   const phase: number[] = []
   const speed: number[] = []
-  // One in about twenty-five is a warm red or green; the rest are warm white.
-  const kind = (): 0 | 1 | 2 => {
-    const r = rnd()
-    return r < 0.022 ? 1 : r < 0.044 ? 2 : 0
+  // Red, green, red, green along each strand; `strand()` starts the next one on red.
+  let n = 0
+  const strand = () => {
+    n = 0
   }
+  const kind = (): 0 | 1 => (n++ % 2 ? 1 : 0)
   const bulb = (x: number, y: number, z: number, k = kind()) => {
     bulbs.push({ x, y, z, kind: k })
     phase.push(rnd() * 6.283)
@@ -83,6 +83,7 @@ function build() {
 
   /** A wire hung between two points with its sag, a bulb every `pitch` metres along it. */
   const swag = (from: THREE.Vector3, to: THREE.Vector3, sag: number, pitch: number, ends = false) => {
+    strand()
     const len = from.distanceTo(to)
     const steps = Math.max(3, Math.round(len / pitch))
     let prev = from.clone()
@@ -109,6 +110,7 @@ function build() {
     const p = lip(a0 + ((a1 - a0) * i) / joints)
     const q = lip(a0 + ((a1 - a0) * (i + 1)) / joints)
     swag(p, q, 0.3, 0.27)
+    strand()
     const drop = i % 2 ? 0.5 : 0.3
     for (let k = 1; k * 0.15 <= drop + 0.01; k++) bulb(p.x, p.y - k * 0.15, p.z)
     seg(p, A.set(p.x, p.y - drop, p.z))
@@ -152,7 +154,11 @@ function build() {
       swag(A.clone(), B.clone(), 0.2, 0.2, true)
     }
     // And a drop from each outer corner, so the posts don't end bare.
-    for (const q of [lo, hi]) for (const side of [q.inner, q.outer]) for (let k = 0; k < 6; k++) bulb(side.x, POST_H - 0.12 - k * 0.14, side.z)
+    for (const q of [lo, hi])
+      for (const side of [q.inner, q.outer]) {
+        strand()
+        for (let k = 0; k < 6; k++) bulb(side.x, POST_H - 0.12 - k * 0.14, side.z)
+      }
   }
 
   // ---- the garden's trees (the ones estate.tsx plants: none under a pavilion or in the garage): a spiral up and round each crown, and the trunk wound close.
@@ -162,6 +168,7 @@ function build() {
     const s = top / 6.5
     const ground0 = Math.max(ground(x, z).h, -0.2)
     const turns = 6
+    strand()
     const steps = turns * 26
     for (let i = 0; i <= steps; i++) {
       const t = i / steps
@@ -169,6 +176,7 @@ function build() {
       const ang = t * turns * 6.283 + x
       bulb(x + r * Math.cos(ang), ground0 + s * (2.3 + 3.7 * t), z + r * Math.sin(ang))
     }
+    strand()
     for (let i = 0; i < 18; i++) {
       const ang = i * 1.9
       bulb(x + 0.22 * s * Math.cos(ang), ground0 + 0.2 + i * ((2.2 * s) / 18), z + 0.22 * s * Math.sin(ang))
@@ -177,6 +185,7 @@ function build() {
 
   // ---- the planters' little trees, wound round.
   for (const q of PLANTERS) {
+    strand()
     for (let i = 0; i < 28; i++) {
       const t = i / 27
       const ang = t * 3 * 6.283
