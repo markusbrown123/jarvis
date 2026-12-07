@@ -6,7 +6,7 @@ import { TABLE } from './layout'
  * the right. The item wheel (itemwheel.ts, Tab) only equips: choosing a slot
  * takes that item, choosing the equipped one again puts it away, and nothing
  * is used. Mouse 1 uses what is equipped (a sip, a pour, a light, then a
- * draw); Q uses the item in the left hand (the whiskey) and E the one in the
+ * draw, held as long as you like: SMOKES); Q uses the item in the left hand (the whiskey) and E the one in the
  * right (bottle, smoke, cart, bong), and neither ever takes an item out. The
  * bar table only refills the glass. No text anywhere: the hand is the whole display. Pure state and its
  * rules, with a few "beats" (a sip, a flame, a breath out) that the sound and
@@ -28,6 +28,7 @@ export type Beat =
   | 'lit'
   | 'inhale'
   | 'exhale'
+  | 'cough'
   | 'ashfall'
   | 'flick'
   | 'toss'
@@ -53,31 +54,72 @@ export const HAND = {
   act: 'none' as Act,
   t: 0,
   from: 1,
+  /** The use button (Mouse 1, or the hand's Q/E) is held down. */
+  hold: false,
+  /** A draw's stage: raising it to the lips, drawing while held, lowering it and breathing out. */
+  phase: 'up' as 'up' | 'draw' | 'down',
+  /** Seconds drawn in this draw (the breath out is sized by it). */
+  drawn: 0,
 }
 
 export const SIP_COST = 0.16
 const ASH_FALL = 1
 const TABLE_REACH = 3.2
 
-type Spec = { drag: number; cost: number; burn: number; ash: number; butt: number; light: number }
-/** Seconds per draw, how much a draw burns, how fast it burns by itself, ash per unit burnt, where the butt is, seconds to light. */
+type Spec = { up: number; cap: number; cost: number; burn: number; ash: number; butt: number; light: number }
+/**
+ * Drawing is held, GTA style: hold the use button and it is raised to the lips (`up` s) and drawn for as
+ * long as you hold, up to `cap` s, when you cough it out; let go and it comes down while you breathe out,
+ * a breath as big as the draw was long. Short taps are small puffs, one long hold a big hit. `cost` is how
+ * much burns per second drawn, `burn` how fast it burns by itself, `ash` ash per unit burnt, `butt` where
+ * the butt is, `light` seconds to light.
+ */
 export const SMOKES: Record<Smoke, Spec> = {
-  cigarette: { drag: 5, cost: 0.13, burn: 0.004, ash: 2.3, butt: 0.2, light: 1.5 },
-  cigar: { drag: 6.6, cost: 0.075, burn: 0.0022, ash: 4.2, butt: 0.16, light: 2.5 },
-  vape: { drag: 4.2, cost: 0, burn: 0, ash: 0, butt: 0, light: 0.6 },
-  bong: { drag: 5.6, cost: 0, burn: 0, ash: 0, butt: 0, light: 1.6 },
+  cigarette: { up: 0.38, cap: 3.2, cost: 0.06, burn: 0.004, ash: 2.3, butt: 0.2, light: 1.5 },
+  cigar: { up: 0.45, cap: 4, cost: 0.03, burn: 0.0022, ash: 4.2, butt: 0.16, light: 2.5 },
+  vape: { up: 0.32, cap: 3.5, cost: 0, burn: 0, ash: 0, butt: 0, light: 0.6 },
+  bong: { up: 0.5, cap: 5, cost: 0, burn: 0, ash: 0, butt: 0, light: 1.6 },
 }
+/** The shortest draw a tap gives, and the breath out: its length for a draw of `drawn` s. */
+const MIN_DRAW = 0.3
+const downSeconds = (drawn: number) => 0.7 + 0.55 * drawn
+/** Seconds between the inhale sounds while a draw is held. */
+const INHALE_EVERY = 0.7
 /** The cart and the bong never burn down. */
 const gadget = (s: Smoke | null) => s === 'vape' || s === 'bong'
 const SECONDS = { sip: 2.9, toss: 0.95, pour: 3.4 }
-/** Seconds for a sip, and for a draw on a cigarette (a cigar or vape: actSeconds). */
+/** Seconds for a sip. */
 export const SIP_S = SECONDS.sip
-export const DRAG_S = SMOKES.cigarette.drag
 
+/** Seconds an action takes; a draw has no fixed length (handStep runs it by phase). */
 export const actSeconds = (a: Act, s: Smoke | null): number => {
-  if (a === 'drag') return SMOKES[s ?? 'cigarette'].drag
+  if (a === 'drag') return Infinity
   if (a === 'light') return SMOKES[s ?? 'cigarette'].light
   return a === 'none' ? 1 : SECONDS[a]
+}
+
+/**
+ * Where a draw is, for drawing it (balcony.tsx): `lift` 0 at rest .. 1 at the lips; `pull` 1 while drawing
+ * (the ember, the bubbles); `fill` the bong's chamber, 0..1 filling as you hold, 1..1.45 clearing as you
+ * breathe out; `out` how hard the breath out is right now, 0..1; `amount` the draw's size, 0..1 of the cap.
+ */
+export function dragView() {
+  const v = { lift: 0, pull: 0, fill: 0, out: 0, amount: 0 }
+  if (HAND.act !== 'drag') return v
+  const k = SMOKES[HAND.smoke ?? 'cigarette']
+  v.amount = Math.min(1, HAND.drawn / k.cap)
+  if (HAND.phase === 'up') v.lift = ease(clamp01(HAND.t / k.up))
+  else if (HAND.phase === 'draw') {
+    v.lift = 1
+    v.pull = 1
+    v.fill = v.amount
+  } else {
+    const u = clamp01(HAND.t / downSeconds(HAND.drawn))
+    v.lift = 1 - ease(clamp01(u / 0.35))
+    v.fill = 1 + 0.45 * u
+    v.out = u < 0.85 ? (0.35 + 0.65 * v.amount) * (1 - u / 0.85) : 0
+  }
+  return v
 }
 
 type Ear = (b: Beat, v?: number) => void
@@ -95,7 +137,7 @@ export const atTable = (x: number, z: number) => Math.hypot(x - TABLE.x, z - TAB
 const at = { x: 0, z: 0 }
 
 export function handReset() {
-  Object.assign(HAND, { equipped: null, glass: false, level: 1, shown: 1, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0, from: 1 })
+  Object.assign(HAND, { equipped: null, glass: false, level: 1, shown: 1, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0, from: 1, hold: false, phase: 'up', drawn: 0 })
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -123,14 +165,6 @@ function fire(a: Act, p0: number, p1: number, d: number) {
     if (cross(0.46)) HAND.level = Math.max(0, HAND.level - SIP_COST)
     if (cross(0.6)) beat('swallow')
     if (cross(0.74)) beat('swallow', 0.6)
-  } else if (a === 'drag') {
-    if (cross(0.17)) beat('inhale', d * 0.2)
-    if (cross(0.37) && s && !gadget(s)) {
-      HAND.len = Math.max(k.butt, HAND.len - k.cost)
-      // The ash grows with the draw; it drops once the smoke is lowered again (handStep), not at the lips.
-      HAND.ash += k.cost * k.ash
-    }
-    if (cross(0.5)) beat('exhale', d * 0.3)
   } else if (a === 'toss') {
     if (cross(0.38)) {
       HAND.released = true
@@ -168,14 +202,14 @@ function fire(a: Act, p0: number, p1: number, d: number) {
 export function handStep(dt: number, x: number, z: number) {
   at.x = x
   at.z = z
-  if (HAND.act !== 'none') {
+  if (HAND.act === 'drag') drawStep(dt)
+  else if (HAND.act !== 'none') {
     const d = actSeconds(HAND.act, HAND.smoke)
     const p0 = HAND.t / d
     HAND.t += dt
     const p1 = Math.min(1, HAND.t / d)
     fire(HAND.act, p0, p1, d)
     if (HAND.t >= d) {
-      if (HAND.act === 'drag' && HAND.ash >= ASH_FALL) dropAsh()
       if (HAND.act === 'pour') HAND.level = 1
       if (HAND.act === 'toss') Object.assign(HAND, { equipped: null, smoke: null, released: false, len: 1, ash: 0, lit: false })
       if (HAND.act === 'light') HAND.lit = true
@@ -196,6 +230,52 @@ export function handStep(dt: number, x: number, z: number) {
   }
 }
 
+/** A held draw: up to the lips, drawing (burning, ash growing) while held, then down with the breath out. */
+function drawStep(dt: number) {
+  const s = HAND.smoke ?? 'cigarette'
+  const k = SMOKES[s]
+  HAND.t += dt
+  if (HAND.phase === 'up') {
+    if (HAND.t >= k.up) {
+      HAND.phase = 'draw'
+      HAND.t = 0
+      beat('inhale', INHALE_EVERY)
+    }
+    return
+  }
+  if (HAND.phase === 'draw') {
+    const before = HAND.drawn
+    HAND.drawn += dt
+    if (Math.floor(HAND.drawn / INHALE_EVERY) > Math.floor(before / INHALE_EVERY)) beat('inhale', INHALE_EVERY)
+    // It burns as you draw on it: length and ash go by the time drawn, not by the click.
+    if (!gadget(s) && HAND.len > k.butt) {
+      const b = Math.min(k.cost * dt, HAND.len - k.butt)
+      HAND.len -= b
+      HAND.ash += b * k.ash
+    }
+    const capped = HAND.drawn >= k.cap
+    if (capped || (!HAND.hold && HAND.drawn >= MIN_DRAW) || (!gadget(s) && HAND.len <= k.butt)) {
+      HAND.phase = 'down'
+      HAND.t = 0
+      if (capped) beat('cough', Math.min(1, HAND.drawn / k.cap))
+      beat('exhale', 0.6 + 0.7 * HAND.drawn)
+    }
+    return
+  }
+  if (HAND.t >= downSeconds(HAND.drawn)) {
+    if (HAND.ash >= ASH_FALL) dropAsh()
+    HAND.act = 'none'
+    HAND.t = 0
+    HAND.drawn = 0
+    HAND.phase = 'up'
+  }
+}
+
+/** The use button is let go: a draw being held stops and is breathed out. */
+export function releaseUse() {
+  HAND.hold = false
+}
+
 /** The glass takes the level in the glass over a second or so, so a sip is seen going down and a pour coming up. */
 export function easeShown(dt: number) {
   const rate = HAND.act === 'pour' ? 12 : 2.4
@@ -208,7 +288,7 @@ const buttOf = (s: Smoke) => !gadget(s) && HAND.len <= SMOKES[s].butt + 0.001
 
 /** Puts away whatever is in hand, whatever it was doing. */
 function holster() {
-  Object.assign(HAND, { equipped: null, glass: false, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0 })
+  Object.assign(HAND, { equipped: null, glass: false, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0, phase: 'up', drawn: 0 })
 }
 
 /** Takes an item into the hand (putting away what was there). It is only held: nothing is used. */
@@ -265,6 +345,8 @@ function puff(s: Smoke): boolean {
     return true
   }
   start('drag')
+  HAND.phase = 'up'
+  HAND.drawn = 0
   return true
 }
 
@@ -275,6 +357,7 @@ function nope(): false {
 
 /** Mouse 1, or Q or E for the hand holding it: use what is equipped. A sip or a pour, a light and then a draw, a burnt butt flicked away. */
 export function activate(): boolean {
+  HAND.hold = true
   if (HAND.act !== 'none' || !HAND.equipped) return false
   if (HAND.equipped === 'whiskey') return drink()
   if (HAND.equipped === 'bottle') return pour()

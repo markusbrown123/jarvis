@@ -1,4 +1,4 @@
-// node --test src/station/balcony.test.mjs — the terrace: the sliding door gates the walk-out; on foot, anywhere, the wheel only equips (slowing time while open), using the equipped item is separate, Q sips the whiskey (left hand) and E lights and draws a cigarette (right hand).
+// node --test src/station/balcony.test.mjs — the terrace: the sliding door gates the walk-out; on foot, anywhere, the wheel only equips (slowing time while open), using the equipped item is separate, Q sips the whiskey (left hand) and E lights and draws a cigarette (right hand), a draw lasting as long as the button is held.
 import assert from 'node:assert/strict'
 import test, { after, before, beforeEach } from 'node:test'
 import { createServer } from 'vite'
@@ -21,6 +21,13 @@ const HERE = [0, 0]
 const TERRACE = [0, -23]
 const AT_TABLE = () => [l.TABLE.x + 1, l.TABLE.z + 1]
 const key = (k, repeat = false, timeStamp = 0) => ({ key: k, repeat, timeStamp })
+/** Hold the use button for `secs` past the raise (the draw has already been started), let go, and run the breath out to its end. */
+const hold = (secs, p = HERE) => {
+  const k = b.SMOKES[b.HAND.smoke ?? 'cigarette']
+  for (let i = 0; i < Math.ceil((k.up + secs) / 0.05); i++) b.handStep(0.05, ...p)
+  b.releaseUse()
+  for (let i = 0; i < 400 && b.HAND.act !== 'none'; i++) b.handStep(0.05, ...p)
+}
 /** Steer the wheel's dot to the middle of segment `i` (from the top, clockwise). */
 const aimAt = (i) => {
   const a = (i / w.ITEMS.length) * Math.PI * 2 - Math.PI / 2
@@ -60,7 +67,8 @@ for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
     assert.equal(b.HAND.lit, true)
     assert.equal(b.itemE(), true)
     assert.equal(b.HAND.act, 'drag')
-    b.handStep(b.DRAG_S + 0.1, ...p)
+    hold(1, p)
+    assert.equal(b.HAND.act, 'none')
     assert.ok(b.HAND.len < 1)
   })
 }
@@ -99,7 +107,7 @@ test('a cigarette burns down to a butt that using it flicks away; what is in han
   b.HAND.lit = true
   for (let i = 0; i < 12 && b.HAND.len > 0.21; i++) {
     b.itemE()
-    b.handStep(b.DRAG_S + 0.1, ...TERRACE)
+    hold(2, TERRACE)
   }
   b.handStep(3, ...HERE)
   assert.equal(b.HAND.smoke, 'cigarette')
@@ -233,7 +241,8 @@ for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
     assert.equal(b.HAND.lit, true)
     assert.equal(b.itemE(), true)
     assert.equal(b.HAND.act, 'drag')
-    b.handStep(b.actSeconds('drag', 'bong') + 0.1, ...p)
+    hold(1, p)
+    assert.equal(b.HAND.act, 'none')
     assert.equal(b.HAND.len, 1)
     w.openWheel()
     aimAt(0)
@@ -254,7 +263,7 @@ test('the cart is ready to draw on as soon as it is taken: no lighting step, the
   assert.equal(b.HAND.lit, true)
   assert.equal(b.activate(), true)
   assert.equal(b.HAND.act, 'drag')
-  b.handStep(b.actSeconds('drag', 'vape') + 0.1, ...HERE)
+  hold(0.5)
   assert.equal(b.HAND.act, 'none')
   assert.equal(b.HAND.equipped, 'vape')
 })
@@ -268,4 +277,52 @@ test('the cigar is its own slot: lit, then drawn on, and it burns slower than a 
   b.handStep(b.actSeconds('light', 'cigar') + 0.1, ...HERE)
   assert.equal(b.HAND.lit, true)
   assert.ok(b.SMOKES.cigar.cost < b.SMOKES.cigarette.cost)
+})
+
+test('a draw lasts as long as the button is held: a tap is a small puff, a long hold a big breath out, and the burn goes by time drawn', () => {
+  b.equip('cigarette')
+  b.HAND.lit = true
+  const breaths = []
+  const off = b.onBeat((x, v) => x === 'exhale' && breaths.push(v))
+  b.activate()
+  hold(0)
+  const afterTap = b.HAND.len
+  b.activate()
+  hold(2.5)
+  off()
+  assert.equal(breaths.length, 2)
+  assert.ok(breaths[1] > breaths[0] * 1.8)
+  const tapBurn = 1 - afterTap
+  const longBurn = afterTap - b.HAND.len
+  assert.ok(longBurn > tapBurn * 4)
+  // Nothing burns faster for clicking: the ash and length follow seconds drawn.
+  assert.ok(Math.abs(longBurn - b.SMOKES.cigarette.cost * 2.5) < 0.03)
+})
+
+test('holding past the limit coughs it out', () => {
+  b.equip('vape')
+  const heard = []
+  const off = b.onBeat((x) => heard.push(x))
+  b.activate()
+  for (let i = 0; i < 200 && b.HAND.phase !== 'down'; i++) b.handStep(0.05, ...HERE)
+  off()
+  assert.equal(b.HAND.hold, true)
+  assert.equal(b.HAND.phase, 'down')
+  assert.ok(heard.includes('cough'))
+  assert.ok(b.HAND.drawn >= b.SMOKES.vape.cap)
+})
+
+test('while it is held up, the view shows it at the lips and drawing; let go, it comes down breathing out', () => {
+  b.equip('vape')
+  b.activate()
+  for (let i = 0; i < 20; i++) b.handStep(0.05, ...HERE)
+  let v = b.dragView()
+  assert.equal(v.lift, 1)
+  assert.equal(v.pull, 1)
+  b.releaseUse()
+  b.handStep(0.05, ...HERE)
+  b.handStep(0.2, ...HERE)
+  v = b.dragView()
+  assert.equal(v.pull, 0)
+  assert.ok(v.out > 0)
 })

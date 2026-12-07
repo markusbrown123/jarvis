@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { useHub } from "../hub/client";
 import {
   actSeconds,
+  dragView,
   doorTarget,
   HAND,
   handReset,
@@ -843,11 +844,12 @@ const MOUNT: Record<Held, Mount> = {
     turn: [0, 0, 0],
   },
   cart: {
-    at: [0, 0.02, 0],
-    thumb: [0, -1, 0],
-    palm: [-1, 0, -0.35],
-    grip: [0.02, 0.105, 0.063],
-    turn: [0, 0, 0],
+    // A fist round the battery like round a glass, the thumb up, the mouthpiece standing clear above it.
+    at: [0, 0.045, 0],
+    thumb: [0, 1, 0],
+    palm: [-1, 0, 0],
+    grip: [0, 0.05, 0.018],
+    turn: [0.2, 0.7, 0],
   },
   lighter: {
     // The left hand, a fist round the lighter's body, the thumb up by the hood.
@@ -866,6 +868,9 @@ const MOUNT: Record<Held, Mount> = {
     turn: [0.2, 0.7, 0],
   },
 };
+
+/** A fist round something thin (the cart's battery), the thumb wrapped over the fingers. */
+const ROD = { curl: [0.95, 1.0, 1.05, 1.1] as [number, number, number, number], thumb: 0.75, spread: 0.01 };
 
 const mq = new THREE.Quaternion();
 const mt = new THREE.Quaternion();
@@ -1096,7 +1101,8 @@ export function HandProps() {
     const pouring = HAND.act === "pour";
     const lighting = HAND.act === "light";
     const sp = sipping ? HAND.t / SIP_S : 0;
-    const dp = dragging ? HAND.t / actSeconds("drag", HAND.smoke) : 0;
+    // A draw is held as long as the button is (balconystate.ts): where it is, not how far through a fixed time.
+    const dv = dragView();
     const lp = lighting ? HAND.t / actSeconds("light", HAND.smoke) : 0;
     const pp = pouring ? HAND.t / actSeconds("pour", HAND.smoke) : 0;
 
@@ -1134,8 +1140,8 @@ export function HandProps() {
     let tipPos = null as THREE.Vector3 | null;
     // Lighting it brings it half way up; a draw brings it to the lips.
     const light = smooth(0, 0.2, lp) * (1 - smooth(0.7, 0.92, lp)) * 0.55;
-    const lift = dragging ? smooth(0, 0.15, dp) - smooth(0.55, 0.7, dp) : light;
-    const pull = smooth(0.17, 0.25, dp) * (1 - smooth(0.38, 0.45, dp));
+    const lift = dragging ? dv.lift : light;
+    const pull = dv.pull;
     const cig = smoke === "cigar" ? cigar : cigarette;
     cigarette.group.visible = smoke !== "cigar";
     cigar.group.visible = smoke === "cigar";
@@ -1152,7 +1158,7 @@ export function HandProps() {
         0,
         0.1 * (1 - lift),
       );
-      cig.update(HAND.len - 0.15 * smooth(0.2, 0.4, dp), glow, HAND.lit ? HAND.ash : 0);
+      cig.update(HAND.len, glow, HAND.lit ? HAND.ash : 0);
       // The ash just dropped (handStep fired 'ashfall' and zeroed HAND.ash): the piece breaks off where it was.
       if (parts.dropped.v > 0) {
         const floor = camera.position.y - 1.65;
@@ -1211,27 +1217,25 @@ export function HandProps() {
       if (!flake) b.mesh.scale.x = b.mesh.scale.z = Math.max(0.2, fade);
     }
 
-    // The cart is held like the cigarette; the bong stands in the hand and tips to the lips, its water bubbling on a pull.
+    // The cart stands upright in the fist like a drink, mouthpiece up; a draw brings it up under the lips,
+    // tipped a little towards you, and you suck on it like a straw. The bong stands in the hand and tips to
+    // the lips, its water bubbling on a pull.
     hold.cart.visible = free && smoke === "vape";
     hold.bong.visible = free && smoke === "bong";
     if (hold.cart.visible || hold.bong.visible) {
       hold.cart.position.set(
-        0.17 - 0.13 * lift,
-        -0.17 + 0.11 * lift,
-        -0.38 + 0.08 * lift,
+        0.16 - 0.13 * lift,
+        -0.26 + 0.08 * lift,
+        -0.38 + 0.07 * lift,
       );
-      hold.cart.rotation.set(
-        -Math.PI / 2 + 0.35 + 0.55 * lift,
-        0.35 * (1 - lift),
-        0.1 * (1 - lift),
-      );
+      hold.cart.rotation.set(0.1 + 0.55 * lift, 0, -0.12 * (1 - lift));
       // The real 0.45 m beaker: low in the view at rest; lit and drawn on, it is held up and out in front, the
       // whole of it in view (bowl turned away and to the left, clear of the hand, the herb glowing, the water bubbling and the
       // chamber filling white), its mouthpiece tipped towards you; it comes back down as the smoke is breathed out.
       const show = lighting
         ? smooth(0, 0.12, lp) * (1 - smooth(0.88, 1, lp))
         : dragging
-          ? smooth(0, 0.1, dp) * (1 - smooth(0.78, 0.95, dp))
+          ? dv.lift
           : 0;
       hold.bong.position.set(
         0.2 - 0.1 * show,
@@ -1271,7 +1275,7 @@ export function HandProps() {
     }
     gear.update(
       HAND.lit ? 0.3 + pull : 0,
-      dragging ? (dp - 0.17) / 0.28 : 0,
+      dragging ? dv.fill : 0,
       flame,
       time,
     );
@@ -1318,7 +1322,7 @@ export function HandProps() {
         : hold.cig.visible
           ? { key: smoke === "cigar" ? "cigar" : "cig", at: cig.tilt, pose: smoke === "cigar" ? CIGAR : PINCH }
           : hold.cart.visible
-            ? { key: "cart", at: hold.cart, pose: PINCH }
+            ? { key: "cart", at: hold.cart, pose: ROD }
             : hold.bong.visible
               ? { key: "bong", at: hold.bong, pose: GRIP }
               : null;
@@ -1359,7 +1363,8 @@ export function HandProps() {
       p.a0[i] = a0;
       p.s0[i] = s0;
     };
-    const breathing = dragging && dp > 0.42 && dp < 0.9;
+    // The breath out is as big as the draw was long.
+    const breathing = dragging && dv.out > 0;
     if (tipPos && Math.random() < dt * 7)
       emit(
         tipPos,
@@ -1371,7 +1376,7 @@ export function HandProps() {
         0.012,
       );
     if (breathing) {
-      const n = (1 - (dp - 0.42) / 0.48) * 55 * dt;
+      const n = dv.out * 70 * dt;
       const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
       camera.getWorldDirection(dir);
       for (let j = 0; j < k; j++) {

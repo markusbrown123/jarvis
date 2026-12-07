@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { activate, equip, HAND, handOf, itemE, itemQ } from './balconystate'
+import { activate, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
@@ -134,9 +134,13 @@ export function WalkControls() {
         e.preventDefault()
         e.stopImmediatePropagation()
       }
-      keys.current.delete(e.key.toLowerCase())
+      const k = e.key.toLowerCase()
+      // Letting go of the hand's key ends a held draw (breathed out); its press was the start.
+      if (k === 'e' || k === 'q') releaseUse()
+      keys.current.delete(k)
     }
     const clear = () => {
+      releaseUse()
       keys.current.clear()
       closeWheel()
     }
@@ -153,8 +157,10 @@ export function WalkControls() {
   useEffect(() => {
     const el = gl.domElement
     const { setWalk } = useStation.getState()
-    // The first click takes the mouse; with it taken, a click uses what is equipped, else does what E does at the desk or a zone.
-    const capture = () => {
+    // The first click takes the mouse; with it taken, pressing Mouse 1 uses what is equipped (a smoke is drawn
+    // on for as long as it is held, and breathed out when it is let go), else does what E does at the desk or a zone.
+    const capture = (e: MouseEvent) => {
+      if (e.button !== 0) return
       if (wheelOpen()) commitWheel()
       else if (document.pointerLockElement !== el) void Promise.resolve(el.requestPointerLock()).catch(() => {})
       else if (act.current && actWins.current) act.current()
@@ -172,11 +178,17 @@ export function WalkControls() {
       look.current.yaw -= e.movementX * TURN
       look.current.pitch = Math.max(-1.2, Math.min(1.2, look.current.pitch - e.movementY * TURN))
     }
-    el.addEventListener('click', capture)
+    const letGo = (e: MouseEvent) => {
+      if (e.button === 0) releaseUse()
+    }
+    el.addEventListener('mousedown', capture)
+    window.addEventListener('mouseup', letGo)
     document.addEventListener('pointerlockchange', changed)
     window.addEventListener('mousemove', move)
     return () => {
-      el.removeEventListener('click', capture)
+      el.removeEventListener('mousedown', capture)
+      window.removeEventListener('mouseup', letGo)
+      releaseUse()
       document.removeEventListener('pointerlockchange', changed)
       window.removeEventListener('mousemove', move)
       if (document.pointerLockElement === el) document.exitPointerLock()

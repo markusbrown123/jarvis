@@ -204,6 +204,12 @@ export function sfx(beat: Beat, v?: number): void {
       noise(r, t, v ?? 1.1, 'highpass', 700, 500, 0.6, 0.065, 0.1, 0.7)
       noise(r, t, v ?? 1.1, 'lowpass', 1500, 600, 0.6, 0.04, 0.12, 0.7)
       break
+    case 'cough': {
+      // Held past the limit: three hard barks, the last weakest.
+      const k = 0.6 + 0.4 * (v ?? 1)
+      for (let i = 0; i < 3; i++) noise(r, t + i * 0.32, 0.22, 'bandpass', 520, 380, 1.1, 0.11 * k * (1 - i * 0.22), 0.01, 0.16)
+      break
+    }
     case 'ashfall':
       noise(r, t, 0.03, 'highpass', 3000, 3000, 0.7, 0.03, 0.001, 0.02)
       break
