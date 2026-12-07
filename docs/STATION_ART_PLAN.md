@@ -34,7 +34,7 @@ The easels are walk obstacles (`layout.ts` OBSTACLES). The rug can be walked on.
 
 ## Garage
 
-The storage wall (commit e6854f8) holds two closed cabinets, a backlit glass display (replica rifles, helmets, collector pieces), and a workbench with drawers and a pegboard. Above it hang the existing car blueprint plates. These and KAWS Tension are the garage's technical and automotive pieces. No other automotive art was supplied.
+The storage wall holds a tall closed cabinet; a gun wall in the style of a gun shop, with a slatwall panel carrying nine replica rifles hung level in three rows over a lit glass counter of pistols and ammunition boxes (`docs/station-art/gunwall.jpg`); and a workbench with drawers and a pegboard. Above it hang the existing car blueprint plates. These and KAWS Tension are the garage's technical and automotive pieces. No other automotive art was supplied.
 
 ## Views
 
