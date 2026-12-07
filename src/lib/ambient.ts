@@ -215,7 +215,7 @@ function swell(w: Wave, at: number) {
   const rough = clamp(0.7 + WEATHER.wind / 18 + SKY.uRain.value * 0.2, 0.7, 1.3)
   const rise = rand(3, 5.5)
   const fall = rand(4, 7)
-  const peak = rand(0.55, 1) * rough
+  const peak = rand(0.55, 1) * rough * 2.4 // waves louder (Markus, Dec 7)
   w.gain.gain.setTargetAtTime(peak, at, rise / 3)
   w.gain.gain.setTargetAtTime(0.12, at + rise, fall / 3)
   w.tone.frequency.setTargetAtTime(rand(520, 760), at, rise / 3)
@@ -292,10 +292,10 @@ function tick() {
   for (const w of r.waves) if (w.next < t + 1.5) swell(w, Math.max(w.next, t))
   const dusk = night()
   const wind = clamp(0.3 + WEATHER.wind / 12, 0.3, 1.3)
-  r.windGain.gain.setTargetAtTime(0.5 * wind, t, 3)
+  r.windGain.gain.setTargetAtTime(1.3 * wind, t, 3) // wind louder (Markus, Dec 7)
   r.humGain.gain.setTargetAtTime(0.35 + 0.35 * dusk, t, 3)
   const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
-  r.rainGain.gain.setTargetAtTime(rain * 0.4, t, 4)
+  r.rainGain.gain.setTargetAtTime(rain * 1.0, t, 4) // rain louder (Markus, Dec 7)
   if (dusk > 0.6) {
     if (nextCar === 0) nextCar = t + rand(8, 25)
     if (t > nextCar) {
