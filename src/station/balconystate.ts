@@ -127,8 +127,8 @@ function fire(a: Act, p0: number, p1: number, d: number) {
     if (cross(0.17)) beat('inhale', d * 0.2)
     if (cross(0.37) && s && !gadget(s)) {
       HAND.len = Math.max(k.butt, HAND.len - k.cost)
+      // The ash grows with the draw; it drops once the smoke is lowered again (handStep), not at the lips.
       HAND.ash += k.cost * k.ash
-      if (HAND.ash >= ASH_FALL) dropAsh()
     }
     if (cross(0.5)) beat('exhale', d * 0.3)
   } else if (a === 'toss') {
@@ -175,6 +175,7 @@ export function handStep(dt: number, x: number, z: number) {
     const p1 = Math.min(1, HAND.t / d)
     fire(HAND.act, p0, p1, d)
     if (HAND.t >= d) {
+      if (HAND.act === 'drag' && HAND.ash >= ASH_FALL) dropAsh()
       if (HAND.act === 'pour') HAND.level = 1
       if (HAND.act === 'toss') Object.assign(HAND, { equipped: null, smoke: null, released: false, len: 1, ash: 0, lit: false })
       if (HAND.act === 'light') HAND.lit = true
@@ -190,7 +191,7 @@ export function handStep(dt: number, x: number, z: number) {
       const b = Math.min(k.burn * dt, HAND.len - k.butt)
       HAND.len -= b
       HAND.ash += b * k.ash
-      if (HAND.ash >= ASH_FALL) dropAsh()
+      if (HAND.ash >= ASH_FALL && HAND.act === 'none') dropAsh()
     }
   }
 }

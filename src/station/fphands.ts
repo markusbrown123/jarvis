@@ -30,6 +30,8 @@ export const GLASS: Pose = { curl: [0.58, 0.62, 0.68, 0.74], thumb: 0.62, spread
 /** A cigar between the first two fingers, spread wider than for a cigarette for its thickness. */
 export const CIGAR: Pose = { curl: [0.46, 0.5, 0.84, 0.9], thumb: 0.58, spread: 0.14 }
 /** Hanging loose. */
+/** A closed fist round something slim (the lighter), the thumb up on its wheel. */
+export const FIST: Pose = { curl: [0.9, 0.95, 1.0, 1.05], thumb: 0.15, spread: 0.02 }
 export const RELAX: Pose = { curl: [0.3, 0.36, 0.44, 0.52], thumb: 0.15, spread: 0.08 }
 
 const FINGERS = [

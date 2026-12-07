@@ -47,8 +47,11 @@ export type Beaker = {
   group: THREE.Group
   /** The bowl's mouth in the beaker's frame, where the lighter's flame goes. */
   bowl: THREE.Vector3
-  /** `pull` 0..1 through a draw (0 or 1: still); `time` in seconds. */
-  update: (pull: number, time: number) => void
+  /**
+   * `pull`: 0 still; 0..1 through a draw (bubbles, the chamber filling with milky smoke); 1..1.5 the
+   * chamber clearing as it is breathed in. `glow`: how hot the herb in the bowl is (0 cold, 1+ drawing).
+   */
+  update: (pull: number, time: number, glow?: number) => void
   dispose: () => void
 }
 
@@ -57,6 +60,39 @@ function tube(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, seg = 
   const g = new THREE.CylinderGeometry(r1, r0, d.length(), seg, 1, true).translate(0, d.length() / 2, 0)
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()))
   return g.translate(a.x, a.y, a.z)
+}
+
+/**
+ * The milky smoke's alpha: rows are height (texture v), soft wisps across u. Dense below a soft top edge
+ * at t 0.55 (the material slides it up and down with the fill); its green channel is read as alpha.
+ */
+function milkTexture() {
+  if (typeof document === 'undefined') return null
+  const W = 128
+  const H = 128
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const g = c.getContext('2d')
+  if (!g) return null
+  const img = g.createImageData(W, H)
+  for (let y = 0; y < H; y++) {
+    const t = 1 - y / (H - 1) // canvas rows run top-down; v runs up
+    for (let x = 0; x < W; x++) {
+      const u = (x / W) * Math.PI * 2
+      // Wisps: a few slow waves round the chamber, curling upward.
+      const wisp = 0.55 + 0.25 * Math.sin(u * 3 + t * 9) + 0.2 * Math.sin(u * 7 - t * 15)
+      const edge = t < 0.4 ? 1 : t > 0.6 ? 0 : 1 - (t - 0.4) / 0.2
+      const a = Math.max(0, Math.min(1, wisp * edge * (0.75 + 0.25 * (1 - t))))
+      const i = (y * W + x) * 4
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(a * 255)
+      img.data[i + 3] = 255
+    }
+  }
+  g.putImageData(img, 0, 0)
+  const tex = new THREE.CanvasTexture(c)
+  tex.wrapS = THREE.RepeatWrapping
+  return tex
 }
 
 function webTexture() {
@@ -85,7 +121,8 @@ function webTexture() {
   return t
 }
 
-export function buildBeaker(hand: boolean): Beaker {
+/** `bowlYaw` turns the downstem and bowl round the beaker (radians): in hand it faces away, so you see the bowl. */
+export function buildBeaker(hand: boolean, bowlYaw = 0): Beaker {
   const mats: THREE.Material[] = []
   const geos: THREE.BufferGeometry[] = []
   const M = <T extends THREE.Material>(m: T) => (mats.push(m), m)
@@ -97,11 +134,13 @@ export function buildBeaker(hand: boolean): Beaker {
   const glassFront = M(new THREE.MeshPhysicalMaterial({ ...glassProps, opacity: 0.2, side: THREE.FrontSide }))
   const blue = M(new THREE.MeshPhysicalMaterial({ color: '#1846b8', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.88, envMapIntensity: 1.6 }))
   const frost = M(new THREE.MeshPhysicalMaterial({ color: '#f4f6f8', roughness: 0.55, transparent: true, opacity: 0.92 }))
-  const water = M(new THREE.MeshPhysicalMaterial({ color: '#a9d4dc', roughness: 0.04, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.4 }))
-  const bubbleM = M(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.4, depthWrite: false, envMapIntensity: 2.6 }))
+  const water = M(new THREE.MeshPhysicalMaterial({ color: '#7fb4c0', roughness: 0.04, transparent: true, opacity: 0.5, depthWrite: false, envMapIntensity: 1.4 }))
+  const bubbleM = M(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.75, depthWrite: false, envMapIntensity: 2.6 }))
   const web = webTexture()
   const webM = M(new THREE.MeshBasicMaterial({ map: web, color: '#ffffff', transparent: true, opacity: web ? 0.9 : 0, depthWrite: false }))
-  const herbM = M(new THREE.MeshStandardMaterial({ color: '#56632f', roughness: 0.95 }))
+  const herbM = M(new THREE.MeshStandardMaterial({ color: '#56632f', roughness: 0.95, emissive: '#ff5a14', emissiveIntensity: 0 }))
+  const milkTex = milkTexture()
+  const milkM = M(new THREE.MeshBasicMaterial({ color: '#e8ebee', alphaMap: milkTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))
 
   const group = new THREE.Group()
   const add = (g: THREE.BufferGeometry, m: THREE.Material, order: number) => {
@@ -127,23 +166,42 @@ export function buildBeaker(hand: boolean): Beaker {
   const bubbles = Array.from({ length: N_BUBBLES }, (_, i) => {
     const m = new THREE.Mesh(bubbleGeo, bubbleM)
     m.renderOrder = base + 3
-    m.userData = { phase: (i * 0.618) % 1, size: 0.0018 + ((i * 0.37) % 1) * 0.0026, a: i * 2.4 }
+    m.userData = { phase: (i * 0.618) % 1, size: 0.0028 + ((i * 0.37) % 1) * 0.004, a: i * 2.4 }
     m.visible = false
     if (hand) m.frustumCulled = false
     group.add(m)
     return m
   })
-  // Downstem (inside), its blue joint at the shoulder, and the bowl outside.
-  add(tube(JOINT, STEM_END, 0.0075, 0.0068), glassFront, 4)
-  add(tube(JOINT, BOWL, 0.0105, 0.0095, 16), blue, 4)
+  // Downstem (inside), its blue joint at the shoulder, and the bowl outside: built facing +x, then turned by bowlYaw.
+  const stemGroup = new THREE.Group()
+  stemGroup.rotation.y = bowlYaw
+  const addStem = (g: THREE.BufferGeometry, m: THREE.Material, order: number) => {
+    const mesh = add(g, m, order)
+    group.remove(mesh)
+    stemGroup.add(mesh)
+    return mesh
+  }
+  addStem(tube(JOINT, STEM_END, 0.0075, 0.0068), glassFront, 4)
+  addStem(tube(JOINT, BOWL, 0.0105, 0.0095, 16), blue, 4)
   const bowlGeo = new THREE.LatheGeometry([new THREE.Vector2(0.007, 0), new THREE.Vector2(0.016, 0.012), new THREE.Vector2(0.02, 0.024), new THREE.Vector2(0.019, 0.028)], 24)
   bowlGeo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), BOWL.clone().sub(JOINT).normalize()))
   bowlGeo.translate(BOWL.x, BOWL.y, BOWL.z)
-  add(bowlGeo, blue, 4)
-  const herb = add(new THREE.SphereGeometry(0.0145, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), herbM, 4)
+  addStem(bowlGeo, blue, 4)
+  const herb = addStem(new THREE.SphereGeometry(0.0145, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), herbM, 4)
   herb.scale.set(1, 0.4, 1)
   herb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), BOWL.clone().sub(JOINT).normalize())
   herb.position.copy(BOWL).add(BOWL.clone().sub(JOINT).normalize().multiplyScalar(0.022))
+  group.add(stemGroup)
+  // Milky smoke: fills the chamber from the water up while drawing, thins as it is cleared.
+  const milkPts = [new THREE.Vector2(0, WATER_TOP)]
+  for (let y = WATER_TOP; y <= 0.4; y += 0.02) milkPts.push(new THREE.Vector2(Math.max(0.002, innerRadius(y) - 0.002), y))
+  milkPts.push(new THREE.Vector2(0, 0.4))
+  const milk = add(new THREE.LatheGeometry(milkPts, 32), milkM, 3)
+  milk.visible = false
+  // A denser core inside it, so the smoke reads as a volume: thin at the glass, thick in the middle.
+  const corePts = milkPts.map((p) => new THREE.Vector2(p.x * 0.55, p.y))
+  const core = add(new THREE.LatheGeometry(corePts, 24), milkM, 3)
+  core.visible = false
   // The neck's blue label band, a thin pinch ring above it, and the frosted white lip.
   const band = (y: number, h: number, r: number, m: THREE.Material) => add(new THREE.CylinderGeometry(r, r, h, 40, 1, true).translate(0, y, 0), m, 5)
   band(0.3, 0.07, 0.0268, blue)
@@ -157,13 +215,30 @@ export function buildBeaker(hand: boolean): Beaker {
     nub.position.set(Math.cos(a) * 0.021, 0.245, Math.sin(a) * 0.021)
   }
 
-  const bowl = BOWL.clone().add(BOWL.clone().sub(JOINT).normalize().multiplyScalar(0.03))
+  const bowl = BOWL.clone().add(BOWL.clone().sub(JOINT).normalize().multiplyScalar(0.03)).applyAxisAngle(new THREE.Vector3(0, 1, 0), bowlYaw)
   const tmp = new THREE.Vector3()
+  const stemEnd = STEM_END.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), bowlYaw)
   return {
     group,
     bowl,
-    update(pull, time) {
+    update(pull, time, glow = 0) {
       const on = pull > 0.01 && pull < 0.99
+      herbM.emissiveIntensity = Math.min(2.5, glow * 1.8) * (0.85 + 0.15 * Math.sin(time * 17))
+      // Milk: rises with the draw to the neck, then clears quickly as it is breathed in.
+      const fill = pull <= 0 ? 0 : pull < 1 ? Math.min(1, pull * 1.15) : Math.max(0, 1 - (pull - 1) * 2.5)
+      const dense = pull <= 0 ? 0 : pull < 1 ? 0.25 + 0.4 * Math.min(1, pull * 1.3) : Math.max(0, 0.65 * (1 - (pull - 1) * 2.5))
+      milk.visible = core.visible = fill > 0.01 && dense > 0.01
+      milkM.opacity = dense * 0.62
+      core.rotation.y = -time * 0.4
+      // The soft top edge (t 0.55 of the alpha) sits at the fill height; the wisps turn slowly round the chamber.
+      if (milkTex) {
+        milkTex.offset.set(time * 0.05, 0.55 - fill)
+      } else {
+        for (const m of [milk, core]) {
+          m.scale.y = Math.max(0.001, fill)
+          m.position.y = WATER_TOP * (1 - m.scale.y)
+        }
+      }
       // The surface heaves a little while it bubbles.
       waterMesh.scale.y = on ? 1 + 0.04 * Math.sin(time * 23) : 1
       bubbles.forEach((b) => {
@@ -172,7 +247,7 @@ export function buildBeaker(hand: boolean): Beaker {
         const { phase, size, a } = b.userData as { phase: number; size: number; a: number }
         const u = (time * 1.9 + phase) % 1
         // From the stem's end up to just under the surface, wobbling, never through the glass.
-        tmp.lerpVectors(STEM_END, new THREE.Vector3(0, WATER_TOP - 0.004, 0), u)
+        tmp.lerpVectors(stemEnd, new THREE.Vector3(0, WATER_TOP - 0.004, 0), u)
         const wob = 0.004 + 0.02 * u
         tmp.x += Math.cos(a + time * 7) * wob
         tmp.z += Math.sin(a + time * 6) * wob
@@ -187,6 +262,7 @@ export function buildBeaker(hand: boolean): Beaker {
       geos.forEach((g) => g.dispose())
       mats.forEach((m) => m.dispose())
       web?.dispose()
+      milkTex?.dispose()
     },
   }
 }

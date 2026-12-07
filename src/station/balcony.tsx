@@ -17,7 +17,7 @@ import {
 import { sfx } from "./balconysound";
 import { glowDot } from "./coastland";
 import { buildBeaker } from "./beaker";
-import { buildHand, CIGAR, GLASS, GRIP, PINCH } from "./fphands";
+import { buildHand, CIGAR, FIST, GLASS, GRIP, PINCH } from "./fphands";
 import { airAt, EARS, HOUSE, SLIDER, TABLE } from "./layout";
 import { SKY } from "./sky";
 import { useStation } from "./stationStore";
@@ -502,10 +502,41 @@ export function BarTable() {
 export type Cig = {
   group: THREE.Group;
   tilt: THREE.Group;
-  update: (len: number, glow: number) => void;
+  /** `ash` 0..1: the grey column on the burning end (HAND.ash), grown until it falls. */
+  update: (len: number, glow: number, ash?: number) => void;
   tip: THREE.Object3D;
+  /** The ash column, for the piece that drops off (HandProps copies its world transform). */
+  ash: THREE.Mesh;
   dispose: () => void;
 };
+
+/**
+ * A unit-length ash column (y 0..1) for a smoke of radius R: a touch narrower than the leaf, ragged at the
+ * edge, with darker bands where each draw burnt (vertex colours). Scaled along y to its length.
+ */
+function ashGeometry(R: number, cigar: boolean) {
+  const seg = cigar ? 18 : 10;
+  const rows = 10;
+  const g = new THREE.CylinderGeometry(R * 0.96, R * 0.9, 1, seg, rows).translate(0, 0.5, 0);
+  const pos = g.getAttribute("position");
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const a = Math.atan2(pos.getZ(i), pos.getX(i));
+    const ragged = 1 + 0.06 * Math.sin(a * 5 + y * 23) + 0.04 * Math.sin(a * 11 - y * 41);
+    if (Math.hypot(pos.getX(i), pos.getZ(i)) > 1e-6) {
+      pos.setX(i, pos.getX(i) * ragged);
+      pos.setZ(i, pos.getZ(i) * ragged);
+    }
+    const band = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(y * 31 + Math.sin(a * 3)));
+    // Darker at the end where it is oldest and at the burn line.
+    const shade = band * (y < 0.08 ? 0.55 : y > 0.94 ? 0.7 : 1);
+    col.set([shade, shade, shade * 0.97], i * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
 /**
  * A cigarette (white paper, a cork filter) or, with `kind` 'cigar', the Cohiba-style cigar of the reference
@@ -532,6 +563,13 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
     roughness: 1,
     ...flags,
   });
+  // The ash column: pale grey, banded darker where each draw burnt, a little ragged and narrower than the leaf.
+  const columnM = new THREE.MeshStandardMaterial({
+    color: "#e4e1d8",
+    roughness: 1,
+    vertexColors: true,
+    ...flags,
+  });
   const ember = new THREE.MeshBasicMaterial({
     color: new THREE.Color("#ff5a1c").multiplyScalar(2.2),
     toneMapped: false,
@@ -554,6 +592,7 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
       : new THREE.CylinderGeometry(0.0044, 0.0044, 0.028, 10).translate(0, -0.014, 0),
     new THREE.CylinderGeometry(R + 0.0001, R + 0.0001, cigar ? 0.008 : 0.005, cigar ? 18 : 10),
     new THREE.SphereGeometry(R, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    ashGeometry(R, cigar),
   ];
   /** Unburnt length at len 1, and the shortest it gets. */
   const LONG = cigar ? 0.118 : 0.052;
@@ -566,28 +605,42 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
   const cinder = new THREE.Mesh(geos[2], ash);
   const sprite = new THREE.Sprite(glow);
   const cap = new THREE.Mesh(geos[3], paper);
+  const column = new THREE.Mesh(geos[4], columnM);
   cap.visible = cigar;
-  [tube, tail, cherry, cinder, cap].forEach((o) => (o.renderOrder = 1003));
+  [tube, tail, cherry, cinder, cap, column].forEach((o) => (o.renderOrder = 1003));
   sprite.renderOrder = 1004;
-  tilt.add(tube, tail, cinder, cherry, sprite, cap);
+  tilt.add(tube, tail, cinder, cherry, sprite, cap, column);
+  /** The ember band's height, and the longest the ash grows before it drops. */
+  const EMBER = cigar ? 0.006 : 0.004;
+  const ASH_MAX = cigar ? 0.03 : 0.014;
   group.add(tilt);
   return {
     group,
     tilt,
     tip: cherry,
-    update(len, g) {
+    ash: column,
+    update(len, g, a = 0) {
       const l = SHORT + LONG * len;
       tube.scale.y = l;
-      cinder.position.y = l + (cigar ? 0.004 : 0.0025);
-      cherry.position.y = l + (cigar ? 0.0115 : 0.0075);
-      sprite.position.y = l + (cigar ? 0.012 : 0.008);
+      // The burn line: a thin charred ring, the ember band glowing at the leaf's end, the ash column beyond it.
+      cinder.scale.y = 0.5;
+      cinder.position.y = l + (cigar ? 0.002 : 0.00125);
+      cherry.scale.y = EMBER / (cigar ? 0.008 : 0.005);
+      cherry.position.y = l + EMBER / 2 + (cigar ? 0.002 : 0.001);
+      const ashLen = ASH_MAX * clamp(a, 0, 1);
+      column.visible = ashLen > 0.0006;
+      column.position.y = l + EMBER * 0.7;
+      column.scale.y = Math.max(0.0006, ashLen + EMBER * 0.3);
+      // Under ash the ember shows as a ring and a soft glow; bare, its whole face glows.
+      const tipY = l + EMBER + ashLen;
+      sprite.position.y = column.visible ? l + EMBER * 0.8 : tipY;
       ember.color.set("#ff5a1c").multiplyScalar(1 + g * 1.6);
-      sprite.scale.setScalar((cigar ? 0.022 : 0.014) + 0.03 * g);
+      sprite.scale.setScalar(((cigar ? 0.022 : 0.014) + 0.03 * g) * (column.visible ? 0.75 : 1));
       glow.opacity = clamp(0.35 + g * 0.65, 0, 1);
     },
     dispose() {
       geos.forEach((g) => g.dispose());
-      [paper, filter, ash, ember, glow].forEach((m) => m.dispose());
+      [paper, filter, ash, columnM, ember, glow].forEach((m) => m.dispose());
     },
   };
 }
@@ -679,16 +732,23 @@ export function buildGadgets(): Gadgets {
   tankMesh.renderOrder = 1004;
   cart.add(...parts, tankMesh);
 
-  const beaker = buildBeaker(true);
+  // In hand the bowl faces away from you, so the herb, the flame and the bowl are in view past the neck.
+  const beaker = buildBeaker(true, Math.PI / 2);
 
   const lighter = new THREE.Group();
   const shell = new THREE.Mesh(geos[6], black);
   const hood = new THREE.Mesh(geos[7], steel);
   const flame = new THREE.Sprite(flameM);
+  // A brighter, whiter core low in the flame, where it leaves the nozzle.
+  const coreM = flameM.clone();
+  coreM.color.set("#fff4d6");
+  const core = new THREE.Sprite(coreM);
   shell.renderOrder = hood.renderOrder = 1003;
   flame.renderOrder = 1010;
-  flame.position.y = 0.05;
-  lighter.add(shell, hood, flame);
+  core.renderOrder = 1011;
+  flame.position.y = 0.1;
+  core.position.y = 0.092;
+  lighter.add(shell, hood, flame, core);
   return {
     cart,
     bong: beaker.group,
@@ -697,19 +757,20 @@ export function buildGadgets(): Gadgets {
     update(glow, bub, fl, time) {
       tip.color.set("#7ac8ff").multiplyScalar(0.5 + glow * 2.4);
       lamp.scale.setScalar(1 + glow * 0.4);
-      beaker.update(bub, time);
+      beaker.update(bub, time, glow);
       lighter.visible = fl > 0.01;
       flame.scale
         .set(
-          0.016 + 0.005 * Math.sin(time * 41),
-          0.028 + 0.009 * Math.sin(time * 33 + 1),
+          0.022 + 0.006 * Math.sin(time * 41),
+          0.044 + 0.012 * Math.sin(time * 33 + 1),
           1,
         )
         .multiplyScalar(Math.min(1, fl * 3));
+      core.scale.set(0.009, 0.018 + 0.004 * Math.sin(time * 47), 1).multiplyScalar(Math.min(1, fl * 3));
     },
     dispose() {
       geos.forEach((g) => g.dispose());
-      [steel, black, tip, tank, oil, flameM].forEach((m) => m.dispose());
+      [steel, black, tip, tank, oil, flameM, coreM].forEach((m) => m.dispose());
       beaker.dispose();
     },
   };
@@ -737,7 +798,7 @@ const smokeFrag = /* glsl */ `
   }
 `;
 
-type Held = "glass" | "cig" | "cigar" | "cart" | "bong" | "bottle";
+type Held = "glass" | "cig" | "cigar" | "cart" | "bong" | "bottle" | "lighter";
 type Mount = {
   /** Where the hand takes hold, in the held item's own frame (y up its length). */
   at: [number, number, number];
@@ -787,6 +848,14 @@ const MOUNT: Record<Held, Mount> = {
     palm: [-1, 0, -0.35],
     grip: [0.02, 0.105, 0.063],
     turn: [0, 0, 0],
+  },
+  lighter: {
+    // The left hand, a fist round the lighter's body, the thumb up by the hood.
+    at: [0, -0.015, 0],
+    thumb: [0, -1, 0],
+    palm: [1, 0, 0],
+    grip: [0, 0.055, 0.018],
+    turn: [0.2, -0.7, 0],
   },
   bong: {
     // Round the neck just under the label band, the fingers wrapping the glass.
@@ -903,7 +972,49 @@ export function HandProps() {
       s0: new Float32Array(POOL),
       next: 0,
     };
+    // Ash that drops off: in the world (not the hand's pass), a column piece and a few flakes that fall,
+    // tumble and settle on the floor, then fade.
+    const fall = new THREE.Group();
+    const fallM = new THREE.MeshStandardMaterial({
+      color: "#e4e1d8",
+      roughness: 1,
+      vertexColors: true,
+      transparent: true,
+    });
+    const flakeGeo = new THREE.TetrahedronGeometry(1, 0);
+    flakeGeo.setAttribute(
+      "color",
+      new THREE.BufferAttribute(
+        new Float32Array(flakeGeo.getAttribute("position").count * 3).fill(0.8),
+        3,
+      ),
+    );
+    const bits = Array.from({ length: 14 }, () => {
+      const mesh = new THREE.Mesh(flakeGeo, fallM);
+      mesh.visible = false;
+      mesh.castShadow = false;
+      fall.add(mesh);
+      return {
+        mesh,
+        vel: new THREE.Vector3(),
+        spin: new THREE.Vector3(),
+        age: 9,
+        floor: 0,
+      };
+    });
+    const chunks = [cig, cigar].map((c) => {
+      const mesh = new THREE.Mesh(c.ash.geometry, fallM);
+      mesh.visible = false;
+      fall.add(mesh);
+      return { mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), age: 9, floor: 0 };
+    });
     return {
+      fall,
+      fallM,
+      flakeGeo,
+      bits,
+      chunks,
+      dropped: { v: 0 },
       tumbler,
       cig,
       cigar,
@@ -927,6 +1038,13 @@ export function HandProps() {
   }, []);
   useEffect(() => onBeat(sfx), []);
   useEffect(
+    () =>
+      onBeat((b, v) => {
+        if (b === "ashfall") parts.dropped.v = v ?? 1;
+      }),
+    [parts],
+  );
+  useEffect(
     () => () => {
       handReset();
       parts.tumbler.dispose();
@@ -940,6 +1058,8 @@ export function HandProps() {
       parts.streamMat.dispose();
       parts.geo.dispose();
       parts.mat.dispose();
+      parts.fallM.dispose();
+      parts.flakeGeo.dispose();
     },
     [parts],
   );
@@ -1032,8 +1152,63 @@ export function HandProps() {
         0,
         0.1 * (1 - lift),
       );
-      cig.update(HAND.len - 0.15 * smooth(0.2, 0.4, dp), glow);
+      cig.update(HAND.len - 0.15 * smooth(0.2, 0.4, dp), glow, HAND.lit ? HAND.ash : 0);
+      // The ash just dropped (handStep fired 'ashfall' and zeroed HAND.ash): the piece breaks off where it was.
+      if (parts.dropped.v > 0) {
+        const floor = camera.position.y - 1.65;
+        const chunk = parts.chunks[smoke === "cigar" ? 1 : 0];
+        // Its length as it was, before the update above shrank the column to nothing.
+        const ashLen = (smoke === "cigar" ? 0.03 : 0.014) * Math.min(1, parts.dropped.v);
+        cig.ash.updateMatrixWorld(true);
+        cig.ash.matrixWorld.decompose(chunk.mesh.position, chunk.mesh.quaternion, chunk.mesh.scale);
+        chunk.mesh.scale.y = Math.max(0.002, ashLen);
+        chunk.vel.set((Math.random() - 0.5) * 0.15, -0.05, (Math.random() - 0.5) * 0.15);
+        chunk.spin.set(Math.random() * 3 - 1.5, Math.random() * 2 - 1, 2 + Math.random() * 3);
+        chunk.age = 0;
+        chunk.floor = floor;
+        chunk.mesh.visible = true;
+        let n = 0;
+        for (const b of parts.bits) {
+          if (n >= 5 || b.age < 2.5) continue;
+          n++;
+          b.mesh.position.copy(chunk.mesh.position);
+          b.mesh.quaternion.random();
+          b.mesh.scale.setScalar((smoke === "cigar" ? 0.0035 : 0.002) * (0.5 + Math.random()));
+          b.vel.set((Math.random() - 0.5) * 0.3, Math.random() * 0.1, (Math.random() - 0.5) * 0.3);
+          b.spin.set(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4);
+          b.age = 0;
+          b.floor = floor;
+          b.mesh.visible = true;
+        }
+        parts.dropped.v = 0;
+      }
       tipPos = cig.tip.getWorldPosition(tip);
+    }
+
+    if (!hold.cig.visible) parts.dropped.v = 0;
+    // Falling ash: the column drops, flakes flutter (more drag), both settle on the floor and fade.
+    for (const b of [...parts.chunks, ...parts.bits]) {
+      if (!b.mesh.visible) continue;
+      b.age += dt;
+      const flake = b.mesh.geometry === parts.flakeGeo;
+      const onFloor = b.mesh.position.y <= b.floor + 0.002;
+      if (!onFloor) {
+        b.vel.y -= 9.8 * dt;
+        b.vel.multiplyScalar(Math.exp(-(flake ? 6 : 1.2) * dt));
+        if (flake) b.vel.x += Math.sin(time * 9 + b.spin.x) * 0.4 * dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+        b.mesh.rotation.x += b.spin.x * dt;
+        b.mesh.rotation.y += b.spin.y * dt;
+        b.mesh.rotation.z += b.spin.z * dt;
+        if (b.mesh.position.y < b.floor) {
+          b.mesh.position.y = b.floor + 0.002;
+          // The column breaks as it lands: lies on its side.
+          if (!flake) b.mesh.rotation.set(Math.PI / 2, b.mesh.rotation.y, 0);
+        }
+      }
+      const fade = 1 - smooth(5, 7, b.age);
+      b.mesh.visible = fade > 0.01;
+      if (!flake) b.mesh.scale.x = b.mesh.scale.z = Math.max(0.2, fade);
     }
 
     // The cart is held like the cigarette; the bong stands in the hand and tips to the lips, its water bubbling on a pull.
@@ -1050,13 +1225,20 @@ export function HandProps() {
         0.35 * (1 - lift),
         0.1 * (1 - lift),
       );
-      // The real 0.45 m beaker: low in the view at rest, its mouthpiece brought up to the lips and tipped towards you for a pull.
+      // The real 0.45 m beaker: low in the view at rest; lit and drawn on, it is held up and out in front, the
+      // whole of it in view (bowl turned away and to the left, clear of the hand, the herb glowing, the water bubbling and the
+      // chamber filling white), its mouthpiece tipped towards you; it comes back down as the smoke is breathed out.
+      const show = lighting
+        ? smooth(0, 0.12, lp) * (1 - smooth(0.88, 1, lp))
+        : dragging
+          ? smooth(0, 0.1, dp) * (1 - smooth(0.78, 0.95, dp))
+          : 0;
       hold.bong.position.set(
-        0.2 - 0.15 * lift,
-        -0.47 - 0.01 * lift,
-        -0.62 + 0.16 * lift,
+        0.2 - 0.1 * show,
+        -0.47 + 0.11 * show,
+        -0.62 - 0.1 * show,
       );
-      hold.bong.rotation.set(-0.04 + 0.42 * lift, 0.5 * (1 - lift), 0);
+      hold.bong.rotation.set(-0.04 + 0.2 * show, 0.5 + 0.15 * show, 0);
     }
     // The lighter, at the tip while it is being lit.
     const flameAt =
@@ -1073,14 +1255,19 @@ export function HandProps() {
           (1 - smooth(flameAt[1] - 0.06, flameAt[1], lp))
         : 0;
     const lit = gear.lighter;
-    if (flame > 0 && hold.cig.visible) {
-      cig.tilt.add(lit);
-      lit.rotation.set(0, 0, Math.PI / 2);
-      lit.position.set(smoke === "cigar" ? 0.05 : 0.04, cig.tip.position.y, 0.004);
+    if (flame > 0 && hold.cig.visible && tipPos) {
+      // Held upright under the burning end, its flame just touching the tip.
+      hold.cig.add(lit);
+      lit.rotation.set(0, 0, 0);
+      hold.cig.updateMatrixWorld(true);
+      hold.cig.worldToLocal(lit.position.copy(tipPos));
+      lit.position.y -= 0.096;
     } else if (flame > 0 && hold.bong.visible) {
       hold.bong.add(lit);
       lit.rotation.set(0, 0, 0);
-      lit.position.copy(gear.bowl).add(tmp.set(0.012, -0.05, 0.012));
+      // Under the bowl, a little outside it, the flame licking up into the herb.
+      tmp.set(gear.bowl.x, 0, gear.bowl.z).normalize().multiplyScalar(0.014);
+      lit.position.copy(gear.bowl).add(tmp).add(tmp.set(0, -0.1, 0));
     }
     gear.update(
       HAND.lit ? 0.3 + pull : 0,
@@ -1142,6 +1329,13 @@ export function HandProps() {
       right.pose(holder.pose);
     }
     wrapL.visible = HAND.glass;
+    // With the left hand free, it holds the lighter while it burns.
+    if (!HAND.glass && flame > 0 && lit.parent) {
+      if (wrapL.parent !== lit) lit.add(wrapL);
+      mount(wrapL, MOUNT.lighter);
+      left.pose(FIST);
+      wrapL.visible = true;
+    } else if (wrapL.parent !== hold.glass) hold.glass.add(wrapL);
 
     // Smoke: a thin thread off the ember, and a slow breath out after each pull.
     const emit = (
@@ -1239,6 +1433,7 @@ export function HandProps() {
         <primitive object={parts.hold.bottle} />
         <primitive object={parts.stream} />
       </group>
+      <primitive object={parts.fall} />
       <points
         geometry={parts.geo}
         material={parts.mat}
