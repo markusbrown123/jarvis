@@ -121,7 +121,7 @@ test('a cigarette burns down to a butt that using it flicks away; what is in han
 test('Tab opens the wheel; held and let go it equips the slot under the mouse, tapped it stays open for a number key', () => {
   w.wheelKey(key('Tab', false, 1000), true)
   assert.equal(w.wheelOpen(), true)
-  aimAt(3)
+  aimAt(2)
   assert.equal(w.ITEMS[w.useWheel.getState().hover].id, 'vape')
   w.wheelKey(key('Tab', false, 1500), false)
   assert.equal(w.wheelOpen(), false)
@@ -131,7 +131,7 @@ test('Tab opens the wheel; held and let go it equips the slot under the mouse, t
   w.wheelKey(key('Tab', false, 2000), true)
   w.wheelKey(key('Tab', false, 2050), false)
   assert.equal(w.wheelOpen(), true)
-  assert.equal(w.wheelKey(key('6'), true), false)
+  assert.equal(w.wheelKey(key('5'), true), false)
   assert.equal(w.wheelOpen(), true)
   assert.equal(w.wheelKey(key('1'), true), true)
   assert.equal(w.wheelOpen(), false)
@@ -186,10 +186,10 @@ test('choosing a slot never uses the item; another slot replaces it', () => {
   assert.equal(b.HAND.lit, false)
 })
 
-test('the wheel offers the cigarette, whiskey, Johnnie Walker, cart and cigar; the bong has its own table in the house', () => {
+test('the wheel offers the cigarette, whiskey, cart and cigar; the Johnnie Walker is on the terrace bar table and the bong on its own table in the house', () => {
   assert.deepEqual(
     w.ITEMS.map((i) => i.id),
-    ['cigarette', 'whiskey', 'bottle', 'vape', 'cigar'],
+    ['cigarette', 'whiskey', 'vape', 'cigar'],
   )
 })
 
@@ -205,32 +205,47 @@ test('every segment of the ring is reached by pointing at its middle, and the hu
   assert.ok(Math.hypot(w.useWheel.getState().cx, w.useWheel.getState().cy) <= w.WHEEL_REACH + 1e-6)
 })
 
-for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
-  test(`${name}: the Johnnie Walker slot only takes the bottle; using it pours the glass full, then it will not pour over a full one`, () => {
-    w.openWheel()
-    aimAt(2)
-    w.commitWheel()
-    assert.equal(b.HAND.equipped, 'bottle')
-    assert.equal(b.HAND.act, 'none')
-    assert.equal(b.activate(), false)
-    assert.equal(b.HAND.act, 'none')
-    b.HAND.level = 0.3
-    const heard = []
-    const off = b.onBeat((x) => heard.push(x))
-    assert.equal(b.activate(), true)
-    assert.equal(b.HAND.act, 'pour')
-    assert.equal(b.HAND.glass, true)
-    b.handStep(b.actSeconds('pour', null) + 0.1, ...p)
-    off()
-    assert.equal(b.HAND.act, 'none')
-    assert.equal(b.HAND.level, 1)
-    assert.deepEqual(
-      heard.filter((x) => x === 'pourStart' || x === 'pourEnd'),
-      ['pourStart', 'pourEnd'],
-    )
-    assert.equal(b.activate(), false)
-  })
+test('the Johnnie Walker lives on the terrace bar table: E there pours a glass from it and it goes back, leaving the glass in hand; with the glass, E sips', () => {
+  const heard = []
+  const off = b.onBeat((x) => heard.push(x))
+  b.handStep(0.05, ...AT_TABLE())
+  assert.equal(b.barTable(), true)
+  assert.equal(b.HAND.equipped, 'bottle')
+  assert.equal(b.HAND.act, 'pour')
+  assert.equal(b.HAND.glass, true)
+  b.handStep(b.actSeconds('pour', null) + 0.1, ...AT_TABLE())
+  assert.equal(b.HAND.act, 'none')
+  assert.equal(b.HAND.level, 1)
+  assert.equal(b.HAND.equipped, 'whiskey')
+  assert.equal(b.barTable(), true)
+  assert.equal(b.HAND.act, 'sip')
+  off()
+  assert.deepEqual(heard.filter((x) => x === 'pourStart' || x === 'pourEnd'), ['pourStart', 'pourEnd'])
+})
 
+test('the ashtray on the bar table: a lit smoke taps its ash into it, then is put out in it; an unlit one is not taken', () => {
+  b.equip('cigarette')
+  assert.equal(b.barTable(), false)
+  assert.equal(b.HAND.equipped, 'cigarette')
+  b.activate()
+  for (let i = 0; i < 100 && b.HAND.act !== 'none'; i++) b.handStep(0.05, ...AT_TABLE())
+  assert.equal(b.HAND.lit, true)
+  b.HAND.ash = 0.6
+  const heard = []
+  const off = b.onBeat((x) => heard.push(x))
+  assert.equal(b.barTable(), true)
+  assert.equal(b.HAND.ash, 0)
+  assert.equal(b.HAND.equipped, 'cigarette')
+  assert.ok(b.ASHTRAY.flecks > 0)
+  assert.equal(b.ASHTRAY.stubs.length, 0)
+  assert.equal(b.barTable(), true)
+  off()
+  assert.equal(b.HAND.equipped, null)
+  assert.deepEqual(b.ASHTRAY.stubs, ['cigarette'])
+  assert.deepEqual(heard, ['tap', 'stub'])
+})
+
+for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
   test(`${name}: the bong is lit, drawn on and put out of mind like any smoke, and a cigarette from the wheel replaces it`, () => {
     b.equip('bong')
     assert.equal(b.HAND.smoke, 'bong')

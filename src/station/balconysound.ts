@@ -216,6 +216,15 @@ export function sfx(beat: Beat, v?: number): void {
     case 'flick':
       noise(r, t, 0.03, 'bandpass', 2800, 2200, 1.2, 0.05, 0.001, 0.02)
       break
+    case 'tap':
+      // Ash tapped off on the ashtray's glass rim: two light knocks.
+      for (let i = 0; i < 2; i++) noise(r, t + i * 0.09, 0.025, 'bandpass', 3200, 2600, 2, 0.05 - i * 0.015, 0.001, 0.02)
+      break
+    case 'stub':
+      // Put out in the ashtray: a grinding press, then a soft hiss.
+      noise(r, t, 0.28, 'bandpass', 700, 420, 0.9, 0.06, 0.02, 0.12)
+      noise(r, t + 0.05, 0.4, 'highpass', 4200, 3000, 0.7, 0.02, 0.05, 0.3)
+      break
     case 'toss':
       noise(r, t, 0.34, 'bandpass', 900, 280, 1, 0.07, 0.05, 0.2)
       break

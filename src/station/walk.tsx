@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { activate, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
+import { activate, barTable, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
-import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, wadeDepth, ZONES } from './layout'
+import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, TABLE, wadeDepth, ZONES } from './layout'
 import { canStand, CLEAN_WALK, stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
 
@@ -54,6 +54,9 @@ const uiHasFocus = (e: Event, canvas: HTMLElement) => {
   const own = (el: Element | null) => el !== null && el !== document.body && el !== document.documentElement && el !== canvas
   return own(e.target as Element | null) || own(document.activeElement)
 }
+
+/** Within this distance (m) of the terrace bar table, facing it, E uses it (balconystate.ts barTable). */
+const BAR_REACH = 1.6
 
 export function WalkControls() {
   const camera = useThree((s) => s.camera)
@@ -260,7 +263,17 @@ export function WalkControls() {
     const bdx = BONG.x - pos.x
     const bdz = BONG.z - pos.z
     const bd = Math.hypot(bdx, bdz)
-    if (bd < BONG_REACH && (bdx * fx + bdz * fz) / bd > 0.6) {
+    const tdx = TABLE.x - pos.x
+    const tdz = TABLE.z - pos.z
+    const td = Math.hypot(tdx, tdz)
+    // An unlit cigarette or cigar is lit as anywhere else; the table is for the bottle, the glass and the ashtray.
+    const unlit = (HAND.smoke === 'cigarette' || HAND.smoke === 'cigar') && !HAND.lit
+    if (td < BAR_REACH && (tdx * fx + tdz * fz) / td > 0.6 && !unlit) {
+      // The terrace bar table: E or a click pours a glass from the Johnnie Walker, sips the one in hand, or taps
+      // a lit smoke's ash into the ashtray and then puts it out there (balconystate.ts barTable).
+      actWins.current = true
+      act.current = () => void barTable()
+    } else if (bd < BONG_REACH && (bdx * fx + bdz * fz) / bd > 0.6) {
       // The bong on its side table: no words on screen, E or a click takes a hit (bongspot.tsx), whatever is in hand.
       actWins.current = true
       act.current = () => {

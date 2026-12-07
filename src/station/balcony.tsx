@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useHub } from "../hub/client";
 import {
+  ASHTRAY,
   actSeconds,
   dragView,
   doorTarget,
@@ -521,10 +522,45 @@ export function BarTable() {
       top: new THREE.CylinderGeometry(0.42, 0.42, 0.03, 40),
       stem: new THREE.CylinderGeometry(0.028, 0.028, 0.72, 16),
       foot: new THREE.CylinderGeometry(0.24, 0.26, 0.03, 32),
-      tray: new THREE.CylinderGeometry(0.07, 0.06, 0.02, 24),
+      // The ashtray: a heavy round block of glass with a shallow dish, and what collects in it.
+      tray: new THREE.CylinderGeometry(0.085, 0.08, 0.034, 40),
+      dish: new THREE.CylinderGeometry(0.06, 0.055, 0.004, 32),
+      fleck: new THREE.DodecahedronGeometry(0.0045, 0),
+      cig: new THREE.CylinderGeometry(0.0042, 0.0042, 0.03, 8),
+      cigar: new THREE.CylinderGeometry(0.0095, 0.0095, 0.045, 12),
       pack: new THREE.BoxGeometry(0.058, 0.014, 0.092),
     };
-    return { tumbler, bottle, steel, glassM, paper, geos };
+    const ashM = new THREE.MeshStandardMaterial({ color: "#8d8a84", roughness: 1 });
+    const dishM = new THREE.MeshStandardMaterial({ color: "#2a2b2e", roughness: 0.35, metalness: 0.2 });
+    const leafM = new THREE.MeshStandardMaterial({ color: "#5a3a22", roughness: 0.8 });
+    // Up to 24 flecks and 6 stubs, laid out once at random spots in the dish; ASHTRAY says how many show.
+    const tray = new THREE.Group();
+    const dish = new THREE.Mesh(geos.dish, dishM);
+    dish.position.y = 0.033;
+    tray.add(new THREE.Mesh(geos.tray, glassM), dish);
+    tray.children[0].position.y = 0.017;
+    tray.children[0].renderOrder = 2;
+    const flecks: THREE.Mesh[] = [];
+    for (let i = 0; i < 24; i++) {
+      const f = new THREE.Mesh(geos.fleck, ashM);
+      const a = i * 2.39996, r = 0.012 + 0.04 * Math.sqrt((i + 0.5) / 24);
+      f.position.set(Math.cos(a) * r, 0.036, Math.sin(a) * r);
+      f.rotation.set(i * 1.3, i * 0.7, i * 2.1);
+      f.scale.setScalar(0.6 + ((i * 37) % 10) / 12);
+      f.visible = false;
+      tray.add(f);
+      flecks.push(f);
+    }
+    const stubs = Array.from({ length: 6 }, (_, i) => {
+      const g = new THREE.Group();
+      const a = i * 1.05 + 0.4;
+      g.position.set(Math.cos(a) * 0.03, 0.04, Math.sin(a) * 0.03);
+      g.rotation.set(Math.PI / 2, 0, a + Math.PI / 2);
+      g.visible = false;
+      tray.add(g);
+      return g;
+    });
+    return { tumbler, bottle, steel, glassM, paper, geos, ashM, dishM, leafM, tray, flecks, stubs, shown: "" };
   }, []);
   const stand = useRef<THREE.Group>(null);
   const bottleRef = useRef<THREE.Group>(null);
@@ -533,7 +569,7 @@ export function BarTable() {
       rig.tumbler.dispose();
       rig.bottle.dispose();
       Object.values(rig.geos).forEach((g) => g.dispose());
-      [rig.steel, rig.glassM, rig.paper].forEach((m) => m.dispose());
+      [rig.steel, rig.glassM, rig.paper, rig.ashM, rig.dishM, rig.leafM].forEach((m) => m.dispose());
     },
     [rig],
   );
@@ -544,6 +580,18 @@ export function BarTable() {
       bottleRef.current.visible =
         HAND.act !== "pour" && HAND.equipped !== "bottle";
     rig.tumbler.update(HAND.level, 0, clock.elapsedTime);
+    // What has been tapped and put out in the ashtray.
+    const key = `${ASHTRAY.flecks}:${ASHTRAY.stubs.join(",")}`;
+    if (key !== rig.shown) {
+      rig.shown = key;
+      rig.flecks.forEach((f, i) => (f.visible = i < ASHTRAY.flecks));
+      rig.stubs.forEach((g, i) => {
+        const kind = ASHTRAY.stubs[i];
+        g.visible = !!kind;
+        g.clear();
+        if (kind) g.add(new THREE.Mesh(kind === "cigar" ? rig.geos.cigar : rig.geos.cig, kind === "cigar" ? rig.leafM : rig.paper));
+      });
+    }
   });
   return (
     <group position={[TABLE.x, 0, TABLE.z]}>
@@ -572,12 +620,7 @@ export function BarTable() {
       <group ref={stand} position={[0.14, 0.75, 0.1]}>
         <primitive object={rig.tumbler.group} />
       </group>
-      <mesh
-        geometry={rig.geos.tray}
-        material={rig.glassM}
-        position={[0.2, 0.76, -0.16]}
-        renderOrder={2}
-      />
+      <primitive object={rig.tray} position={[0.2, 0.75, -0.16]} />
       <mesh
         geometry={rig.geos.pack}
         material={rig.paper}

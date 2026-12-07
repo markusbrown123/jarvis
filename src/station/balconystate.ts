@@ -31,6 +31,8 @@ export type Beat =
   | 'cough'
   | 'ashfall'
   | 'flick'
+  | 'tap'
+  | 'stub'
   | 'toss'
   | 'tick'
   | 'open'
@@ -136,7 +138,21 @@ export const atTable = (x: number, z: number) => Math.hypot(x - TABLE.x, z - TAB
 /** Where you last stood, for the keys. */
 const at = { x: 0, z: 0 }
 
+/**
+ * The heavy glass ashtray on the bar table (balcony.tsx BarTable): the grey flecks tapped into it and the
+ * stubs put out in it, newest last. It keeps them for the session.
+ */
+export const ASHTRAY = { flecks: 0, stubs: [] as ('cigarette' | 'cigar')[] }
+const MAX_FLECKS = 24
+const MAX_STUBS = 6
+
+/** The bottle was taken up off the bar table to pour (barTable): when the pour ends it goes back and the glass stays in hand. */
+let fromBar = false
+
 export function handReset() {
+  fromBar = false
+  ASHTRAY.flecks = 0
+  ASHTRAY.stubs = []
   Object.assign(HAND, { equipped: null, glass: false, level: 1, shown: 1, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0, from: 1, hold: false, phase: 'up', drawn: 0 })
 }
 
@@ -209,7 +225,12 @@ export function handStep(dt: number, x: number, z: number) {
     const p1 = Math.min(1, HAND.t / d)
     fire(HAND.act, p0, p1, d)
     if (HAND.t >= d) {
-      if (HAND.act === 'pour') HAND.level = 1
+      if (HAND.act === 'pour') {
+        HAND.level = 1
+        // Poured at the bar table: the bottle goes back on it and you are left holding the glass.
+        if (fromBar && HAND.equipped === 'bottle') HAND.equipped = 'whiskey'
+        fromBar = false
+      }
       if (HAND.act === 'toss') Object.assign(HAND, { equipped: null, smoke: null, released: false, len: 1, ash: 0, lit: false })
       if (HAND.act === 'light') HAND.lit = true
       HAND.act = 'none'
@@ -287,6 +308,7 @@ const buttOf = (s: Smoke) => !gadget(s) && HAND.len <= SMOKES[s].butt + 0.001
 
 /** Puts away whatever is in hand, whatever it was doing. */
 function holster() {
+  fromBar = false
   Object.assign(HAND, { equipped: null, glass: false, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0, phase: 'up', drawn: 0 })
 }
 
@@ -361,6 +383,39 @@ export function activate(): boolean {
   if (HAND.equipped === 'whiskey') return drink()
   if (HAND.equipped === 'bottle') return pour()
   return puff(HAND.equipped)
+}
+
+/**
+ * E (or a click) at the bar table, facing it (walk.tsx). With a lit cigarette or cigar in hand it is the
+ * ashtray's: the ash column taps off into it, or, with no ash to tap or burnt to the butt, it is put out
+ * there. With the whiskey in hand it is a sip (an empty glass is poured). Otherwise the Johnnie Walker is
+ * taken up off the table and a glass poured; the bottle goes back and the glass stays in hand.
+ */
+export function barTable(): boolean {
+  if (HAND.act !== 'none') return false
+  const s = HAND.smoke
+  if ((s === 'cigarette' || s === 'cigar') && HAND.lit && !HAND.released) {
+    if (HAND.ash >= 0.08 && !buttOf(s)) {
+      ASHTRAY.flecks = Math.min(MAX_FLECKS, ASHTRAY.flecks + Math.max(1, Math.round(HAND.ash * 4)))
+      HAND.ash = 0
+      beat('tap')
+    } else {
+      ASHTRAY.stubs = [...ASHTRAY.stubs, s].slice(-MAX_STUBS)
+      ASHTRAY.flecks = Math.min(MAX_FLECKS, ASHTRAY.flecks + 2)
+      holster()
+      beat('stub')
+    }
+    return true
+  }
+  // An unlit one is not put down for the bottle: E lights it as anywhere else (walk.tsx).
+  if (s === 'cigarette' || s === 'cigar') return false
+  if (HAND.equipped === 'whiskey') return drink()
+  // Not holding the glass: the one on the table, poured from empty.
+  equip('bottle')
+  HAND.level = 0
+  HAND.shown = 0
+  fromBar = true
+  return pour()
 }
 
 /** The glass is held in the left hand; the bottle, the smokes, the cart and the bong in the right. */

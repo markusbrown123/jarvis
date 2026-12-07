@@ -6,7 +6,7 @@ import { setSlowmo } from './timescale'
  * The item wheel's behaviour (wheelhud.tsx draws it, a ring of segments like
  * a game's weapon wheel). On foot, hold `Tab`, steer the mouse towards a
  * segment and let go to take it; or tap `Tab` to leave it open and pick with
- * a click or the keys 1 to 5. `Tab` again or `Esc` closes it. Taking a slot
+ * a click or the keys 1 to 4. `Tab` again or `Esc` closes it. Taking a slot
  * only equips the item, taking the equipped one again puts it away; the wheel
  * never uses anything (balconystate.ts). While it is open the world runs in
  * slow motion (timescale.ts), you stand still and the mouse steers the wheel,
@@ -16,7 +16,6 @@ import { setSlowmo } from './timescale'
 export const ITEMS: { id: ItemId; label: string }[] = [
   { id: 'cigarette', label: 'Cigarette' },
   { id: 'whiskey', label: 'Whiskey' },
-  { id: 'bottle', label: 'Johnnie Walker' },
   { id: 'vape', label: 'Cart' },
   { id: 'cigar', label: 'Cigar' },
 ]
