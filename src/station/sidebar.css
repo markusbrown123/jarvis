@@ -147,6 +147,36 @@
   font-size: 14px;
   color: var(--tk-dim);
 }
+.tk-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tk-only {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--tk-line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--tk-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.tk-only:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--tk-text);
+}
+.tk-only:focus-visible {
+  outline: 2px solid var(--tk-accent);
+  outline-offset: 2px;
+}
+.tk-count {
+  font-size: 13px;
+  color: var(--tk-dim);
+}
 .tk-sub {
   margin: 0;
   font-size: 13px;

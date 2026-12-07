@@ -24,6 +24,15 @@ const readPref = (): boolean | null => {
   }
 }
 
+const ONLY_KEY = 'jarvis.tasks.runningOnly'
+const readOnly = (): boolean => {
+  try {
+    return localStorage.getItem(ONLY_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
 function openTask(row: TaskRow) {
   const st = useStation.getState()
   if (row.kind === 'job') st.select({ kind: 'job', id: row.id, zone: 'jobs' })
@@ -112,12 +121,21 @@ export function TaskSidebar() {
   const wide = useMedia('(min-width: 1100px)')
   const [pref, setPref] = useState<boolean | null>(readPref)
   const [stepsOpen, setStepsOpen] = useState(false)
+  const [only, setOnly] = useState(readOnly)
   useTick(1000)
   const open = pref ?? wide
   const toggle = () => {
     setPref(!open)
     try {
       localStorage.setItem(KEY, open ? '0' : '1')
+    } catch {
+      /* private mode: the choice lasts until the page reloads */
+    }
+  }
+  const toggleOnly = () => {
+    setOnly(!only)
+    try {
+      localStorage.setItem(ONLY_KEY, only ? '0' : '1')
     } catch {
       /* private mode: the choice lasts until the page reloads */
     }
@@ -151,6 +169,12 @@ export function TaskSidebar() {
       </header>
       <div className="tk-body">
         {stepsOpen && waiting > 0 && <NextSteps />}
+        <div className="tk-filter">
+          <button type="button" className="tk-only" aria-pressed={only} onClick={toggleOnly}>
+            {only ? 'Show all' : 'Running only'}
+          </button>
+          <span className="tk-count">{only ? `${active.length} running · ${finished.length} hidden` : `${active.length} running · ${finished.length} finished`}</span>
+        </div>
         <section aria-label="Running">
           {active.length ? (
             active.map((r) => <Card key={r.id} row={r} now={now} />)
@@ -158,7 +182,7 @@ export function TaskSidebar() {
             <p className="tk-empty">Nothing is running.</p>
           )}
         </section>
-        {finished.length > 0 && (
+        {!only && finished.length > 0 && (
           <section aria-label="Finished in the last hour">
             <h3 className="tk-sub">Finished</h3>
             <ul className="tk-done-list">
