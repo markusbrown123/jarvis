@@ -3,6 +3,7 @@ import { audioProbe } from './audiolog'
 import { SKY, WEATHER } from '../station/sky'
 import { useStore } from '../store'
 import { useMusicSync } from './musicsync'
+import { masterMuted, onVoiceVolume } from './voicevolume'
 
 /**
  * The room's own sound, very quiet: mountain air and wind. A thin steady
@@ -85,7 +86,7 @@ function onAmbient(cb: () => void): () => void {
 }
 
 /** For other small sounds in the room (the terrace's), which follow the same mute, and stay silent while music plays. */
-export const ambientMuted = (): boolean => current.muted || musicPlaying
+export const ambientMuted = (): boolean => current.muted || musicPlaying || masterMuted()
 
 export function useAmbient(): Setting {
   return useSyncExternalStore(onAmbient, () => current)
@@ -287,7 +288,7 @@ function tick() {
 function apply() {
   const r = rig
   if (!r) return
-  const quiet = current.muted || current.level === 0
+  const quiet = current.muted || current.level === 0 || masterMuted()
   // Music: the bed goes to nothing (and is then stopped, see hush) however the slider stands.
   r.master.gain.setTargetAtTime(quiet || musicPlaying ? 0 : current.level * MASTER_TRIM, r.ctx.currentTime, musicPlaying ? MUSIC_FADE / 4 : 0.15)
   r.duck.gain.setTargetAtTime(speaking ? DUCK : 1, r.ctx.currentTime, 0.4)
@@ -295,12 +296,14 @@ function apply() {
   if (quiet && r.ctx.state === 'running') {
     const ctx = r.ctx
     setTimeout(() => {
-      if (current.muted || current.level === 0) void ctx.suspend().catch(() => {})
+      if (current.muted || current.level === 0 || masterMuted()) void ctx.suspend().catch(() => {})
     }, 600)
   } else if (!quiet && r.ctx.state === 'suspended') {
     void r.ctx.resume().catch(() => {})
   }
 }
+
+onVoiceVolume(apply)
 
 function open() {
   if (rig) return

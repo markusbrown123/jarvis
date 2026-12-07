@@ -370,8 +370,8 @@ function VoiceVolume() {
         muted={voice.muted}
         onLevel={setVoiceLevel}
         onMute={toggleVoiceMuted}
-        off="Unmute JARVIS voice"
-        on="Mute JARVIS (the transcript keeps going)"
+        off="Unmute JARVIS and all sound"
+        on="Mute all sound — voice, ambient, effects (the transcript keeps going)"
       />
       <VolumeControl
         cls=" st-amb"

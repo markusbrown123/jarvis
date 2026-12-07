@@ -1,4 +1,5 @@
 import { ambientMuted } from '../lib/ambient'
+import { masterMuted, onVoiceVolume } from '../lib/voicevolume'
 import { audioProbe } from '../lib/audiolog'
 import type { Beat } from './balconystate'
 
@@ -20,6 +21,10 @@ let hiss: AudioBuffer | null = null
 let busyUntil = 0
 
 const MASTER = 0.9
+
+onVoiceVolume(() => {
+  if (ctx && out) out.gain.setTargetAtTime(masterMuted() ? 0 : MASTER, ctx.currentTime, 0.015)
+})
 
 function ac(): { c: AudioContext; o: GainNode; n: AudioBuffer } | null {
   if (typeof AudioContext === 'undefined' || ambientMuted()) return null

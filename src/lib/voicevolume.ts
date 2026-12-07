@@ -5,7 +5,9 @@ import { useSyncExternalStore } from 'react'
  * can play loud while he stays quiet. 0..1 plus a mute that keeps the level.
  * Kept in this browser only. Speech is never held back when it is zero: he
  * still "speaks" it silently, so the transcript, the orb and the turn timing
- * behave exactly as they do with sound.
+ * behave exactly as they do with sound. The mute is the master mute: the
+ * ambient bed, the cues and the terrace's sounds go quiet with it and come back
+ * at their own levels (`masterMuted`).
  */
 
 const KEY = 'jarvis.voiceVolume.v1'
@@ -43,6 +45,9 @@ function commit(next: Setting) {
 export function voiceGain(): number {
   return current.muted ? 0 : current.level
 }
+
+/** The Mute button is the page's master mute: every other sound (cues, bed, rain, terrace) follows it too. */
+export const masterMuted = (): boolean => current.muted
 
 export function setVoiceLevel(level: number): void {
   // Moving the slider is a request to hear him again.

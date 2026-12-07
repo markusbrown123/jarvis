@@ -20,6 +20,7 @@
  */
 
 import { audioProbe, audioStart } from './audiolog'
+import { masterMuted, onVoiceVolume } from './voicevolume'
 
 type Cue = 'boot-music' | 'ambient' | 'work'
 
@@ -29,6 +30,10 @@ type Track = {
 }
 
 const tracks = new Map<Cue, Track>()
+
+// The page's master mute: the files keep their place and their levels, they just make no sound.
+onVoiceVolume(() => tracks.forEach((t) => (t.el.muted = masterMuted())))
+
 /** Cues whose file failed to load. Retrying only spends another 404. */
 const missing = new Set<Cue>()
 /**
@@ -91,6 +96,7 @@ function track(cue: Cue): Track | null {
     // unknown length; the two power-up cues are events with an end.
     el.loop = cue === 'work'
     el.volume = 0
+    el.muted = masterMuted()
     // A missing file is not an error worth surfacing — the interface just
     // runs without that layer.
     el.addEventListener(

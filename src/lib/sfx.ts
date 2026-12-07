@@ -14,6 +14,7 @@
  */
 
 import { audioProbe, audioStart } from './audiolog'
+import { masterMuted, onVoiceVolume } from './voicevolume'
 
 type Cue = 'boot' | 'wake' | 'listen' | 'tool' | 'done' | 'error'
 
@@ -28,12 +29,16 @@ let ducked = false
 /** How far everything this module makes drops under the voice. */
 const DUCK = 0.45
 
+/** Where the master sits: nothing while the page is muted, else the volume, lower under the voice. */
+const masterLevel = () => (masterMuted() ? 0 : ducked ? volume * DUCK : volume)
+
 function audio(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext()
     master = ctx.createGain()
-    master.gain.value = volume
+    master.gain.value = masterLevel()
     master.connect(ctx.destination)
+    onVoiceVolume(() => rampTo(master!.gain, masterLevel(), 0.05))
   }
   return ctx
 }
@@ -128,7 +133,7 @@ async function loadOverrides() {
 
 export function setVolume(v: number) {
   volume = Math.max(0, Math.min(1, v))
-  if (master) rampTo(master.gain, ducked ? volume * DUCK : volume, 0.05)
+  if (master) rampTo(master.gain, masterLevel(), 0.05)
 }
 
 // ---------------------------------------------------------------------------
@@ -351,5 +356,5 @@ export function duck(on: boolean) {
   ducked = on
   // Out of the way quickly, back slowly — a fast recovery is audible as a
   // swell, and there is usually another sentence right behind the first.
-  rampTo(master.gain, on ? volume * DUCK : volume, on ? 0.12 : 0.5)
+  rampTo(master.gain, masterLevel(), on ? 0.12 : 0.5)
 }

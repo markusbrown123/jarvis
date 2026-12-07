@@ -449,7 +449,10 @@ says whether it's held.
 - **His volume** has its own control on the Station's top bar: a speaker
   icon and a 0-100 slider that set only his spoken voice, apart from the
   system volume (so music can stay loud). Clicking the icon mutes and unmutes
-  him; the transcript carries on either way. It is kept in this browser
+  him; the transcript carries on either way. That mute is the page's master
+  mute: the ambient bed (wind, rain), the cues and chimes, the opening music
+  and the terrace's sounds go silent with it and come back at their own
+  levels (the ambient slider and its own mute are untouched). It is kept in this browser
   (`jarvis.voiceVolume.v1`) and applies at once to the ElevenLabs and Kokoro
   voices; the system voice picks it up from the next sentence
   (`src/lib/voicevolume.ts`).
