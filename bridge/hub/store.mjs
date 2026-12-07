@@ -218,12 +218,28 @@ const isRoblox = (x) => x.project === 'roblox' || x.source === 'roblox'
 
 let saveTimer = null
 let notifyTimer = null
+let lastPush = 0
+const lastCore = {}
+const serialized = new WeakMap()
+
+/** Written at most this often however many changes land (jobs report several times a second). */
+const SAVE_EVERY_MS = 2000
+/** Dashboards hear about a change within PUSH_QUICK_MS when things are quiet, and never more often than PUSH_EVERY_MS. */
+const PUSH_QUICK_MS = 60
+const PUSH_EVERY_MS = 250
 
 function persist() {
   state.seen = [...seen].slice(-MAX_SEEN)
   const tmp = `${STATE_FILE}.tmp`
   writeFileSync(tmp, JSON.stringify(state))
   renameSync(tmp, STATE_FILE)
+}
+
+/** One JSON string per snapshot, however many dashboards are listening. */
+export function serialize(snap) {
+  let body = serialized.get(snap)
+  if (body === undefined) serialized.set(snap, (body = JSON.stringify(snap)))
+  return body
 }
 
 /** Debounced save + throttled push to every open dashboard. */
@@ -236,16 +252,40 @@ function changed() {
       } catch (err) {
         console.error('[hub] could not save state:', err.message)
       }
-    }, 400)
+    }, SAVE_EVERY_MS)
   }
   if (!notifyTimer) {
     notifyTimer = setTimeout(() => {
       notifyTimer = null
+      lastPush = Date.now()
       const snaps = {}
-      for (const [fn, withRoblox] of listeners) fn((snaps[withRoblox] ??= snapshot({ roblox: withRoblox })))
-    }, 150)
+      for (const withRoblox of new Set(listeners.values())) {
+        const snap = snapshot({ roblox: withRoblox })
+        // A change that left what a dashboard shows as it was (a heartbeat, a no-op save) is not sent.
+        const body = serialize(snap)
+        const core = body.slice(0, body.lastIndexOf(',"serverTime"'))
+        if (core === lastCore[withRoblox]) continue
+        lastCore[withRoblox] = core
+        snaps[withRoblox] = snap
+      }
+      for (const [fn, withRoblox] of listeners) if (snaps[withRoblox]) fn(snaps[withRoblox])
+    }, Math.max(PUSH_QUICK_MS, lastPush + PUSH_EVERY_MS - Date.now()))
   }
 }
+
+/** Whatever is waiting to be written goes to disk now (a restart or a stop must not lose the last couple of seconds). */
+function flushNow() {
+  if (!saveTimer) return
+  clearTimeout(saveTimer)
+  saveTimer = null
+  try {
+    persist()
+  } catch {
+    /* going down anyway */
+  }
+}
+process.on('exit', flushNow)
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.once(sig, () => process.exit(0))
 
 /**
  * The terminal feed: one line per thing happening right now — a question,
@@ -275,6 +315,13 @@ export function termBacklog(n = 200) {
 export function termSubscribe(fn) {
   termListeners.add(fn)
   return () => termListeners.delete(fn)
+}
+
+/** Cheap figures for the Settings health readout: live work, and how many dashboards are listening. */
+export function loadFigures() {
+  let running = 0
+  for (const j of Object.values(state.jobs)) if (j.state === 'running' || j.state === 'retrying' || j.state === 'cancel_requested') running++
+  return { jobs: running, streams: listeners.size }
 }
 
 export function subscribe(fn, { roblox = false } = {}) {

@@ -276,7 +276,22 @@ export function startHub({ runner, phone, code } = {}) {
 
       if (req.method === 'GET' && path === '/api/stream') {
         res.writeHead(200, { ...cors, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
-        const send = (snap) => res.write(`event: state\ndata: ${JSON.stringify(snap)}\n\n`)
+        // A client that can't keep up (a sleeping tab, a bad link) gets only the latest state once it drains, not a queue of them.
+        let late = null
+        const send = (snap) => {
+          if (res.writableNeedDrain) {
+            if (!late)
+              res.once('drain', () => {
+                const next = late
+                late = null
+                if (next) send(next)
+              })
+            late = snap
+            return
+          }
+          late = null
+          res.write(`event: state\ndata: ${hub.serialize(snap)}\n\n`)
+        }
         // Roblox is paused: only a page whose Settings say Show Roblox gets it.
         const roblox = url.searchParams.get('roblox') === '1'
         send(hub.snapshot({ roblox }))

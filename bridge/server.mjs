@@ -22,7 +22,8 @@ import { uiServer } from './ui.mjs'
 import { chromeAvailable, chromeServer } from './chrome.mjs'
 import { visionServer } from './vision.mjs'
 import { homedir, tmpdir } from 'node:os'
-import { readFileSync, realpathSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync } from 'node:fs'
+import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve as resolvePath } from 'node:path'
 import { openRemote, proxyError, vetTarget, PROXY_UA } from './net.mjs'
@@ -663,13 +664,22 @@ Memory:
  * machine — no reason to make you paste it into a second .env file. The browser
  * never sees it: it POSTs text to /tts here and gets audio back.
  */
+/** How late timers fire: a bridge whose event loop is busy answers late, voice included. */
+const loopLag = monitorEventLoopDelay({ resolution: 20 })
+loopLag.enable()
+
+let elevenCache = { mtime: -1, key: null }
 function elevenKey() {
   if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY
   try {
-    const cfg = JSON.parse(
-      readFileSync(join(homedir(), '.claude.json'), 'utf8'),
-    )
-    return cfg.mcpServers?.elevenlabs?.env?.ELEVENLABS_API_KEY ?? null
+    // ~/.claude.json is large and changes often; it is only re-read when it has.
+    const file = join(homedir(), '.claude.json')
+    const mtime = statSync(file).mtimeMs
+    if (mtime !== elevenCache.mtime) {
+      const cfg = JSON.parse(readFileSync(file, 'utf8'))
+      elevenCache = { mtime, key: cfg.mcpServers?.elevenlabs?.env?.ELEVENLABS_API_KEY ?? null }
+    }
+    return elevenCache.key
   } catch {
     return null
   }
@@ -1119,7 +1129,10 @@ const handleRequest = async (req, res) => {
     const eleven = Boolean(elevenKey())
     res.writeHead(200, { ...cors, 'content-type': 'application/json' })
     // model/effort/writes feed the intro's systems check. No secrets here.
-    return res.end(JSON.stringify({ ok: true, tts: eleven, stt: eleven, model: MODEL, effort: EFFORT, writes: ALLOW_WRITES }))
+    // loopMs / jobs / streams / rssMb feed the Settings health readout.
+    const lag = loopLag.percentile(99) / 1e6
+    loopLag.reset()
+    return res.end(JSON.stringify({ ok: true, tts: eleven, stt: eleven, model: MODEL, effort: EFFORT, writes: ALLOW_WRITES, loopMs: Math.round(lag * 10) / 10, ...hub.loadFigures(), rssMb: Math.round(process.memoryUsage.rss() / 1048576) }))
   }
 
   // Serve local image files to the page. Screenshots and generated art land on

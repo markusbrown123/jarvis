@@ -40,6 +40,9 @@ const PO = process.env.PUSHOVER_API_BASE ?? 'https://api.pushover.net'
 export function secret(envName, service) {
   if (process.env[envName]) return process.env[envName]
   if (process.platform !== 'darwin') return null
+  // The Keychain is asked by spawning `security`, which blocks the bridge while it answers; it is asked at most once a half minute per key.
+  const hit = keychain.get(`${envName}\0${service}`)
+  if (hit && Date.now() - hit.at < KEYCHAIN_TTL_MS) return hit.v
   const find = (args) => {
     try {
       return execFileSync('security', ['find-generic-password', ...args, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim() || null
@@ -47,8 +50,13 @@ export function secret(envName, service) {
       return null
     }
   }
-  return find(['-a', process.env.USER ?? '', '-s', service]) ?? find(['-a', envName, '-s', 'jarvis'])
+  const v = find(['-a', process.env.USER ?? '', '-s', service]) ?? find(['-a', envName, '-s', 'jarvis'])
+  keychain.set(`${envName}\0${service}`, { at: Date.now(), v })
+  return v
 }
+
+const KEYCHAIN_TTL_MS = 30_000
+const keychain = new Map()
 
 const DEFAULTS = {
   chatId: null,

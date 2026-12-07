@@ -96,7 +96,8 @@ export function history(which) {
   if (!existsSync(file)) return []
   const key = statSync(file).mtimeMs
   const hit = histCache.get(which)
-  if (hit?.key === key) return hit.list
+  // A run rewrites the brief every few minutes; the git history it came from needs re-reading (it blocks) no more than once a minute.
+  if (hit && (hit.key === key || Date.now() - hit.at < 60_000)) return hit.list
   const seen = new Map()
   const norm = (t) =>
     t
@@ -120,7 +121,7 @@ export function history(which) {
     .filter((m) => m.done)
     .map((m) => ({ text: m.text, at: seen.get(norm(m.text)) ?? Date.now() }))
     .sort((a, b) => b.at - a.at)
-  histCache.set(which, { key, list })
+  histCache.set(which, { key, list, at: Date.now() })
   return list
 }
 

@@ -11,7 +11,8 @@
  *   publish    deploy the live site to Netlify, point the kit's form at it, send its enquiries
  *              to the owner, and give Markus the DNS steps for their domain
  */
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -27,6 +28,7 @@ import { SECRET_CMD } from './streams.mjs'
 
 export const deps = { fetch: (...a) => fetch(...a), deploy }
 const PROJECT = 'automaton'
+const run = promisify(execFile)
 const kit = () => ({ url: (secret('KIT_URL', 'KIT_URL') ?? '').replace(/\/$/, ''), key: secret('KIT_ADMIN_KEY', 'KIT_ADMIN_KEY') })
 const netlifyToken = () => secret('NETLIFY_AUTH_TOKEN', 'NETLIFY_AUTH_TOKEN')
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -134,7 +136,7 @@ export async function buildLive(id) {
   build(b, { mode: 'live', outDir: dir, kit: { url: kit().url, site: l.client.id, ...pkg } })
   // The copy check from the website skills, when this Mac has them (~/auto).
   const checker = join(homedir(), 'auto/.claude/skills/local-service-copy/scripts/copy-check.mjs')
-  const copy = existsSync(checker) ? spawnSync(process.execPath, [checker, dir], { encoding: 'utf8', timeout: 60000 }).stdout.trim().split('\n').at(-1) : 'copy check not available here'
+  const copy = existsSync(checker) ? await run(process.execPath, [checker, dir], { encoding: 'utf8', timeout: 60000 }).then((r) => r.stdout.trim().split('\n').at(-1), (e) => String(e.stdout ?? '').trim().split('\n').at(-1) || 'copy check failed') : 'copy check not available here'
   const lead = save({ id, stage: 'site_ready', live: { ...(l.live ?? {}), name: netlifyName, dir, url: b.url, domain: c.intake.fields.domain || null, notifyEmail: c.intake.fields.email, builtAt: new Date().toISOString(), copy, missing: [] } })
   hub.upsertItem({
     id: `leads:review:${id}`,
