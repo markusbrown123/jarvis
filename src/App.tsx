@@ -1490,6 +1490,17 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
 
+    // Ctrl+M toggles the mic from anywhere, the message box included, without typing a character.
+    // (Not Option: Option mutes him for Wispr Flow, and Option+M would type a µ. Not Command: ⌘M minimises the window.)
+    const onMicChord = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyM' || !e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.repeat) return
+      void setMicArmed(!store.getState().micArmed)
+    }
+    window.addEventListener('keydown', onMicChord, true)
+
     // Option is Wispr Flow's dictation key, pressed anywhere (typing boxes too):
     // while it is down he does not listen, and a moment after it comes up the
     // mic goes back as it was. The key is never consumed, so Wispr Flow still gets it.
@@ -1514,6 +1525,7 @@ export default function App() {
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onMicChord, true)
       stopOption()
       window.removeEventListener('keyup', onKeyUp)
       clearIdle()

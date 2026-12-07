@@ -39,7 +39,7 @@ only these turn it on by themselves: a first load or a refresh by hand (during
 the intro), saying **"Hey Jarvis"** during the intro, or saying it right after a
 double clap or snap woke him (for about 20 seconds). A reload the dev server
 does, a reconnect, an auto-resume or a restarted voice loop never unmutes him,
-and never mutes one that is listening. `M`, Space and the Mic button still turn
+and never mutes one that is listening. `M` (when no text box has focus), `Ctrl+M` (anywhere, the chat box too), Space and the Mic button still turn
 it on and off by hand; Wispr Flow keeps it fully off, and turning that off puts
 the mic back as it was.
 

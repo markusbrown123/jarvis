@@ -81,21 +81,31 @@ export function WisprFlow() {
     [],
   )
 
+  // Wispr Flow mode holds the mic off, so the button only reports it there.
+  const toggleMic = () => {
+    const st = useStore.getState()
+    if (st.wispr) return
+    st.controls.setMicArmed(!st.micArmed)
+  }
+  const micTitle = on
+    ? 'Microphone off: only pasted text is heard (turn Wispr Flow off to listen)'
+    : micArmed
+      ? 'Microphone live: say "Hey Jarvis". Click, M or Ctrl+M mutes it'
+      : 'Muted: click, press M (outside a text box) or Ctrl+M (anywhere) to turn the microphone on'
+
   return (
     <>
       <button className={`st-wispr${on ? ' on' : ''}`} onClick={toggle} aria-pressed={on} title={on ? 'Wispr Flow is on — click to turn it off' : 'Wispr Flow: send what you paste straight to JARVIS, no wake word'}>
         Wispr Flow
       </button>
-      <span
-        className={`st-mic${on ? ' wispr' : micArmed ? ' live' : ''}`}
-        title={on ? 'Microphone off: only pasted text is heard' : micArmed ? 'Microphone live: say "Hey Jarvis"' : 'Microphone off: press M to turn it on'}
-        aria-label={on ? 'Wispr mode, microphone off' : micArmed ? 'Microphone live' : 'Microphone off'}
-      >
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="6" y="1.8" width="4" height="7" rx="2" />
-          <path d="M3.8 7.6a4.2 4.2 0 0 0 8.4 0M8 11.8v2.4" />
-          {!micArmed && <path d="M2.5 2.5l11 11" />}
-        </svg>
+      <span className={`st-mic${on ? ' wispr' : micArmed ? ' live' : ''}`} title={micTitle}>
+        <button type="button" className="st-mic-btn" onClick={toggleMic} aria-pressed={micArmed} aria-disabled={on} aria-label={micTitle}>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="6" y="1.8" width="4" height="7" rx="2" />
+            <path d="M3.8 7.6a4.2 4.2 0 0 0 8.4 0M8 11.8v2.4" />
+            {!micArmed && <path d="M2.5 2.5l11 11" />}
+          </svg>
+        </button>
       </span>
       {on && (
         <span className="st-wispr-live" role="status" aria-label="Wispr Flow mode" title="Wispr Flow mode: microphone off. Paste text to talk; turn Wispr Flow off to listen again.">

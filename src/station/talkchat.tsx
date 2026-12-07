@@ -385,7 +385,7 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
     }
   }, [text])
   // Typing or pasting with no text box focused lands in this one, so a dictation tool (Wispr Flow) works without a click.
-  // It only fills the box: nothing is sent, unmuted or interrupted, and other inputs, chords and Space (push to talk) are left alone.
+  // It only fills the box: nothing is sent, unmuted or interrupted, and other inputs, chords, Space (push to talk) and M (mic mute) are left alone.
   useEffect(() => {
     if (offline) return
     const claim = (add: string) => {
@@ -395,7 +395,7 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
     }
     const free = (e: Event) => !e.defaultPrevented && !editable(e.target) && !document.pointerLockElement && !useStation.getState().screen && useStation.getState().mode !== 'walk'
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === ' ' || !free(e)) return
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key.toLowerCase() === 'm' || !free(e)) return
       e.preventDefault()
       e.stopImmediatePropagation()
       typing.at = performance.now()

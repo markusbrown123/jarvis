@@ -131,10 +131,21 @@
   margin: 0 2px;
   color: var(--muted);
   opacity: 0.55;
-  cursor: help;
 }
 .st-mic:hover {
   opacity: 0.95;
+}
+.st-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.st-mic.wispr .st-mic-btn {
+  cursor: help;
 }
 .st-mic.live {
   color: #7ee787;
