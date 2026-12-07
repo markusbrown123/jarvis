@@ -1,3 +1,5 @@
 media/*.mp4
 media/.rec/
 media/.kb/
+.data/
+service/out/

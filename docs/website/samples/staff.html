@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Staff queue</title>
+<link rel="stylesheet" href="sample.css">
+<link rel="stylesheet" href="service.css">
+</head>
+<body class="svc">
+<header class="svc-top"><div class="wrap"><b id="biz-name">Staff queue</b><small>Staff view · sample business</small></div></header>
+<main class="svc-main">
+  <h1>Requests</h1>
+  <p class="muted" id="sum" aria-live="polite">Loading…</p>
+  <div class="filters" role="group" aria-label="Show">
+    <button class="btn btn-line" type="button" data-f="open" aria-pressed="true">Open</button>
+    <button class="btn btn-line" type="button" data-f="all" aria-pressed="false">All</button>
+  </div>
+  <div class="err-box" id="err" hidden></div>
+  <ol class="q" id="q" style="margin-top:16px"></ol>
+  <p class="svc-note">Only this business’s requests are listed. Reserving a time books it for the customer; their status page updates within ten seconds.</p>
+</main>
+<script src="staff.js"></script>
+</body>
+</html>

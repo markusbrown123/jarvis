@@ -151,7 +151,7 @@
           <div><dt>Service area</dt><dd>Rochester, Pittsford, Brighton, Webster, Greece</dd></div>
         </dl>
       </div>
-      <form class="form book-form" id="book-form" novalidate data-demo>
+      <form class="form book-form" id="book-form" novalidate data-demo data-biz="brightwater">
         <label>What do you need?
           <select name="issue" id="issue">
             <option value="no-heat">No heat</option><option value="no-cooling">No cooling</option><option value="replace">Replace a system</option><option value="maintenance">Maintenance</option><option value="other">Something else</option>
@@ -161,6 +161,7 @@
           <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" required aria-describedby="err-contact"><span class="err" id="err-contact"></span></label>
         </div>
         <label>ZIP code<input name="zip" data-label="your ZIP code" inputmode="numeric" autocomplete="postal-code" required pattern="[0-9]{5}" maxlength="5" aria-describedby="err-zip"><span class="err" id="err-zip"></span></label>
+        <label class="slot-field" hidden><span class="lbl">Pick a time <span class="optional">(optional)</span></span><select name="slot" aria-describedby="err-slot"><option value="">Call me back to set a time</option></select><span class="err" id="err-slot"></span></label>
         <label><span class="lbl">What's happening? <span class="optional">(optional)</span></span><textarea name="details" placeholder="Furnace clicks but won't light…"></textarea></label>
         <button class="btn btn-main" type="submit">Request a visit</button>
         <p class="status" role="status" hidden></p>

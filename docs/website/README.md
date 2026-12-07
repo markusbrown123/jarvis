@@ -10,8 +10,23 @@ This is a redesign concept for automaton.llc, the site that sells to clients. It
 | Book a call | `contact.html` |
 | Sample site: Tallpine Roofing (fictional, Denver) | `samples/tallpine/index.html` |
 | Sample site: Brightwater Climate (fictional, Rochester HVAC) | `samples/brightwater/index.html` |
+| Customer request status, staff queue (served by the local service) | `samples/status.html`, `samples/staff.html` |
 
 **Path to an inquiry.** From Home, either "See the work" or the Aurelle card leads to the case study, then "Book a call" leads to Contact, with the package preselected. A Book a call button is also in the header and on every page's closing section.
+
+## Service flow for the samples (local only)
+
+Opened from disk, the sample forms only confirm on the page. Served by the local service, they work end to end:
+
+```bash
+node docs/website/service/server.mjs   # http://127.0.0.1:8787/samples/brightwater/ and /samples/tallpine/
+```
+
+- **Customer:** the form sends the request to that business's queue. It offers that business's open times. Picking one reserves it on the server, and only then does the customer see **Booked**. With no time picked, the request is **Request received**. Afterwards a link opens `samples/status.html`, which shows the status the staff set and refreshes every 10 seconds.
+- **Staff:** the server prints one staff link per business when it starts (`samples/staff.html?biz=…#key=…`). Each queue lists only that business's requests. Staff can reserve a time (which books it), release it, mark it done or cancel it. A key for one business is refused by the other's queue.
+- **Rules:** a time can be reserved once. Taken, made-up or past times are refused, and **Booked** is set only by the reserve step (`service/core.mjs`). Times are each business's local hours (Rochester and Denver).
+- **Data:** requests and staff keys live in `docs/website/.data/` (git-ignored). The service listens on 127.0.0.1 only and sends nothing: no email, no texts.
+- **Tests:** `node --test docs/website/service/test.mjs` covers the rules. `node docs/website/service/e2e.mjs` drives a phone customer and both staff queues in Chromium on a throwaway store, and writes screenshots and a phone video to `service/out/` (git-ignored).
 
 ## Before every screenshot or commit
 

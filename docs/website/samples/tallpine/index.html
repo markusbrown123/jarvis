@@ -177,7 +177,7 @@
         </ol>
         <p class="req-call">Rather talk? <a href="tel:+13035550177">(303) 555-0177</a></p>
       </div>
-      <form class="form req-form" novalidate data-demo>
+      <form class="form req-form" novalidate data-demo data-biz="tallpine">
         <div class="two">
           <label>Name<input name="name" data-label="your name" autocomplete="name" required aria-describedby="t-err-name"><span class="err" id="t-err-name"></span></label>
           <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" required aria-describedby="t-err-contact"><span class="err" id="t-err-contact"></span></label>
@@ -185,6 +185,7 @@
         <label>Property address or ZIP<input name="address" data-label="the address or ZIP" autocomplete="street-address" required aria-describedby="t-err-address"><span class="err" id="t-err-address"></span></label>
         <label>What's the concern?
           <select name="concern"><option>Hail or wind damage</option><option>A leak</option><option>A replacement quote</option><option>Something else</option></select></label>
+        <label class="slot-field" hidden><span class="lbl">Pick a time <span class="optional">(optional)</span></span><select name="slot" aria-describedby="t-err-slot"><option value="">Call me back to set a time</option></select><span class="err" id="t-err-slot"></span></label>
         <label><span class="lbl">Anything we should know? <span class="optional">(optional)</span></span><textarea name="details" placeholder="Water stain on the bedroom ceiling after last week's storm…"></textarea></label>
         <button class="btn btn-pop" type="submit">Request my inspection</button>
         <p class="status" role="status" hidden></p>
