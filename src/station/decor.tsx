@@ -8,13 +8,13 @@ import { LAMP } from '../lib/roomlight'
 
 /**
  * The gallery's floor pieces (artplan.ts RUG, COUCH, PLINTHS), facing the art wall: the gorilla couch
- * (Markus's model, life size, about 1.85 m tall), the
- * KEEP OFF rug from Markus's image under its front edge, and Bearbricks on two walnut plinths either
+ * (Markus's model, life size, about 1.85 m tall) backed to the art wall facing the console, the
+ * KEEP OFF rug from Markus's image in front of it, and Bearbricks on two walnut plinths either
  * side, a large and a small on each, wearing Markus's own pictures. Like the wall pictures (art.tsx)
  * the images carry their own emissive map, scaled by the room's light. Hidden in Command.
  */
 
-/** Rotation that turns a group's +z towards the room's centre; add PI to face the wall. */
+/** Rotation that turns a group's +z towards the room's centre: the couch and the figures face into the room. */
 const facing = (x: number, z: number) => Math.atan2(-x, -z)
 
 /** The Bearbricks' skins (Markus's images), two per plinth, and their heights in metres: large, small. */
@@ -62,7 +62,7 @@ function Rug({ tex, mats }: { tex: THREE.Texture; mats: Mats }) {
   )
 }
 
-/** The gorilla couch: Markus's model (public/station/hf/gorilla.glb, 1.1 m tall as made), set at life size, front to the wall. */
+/** The gorilla couch: Markus's model (public/station/hf/gorilla.glb, 1.1 m tall as made), set at life size, facing into the room. */
 const GORILLA = '/station/hf/gorilla.glb'
 const GORILLA_H = 1.85
 
@@ -95,7 +95,7 @@ function GorillaCouch() {
     for (const x of mats) x.emissiveIntensity = 0.55 * LAMP.ceiling
   })
   return (
-    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z) + Math.PI}>
+    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z)}>
       <primitive object={model} />
     </group>
   )
@@ -144,7 +144,7 @@ function Plinth({ at, skins, mats }: { at: { deg: number; r: number }; skins: TH
   const p = standAt(at)
   const top = 0.42
   return (
-    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z) + Math.PI}>
+    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z)}>
       <mesh position={[0, top / 2, 0]} material={mats.walnut}>
         <boxGeometry args={[0.6, top, 0.46]} />
       </mesh>

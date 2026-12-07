@@ -12,9 +12,9 @@ export const REAL_ART: Piece[] = [
   { id: 'monogram', file: 'art1.jpg', w: 1.3, y: 2.75, at: { wall: 'house', deg: 192.7 }, replaces: 'faces' },
   { id: 'money-crumpled', file: 'money-crumpled.jpg', w: 5.0, y: 2.25, at: { wall: 'house', deg: 206.5 }, replaces: 'gotham' },
   { id: 'comfort', file: 'kaws-comfort.jpg', w: 0.95, y: 3.0, at: { wall: 'house', deg: 219.8 }, replaces: 'companion' },
-  { id: 'eagle', file: 'art3.jpeg', w: 1.7, y: 2.6, at: { wall: 'house', deg: 226.5 } },
+  { id: 'eagle', file: 'art3.jpeg', w: 1.7, y: 2.85, at: { wall: 'house', deg: 226.5 } },
   { id: 'head', file: 'art2.jpeg', w: 0.8, y: 1.4, at: { wall: 'house', deg: 219.8 }, replaces: 'page' },
-  { id: 'money-pop', file: 'money-pop.jpg', w: 3.0, y: 2.15, at: { wall: 'house', deg: 237.0 } },
+  { id: 'money-pop', file: 'money-pop.jpg', w: 3.0, y: 2.6, at: { wall: 'house', deg: 237.0 } },
   { id: 'tension', file: 'kaws-tension-no-2.jpg', w: 1.9, y: 3.0, at: { wall: 'garage', right: 8.7 } },
 ]
 
@@ -22,16 +22,16 @@ export const REAL_ART: Piece[] = [
 export const REPLACED: string[] = REAL_ART.flatMap((p) => (p.replaces ? [p.replaces] : []))
 
 /**
- * The gallery's seating (decor.tsx), facing the wall: the gorilla couch, the KEEP OFF rug under its
- * front edge, and Bearbricks on two walnut plinths either side of it, a large and a small on each.
+ * The gallery's seating (decor.tsx): the gorilla couch backed to the art wall, facing the console, the
+ * KEEP OFF rug in front of it, and Bearbricks on two walnut plinths either side of it, a large and a small on each.
  * `deg`/`r` as on the house wall (HOUSE: from +X towards -Z). Clear of the turntable at 200 degrees.
  */
 export type Standing = { id: string; file: string; w: number; deg: number; r: number }
-export const RUG: Standing = { id: 'keep-off', file: 'rug-keepoff.jpg', w: 2.6, deg: 218, r: 11.3 }
-export const COUCH = { deg: 218, r: 10.0 }
+export const RUG: Standing = { id: 'keep-off', file: 'rug-keepoff.jpg', w: 2.6, deg: 231.5, r: 9.9 }
+export const COUCH = { deg: 231.5, r: 11.2 }
 export const PLINTHS = [
-  { deg: 209.4, r: 10.2 },
-  { deg: 226.6, r: 10.2 },
+  { deg: 223.8, r: 11.3 },
+  { deg: 239.2, r: 11.3 },
 ]
 export const standAt = (p: { deg: number; r: number }) => {
   const a = (p.deg * Math.PI) / 180
