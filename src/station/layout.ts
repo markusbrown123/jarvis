@@ -188,6 +188,23 @@ export const HOUSE = {
   sea: -28,
 }
 
+/**
+ * The pool's shallow end: a walk-in shelf along the house side, as wide as the pool less a margin
+ * at each end, `depth` metres into it, sloping to `max` metres under the deck over its first
+ * `ramp` metres. Everywhere else the pool's edge is a wall (walkable).
+ */
+export const SHELF = { depth: 1.9, side: 0.8, max: 0.45, ramp: 1.1 }
+
+/** How far under the deck your feet are at a floor point: 0 on the deck, down to SHELF.max wading in. */
+export function wadeDepth(x: number, z: number) {
+  const p = HOUSE.pool
+  const r = Math.hypot(x, z)
+  const a = houseAngle(x, z)
+  if (r < p.r0 || r > p.r1 || a < p.a0 || a > p.a1) return 0
+  const t = Math.min(1, (r - p.r0) / SHELF.ramp)
+  return SHELF.max * t * t * (3 - 2 * t)
+}
+
 /** The middle glass bay is a sliding door on a track (balcony.tsx drives it): 0 shut, 1 fully open. It can only be walked through once open. */
 export const SLIDER = { open: 1 }
 
@@ -295,7 +312,9 @@ export function walkable(x: number, z: number, body = 0.3) {
   if (!onDeck) return false
   const p = HOUSE.pool
   const inPool = a > p.a0 - (0.12 + body) / r && a < p.a1 + (0.12 + body) / r && r > p.r0 - 0.12 - body && r < p.r1 + 0.12 + body
-  return !inPool
+  if (!inPool) return true
+  // The shelf is the one way in; the rest of the pool's edge stops you.
+  return r < p.r0 + SHELF.depth && a > p.a0 + SHELF.side / r && a < p.a1 - SHELF.side / r
 }
 
 /** The raised stone stage in the middle of the house. */
