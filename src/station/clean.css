@@ -2,22 +2,45 @@
 
 /* Clean view (C): the room, the sea and the sky are left whole; over them only what is needed.
    Top bar: Focus, Clean, Music and Walk, the time and the timer, and both volumes (JARVIS's voice
-   and the ambient air). Under it the five progress tiles, then the chat and Tasks. Everything else
-   (the section links, Needs, Wispr Flow, graphics, Command, Cinematic) is out of sight. */
+   and the ambient air), all small. Under it the five progress tiles as a slim strip, then the chat
+   and Tasks. Everything else (the section links, Needs, Wispr Flow, graphics, Command, Cinematic)
+   is out of sight. Nothing here dims the picture: no tint, gradient or blur sits over the room. */
 
 .station.is-clean {
-  --st-strip: 60px;
-  --st-below: 132px;
+  --st-strip: 46px;
+  --st-below: 92px;
 }
 .station.station.station.is-clean .st-top {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 14px;
-  padding: 7px 20px;
-  background: linear-gradient(rgba(5, 4, 9, 0.62), rgba(5, 4, 9, 0.28));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(8px);
+  gap: 10px;
+  padding: 6px 16px;
+  background: none;
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+.station.station.station.is-clean :is(.st-mode, .st-nav) button:not(.st-timer-reset) {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 24px;
+}
+.station.station.station.is-clean .st-mode {
+  padding: 2px;
+}
+.station.station.station.is-clean .st-talkbtn {
+  height: 28px;
+  font-size: 12px;
+}
+.station.station.station.is-clean .st-clock .mono {
+  font-size: 13px;
+}
+.station.station.station.is-clean .st-clock {
+  font-size: 12px;
+}
+.station.station.station.is-clean .st-vol input[type='range'] {
+  width: 64px;
 }
 .station.station.station.is-clean :is(.st-brand, .st-sub, .st-link, .st-quality, .st-wispr, .st-mic, .st-wispr-live),
 .station.station.station.is-clean .st-nav > button,
@@ -78,15 +101,42 @@
   }
 }
 
-/* Progress: the five tiles keep their percentage and bar; the line of text under them goes. */
-.station.is-clean .ms-bar5 {
+/* Progress: the five tiles shrink to a slim centred strip: name, percentage and a thin bar each; the line of text goes. */
+.station.station.station.is-clean .ms-bar5 {
   top: var(--st-strip);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 48px));
+  gap: 6px;
 }
-.station.is-clean .ms-tile {
-  padding: 7px 12px 8px;
-  row-gap: 4px;
+.station.station.station.is-clean .ms-tile {
+  padding: 4px 8px 5px;
+  row-gap: 3px;
+  column-gap: 6px;
+  border-radius: 9px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.station.is-clean .ms-tile-line {
+.station.station.station.is-clean .ms-tile-top {
+  gap: 5px;
+}
+.station.station.station.is-clean .ms-name {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+.station.station.station.is-clean .ms-pct {
+  font-size: 12px;
+}
+.station.station.station.is-clean .ms-tile .ms-dot {
+  width: 6px;
+  height: 6px;
+}
+.station.station.station.is-clean .ms-tile .ms-bar {
+  height: 3px;
+}
+.station.station.station.is-clean .ms-tile-line {
   display: none;
 }
 

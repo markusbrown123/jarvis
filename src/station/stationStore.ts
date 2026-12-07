@@ -119,7 +119,8 @@ type StationStore = {
 let seq = 0
 
 /** Clean view has the camera (cinema.tsx): sat at the desk, past the opening, not in a screen. */
-export const cleanDrives = (s: StationStore) => s.clean && s.intro === 'done' && !s.screen && s.mode === 'talk'
+// Markus, Dec 7: Clean only declutters. It never takes the camera; the cinematic drift is the separate Cinematic button.
+export const cleanDrives = (_s: StationStore) => false
 
 export type Mode = 'talk' | 'command' | 'cinematic' | 'walk'
 export type DeskTab = 'talk' | 'code' | 'ideas'

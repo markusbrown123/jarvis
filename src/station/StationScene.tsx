@@ -2,7 +2,7 @@ import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor, Sparkles } from '@react-three/drei'
 import { Bloom, ChromaticAberration, DepthOfField, EffectComposer, N8AO, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { BlendFunction, ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
+import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { useHub, type Graphics } from '../hub/client'
 import { useStore } from '../store'
@@ -28,7 +28,6 @@ import { WalkControls } from './walk'
 import { Links } from './links'
 import { CameraRig, Controls, ScreenFlight, TalkFraming } from './camera'
 import { CleanCamera } from './cinema'
-import { CINE, CineGrade } from './cinegrade'
 import { LabelProjector } from './labels'
 import { IntroFlight } from './intro'
 import { Estate, Grounds } from './estate'
@@ -295,29 +294,18 @@ class ConsoleGuard extends Component<{ what: string; children: ReactNode }, { fa
  * mode on High and Ultra a gentle depth of field — the desk, the room and
  * the view sharp, only the far horizon softening.
  */
-function Post({ q, dof, inside, clean }: { q: (typeof QUALITY)[Graphics]; dof: boolean; inside: boolean; clean: boolean }) {
-  // Clean view's shallow depth of field follows each shot's focus (cinema.tsx).
-  const film = useRef<DepthOfFieldEffect>(null)
-  useFrame(() => {
-    const m = film.current?.cocMaterial
-    if (!m) return
-    m.worldFocusDistance = CINE.focus
-    m.worldFocusRange = CINE.range
-  })
-  const shallow = clean && dof
+function Post({ q, dof, inside }: { q: (typeof QUALITY)[Graphics]; dof: boolean; inside: boolean }) {
   return (
     <EffectComposer multisampling={q.msaa} enableNormalPass={false}>
       <>{q.ao && inside && <N8AO aoRadius={1.2} distanceFalloff={1} intensity={2.4} quality="medium" halfRes />}</>
-      <>{dof && !shallow && <DepthOfField worldFocusDistance={6} worldFocusRange={14} bokehScale={1.2} resolutionScale={0.5} />}</>
-      <>{shallow && <DepthOfField ref={film} worldFocusDistance={CINE.focus} worldFocusRange={CINE.range} bokehScale={2.4} resolutionScale={0.5} />}</>
-      <Bloom intensity={clean ? 1.05 : q.ao ? 0.85 : 0.7} luminanceThreshold={clean ? 1.0 : 1.3} luminanceSmoothing={0.3} mipmapBlur radius={clean ? 0.75 : 0.62} />
+      <>{dof && <DepthOfField worldFocusDistance={6} worldFocusRange={14} bokehScale={1.2} resolutionScale={0.5} />}</>
+      <Bloom intensity={q.ao ? 0.85 : 0.7} luminanceThreshold={1.3} luminanceSmoothing={0.3} mipmapBlur radius={0.62} />
       <>{q.lens && <ChromaticAberration offset={new THREE.Vector2(0.00045, 0.0006)} radialModulation modulationOffset={0.35} />}</>
-      <Vignette eskil={false} offset={clean ? 0.16 : 0.22} darkness={clean ? 0.9 : 0.72} />
+      <Vignette eskil={false} offset={0.22} darkness={0.72} />
       {/* Film grain, faint: it scales with brightness, and any stronger
           fizzes on white surfaces (the roof from the air was all sparkle). */}
-      <>{((q.lens && inside) || (clean && inside)) && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={clean ? 0.14 : 0.1} />}</>
+      <>{q.lens && inside && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.1} />}</>
       <ToneMapping mode={ToneMappingMode.AGX} />
-      <>{clean && <CineGrade />}</>
       <>{q.msaa === 0 && <SMAA />}</>
     </EffectComposer>
   )
@@ -426,17 +414,20 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
         </ConsoleGuard>
       )}
       {!clean && <Foundry />}
-      <ConsoleGuard what="drones">
-        <Suspense fallback={null}>
-          <Drones />
-        </Suspense>
-      </ConsoleGuard>
-      <ConsoleGuard what="robot">
-        <Suspense fallback={null}>
-          <Robot />
-        </Suspense>
-      </ConsoleGuard>
-      <FloorWorks />
+      {/* Hidden, not unmounted, in Clean view: the drones and Dum-E keep their place and pose for when it ends. */}
+      <group visible={!clean}>
+        <ConsoleGuard what="drones">
+          <Suspense fallback={null}>
+            <Drones />
+          </Suspense>
+        </ConsoleGuard>
+        <ConsoleGuard what="robot">
+          <Suspense fallback={null}>
+            <Robot />
+          </Suspense>
+        </ConsoleGuard>
+        <FloorWorks />
+      </group>
       {/* Dust hanging in the light. */}
       {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
       <Rain count={q.rain} />
@@ -461,7 +452,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {/* Ambient occlusion and grain only once in the house: occlusion works
           from the depth buffer, which is coarse at the fly-in's distances
           (the view reaches 4 km) and adds nothing out there. */}
-      <Post q={q} dof={mode === 'talk' && graphics !== 'low' && !intro} inside={!intro} clean={clean} />
+      <Post q={q} dof={mode === 'talk' && graphics !== 'low' && !intro} inside={!intro} />
     </Canvas>
   )
 }
