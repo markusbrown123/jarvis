@@ -48,10 +48,12 @@ const BAKED = ['floor', 'stage', 'deck', 'pool', 'wall_left', 'wall_front', 'wal
 // the garden is planted with game foliage, estate.tsx.)
 const NORMALS = ['floor', 'stage', 'deck', 'wall_left', 'wall_front', 'wall_right'] as const
 type Name = (typeof BAKED)[number]
+const CLEANED = new Set<string>(['roof', 'wall_left', 'wall_front', 'wall_right'])
 
 function useMaps(graphics: Graphics) {
   const urls = [
-    ...BAKED.flatMap((n) => [`/station/${n}_detail_${graphics}.jpg`, `/station/${n}_light_${graphics}.jpg`]),
+    // The ceiling's and the walls' light is lossless and cleaned (tools/house_light.py): JPEG's blocks, at the lightmaps' gain, smudged round every downlight and mottled the coffer and the cove's band.
+    ...BAKED.flatMap((n) => [`/station/${n}_detail_${graphics}.jpg`, `/station/${n}_light_${graphics}.${CLEANED.has(n) ? 'png' : 'jpg'}`]),
     ...NORMALS.map((n) => `/station/${n}_normal_${graphics}.jpg`),
   ]
   const tex = useLoader(THREE.TextureLoader, urls)

@@ -2,7 +2,7 @@ import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor, Sparkles } from '@react-three/drei'
 import { Bloom, ChromaticAberration, DepthOfField, EffectComposer, N8AO, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { BlendFunction, ToneMappingMode } from 'postprocessing'
+import { BlendFunction, EffectPass, SMAAPreset, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { useHub, type Graphics } from '../hub/client'
 import { useStore } from '../store'
@@ -26,6 +26,7 @@ import { Rain } from './rain'
 import { BarTable, HandProps } from './balcony'
 import { BongSpot } from './bongspot'
 import { Terrace } from './terrace'
+import { ContactShadows } from './contactshade'
 import { WalkControls } from './walk'
 import { TimeScale } from './timescale'
 import { Links } from './links'
@@ -307,18 +308,28 @@ class ConsoleGuard extends Component<{ what: string; children: ReactNode }, { fa
  * the view sharp, only the far horizon softening.
  */
 function Post({ q, dof, inside }: { q: (typeof QUALITY)[Graphics]; dof: boolean; inside: boolean }) {
+  // Dithered output: the dark ceiling, the night sky through the glass and
+  // the vignette are long gentle gradients, and in 8 bits they step into bands.
+  const composer = useRef<{ passes: unknown[] } | null>(null)
+  useEffect(() => {
+    for (const p of composer.current?.passes ?? []) if (p instanceof EffectPass && !p.dithering) p.dithering = true
+  })
   return (
-    <EffectComposer multisampling={q.msaa} enableNormalPass={false}>
+    <EffectComposer ref={composer as never} multisampling={q.msaa} enableNormalPass={false}>
       <>{q.ao && inside && <N8AO aoRadius={1.2} distanceFalloff={1} intensity={2.4} quality="medium" halfRes />}</>
       <>{dof && <DepthOfField worldFocusDistance={6} worldFocusRange={14} bokehScale={1.2} resolutionScale={0.5} />}</>
-      <Bloom intensity={q.ao ? 0.85 : 0.7} luminanceThreshold={1.3} luminanceSmoothing={0.3} mipmapBlur radius={0.62} />
+      {/* A tight bloom: a downlight or a strip keeps its shape against a dark wall, with a soft edge rather than a blob. */}
+      <Bloom intensity={q.ao ? 0.8 : 0.65} luminanceThreshold={1.3} luminanceSmoothing={0.25} mipmapBlur radius={0.5} />
       <>{q.lens && <ChromaticAberration offset={new THREE.Vector2(0.00045, 0.0006)} radialModulation modulationOffset={0.35} />}</>
-      <Vignette eskil={false} offset={0.22} darkness={0.72} />
+      {/* Light: the corners of the room and the art at the frame's edge stay readable. */}
+      <Vignette eskil={false} offset={0.3} darkness={0.45} />
       {/* Film grain, faint: it scales with brightness, and any stronger
           fizzes on white surfaces (the roof from the air was all sparkle). */}
       <>{q.lens && inside && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.1} />}</>
       <ToneMapping mode={ToneMappingMode.AGX} />
-      <>{q.msaa === 0 && <SMAA />}</>
+      {/* SMAA's high preset over its default: cleaner steps on the ceiling's rings, the rail and the glass frames while you turn
+          (4× MSAA on High measured 15-20% more GPU time in the gallery and the garage for little more). */}
+      <>{q.msaa === 0 && <SMAA preset={SMAAPreset.HIGH} />}</>
     </EffectComposer>
   )
 }
@@ -452,6 +463,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       <BarTable />
       <BongSpot />
       <Terrace />
+      <ContactShadows />
       <ConsoleGuard what="wall art">
         <WallArt graphics={graphics} />
       </ConsoleGuard>

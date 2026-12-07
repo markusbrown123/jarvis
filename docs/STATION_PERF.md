@@ -39,3 +39,35 @@ Of the 80 MB still sent in dev, about 23 MB is unminified libraries (drei alone 
 Already in place: pixel ratio capped per quality and lowered under load (`PerformanceMonitor`), the room stops drawing in Focus mode.
 
 Not fixed, noticed: `weather.ts` asks `ipapi.co` for the location on a cold cache and gets HTTP 429 (rate limited); it falls back to geojs.io and caches for a day, so it is harmless.
+
+## Ceiling and gallery light, post-processing, contact shadows (2026-12-07)
+
+**What was wrong, and where it came from.** The ceiling's smudged halos (a grey, butterfly-shaped smear about a metre wide round every downlight), the mottled coffer, the uneven blue cove and the mottled band at the head of the gallery wall all came from the baked lightmaps, not from bloom, shadows or the fixtures. The lightmaps hold light / 6 in 8 bits and `lair.tsx` draws them at 6π, so one level in the file is a visible step. Each downlight's can is a warm emitter 8 mm under the ceiling (`lair.py`), which bakes a hot one-texel dot over it, and JPEG rings round that dot across its whole 8×8 block. JPEG also rings wherever a UV island meets a much brighter one (the coffer's ceiling against its cove). Checked by removing inputs one at a time on the roof material: without its lightmap the smudges go; without its detail map or environment they stay. Blender isn't installed here, so the bake itself wasn't redone.
+
+**Fix.** `tools/house_light.py` (numpy and Pillow; it reads the originals from git, so it can be run again) rasterises the roof's and walls' UV layouts from `lair.glb` and, for each quality's maps:
+- fills the texels within one JPEG block of each of the 39 downlights from the ceiling round them, and smooths the flat ceiling by half a block, each surface on its own;
+- replaces each channel in the coffer with its average round the ring (by radius on its ceiling, by height on its wall), so the cove is one even ring falling off smoothly, and dims the coffer's ceiling a little towards its middle for depth. The coffer's AO clouds and a UV-seam patch in `roof_detail_*.jpg` get the same treatment;
+- smooths the head of each wall (the cove's band, top 35 cm) along the wall only, so the uplights' scallops keep their shape;
+- writes `roof_light_*.png` and `wall_*_light_*.png` losslessly with a half-level dither, and `lair.tsx` loads those. The original JPEGs stay in place, unused.
+
+Post (`StationScene.tsx` `Post`): bloom radius 0.62 → 0.5 and smoothing 0.3 → 0.25, so a downlight keeps its shape against a dark wall; vignette 0.72 at offset 0.22 → 0.45 at 0.3, so the corners and the art at the frame's edge stay readable; the effect passes dither their 8-bit output (the dark ceiling, the night sky and the vignette banded); SMAA HIGH in place of its default preset.
+
+Contact shadows (`contactshade.tsx`): one instanced draw of soft blobs under the chair, the terrace's loungers, side tables, stools and planters, the bar table, and the garage's armour cases. The console, pads, sculptures and cars already had them.
+
+**Measured.** Same harness and views as above, 1600×1000, night (21:30), clear sky. GPU time comes from `EXT_disjoint_timer_query_webgl2` round each frame's callbacks; rAF is capped by the 120 Hz display. This Mac was shared with other sessions' headless renders (load average about 11, 60+ Chrome processes), so the same build varied ±30% from run to run. The before and after runs below were back to back in one tree, with only this change's own hunks reverted.
+
+| View | Draw calls before → after | GPU ms before (my hunks off) | GPU ms after (SMAA HIGH run) | Other after runs |
+|---|---|---|---|---|
+| Desk (Talk) | 714 → 716 | 6.3 | 6.6 | 7.0, 9.1 |
+| Ceiling (walk, at the console, looking up) | 426 → 429 | 3.8 | 3.5 | 5.3, 9.1 |
+| Gallery wall | 564 → 566 | 11.5 | 12.5 | 19.2, 21.5 |
+| Terrace, facing the house | 1931 → 1933 | 15.0 | 17.6 | 19.7, 16.3 |
+| Garage | 803 → 805 | 22.1 | 21.9 | 57.2, 18.9 |
+
+No cost that stands out from the noise. Texture memory is unchanged (PNG and JPEG upload to the same RGBA8). Transfer grows about 0.4 MB on High (the roof's and walls' light maps as PNG) and 1.2 MB on Ultra.
+
+**Tried and not kept.** 4× MSAA on High in place of SMAA, against the crawl on the ceiling's thin rings and the mullions: +15–20% GPU time in the gallery (12.4 → 14.6 ms) and the garage (21.6 → 26.2 ms) for a small gain on features under a pixel wide. A background pre-warm (compiling new materials with `compileAsync` and uploading new textures one per frame) for the garage's first entry: no change, because the hitch happens in the frame the car scans mount (below).
+
+**Exposure.** The renderer has no eye adaptation, so brightness changes only with what's in view. Mean frame luminance (0–255) walking console → terrace and back → garage, at night: 49 66 51 40 35 34 | 82 82 76 82 84 53 59 56 58 59. By day: 71 108 109 104 111 117 | 106 98 83 87 84 53 60 56 58 59. It changes gradually with position, with no step between neighbouring points beyond the portal's own dark (84 → 53 over 3.5 m), so nothing was added.
+
+**Frame pacing on the walk (console → terrace → turn → garage, teleported per frame at 2.6 m/s).** The dip on the terrace when you first turn round to face the house (58–130 ms, then smooth) is CPU, not GL. **The garage's first entry still has one long frame**, 320–520 ms, at about 6 m before the portal: the six car scans load on the first approach (`garagecars.tsx` `useGarageSeen`, requested at about 8 m) and mount and draw in the same frame, so their 2048 px textures upload together (`texSubImage2D` about 55–90 ms each, measured). The scans appear before the portal, in view through it. The fix belongs in `garagecars.tsx` (another session's file): upload each scan's textures a frame at a time with `gl.initTexture` once it has loaded, and only then swap out its stand-in.
