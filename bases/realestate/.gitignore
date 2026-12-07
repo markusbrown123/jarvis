@@ -20,3 +20,6 @@ listings/
 __pycache__/
 *.pyc
 .venv/
+
+# Prospect lists hold public business contact pages; never in git
+prospects/

@@ -1,0 +1,94 @@
+{
+  "listing_id": "demo-property",
+  "kind": "ai-demo-property",
+  "label": "AI-generated sample home - not a real property",
+  "note": "A FICTIONAL house made entirely by an image model so outreach has a sample with no rights problem. No address, no price, no facts beyond what the pictures show. Always shown with the label. Never offered as a listing.",
+  "model": "nano_banana_2_1",
+  "aspect_ratio": "16:9",
+  "house": "a fictional two-storey modern-transitional family house in a leafy US suburb: white-painted brick ground floor, a cedar-clad upper volume, black standing-seam metal roof, black steel-framed windows and doors, a covered front porch with three stone steps, a paver walk, mature oaks and hydrangea beds",
+  "interior": "warm white lime-plaster walls, wide-plank natural white-oak floors, black steel-framed glazing, a tall travertine fireplace wall, walnut kitchen cabinetry with a pale quartzite island and four oat-linen counter stools, two brushed-brass pendants over the island, oat and sand linen furnishings, a pale wool rug, one large abstract painting in muted clay tones",
+  "light": "soft bright overcast-to-sunny daylight, natural shadows, neutral white balance",
+  "tail": "Camera at eye level about 1.5 m, wide-angle 24 mm look, vertical walls and door frames perfectly straight. Ultra-realistic luxury real estate photography, realistic materials and shadows, no people, no pets, no text, no logos, no watermark.",
+  "negative": "different house, redesigned room, changed finishes, different floor, warped windows or door frames, melted furniture, extra rooms, people, text, logo, watermark, CGI look, oversaturated HDR",
+  "shots": [
+    {
+      "id": 1, "file": "01-front-exterior.png", "room": "front of the house",
+      "scope": "house",
+      "refs": [],
+      "camera": "standing on the paver walk about 12 m from the house, facing the front facade straight on, the covered porch and the black front door centred, the walk leading to the three stone steps, hydrangea beds on both sides, bright blue sky with a few soft clouds",
+      "hero": true
+    },
+    {
+      "id": 2, "file": "02-porch-door.png", "room": "front porch and door",
+      "scope": "house",
+      "refs": [1],
+      "camera": "standing on the paver walk at the foot of the three stone steps, about 5 m from the front door, looking up at the covered porch; the black front door with glass panels stands open and the bright hall is visible inside; two black planters flank the door",
+      "move": "forward",
+      "prompt": "Eye-level steadicam walk at walking pace, one continuous forward move. The camera advances along the paver walk toward the house, climbs the three stone steps, passes between the porch posts and goes through the open front door. The door frame and porch posts slide past the lens edges with clear parallax between the near posts and the far hall; walls, posts and door frame stay straight and rigid. Fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 3, "file": "03-entry-hall.png", "room": "entry hall",
+      "scope": "interior",
+      "refs": [2],
+      "camera": "standing just inside the front door, looking straight along the entry hall: an oak staircase with a slim black steel rail on the left, a slim console table with a lamp and a bowl on the right, a wide arched opening at the far end leading to a bright living room",
+      "move": "forward",
+      "prompt": "Eye-level steadicam glide at walking pace. The camera moves forward through the front doorway into the entry hall and keeps travelling along it, past the staircase on the left and the console table on the right, until the wide arch at the far end opens ahead onto the bright living room. The staircase rail and the console slide past the frame edges with clear parallax; walls and stairs stay straight and rigid. Fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 4, "file": "04-living-room.png", "room": "living room",
+      "scope": "interior",
+      "refs": [3],
+      "camera": "standing in the arched opening at the end of the entry hall, looking into the living room: on the right the tall travertine fireplace wall with a linear fireplace and the large muted-clay painting above it, a linen sofa and two lounge chairs around a low oak coffee table on the pale wool rug, on the left tall black-framed windows onto a green garden",
+      "move": "through",
+      "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward toward the wide arch at the end of the hall, passes through it without stopping and keeps travelling until the living room opens ahead with the travertine fireplace wall on the right and the tall black-framed windows on the left. The arch edge slides past the lens with clear parallax between the near arch and the far sofas; walls and window frames stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 5, "file": "05-open-plan.png", "room": "living room toward dining and kitchen",
+      "scope": "interior",
+      "refs": [4],
+      "camera": "moved about 3 m further into the living room and turned slightly left, looking across the sofa toward the open-plan dining area and the kitchen behind it: an oak dining table with six chairs under a linear pendant, the walnut kitchen with the quartzite island visible beyond, the black-framed glass doors to the patio at the far end",
+      "move": "forward",
+      "prompt": "Eye-level steadicam glide at walking pace, one continuous move. The camera moves forward past the end of the sofa and curves gently left, travelling through the living room until the open-plan dining area and the kitchen come into view ahead. The sofa arm and the coffee table slide past the lens with clear parallax against the far kitchen; walls and window frames stay straight and rigid. Fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 6, "file": "06-kitchen.png", "room": "kitchen",
+      "scope": "interior",
+      "refs": [5, 4],
+      "camera": "standing at the dining end of the room about 4 m from the island, looking at the kitchen straight on: the pale quartzite island with four oat-linen counter stools and two brushed-brass pendants, behind it the walnut cabinetry, a centred cooktop wall with a soft stone backsplash, built-in double ovens on the right and two floating oak shelves on the left",
+      "move": "forward",
+      "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward past the end of the dining table and travels toward the kitchen island until the full island, the cooking wall and the walnut cabinetry fill the frame. The dining chairs slide past the lens edge with clear parallax against the far cabinetry; counters and cabinet lines stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 7, "file": "07-dining-glass-doors.png", "room": "dining area and patio doors",
+      "scope": "interior",
+      "refs": [6, 5],
+      "camera": "standing beside the end of the kitchen island, looking toward the dining area and the wall of black-framed sliding glass doors, which stand open onto a covered patio with a green lawn beyond; the oak dining table with six chairs in the middle distance",
+      "move": "turn",
+      "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward along the edge of the kitchen island and swings gently right, travelling past the island end and the dining table until the wall of open glass doors fills the view ahead. The island corner and the dining chairs slide past the lens with clear parallax against the far glass doors; walls and door frames stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 8, "file": "08-covered-patio.png", "room": "covered patio",
+      "scope": "interior-exterior",
+      "refs": [7],
+      "camera": "standing on the threshold of the open glass doors, looking out at the covered patio: a cedar-panelled ceiling with recessed lights and a matte-black ceiling fan, large-format grey stone tile, a dark outdoor dining table with black woven chairs, a built-in lounge bench with oat cushions, and a manicured green lawn with a simple swimming pool and mature trees beyond",
+      "move": "forward",
+      "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward through the open glass doors and out onto the covered patio, keeping travelling until the outdoor dining table, the lounge bench and the lawn with the pool open up ahead. The door frame slides past the lens edges with clear parallax between the near frame and the far lawn; walls, posts and door frames stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 9, "file": "09-pool-and-lawn.png", "room": "pool terrace and lawn",
+      "scope": "exterior",
+      "refs": [8, 1],
+      "camera": "standing at the edge of the patio steps looking out across the pool terrace: a rectangular swimming pool with clear blue water and pale stone coping on the right, a manicured lawn ahead, tall mature trees and hydrangeas along the boundary, the covered patio's cedar ceiling just visible at the top edge of the frame",
+      "move": "forward",
+      "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward off the patio, down the stone steps and onto the pool terrace, travelling along the pool edge until the full lawn and the trees open ahead. The patio post slides past the lens edge with clear parallax between the near post and the far trees; the pool coping stays straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    {
+      "id": 10, "file": "10-rear-aerial.png", "room": "rear aerial view",
+      "scope": "exterior",
+      "refs": [9, 8, 1],
+      "camera": "a high aerial drone viewpoint about 25 m above the lawn, angled down and looking back toward the rear of the same house: the cedar-clad upper volume, the black metal roof, the covered patio opening toward the rectangular pool, the manicured lawn and the mature trees around the boundary",
+      "move": "up",
+      "prompt": "Smooth cinematic crane rise. The camera lifts straight up and travels slowly backward from the pool terrace, rising above the trees until the whole rear of the house, the roof, the covered patio, the pool and the lawn are revealed from above. The pool coping and the roof lines stay straight and rigid; clear parallax between the near trees and the far house. One continuous move, fixed focal length, no cut, no dissolve."
+    }
+  ]
+}

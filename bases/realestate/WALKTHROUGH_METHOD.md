@@ -238,3 +238,14 @@ forward hall glide works; t-06/07/10 prove walls get dissolved through). The
 Cinema Studio presets are from a community skill and unverified in the CLI.
 The `video_upscale` quote is per 5 s clip and its output size is not stated by
 the CLI.
+
+---------------------------------------------------------------------------
+## 12. Demo property (an AI house that has no rights problem), 2026-12-07
+
+Real listing photos belong to the listing agent, so they cannot go in an outreach sample. `demo_property.py` makes ten stills of one FICTIONAL house with Nano Banana 2.1 so the sample is ours.
+- Spec: `fixtures/demo-property.json` (tracked). One shared house + interior description is repeated in every prompt and the previous still(s) go in as image references, so the house stays the same (the tutorial's method). The ten stills are a continuous walk, not the tutorial's template order: front, porch and door, entry hall, living room, open plan, kitchen, dining and glass doors, covered patio, pool and lawn, rear aerial. Each pair is 2-6 m of travel under 60 degrees, so `transitions.py` can turn it into Kling clips. The spec also carries the camera-move prompt into every still (they pass `transitions.prompt_problems`).
+- Cost, free quote: 1.5 credits each at 1k, 2 at 2k; ten stills 15 credits ($0.73) at 1k, 20 ($0.98) at 2k. Retries are 1.5 each. The Kling pass over the nine pairs is about 56-60 credits more (quote it with `transitions.py plan` once the stills exist).
+- `python3 demo_property.py plan` (free), `run --max-credits N --go` (PAID, in order, stops at the cap, logs every job to `spend.jsonl`, resumes by job id), `label` (writes AI-labelled JPG copies with a visible "AI-generated sample home - not a real property" tag, an EXIF note and a manifest with the job ids and prompts), `sheet` (contact sheet for review).
+- Raw stills (`out/demo-property/stills`) go to the video model; only `labelled/` copies are shown to anyone. The video cut still needs the same label burned in (see BRIEF).
+- Review before any clip is bought: same house in every still (roof, cladding, floor, fireplace, island, patio ceiling), straight door frames, no people, no text; regenerate a bad one with `--only N` (the old file is kept as `.prev-<job>`). Reject anything that shows a real brand, plate, street sign or address.
+- Never offered as a listing and never given a price, address or size: the only facts are what the pictures show, and the label says so.
