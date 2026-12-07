@@ -12,9 +12,9 @@
     { "model": "tumbler", "colour": "#121418", "pos": [0, 22.2], "rotation": 180, "label": "Hero slot — the Tumbler" }
   ],
   "cases": [
-    { "colour": "#b3202a", "label": "Suit 1 — placeholder" },
+    { "colour": "#3d3d46", "label": "Suit 4 — placeholder" },
     { "colour": "#c9a227", "label": "Suit 2 — placeholder" },
     { "colour": "#1d4e89", "label": "Suit 3 — placeholder" },
-    { "colour": "#3d3d46", "label": "Suit 4 — placeholder" }
+    { "colour": "#b3202a", "label": "The red-and-gold suit: last case, nothing parked in front of it, seen from the entrance" }
   ]
 }

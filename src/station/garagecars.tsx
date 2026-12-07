@@ -768,52 +768,90 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
 
 // ---------------------------------------------------------------- the suits
 
-type SuitParts = { body: THREE.BufferGeometry; accent: THREE.BufferGeometry; glow: THREE.BufferGeometry }
+type SuitParts = { body: THREE.BufferGeometry; accent: THREE.BufferGeometry; under: THREE.BufferGeometry; glow: THREE.BufferGeometry }
 const suits = new Map<Detail, SuitParts>()
 
-/** A standing armour suit, 1.85 m tall, facing +z: helmet, plates, gauntlets, an arc reactor in the chest. */
+/**
+ * A standing armour suit at human scale (1.86 m to the top of the helmet), facing +z, in a relaxed
+ * stance with the arms a hand's width off the body. Coloured plates (`body`) over a dark under-layer
+ * that shows in the joints and seams (`under`), gold trim (faceplate, forearms, knees, belt), and small
+ * eye slits, palm lights and a recessed chest light (`glow`) that are accents, not the first thing seen.
+ * The boots stand on y 0.
+ */
 function buildSuit(detail: Detail): SuitParts {
   const hit = suits.get(detail)
   if (hit) return hit
-  const seg = [8, 14, 20][detail]
+  const seg = [10, 16, 24][detail]
   const body: THREE.BufferGeometry[] = []
   const accent: THREE.BufferGeometry[] = []
+  const under: THREE.BufferGeometry[] = []
   const glow: THREE.BufferGeometry[] = []
-  const box = (list: THREE.BufferGeometry[], sx: number, sy: number, sz: number, x: number, y: number, z: number) => list.push(placed(new THREE.BoxGeometry(sx, sy, sz), x, y, z))
   const ball = (list: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => list.push(placed(new THREE.SphereGeometry(r, seg, seg).scale(sx, sy, sz), x, y, z))
-  const tube = (list: THREE.BufferGeometry[], r0: number, r1: number, h: number, x: number, y: number, z: number) => list.push(placed(new THREE.CylinderGeometry(r0, r1, h, seg), x, y, z))
-
-  ball(body, 0.13, 0, 1.68, 0, 1, 1.2, 1.05)
-  box(accent, 0.19, 0.2, 0.05, 0, 1.66, 0.1)
-  box(glow, 0.07, 0.016, 0.01, -0.045, 1.685, 0.127)
-  box(glow, 0.07, 0.016, 0.01, 0.045, 1.685, 0.127)
-  tube(accent, 0.06, 0.07, 0.1, 0, 1.52, 0)
-  box(body, 0.5, 0.42, 0.26, 0, 1.28, 0)
-  box(body, 0.34, 0.2, 0.2, 0, 1.0, 0)
-  box(accent, 0.4, 0.17, 0.24, 0, 0.83, 0)
-  glow.push(placed(new THREE.TorusGeometry(0.07, 0.012, 8, seg * 2), 0, 1.32, 0.135))
-  glow.push(placed(new THREE.CircleGeometry(0.055, seg * 2), 0, 1.32, 0.134))
-  for (const s of [-1, 1]) {
-    ball(body, 0.115, s * 0.34, 1.42, 0)
-    tube(body, 0.06, 0.05, 0.3, s * 0.43, 1.22, 0)
-    tube(body, 0.05, 0.045, 0.3, s * 0.46, 0.93, 0.02)
-    box(accent, 0.1, 0.12, 0.11, s * 0.47, 0.74, 0.03)
-    ball(glow, 0.028, s * 0.47, 0.72, 0.1)
-    tube(body, 0.085, 0.07, 0.36, s * 0.12, 0.56, 0)
-    ball(accent, 0.07, s * 0.12, 0.38, 0.03)
-    tube(body, 0.07, 0.055, 0.32, s * 0.12, 0.22, 0)
-    box(accent, 0.12, 0.07, 0.26, s * 0.12, 0.04, 0.05)
+  /** A limb segment: a capsule from (x0,y0) to (x1,y1) in the body's plane, z forward. */
+  const limb = (list: THREE.BufferGeometry[], r: number, x0: number, y0: number, x1: number, y1: number, z = 0, flat = 1) => {
+    const len = Math.hypot(x1 - x0, y1 - y0)
+    const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - r), 4, seg).scale(1, 1, flat)
+    list.push(placed(g, (x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(x1 - x0, y0 - y1)))
   }
-  const parts = { body: merged(body), accent: merged(accent), glow: merged(glow) }
+  const ring = (list: THREE.BufferGeometry[], r: number, t: number, x: number, y: number, z: number, rx = Math.PI / 2, rz = 0) => list.push(placed(new THREE.TorusGeometry(r, t, 6, seg), x, y, z, rx, 0, rz))
+
+  // Helmet: a tall rounded shell, a gold faceplate set into its front, a jaw, two narrow eye slits.
+  ball(body, 0.112, 0, 1.73, -0.005, 0.96, 1.16, 1.08)
+  ball(accent, 0.094, 0, 1.71, 0.038, 0.82, 1.12, 0.72)
+  ball(body, 0.07, 0, 1.635, 0.04, 1.15, 0.55, 0.9)
+  glow.push(placed(new THREE.BoxGeometry(0.05, 0.011, 0.012), -0.036, 1.735, 0.104, 0, 0.18, 0.12))
+  glow.push(placed(new THREE.BoxGeometry(0.05, 0.011, 0.012), 0.036, 1.735, 0.104, 0, -0.18, -0.12))
+  // Neck, under the collar.
+  limb(under, 0.055, 0, 1.6, 0, 1.52)
+  // Chest: a broad shell, the pectoral plates, a collar; the chest light sits in a dark recess.
+  ball(body, 0.23, 0, 1.34, 0, 1.08, 0.82, 0.6)
+  ball(body, 0.12, -0.085, 1.37, 0.055, 1, 0.8, 0.55)
+  ball(body, 0.12, 0.085, 1.37, 0.055, 1, 0.8, 0.55)
+  ring(accent, 0.11, 0.016, 0, 1.52, 0.0, Math.PI / 2)
+  ring(under, 0.05, 0.014, 0, 1.33, 0.128, 0)
+  glow.push(placed(new THREE.CircleGeometry(0.036, seg), 0, 1.33, 0.128))
+  // Abdomen: stacked plates with dark gaps between them, then the gold belt and the hips.
+  ball(under, 0.15, 0, 1.08, 0, 1, 1.1, 0.75)
+  for (const [y, w] of [[1.17, 0.16], [1.09, 0.15], [1.01, 0.145]] as const) list3(body, w, y)
+  function list3(list: THREE.BufferGeometry[], w: number, y: number) {
+    list.push(placed(new THREE.CylinderGeometry(w, w * 0.97, 0.062, seg, 1).scale(1, 1, 0.72), 0, y, 0.008))
+  }
+  list3(accent, 0.155, 0.93)
+  ball(body, 0.16, 0, 0.86, 0, 1.08, 0.62, 0.78)
+  for (const s of [-1, 1]) {
+    // Shoulder: a domed pauldron over the joint.
+    ball(body, 0.105, s * 0.25, 1.47, 0, 1.15, 0.85, 1)
+    ball(under, 0.07, s * 0.27, 1.41, 0)
+    // Upper arm, elbow, gold forearm gauntlet, a hand with a palm light, held a little off the body.
+    limb(body, 0.056, s * 0.29, 1.4, s * 0.33, 1.13)
+    ball(under, 0.05, s * 0.335, 1.1, 0)
+    limb(accent, 0.053, s * 0.34, 1.08, s * 0.36, 0.84, 0.02)
+    limb(body, 0.042, s * 0.365, 0.82, s * 0.37, 0.71, 0.03, 0.62)
+    ball(glow, 0.012, s * 0.355, 0.77, 0.055)
+    // Thigh, gold knee, shin, boot.
+    ball(under, 0.08, s * 0.1, 0.83, 0)
+    limb(body, 0.082, s * 0.105, 0.82, s * 0.115, 0.52, 0)
+    ball(accent, 0.058, s * 0.115, 0.5, 0.045, 1, 1.05, 0.6)
+    ball(under, 0.056, s * 0.115, 0.49, 0)
+    limb(body, 0.064, s * 0.115, 0.47, s * 0.12, 0.14, 0)
+    list3ish(s)
+  }
+  function list3ish(s: number) {
+    body.push(placed(new THREE.CapsuleGeometry(0.055, 0.17, 4, seg).rotateX(Math.PI / 2).scale(1.05, 0.75, 1), s * 0.12, 0.055, 0.045))
+    under.push(placed(new THREE.BoxGeometry(0.1, 0.012, 0.25), s * 0.12, 0.006, 0.045))
+  }
+  const parts = { body: merged(body), accent: merged(accent), under: merged(under), glow: merged(glow) }
   suits.set(detail, parts)
   return parts
 }
+const suitUnder = new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 0.5, metalness: 0.75 })
 export function Suit({ colour, zone, glows, accent, detail }: { colour: string; zone: Zone; glows: Glows; accent: THREE.Material; detail: Detail }) {
   const parts = useMemo(() => buildSuit(detail), [detail])
   return (
     <group>
       <mesh geometry={parts.body} material={zone.paint(colour)} />
       <mesh geometry={parts.accent} material={accent} />
+      <mesh geometry={parts.under} material={suitUnder} />
       <mesh geometry={parts.glow} material={glows.cyan} />
     </group>
   )

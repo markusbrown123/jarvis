@@ -235,7 +235,8 @@ export function makeZone(t: Record<SetName, TexSet>, envMap: THREE.Texture) {
     dark: track(pbr(t.steel, { color: '#4a4e57', roughness: 1.0, metalness: 1, normal: 0.5, env: 1.4, envMap })),
     carbon: track(coated(t.carbon, { color: '#ffffff', roughness: 1, normal: 0.8, env: 1.5, envMap })),
     rubber: track(pbr(t.rubber, { color: new THREE.Color(1.6, 1.6, 1.7), roughness: 1, metalness: 0, normal: 1.0, env: 0.9, envMap })),
-    glass: phys({ color: '#8fb4d6', transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0, envMapIntensity: 2.6, depthWrite: false, side: THREE.DoubleSide }),
+    // Clear display glass: a faint tint and a modest reflection, so what is behind it reads first.
+    glass: phys({ color: '#c8dcec', transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0, envMapIntensity: 1.1, depthWrite: false, side: THREE.DoubleSide }),
     rim: std({ color: '#c4cad4', roughness: 0.16, metalness: 1, envMapIntensity: 1.9 }),
     tyre: track(pbr(t.rubber, { color: new THREE.Color(1.2, 1.2, 1.25), roughness: 1, metalness: 0, normal: 0.5, env: 0.6, envMap })),
     carGlass: phys({ color: '#05070b', roughness: 0.03, metalness: 0.95, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6 }),
