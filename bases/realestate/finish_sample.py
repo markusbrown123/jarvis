@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Finish the demo-house sample after Markus says "go": upscale the approved
-Kling clips, rebuild the labelled cut from them, drop it in ~/RealEstate/Sample.
+"""Finish the demo-house sample: upscale the Kling clips the audited cut
+(out/demo-property/cut-v2/cutplan.json) uses, rebuild the labelled cut from
+them, drop it in ~/RealEstate/Sample.
 
     python3 finish_sample.py quote                              # free: credits per clip
     python3 finish_sample.py upscale --max-credits 20 --go      # PAID, only after his yes
@@ -10,9 +11,10 @@ Kling clips, rebuild the labelled cut from them, drop it in ~/RealEstate/Sample.
 `--only 1 2 3 ...` limits to the clips he approved (a "fix" on a clip means
 leave it out and re-roll it first). `upscale` does nothing without --go and
 stops at --max-credits. Each job is ledgered the moment it exists; a rerun
-resumes it. The output size of video_upscale is unconfirmed, so `cut` prints
-the size of every upscaled clip first and refuses to build on one that is not
-larger than the 1924x1076 original.
+resumes it. Measured 2026-12-07: the CLI's video_upscale (2 credits a clip) is a
+1080p clean-up pass (1924x1076 in, 1920x1072 out, about twice the bitrate,
+visibly sharper), not 4K. True 4K is the MCP upscale_video tool (bytedance or
+topaz), which has no cost preview.
 """
 from __future__ import annotations
 
@@ -35,10 +37,16 @@ CUT = DEMO / "cut-kling-4k"
 SAMPLE = pathlib.Path.home() / "RealEstate" / "Sample"
 JOB = "video_upscale"
 LISTING = "demo-property"
+PLAN = DEMO / "cut-v2" / "cutplan.json"
 
 
-def clips(only):
-    return [i for i in range(1, 10) if not only or i in only]
+def names(only):
+    """Clip files the audited cut (cut-v2) uses, in order, de-duplicated."""
+    seen = []
+    for seg in json.loads(PLAN.read_text())["segments"]:
+        if seg["clip"] not in seen:
+            seen.append(seg["clip"])
+    return [n for n in seen if not only or int(n[2:4]) in only]
 
 
 def quote(src: pathlib.Path):
@@ -61,30 +69,32 @@ def size(p: pathlib.Path):
 
 def cmd_quote(a):
     total = 0.0
-    for i in clips(a.only):
-        c = quote(SRC / f"t-{i:02d}.mp4")
+    for n in names(a.only):
+        c = quote(SRC / n)
         if c is None:
-            sys.exit(f"no quote for t-{i:02d}")
+            sys.exit(f"no quote for {n}")
         total += c
-        print(f"t-{i:02d}: {c:g} credits")
+        print(f"{n}: {c:g} credits")
     print(f"total {total:g} credits, about ${total * USD_PER_CREDIT:.2f}")
 
 
 def cmd_upscale(a):
     if not a.go:
-        print("dry run: nothing created. Add --go (Markus's yes) to spend credits.")
+        print("dry run: nothing created. Add --go to spend credits.")
         return cmd_quote(a)
     DST.mkdir(parents=True, exist_ok=True)
     spent = 0.0
-    for i in clips(a.only):
-        src, dst = SRC / f"t-{i:02d}.mp4", DST / f"t-{i:02d}.mp4"
+    todo = []
+    for n in names(a.only):
+        i = int(n[2:4])
+        src, dst = SRC / n, DST / n
         if dst.exists():
             continue
         job = pending_get(dst)
-        c = quote(src)
-        if c is None:
-            sys.exit("could not get a credit quote; not creating")
         if not job:
+            c = quote(src)
+            if c is None:
+                sys.exit("could not get a credit quote; not creating")
             if spent + c > a.max_credits:
                 print(f"stopping: next clip ({c:g} credits) would pass --max-credits {a.max_credits:g}")
                 break
@@ -97,42 +107,50 @@ def cmd_upscale(a):
                 sys.exit("no job id in response: " + r.stdout[:200])
             pending_set(dst, job)
             ledger.log("higgsfield", JOB, i, round(c * USD_PER_CREDIT, 4), credits=c,
-                       job_id=job, listing=LISTING, note=f"upscale of approved clip t-{i:02d}")
+                       job_id=job, listing=LISTING, note=f"upscale of audited-cut clip {n}")
             spent += c
-        w = subprocess.run([HF_CLI, "generate", "wait", job, "--timeout", "20m", "--quiet", "--json"],
-                           capture_output=True, text=True, timeout=1300)
-        try:
-            done = json.loads(w.stdout)
-            done = done[0] if isinstance(done, list) else done
-        except ValueError:
-            sys.exit(f"job {job} not finished; rerun resumes it")
+            print(f"  {n} created ({c:g} credits)", flush=True)
+        todo.append((n, dst, job))
+    for n, dst, job in todo:
+        while True:
+            w = subprocess.run([HF_CLI, "generate", "wait", job, "--timeout", "20m", "--quiet", "--json"],
+                               capture_output=True, text=True, timeout=1300)
+            try:
+                done = json.loads(w.stdout)
+                done = done[0] if isinstance(done, list) else done
+                break
+            except ValueError:
+                print(f"  {n}: still waiting on {job}", flush=True)
         if done.get("status") != "completed" or not done.get("result_url"):
             sys.exit(f"job {job}: {done.get('status')}")
         download(done["result_url"], dst)
         pending_set(dst, None)
-        print(f"  t-{i:02d} done ({c:g} credits), {size(dst)[0]}x{size(dst)[1]}")
+        print(f"  {n} done, {size(dst)[0]}x{size(dst)[1]}", flush=True)
     print(f"created this run: {spent:g} credits (about ${spent * USD_PER_CREDIT:.2f})")
 
 
 def cmd_cut(a):
-    ow, oh = size(SRC / "t-01.mp4")
-    for i in range(1, 10):
-        p = DST / f"t-{i:02d}.mp4"
+    for n in names(None):
+        p = DST / n
         if not p.exists():
-            sys.exit(f"{p.name} is missing: upscale it, or copy the original into {DST} if its shot is kept as is")
+            sys.exit(f"{n} is missing: run `upscale --go` first")
         w, h = size(p)
-        print(f"t-{i:02d}: {w}x{h}")
-        if w * h <= ow * oh and p.stat().st_mtime > SRC.stat().st_mtime and not a.force:
-            sys.exit(f"t-{i:02d} is not larger than the original {ow}x{oh}; check the upscale (--force to build anyway)")
-    r = subprocess.run([sys.executable, str(BASE / "walkthrough.py"), str(DEMO / "stills"),
-                        "--clips", str(DST), "--out", str(CUT)])
+        print(f"{n}: {w}x{h}")
+        if w < 1900 and not a.force:
+            sys.exit(f"{n} is only {w}px wide; check the upscale (--force to build anyway)")
+    plan = json.loads(PLAN.read_text())
+    plan["clips"] = str(DST)
+    CUT.mkdir(parents=True, exist_ok=True)
+    pp = CUT / "cutplan.json"
+    pp.write_text(json.dumps(plan, indent=2) + "\n")
+    r = subprocess.run([sys.executable, str(BASE / "edit.py"), "--cutplan", str(pp), "--out", str(CUT)], cwd=BASE)
     sys.exit(r.returncode)
 
 
 def cmd_drop(a):
     src = CUT / "walkthrough-16x9.mp4"
-    res = json.loads((CUT / "result.json").read_text()) if (CUT / "result.json").exists() else {}
-    if not src.exists() or not res.get("ok") or res.get("draft"):
+    res = json.loads((CUT / "edit.json").read_text()) if (CUT / "edit.json").exists() else {}
+    if not src.exists() or not res.get("ok") or res.get("draft") or not res.get("label"):
         sys.exit("no finished, non-draft labelled cut in cut-kling-4k; run `cut` first")
     SAMPLE.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, SAMPLE / "walkthrough-16x9.mp4")
