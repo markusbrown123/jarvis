@@ -28,11 +28,6 @@
     display: none;
   }
 }
-@media (max-width: 1360px) {
-  .station .st-mic {
-    display: none;
-  }
-}
 
 /* ---- mission tiles: a compact full-width strip */
 .station .ms-bar5 {

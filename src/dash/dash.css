@@ -849,6 +849,15 @@ body.dash-mode::after {
 .line-error {
   color: #fca5a5;
 }
+.line-error-tip {
+  display: inline-flex;
+  color: #fca5a5;
+  opacity: 0.6;
+  cursor: help;
+}
+.line-error-tip:hover {
+  opacity: 1;
+}
 .convo-input {
   display: flex;
   align-items: center;

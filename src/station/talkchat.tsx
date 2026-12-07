@@ -419,8 +419,6 @@ const editable = (el: EventTarget | null): boolean => {
 
 export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) => void; onSendNow: (t: string) => void; offline: boolean }): ReactNode {
   const [text, setText] = useState(loadDraft)
-  const muted = useStore((s) => !s.micArmed)
-  const wispr = useStore((s) => s.wispr)
   const speaking = useStore((s) => s.phase === 'speaking')
   const area = useRef<HTMLTextAreaElement>(null)
   const submit = () => {
@@ -498,11 +496,6 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
         submit()
       }}
     >
-      {muted && !offline && !wispr && (
-        <div className="tc-muted" role="status">
-          Microphone muted — not listening. Type below, or press M to unmute.
-        </div>
-      )}
       <div className="tc-pill">
         <textarea
           ref={area}

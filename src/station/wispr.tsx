@@ -27,7 +27,7 @@ const editable = (el: EventTarget | null): boolean => {
   return Boolean(e && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || e.isContentEditable))
 }
 
-/** The "Wispr Flow" button for the top bar, and the "listening" note beside it. */
+/** The "Wispr Flow" button for the top bar, and a tiny mic icon beside it (its tooltip says the state). */
 export function WisprFlow() {
   const on = useStore((s) => s.wispr)
   const micArmed = useStore((s) => s.micArmed)
@@ -86,9 +86,16 @@ export function WisprFlow() {
       <button className={`st-wispr${on ? ' on' : ''}`} onClick={toggle} aria-pressed={on} title={on ? 'Wispr Flow is on — click to turn it off' : 'Wispr Flow: send what you paste straight to JARVIS, no wake word'}>
         Wispr Flow
       </button>
-      <span className={`st-mic${on ? ' wispr' : micArmed ? ' live' : ''}`} role="status" title={on ? 'Microphone off: only pasted text is heard' : micArmed ? 'Microphone live: say "Hey Jarvis"' : 'Microphone off: press M to turn it on'}>
-        <i />
-        {on ? 'Wispr mode' : micArmed ? 'Mic live' : 'Mic off'}
+      <span
+        className={`st-mic${on ? ' wispr' : micArmed ? ' live' : ''}`}
+        title={on ? 'Microphone off: only pasted text is heard' : micArmed ? 'Microphone live: say "Hey Jarvis"' : 'Microphone off: press M to turn it on'}
+        aria-label={on ? 'Wispr mode, microphone off' : micArmed ? 'Microphone live' : 'Microphone off'}
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="6" y="1.8" width="4" height="7" rx="2" />
+          <path d="M3.8 7.6a4.2 4.2 0 0 0 8.4 0M8 11.8v2.4" />
+          {!micArmed && <path d="M2.5 2.5l11 11" />}
+        </svg>
       </span>
       {on && (
         <span className="st-wispr-live" role="status" aria-label="Wispr Flow mode" title="Wispr Flow mode: microphone off. Paste text to talk; turn Wispr Flow off to listen again.">

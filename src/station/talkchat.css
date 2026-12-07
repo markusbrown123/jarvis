@@ -122,9 +122,14 @@
 }
 
 .tc-tools {
+  display: inline-flex;
   padding: 0 6px;
-  font: 400 12px var(--mono);
   color: #6f6f6f;
+  opacity: 0.7;
+  cursor: help;
+}
+.tc-tools:hover {
+  opacity: 1;
 }
 
 /* ---- code block with the icon copy button */
@@ -359,10 +364,6 @@
   stroke-linejoin: round;
 }
 
-.st-talk.chat .st-talk-empty {
-  color: #9a9a9a;
-  font-size: 16px;
-}
 
 @media (max-width: 760px) {
   .st-talk.chat {

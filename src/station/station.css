@@ -50,12 +50,15 @@
   color: var(--violet);
 }
 .st-link {
-  font: 500 11px var(--mono);
-  letter-spacing: 0.1em;
+  font: 500 9px var(--mono);
   color: var(--faint);
+  opacity: 0.6;
+  cursor: help;
 }
-.st-link-live::before {
-  content: '● ';
+.st-link:hover {
+  opacity: 1;
+}
+.st-link-live {
   color: var(--green);
 }
 .st-link-down {
@@ -125,25 +128,16 @@
 .st-mic {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 6px;
+  margin: 0 2px;
   color: var(--muted);
-  font: 500 11.5px var(--head);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-.st-mic i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
   opacity: 0.55;
+  cursor: help;
+}
+.st-mic:hover {
+  opacity: 0.95;
 }
 .st-mic.live {
   color: #7ee787;
-}
-.st-mic.live i {
-  opacity: 1;
 }
 .st-mic.wispr {
   color: #5eead4;
@@ -277,10 +271,6 @@
   left: 24px;
   bottom: 12px;
   z-index: 30;
-  margin: 0;
-  font: 400 11.5px var(--mono);
-  color: #4e4964;
-  pointer-events: none;
 }
 
 /* ------------------------------------------------------- holo panels */
@@ -967,13 +957,13 @@
 .st-talk-state {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font: 500 12px var(--mono);
-  color: #b9c3d6;
+  flex: none;
+  padding: 4px;
+  opacity: 0.7;
+  cursor: help;
+}
+.st-talk-state:hover {
+  opacity: 1;
 }
 .st-talk-state i {
   flex: none;
@@ -1586,10 +1576,6 @@
   font: 400 13.5px var(--body);
 }
 
-.st-talk-empty span {
-  font-size: 13px;
-  color: #6f7a90;
-}
 
 /* -------------------------------------------------------- walk mode */
 
@@ -1624,32 +1610,22 @@
   color: #dff1ff;
   pointer-events: none;
 }
-.st-walk-look {
-  position: absolute;
-  top: 104px;
-  left: 50%;
-  z-index: 20;
-  margin: 0;
-  transform: translateX(-50%);
-  font: 400 13px var(--body);
-  color: #b9c3d6;
-  text-shadow: 0 1px 8px #000;
-  pointer-events: none;
+/* A tiny dim "?" in place of a line of key help; the keys are in its tooltip. */
+.st-tip {
+  display: inline-flex;
+  color: #8f9ab0;
+  opacity: 0.4;
+  cursor: help;
+  filter: drop-shadow(0 1px 4px #000);
+}
+.st-tip:hover {
+  opacity: 0.9;
 }
 .st-walk-keys {
   position: absolute;
   left: 24px;
   bottom: 22px;
   z-index: 20;
-  margin: 0;
-  font: 400 12.5px var(--body);
-  color: #8f9ab0;
-  text-shadow: 0 1px 8px #000;
-  pointer-events: none;
-}
-.st-walk-keys b {
-  font: 500 11.5px var(--mono);
-  color: #dfe6f2;
 }
 
 /* --------------------------------------------------- cinematic caption */
@@ -2127,16 +2103,6 @@
   .st-clock {
     display: none;
   }
-}
-
-/* Composer's muted notice (lives here: talkchat.css is shared with other edits) */
-.tc-muted {
-  margin: 0 6px 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--red);
-  border-radius: 14px;
-  color: var(--red);
-  font: 500 12px var(--head);
 }
 
 /* ------------------------------------------------------------- focus */

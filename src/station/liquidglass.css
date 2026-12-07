@@ -256,7 +256,6 @@
 }
 .station.station .st-mic {
   color: var(--muted);
-  font-size: 12px;
 }
 .station.station .st-mic.live {
   color: var(--lg-green);
@@ -495,9 +494,6 @@
 }
 @media (max-width: 1700px) {
   .station.station .st-link {
-    display: none;
-  }
-  .station.station .st-mic {
     display: none;
   }
 }

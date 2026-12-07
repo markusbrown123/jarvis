@@ -19,6 +19,9 @@ const SAY: Partial<Record<MusicStatus, { head: string; body: string }>> = {
   blocked: { head: 'Audio is waiting for a click', body: 'Click anywhere to start it.' },
 }
 
+const SAY_SYSTEM = { head: 'JARVIS cannot hear what the Mac plays yet', body: 'Allow Screen & System Audio Recording for the app that runs JARVIS.' }
+const SAY_NOTHING = { head: 'Nothing playing on this Mac', body: 'Play something and the room beats to it.' }
+
 /** The top-bar pill: beat dot, name, tempo and level meter. */
 export function MusicButton() {
   const on = useMusicSync((s) => s.on)
@@ -47,6 +50,8 @@ export function MusicButton() {
     return () => cancelAnimationFrame(raf)
   }, [on])
   const problem = on && Boolean(SAY[status])
+  const sysDenied = system === 'denied' && !tab
+  const warning = sysDenied ? SAY_SYSTEM : status === 'quiet' && system === 'running' ? SAY_NOTHING : SAY[status]
   return (
     <>
     <button
@@ -56,7 +61,11 @@ export function MusicButton() {
         if (!on) setHidden(false)
       }}
       aria-pressed={on}
-      title={on ? 'Music sync is on: the room beats to the music and finds the tempo by itself. Click to turn it off' : 'Music sync is off. Click to let the room beat to the music'}
+      title={
+        on
+          ? `${problem && warning ? `${warning.head}. ${warning.body} ` : ''}Music sync is on: the room beats to the music and finds the tempo by itself. Click to turn it off`
+          : 'Music sync is off. Click to let the room beat to the music'
+      }
     >
       <span className="mm-dot" ref={dot} />
       <span className="mm-name">Music</span>
@@ -78,10 +87,9 @@ export function MusicButton() {
 
 const TAB_HELP = 'Choose the Spotify tab and tick "Share tab audio".'
 
-/** The prompt: while no sound is arriving, or after "Sync to a tab" is clicked, until it is hearing the music. */
+/** The prompt: only after "Sync to a tab" is clicked, until it is hearing the music. A problem otherwise shows on the pill (amber, with the reason on hover). */
 export function BeatDock() {
   const on = useMusicSync((s) => s.on)
-  const hidden = useMusicSync((s) => s.hidden)
   const status = useMusicSync((s) => s.status)
   const note = useMusicSync((s) => s.note)
   const share = useMusicSync((s) => s.share)
@@ -93,16 +101,13 @@ export function BeatDock() {
   const sysNote = useMusicSync((s) => s.sysNote)
   const setGuide = useMusicSync((s) => s.setGuide)
   const setMic = useMusicSync((s) => s.setMic)
-  const [seen, setSeen] = useState<string | null>(null)
   const [at, setAt] = useState<{ top: number; left: number } | null>(null)
   const meter = useRef<HTMLSpanElement>(null)
   // The Mac's own sound is the preferred source: until macOS allows it, say so (the Needs card has the exact steps).
-  const sysSay = system === 'denied' && !tab ? { head: 'JARVIS cannot hear what the Mac plays yet', body: sysNote || 'Allow Screen & System Audio Recording for the app that runs JARVIS.' } : null
-  const say = sysSay ?? (status === 'quiet' && system === 'running' ? { head: 'Nothing playing on this Mac', body: 'Play something and the room beats to it.' } : SAY[status])
-  const key = sysSay ? 'system-denied' : status
-  const hasSay = Boolean(say)
+  const sysSay = system === 'denied' && !tab ? { head: SAY_SYSTEM.head, body: sysNote || SAY_SYSTEM.body } : null
+  const say = sysSay ?? (status === 'quiet' && system === 'running' ? SAY_NOTHING : SAY[status])
   const shareProblem = share === 'no-audio' || share === 'unsupported' || share === 'ended' || share === 'failed'
-  const shown = on && (guide || (!hidden && Boolean(say) && seen !== key))
+  const shown = on && guide
   // Hangs under the Music pill it is about, kept on screen.
   useLayoutEffect(() => {
     if (!shown) return
@@ -119,10 +124,6 @@ export function BeatDock() {
       window.clearInterval(t)
     }
   }, [shown])
-  // A new problem shows again even after the last one was dismissed.
-  useEffect(() => {
-    if (hasSay) setSeen((was) => (was === key ? was : null))
-  }, [key, hasSay])
   // The live level, so he can see it hears the music.
   useEffect(() => {
     if (!shown) return
@@ -187,10 +188,7 @@ export function BeatDock() {
         )}
         <button
           className="bp-quiet"
-          onClick={() => {
-            setGuide(false)
-            setSeen(key)
-          }}
+          onClick={() => setGuide(false)}
         >
           Dismiss
         </button>

@@ -432,9 +432,13 @@ export function Intro({ onStart }: { onStart: () => void }) {
 /** After a hands-free start Chrome may hold his voice until any key or click. */
 export function SoundLockHint() {
   const locked = useStore((s) => s.soundLocked && s.phase !== 'offline' && s.phase !== 'boot')
+  const text = TOUCH ? 'Tap once so JARVIS can speak — the browser holds sound until then.' : 'Press any key or click once so JARVIS can speak — Chrome holds sound until then.'
   return locked ? (
-    <div className="sound-lock" role="status">
-      {TOUCH ? 'Tap once so JARVIS can speak — the browser holds sound until then.' : 'Press any key or click once so JARVIS can speak — Chrome holds sound until then.'}
+    <div className="sound-lock" role="status" title={text} aria-label={text}>
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z" />
+        <path d="M10.5 6l3 4M13.5 6l-3 4" />
+      </svg>
     </div>
   ) : null
 }

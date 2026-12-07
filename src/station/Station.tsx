@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
+import { useHub, type Graphics, type View } from '../hub/client'
 import { useStore, sourceLabel } from '../store'
 import { afkSeconds } from '../lib/afk'
 import { setAmbientLevel, startAmbient, toggleAmbientMuted, useAmbient } from '../lib/ambient'
@@ -401,7 +401,9 @@ function TopHud() {
       <div className="st-brand">
         <span className="st-mark">JARVIS</span>
         <span className="st-sub">Station</span>
-        <span className={`st-link st-link-${link}`}>{link === 'live' ? 'live' : link === 'down' ? 'bridge offline' : 'connecting'}</span>
+        <span className={`st-link st-link-${link}`} role="img" title={link === 'live' ? 'Bridge live' : link === 'down' ? 'Bridge offline' : 'Connecting to the bridge'} aria-label={link === 'live' ? 'Bridge live' : link === 'down' ? 'Bridge offline' : 'Connecting to the bridge'}>
+          ●
+        </span>
       </div>
       <ModeControls>
         <div className="st-clock">
@@ -495,6 +497,7 @@ function TalkPanel() {
     phase === 'dormant' && talkMode !== 'auto'
       ? talkMode === 'hold' ? 'Standing by — hold Space to talk' : 'Standing by — press Space to talk'
       : PHASE_WORD[phase] ?? phase
+  const stateText = word + (phase === 'tooling' && tool && !clean ? ` · ${tool.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')}` : '')
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
@@ -547,10 +550,8 @@ function TalkPanel() {
             Ideas{fresh > 0 && <b className="st-tab-n">{fresh}</b>}
           </button>
         </nav>
-        <span className={`st-talk-state p-${phase}`}>
+        <span className={`st-talk-state p-${phase}`} role="img" title={stateText} aria-label={stateText}>
           <i />
-          {word}
-          {phase === 'tooling' && tool && !clean ? ` · ${tool.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')}` : ''}
         </span>
       </header>
       {tab === 'code' && <DeskCode />}
@@ -571,7 +572,7 @@ function TalkPanel() {
                   <span className="tc-who">{t.role === 'user' ? 'You' : 'JARVIS'}</span>
                   {t.source && <span className="tc-src">{sourceLabel(t.source)}</span>}
                   <div className="tc-bubble">{t.role === 'user' ? t.text : <Markdown text={t.text} />}</div>
-                  {t.role === 'jarvis' && t.tools && t.tools.length > 0 && <span className="tc-tools">used {[...new Set(t.tools)].map((x) => x.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')).join(' · ')}</span>}
+                  {t.role === 'jarvis' && t.tools && t.tools.length > 0 && <ToolsUsed tools={t.tools} />}
                 </div>
               </Fragment>
             ))}
@@ -582,23 +583,6 @@ function TalkPanel() {
                 <span className="tc-who">You</span>
                 <div className="tc-bubble">{caption}</div>
               </div>
-            )}
-            {!shown.length && !live && (
-              <p className="st-talk-empty">
-                {TOUCH ? (
-                  talkMode === 'auto' ? 'Say “Hey Jarvis”, tap below, or type.' : 'Tap Talk to speak, Done to send — or type.'
-                ) : (
-                  <>
-                    {talkMode === 'auto'
-                      ? 'Say “Hey Jarvis”, press Space, or type below.'
-                      : talkMode === 'hold'
-                        ? 'Hold Space to talk and let go to send, or type below.'
-                        : 'Press Space to talk and Space again to send, or type below.'}
-                    <br />
-                    <span>Shift+F to get up and walk the station.</span>
-                  </>
-                )}
-              </p>
             )}
           </div>
           <Composer onSend={(t) => c.sendText(t)} onSendNow={(t) => c.sendNow(t)} offline={phase === 'offline'} />
@@ -615,6 +599,30 @@ function TalkPanel() {
   )
 }
 
+/** A tiny dim "?" whose hover says what the keys are, in place of a line of help text. */
+function HintIcon({ className, text }: { className: string; text: string }) {
+  return (
+    <span className={`st-tip ${className}`} role="img" title={text} aria-label={text}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.2" />
+        <path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.3-.8.6-.8 1.2M8 11.6h.01" />
+      </svg>
+    </span>
+  )
+}
+
+/** The tools a reply used: a tiny dim icon, the names on hover. */
+function ToolsUsed({ tools }: { tools: string[] }) {
+  const text = `Used ${[...new Set(tools)].map((x) => x.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')).join(' · ')}`
+  return (
+    <span className="tc-tools" role="img" title={text} aria-label={text}>
+      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m3.5 5 3 3-3 3M8.5 11.5h4" />
+      </svg>
+    </span>
+  )
+}
+
 /** On foot: a crosshair, what E does here, and the controls. */
 function WalkHud() {
   const hint = useStation((s) => s.walk.hint)
@@ -624,10 +632,10 @@ function WalkHud() {
       <div className="st-cross" aria-hidden />
       {hint && <p className="st-walk-hint">{hint}</p>}
       <ItemWheel />
-      {!locked && <p className="st-walk-look">Click the room to look around with the mouse (Esc lets go)</p>}
-      <p className="st-walk-keys">
-        <b>W A S D</b> move · <b>Shift</b> run · <b>mouse</b> look · <b>E</b> use · <b>Q</b> smoke · <b>Tab</b> items · <b>Space</b> talk · <b>F</b> sit back down
-      </p>
+      <HintIcon
+        className="st-walk-keys"
+        text={`${locked ? '' : 'Click the room to look around with the mouse (Esc lets go). '}W A S D move · Shift run · mouse look · E use · Q smoke · Tab items · Space talk · F sit back down`}
+      />
     </>
   )
 }
@@ -680,14 +688,6 @@ export function Station() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  // The music sync panel lives outside the station; its CSS hides it while the view is clean (the sync itself keeps running).
-  useEffect(() => {
-    document.body.classList.toggle('clean-view', clean)
-    return () => document.body.classList.remove('clean-view')
-  }, [clean])
-  // The panels are a HUD over the room. (Placed inside the 3D scene they
-  // blank the frame once the reflective floor is on.)
-  return (
   // AFK: after the Settings idle time (default 45 s) at the desk with no pointer, key, touch, wheel or voice activity the view
   // turns Clean; it holds off while JARVIS is speaking, working or waiting on you. Any input, a voice turn or Walk brings the
   // normal view back. Never touches the microphone or speech.
@@ -725,6 +725,14 @@ export function Station() {
       offApp()
     }
   }, [])
+  // The music sync panel lives outside the station; its CSS hides it while the view is clean (the sync itself keeps running).
+  useEffect(() => {
+    document.body.classList.toggle('clean-view', clean)
+    return () => document.body.classList.remove('clean-view')
+  }, [clean])
+  // The panels are a HUD over the room. (Placed inside the 3D scene they
+  // blank the frame once the reflective floor is on.)
+  return (
     <div className={`station is-${mode}${focus ? ' is-focus' : ''}${clean ? ' is-clean' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
       <ModelSync />
       <StationScene graphics={graphics} />
@@ -764,7 +772,7 @@ export function Station() {
       <IntroOverlay />
       {/* Out of a screen: its page powers off like a monitor, then the camera pulls back. */}
       {screen === 'out' && <div className="screen-off" aria-hidden />}
-      {mode === 'command' && <p className="st-hint">Drag to orbit · click a system · R reset · L links · C cinematic · J talk · F walk</p>}
+      {mode === 'command' && <HintIcon className="st-hint" text="Drag to orbit · click a system · R reset · L links · C cinematic · J talk · F walk" />}
     </div>
   )
 }
