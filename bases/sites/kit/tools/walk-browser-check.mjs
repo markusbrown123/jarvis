@@ -90,6 +90,12 @@ for (const [k, want] of fur) {
   ok((await room()) === want, `Furman: ${k} -> ${want}`)
 }
 await page.screenshot({ path: join(OUT, '05b-furman-bath.png') })
+const gap = await page.evaluate(() => {
+  const l = document.querySelector('.levels').getBoundingClientRect(), h = document.querySelector('.room').getBoundingClientRect()
+  const eye = document.querySelector('.hud .eyebrow')?.getBoundingClientRect() ?? h
+  return Math.round(eye.top - l.bottom)
+})
+ok(gap >= 0, 'Furman: the floors and rooms panel stops above the room title (' + gap + 'px clear)')
 for (const [lv, want] of [['roof', 'Roof terrace'], ['amenities', 'Fitness center'], ['lower', 'Living room'], ['entry', 'Dining area and stair'], ['grounds', 'Building entrance']]) {
   await page.click(`.lvl[data-level="${lv}"]`); await settle()
   ok((await room()) === want, `Furman: the ${lv} floor opens ${want}`)
