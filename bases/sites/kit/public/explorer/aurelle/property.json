@@ -4,7 +4,7 @@
     "id": "aurelle",
     "name": "Aurelle Tower",
     "tagline": "One residence on every floor.",
-    "location": "Meridian Quay",
+    "location": "Biscayne Bay, Miami",
     "developer": "Aurelle & Vane Development (fictional)",
     "currency": "USD",
     "locale": "en-US",
@@ -70,7 +70,7 @@
   },
   "copy": {
     "conceptTag": "Concept demo · fictional",
-    "heroEyebrow": "Meridian Quay · Full-floor residences",
+    "heroEyebrow": "Biscayne Bay · Full-floor residences",
     "heroSub": "One residence on every floor. Hover a floor and step inside.",
     "facts": "{residences} residences\nOne to every floor",
     "exploreHint": "Hover a floor to see its residence",
@@ -84,56 +84,52 @@
   },
   "hero": {
     "image": "img/hero.jpg",
-    "alt": "Aurelle Tower at blue hour: a slender glass tower with a stepped crown and a lit stone podium, rising from still water against a violet and peach sky",
+    "alt": "Aurelle Tower at sunset on Biscayne Bay: a slender white tower whose balconies flow in soft waves, an open sail-shaped crown, royal palms around a white podium and calm turquoise water under a pink and gold sky",
     "size": [
       2560,
       1440
     ],
     "tower": {
       "x": [
-        0.4125,
-        0.5875
+        0.411,
+        0.576
       ],
       "y": [
-        0.022,
-        0.9
+        0.0694,
+        0.8924
       ],
       "edges": [
-        0.022,
-        0.1,
-        0.1268,
-        0.1536,
-        0.1804,
-        0.2072,
-        0.234,
-        0.2608,
-        0.2877,
-        0.3145,
-        0.3413,
-        0.3681,
-        0.3949,
-        0.4217,
-        0.4485,
-        0.4753,
-        0.5021,
-        0.5289,
-        0.5557,
-        0.5825,
-        0.6093,
-        0.6362,
-        0.663,
-        0.6898,
-        0.7166,
-        0.7434,
-        0.7702,
-        0.797,
-        0.8485,
-        0.9
+        0.0694,
+        0.1319,
+        0.1635,
+        0.1952,
+        0.2268,
+        0.2585,
+        0.2901,
+        0.3217,
+        0.3533,
+        0.385,
+        0.4166,
+        0.4483,
+        0.4799,
+        0.5115,
+        0.5431,
+        0.5747,
+        0.6064,
+        0.638,
+        0.6697,
+        0.7012,
+        0.7329,
+        0.7645,
+        0.7962,
+        0.8278,
+        0.8611,
+        0.8924
       ]
     },
     "sky": [
-      "#3f62b0",
-      "#2e54a0"
+      "#bea4c1",
+      "#d2abbe"
     ],
     "headroom": 0.1
   },
@@ -869,47 +865,20 @@
     },
     {
       "level": 23,
-      "plan": "B",
-      "status": "available",
-      "price": 4620000,
-      "view": "South-east, open water to the horizon"
-    },
-    {
-      "level": 24,
-      "plan": "B",
-      "status": "reserved",
-      "view": "South-east, open water to the horizon"
-    },
-    {
-      "level": 25,
-      "plan": "B",
-      "status": "available",
-      "price": 4710000,
-      "view": "South-east, open water to the horizon"
-    },
-    {
-      "level": 26,
-      "plan": "B",
-      "status": "available",
-      "price": 4755000,
-      "view": "South-east, open water to the horizon"
-    },
-    {
-      "level": 27,
       "plan": "P",
       "status": "available",
       "price": 9800000,
       "name": "The Crown Penthouse, lower level"
     },
     {
-      "level": 28,
+      "level": 24,
       "plan": "P",
       "status": "available",
       "price": 10950000,
       "name": "The Crown Penthouse, upper level"
     },
     {
-      "level": 29,
+      "level": 25,
       "name": "Sky Terrace",
       "blurb": "A lounge and a terrace at the crown, for residents."
     }
@@ -956,7 +925,7 @@
     },
     "seo": {
       "title": "Aurelle Tower: concept demo of the Automaton tower website",
-      "description": "Climb a fictional 29-level tower, hover a floor for its residence and price, step into the cutaway, the rooms and a walk-through. A concept demo made by Automaton."
+      "description": "Climb a fictional 25-level tower on Biscayne Bay, hover a floor for its residence and price, step into the 3D floor, the rooms and a walk-through. A concept demo made by Automaton."
     },
     "copy": {
       "heroCta": "Climb the tower",
@@ -992,7 +961,7 @@
       {
         "levels": [
           15,
-          26
+          22
         ],
         "eyebrow": "The Meridian homes",
         "title": "{plan.B.name}",
@@ -1000,8 +969,8 @@
       },
       {
         "levels": [
-          27,
-          28
+          23,
+          24
         ],
         "eyebrow": "The Crown",
         "title": "{plan.P.name}",
@@ -1009,7 +978,7 @@
       },
       {
         "levels": [
-          29
+          25
         ],
         "eyebrow": "Sky Terrace",
         "title": "Above every residence",
@@ -1017,8 +986,8 @@
       }
     ],
     "architecture": {
-      "title": "A stone base, a glass tower, one home to a floor",
-      "body": "At street level the tower stands on a podium of honed travertine with a double-height lobby behind bronze-framed glass. Above it rise {floors} levels of low-iron glass, setting back into a stepped crown.",
+      "title": "A white tower that moves like water, one home to a floor",
+      "body": "A white podium wrapped in glass and royal palms holds the lobby and the residents’ club. Above it rise {floors} levels whose balconies flow in soft waves, each floor a little different from the one below, up to an open crown shaped like a sail.",
       "image": {
         "src": "img/entrance.jpg",
         "small": "img/entrance-960.jpg",
@@ -1026,29 +995,29 @@
           2000,
           1131
         ],
-        "alt": "The entrance of Aurelle Tower at blue hour, seen at eye level from the motor court: a travertine podium, a double-height lobby lit warm behind bronze-framed glass, a slim stone canopy and palms in stone planters",
-        "caption": "The motor court and lobby at blue hour. AI-generated concept image."
+        "alt": "The arrival court of Aurelle Tower at sunset: a white podium with soft curved edges, a glowing glass lobby under a curved white canopy, royal palms in round planters and a turquoise reflecting pool",
+        "caption": "The arrival court at sunset. AI-generated concept image."
       },
       "materials": [
         {
           "name": "Honed travertine",
           "note": "The podium, the canopy and the lobby floor",
-          "text": "Travertine is a limestone laid down by mineral springs. Honed rather than polished, its matte face stays sure underfoot when wet and warms in tone as it weathers."
+          "text": "The balcony slabs are finished in smooth white, curved in plan so that each floor’s edge rises and falls against the next. From the water the tower reads as one soft, moving line."
         },
         {
           "name": "Bronze-finish frames",
           "note": "The lobby glazing and the entrance doors",
-          "text": "The doors and the lobby glass sit in slim frames with a bronze finish, so the base reads warm against the stone at night. The same tone returns in the fins on every residence floor."
+          "text": "The windows carry a pale sea-glass tint: it cuts the Miami glare and heat while keeping the bay’s colour true from inside."
         },
         {
           "name": "Fins and slab edges",
           "note": "The lines of the tower",
-          "text": "Slim vertical fins between the glass panels and a stone edge at every floor give the tower its fine vertical rhythm, and shade the glass from the low morning and evening sun."
+          "text": "Deep curved balconies shade the glass from the high sun and give every floor an outdoor room on the water, with clear glass rails so nothing interrupts the view."
         },
         {
           "name": "Low-iron glass",
           "note": "Floor to ceiling on every residence floor",
-          "text": "Ordinary glass has a green cast from the iron in it. Low-iron glass is clearer and truer in colour, which matters when a whole wall of the living room is glass."
+          "text": "The open crown is a white frame shaped like a sail. It shelters the sky terrace and lights up at night as the tower’s mark on the bay."
         }
       ]
     },
@@ -1064,7 +1033,7 @@
     },
     "neighbourhood": {
       "title": "On the water at Meridian Quay",
-      "body": "The tower stands where the quay meets the marina. The promenade runs past the motor court, and the harbor is the view from every residence floor.",
+      "body": "The tower stands where the bay walk meets the marina. The palm-lined promenade runs past the arrival court, and the bay is the view from every residence floor.",
       "image": {
         "src": "img/quay.jpg",
         "small": "img/quay-960.jpg",
@@ -1072,13 +1041,13 @@
           2000,
           1131
         ],
-        "alt": "Aurelle Tower seen across the marina from the quay promenade at early blue hour, with moored sailboats and a lit café terrace",
-        "caption": "The quay promenade at blue hour. AI-generated concept image."
+        "alt": "Aurelle Tower seen across the marina from the bay walk at sunset, with white yachts, string lights and a café terrace under palms",
+        "caption": "The bay walk at sunset. AI-generated concept image."
       },
       "places": [
         {
           "name": "The quay promenade",
-          "note": "A stone waterfront walk that passes the tower’s motor court."
+          "note": "A palm-lined waterfront walk that passes the tower’s arrival court."
         },
         {
           "name": "The marina",
@@ -1107,8 +1076,8 @@
             2000,
             1131
           ],
-          "alt": "Aurelle Tower seen across the marina from the quay promenade at blue hour",
-          "caption": "The quay promenade. AI-generated concept image."
+          "alt": "Aurelle Tower seen across the marina from the bay walk at sunset, with white yachts, string lights and a café terrace under palms",
+          "caption": "The bay walk. AI-generated concept image."
         },
         "entrance": {
           "src": "img/entrance.jpg",
@@ -1117,7 +1086,7 @@
             2000,
             1131
           ],
-          "alt": "The entrance of Aurelle Tower at blue hour, seen at eye level from the motor court: a travertine podium, a double-height lobby lit warm behind bronze-framed glass, a slim stone canopy and palms in stone planters",
+          "alt": "The arrival court of Aurelle Tower at sunset: a white podium with soft curved edges, a glowing glass lobby under a curved white canopy, royal palms in round planters and a turquoise reflecting pool",
           "caption": "The motor court and canopy. AI-generated concept image."
         },
         "lobby": {
@@ -1136,7 +1105,7 @@
             2560,
             1440
           ],
-          "alt": "Aurelle Tower at blue hour: a slender glass tower with a stepped crown and a lit stone podium, rising from still water against a violet and peach sky"
+          "alt": "Aurelle Tower at sunset on Biscayne Bay: a slender white tower whose balconies flow in soft waves, an open sail-shaped crown, royal palms around a white podium and calm turquoise water under a pink and gold sky"
         },
         "detail": {
           "src": "img/detail.jpg",
@@ -1145,8 +1114,8 @@
             2000,
             1131
           ],
-          "alt": "Close view of the facade of Aurelle Tower at dusk: slim bronze fins, floor-to-ceiling glass with warm rooms behind, stone slab edges and glass balconies",
-          "caption": "The facade. AI-generated concept image."
+          "alt": "Close view of Aurelle Tower at sunset: white balconies flowing in soft waves, clear glass rails, sea-glass windows with warm rooms behind and a potted palm on a balcony",
+          "caption": "The balconies. AI-generated concept image."
         },
         "window": {
           "src": "img/window.jpg",
@@ -1164,7 +1133,7 @@
           {
             "image": "quay",
             "eyebrow": "The quay",
-            "caption": "The tower stands where the promenade meets the marina.",
+            "caption": "The tower stands where the bay walk meets the marina.",
             "keys": [
               {
                 "at": [
@@ -1185,7 +1154,7 @@
           {
             "image": "entrance",
             "eyebrow": "The motor court",
-            "caption": "A stone canopy, bronze-framed glass and a lobby lit from within.",
+            "caption": "A curved white canopy, a glass lobby lit from within, palms all around.",
             "keys": [
               {
                 "at": [
@@ -1227,16 +1196,16 @@
         ],
         "panelEyebrow": "Arrival",
         "panelTitle": "A staffed lobby, a residents’ club, and {residences} homes above",
-        "panelBody": "Arrive by the motor court off the quay promenade. The concierge is at the desk day and night; the residents’ club is one floor up and the sky terrace is at the crown.",
+        "panelBody": "Arrive by the palm-lined court off the bay walk. The concierge is at the desk day and night; the residents’ club is one floor up and the sky terrace is in the crown.",
         "eyebrow": "",
-        "lede": "One residence on every floor, on the water at Meridian Quay."
+        "lede": "One residence on every floor, on the water at Biscayne Bay."
       },
       "architecture": {
         "frames": [
           {
             "image": "hero",
             "eyebrow": "The facade",
-            "caption": "{floors} levels of low-iron glass between bronze fins, setting back into a stepped crown.",
+            "caption": "{floors} levels of white balconies that flow in soft waves, up to an open sail crown.",
             "keys": [
               {
                 "at": [
@@ -1257,7 +1226,7 @@
           {
             "image": "detail",
             "eyebrow": "Up close",
-            "caption": "Bronze fins, a stone edge at every floor, and glass from floor to ceiling.",
+            "caption": "Curved white slabs, clear glass rails, and sea-glass windows from floor to ceiling.",
             "keys": [
               {
                 "at": [

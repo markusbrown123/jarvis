@@ -213,7 +213,7 @@ test('a full-floor file is written without plates or units and resolves to one u
   // the view can differ floor by floor inside one type, and a floor can rename its residence
   assert.notEqual(ix.units.get('3').view, ix.units.get('14').view)
   assert.equal(ix.units.get('3').typeKey, ix.units.get('14').typeKey)
-  assert.match(ix.units.get('28').name, /Crown Penthouse/)
+  assert.match(ix.units.get('24').name, /Crown Penthouse/)
   // what the hover card needs is on the unit: floor, name, size, view and price
   const open = [...ix.units.values()].find((x) => x.status === 'available')
   assert.ok(open.level && open.name && open.area && open.view && open.price > 0)

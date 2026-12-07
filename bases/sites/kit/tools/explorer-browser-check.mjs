@@ -96,7 +96,7 @@ try {
   ok(await page.isVisible('#plan .canvas > img'), 'the isometric cutaway is shown')
   const pins = await page.locator('#plan .hot').count()
   ok(pins >= 3, `the floor's room hotspots are on the cutaway (${pins})`)
-  ok((await page.locator('#plan .lv').count()) === 26, 'the level switcher lists the 26 residence floors')
+  ok((await page.locator('#plan .lv').count()) === 22, 'the level switcher lists the 22 residence floors')
   ok((await page.locator('#plan .pin').count()) === 0 && (await page.locator('#plan .unit-tabs').count()) === 0, 'one residence per floor: no other-unit pins or tabs')
   const panel = (await page.textContent('#plan .panel')).replace(/\s+/g, ' ')
   ok(/Entire floor/.test(panel) && /Faces/.test(panel) && /Beds/.test(panel) && /Size/.test(panel), 'the panel shows the whole floor, its view, beds and size')
