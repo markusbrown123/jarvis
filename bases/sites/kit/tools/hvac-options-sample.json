@@ -1,0 +1,91 @@
+{
+  "sample": true,
+  "title": "Choose your option",
+  "lead": "Pick the option that fits. Each one has its price written next to it, so there is nothing to haggle over; we confirm the details and the date when we call.",
+  "deposit": { "amount": "$99", "note": "credited to your final bill", "url": "" },
+  "jobs": [
+    {
+      "job": "Replace my furnace",
+      "intro": "Three furnaces, installed by our own crew, priced before we start.",
+      "tiers": [
+        {
+          "name": "Standard-efficiency furnace",
+          "price": "$4,900",
+          "priceNote": "installed, before any rebate",
+          "summary": "A dependable like-for-like replacement.",
+          "includes": ["Removal and disposal of the old furnace", "New furnace installed and tested", "Basic programmable thermostat"],
+          "warranty": "1-year labour guarantee"
+        },
+        {
+          "name": "High-efficiency furnace",
+          "price": "$6,400",
+          "priceNote": "installed, before any rebate",
+          "summary": "Lower gas use and quieter running.",
+          "recommended": true,
+          "includes": ["Everything in Good", "Two-stage heating for steadier rooms", "Smart thermostat", "Duct inspection"],
+          "warranty": "2-year labour guarantee"
+        },
+        {
+          "name": "Top-efficiency furnace",
+          "price": "$8,200",
+          "priceNote": "installed, before any rebate",
+          "summary": "The quietest and most even heat we fit.",
+          "includes": ["Everything in Better", "Variable-speed blower", "Air filter upgrade", "First year of our maintenance plan"],
+          "warranty": "5-year labour guarantee"
+        }
+      ]
+    },
+    {
+      "job": "Replace my air conditioner",
+      "tiers": [
+        {
+          "name": "Standard air conditioner",
+          "price": "$5,200",
+          "priceNote": "installed",
+          "includes": ["Old unit removed", "New outdoor unit and coil matched", "Refrigerant and electrical connection"],
+          "warranty": "1-year labour guarantee"
+        },
+        {
+          "name": "Two-stage air conditioner",
+          "price": "$6,900",
+          "priceNote": "installed",
+          "recommended": true,
+          "includes": ["Everything in Good", "Quieter outdoor unit", "Smart thermostat", "Humidity control setting"],
+          "warranty": "2-year labour guarantee"
+        },
+        {
+          "name": "Variable-speed air conditioner",
+          "price": "$9,100",
+          "priceNote": "installed",
+          "includes": ["Everything in Better", "Runs at the speed the day needs", "Whole-system check", "First year of our maintenance plan"],
+          "warranty": "5-year labour guarantee"
+        }
+      ]
+    },
+    {
+      "job": "Tune-up and maintenance plan",
+      "intro": "Catch problems before the first cold night or the first heat wave.",
+      "tiers": [
+        {
+          "name": "One tune-up",
+          "price": "$129",
+          "priceNote": "one visit",
+          "includes": ["Heating or cooling check", "Filter change", "Written report"]
+        },
+        {
+          "name": "Comfort plan",
+          "price": "$189/yr",
+          "priceNote": "two visits a year",
+          "recommended": true,
+          "includes": ["A spring and a fall tune-up", "Priority booking when it is cold or hot", "We remind you when each visit is due"]
+        },
+        {
+          "name": "Complete plan",
+          "price": "$329/yr",
+          "priceNote": "two visits plus repairs discount",
+          "includes": ["Everything in Better", "No call-out fee on repairs", "Discount on parts and labour"]
+        }
+      ]
+    }
+  ]
+}
