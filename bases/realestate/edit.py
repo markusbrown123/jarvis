@@ -79,17 +79,51 @@ def caption_png(text: str, frame_h: int, dst: pathlib.Path,
     return w, h
 
 
-def caption_graph(base_chain: str, duration: float, w: int, h: int, caption_from: float) -> str:
-    """filter_complex joining input 0 (the picture) and input 1 (the caption PNG,
-    looped): fades in at caption_from, out over the last second, bottom left."""
+def label_png(text: str, w: int, h: int, dst: pathlib.Path) -> tuple[int, int]:
+    """The always-on disclosure tag: white text on a dark box, sized to fit the
+    frame (3% of height, shrunk until it is at most 90% of the width)."""
+    from PIL import Image, ImageDraw, ImageFont
+    size = max(12, round(h * 0.030))
+    while True:
+        font = ImageFont.truetype(font_file(), size)
+        l, t, r, b = font.getbbox(text)
+        m = max(8, size // 2)
+        if (r - l) + 2 * m <= w * 0.90 or size <= 12:
+            break
+        size -= 1
+    bw, bh = (r - l) + 2 * m, (b - t) + 2 * m
+    img = Image.new("RGBA", (bw, bh), (0, 0, 0, 165))
+    ImageDraw.Draw(img).text((m - l, m - t), text, font=font, fill=(255, 255, 255, 255))
+    img.save(dst)
+    return bw, bh
+
+
+def label_pos(w: int, h: int) -> tuple[int, int]:
+    """Top left; portrait drops lower so phone app bars don't cover it."""
+    return round(w * 0.03), round(h * (0.09 if h > w else 0.04))
+
+
+def caption_graph(base_chain: str, duration: float, w: int, h: int, caption_from: float,
+                  caption_in: int | None = 1, label_in: int | None = None) -> str:
+    """filter_complex joining input 0 (the picture), optionally input `caption_in`
+    (the caption PNG, looped: fades in at caption_from, out over the last second,
+    bottom left) and input `label_in` (the AI-disclosure PNG, on for the whole clip)."""
     pad = round(h * 0.055)
     margin = max(8, max(12, round(h * 0.040)) // 3)
     fade_in = 0.4
     fade_out = max(duration - 1.0, caption_from + fade_in + 0.1)
-    return (f"[0:v]{base_chain}[v];"
-            f"[1:v]format=rgba,fade=t=in:st={caption_from:.2f}:d={fade_in}:alpha=1,"
-            f"fade=t=out:st={fade_out:.2f}:d=1:alpha=1[c];"
-            f"[v][c]overlay=x={pad - margin}:y=H-{pad - margin}-h:shortest=1,format=yuv420p")
+    g = f"[0:v]{base_chain}[v0];"
+    last = "v0"
+    if caption_in is not None:
+        g += (f"[{caption_in}:v]format=rgba,fade=t=in:st={caption_from:.2f}:d={fade_in}:alpha=1,"
+              f"fade=t=out:st={fade_out:.2f}:d=1:alpha=1[c];"
+              f"[{last}][c]overlay=x={pad - margin}:y=H-{pad - margin}-h:shortest=1[v1];")
+        last = "v1"
+    if label_in is not None:
+        lx, ly = label_pos(w, h)
+        g += f"[{label_in}:v]format=rgba[lb];[{last}][lb]overlay=x={lx}:y={ly}:shortest=1[v2];"
+        last = "v2"
+    return g + f"[{last}]format=yuv420p"
 
 
 def probe_duration(path: pathlib.Path) -> float:
@@ -106,37 +140,50 @@ def video_chain(w: int, h: int) -> str:
 
 
 def encode(src_args: list[str], dst: pathlib.Path, duration: float, w: int, h: int,
-           caption: str | None, caption_from: float = 0.0) -> None:
+           caption: str | None, caption_from: float = 0.0, label: str | None = None) -> None:
     """One shot to a captioned, normalised clip. src_args are the ffmpeg input
-    options for input 0."""
+    options for input 0. `label` is the AI-disclosure tag, burned in for the
+    whole clip (never skipped: if it can't be drawn, this raises)."""
     base = ["ffmpeg", "-y", "-loglevel", "error", *src_args]
     tail = ["-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(FPS), str(dst)]
-    if not (caption and captions_available()):
+    use_caption = bool(caption and captions_available())
+    if label and not captions_available():
+        raise RuntimeError("label requested but overlays are unavailable (need Pillow, a font file, ffmpeg overlay)")
+    if not (use_caption or label):
         subprocess.run([*base, "-vf", video_chain(w, h), *tail], check=True)
         return
     with tempfile.TemporaryDirectory() as td:
-        png = pathlib.Path(td) / "caption.png"
-        caption_png(caption, h, png)
+        inputs, nxt = [], 1
+        caption_in = label_in = None
+        if use_caption:
+            png = pathlib.Path(td) / "caption.png"
+            caption_png(caption, h, png)
+            inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(png)]
+            caption_in, nxt = nxt, nxt + 1
+        if label:
+            lpng = pathlib.Path(td) / "label.png"
+            label_png(label, w, h, lpng)
+            inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(lpng)]
+            label_in = nxt
         graph = caption_graph(video_chain(w, h).removesuffix(",format=yuv420p"),
-                              duration, w, h, caption_from)
-        subprocess.run([*base, "-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}",
-                        "-i", str(png), "-filter_complex", graph, *tail], check=True)
+                              duration, w, h, caption_from, caption_in, label_in)
+        subprocess.run([*base, *inputs, "-filter_complex", graph, *tail], check=True)
 
 
 def normalise(src: pathlib.Path, dst: pathlib.Path, duration: float,
               w: int, h: int, caption: str | None, start: float = 0.0,
-              caption_from: float = 0.0) -> None:
+              caption_from: float = 0.0, label: str | None = None) -> None:
     """Take `duration` seconds from `start`, fit to w x h by centre crop,
     caption, re-encode."""
     encode(["-ss", f"{start:.3f}", "-i", str(src), "-t", f"{duration:.3f}"],
-           dst, duration, w, h, caption, caption_from)
+           dst, duration, w, h, caption, caption_from, label)
 
 
 def hold(still: pathlib.Path, dst: pathlib.Path, duration: float,
-         w: int, h: int, caption: str | None) -> None:
+         w: int, h: int, caption: str | None, label: str | None = None) -> None:
     """A still photo held for `duration` seconds, for a photo no transition touches."""
     encode(["-loop", "1", "-framerate", str(FPS), "-t", f"{duration:.3f}", "-i", str(still)],
-           dst, duration, w, h, caption)
+           dst, duration, w, h, caption, 0.0, label)
 
 
 def concat(parts: list[pathlib.Path], dst: pathlib.Path) -> None:
@@ -229,15 +276,23 @@ def sequence(shots: list[dict], ps: list[dict]) -> list[dict]:
 def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                       outdir: pathlib.Path, draft_fill: bool = False,
                       captions: bool = True, provenance_rows: list[dict] | None = None,
-                      no_holds: bool = False) -> dict:
+                      no_holds: bool = False, label: str | None = None) -> dict:
     """Stitch transition clips (clips/t-NN.mp4, from `transitions.py run`) in
     listing order into the 16:9 and 9:16 cuts, hard cuts where the plan has no
     transition. A missing clip stops the cut, unless draft_fill: then a free
     crossfade stands in and the files are named *-draft.mp4 so a preview can't
     pass for the finished cut. Every model clip must also pass qc.gate_transitions
     (real generated move by its pixels, paid job in the ledger); one that fails
-    makes the whole cut a draft, so a crossfade or zoom is never a walkthrough."""
+    makes the whole cut a draft, so a crossfade or zoom is never a walkthrough.
+
+    `label` (default: the listing's own "label", set for AI-made sample homes) is
+    burned into every segment of both cuts, held stills included, so no frame of
+    a sample leaves without it."""
     import transitions
+    label = label if label is not None else listing.get("label")
+    if label and not captions_available():
+        return {"ok": False, "reason": "listing needs the AI label burned in but overlays "
+                "are unavailable (Pillow, a font file and ffmpeg overlay)"}
     shots = listing["shots"]
     ps = transitions.pairs(listing, photos)
     parts = sequence(shots, ps)
@@ -289,7 +344,7 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
                          "caption": shot["room"].title(), "caption_from": 0.0})
 
     results = {"ok": True, "draft": draft, "walkthrough": not draft, "gate": gate,
-               "captions": use_captions, "outputs": {},
+               "captions": use_captions, "label": label or None, "outputs": {},
                "segments": [{"label": r["label"], "source": r["source"],
                              "duration_s": round(r["dur"], 2),
                              "index": r["part"]["p"]["index"] if r["part"]["kind"] == "clip" else None}
@@ -300,10 +355,10 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
             dst = work / f"{name}-{n:02d}.mp4"
             cap = r["caption"] if use_captions else None
             if r["source"] == "hold":
-                hold(r["src"], dst, r["dur"], w, h, cap)
+                hold(r["src"], dst, r["dur"], w, h, cap, label)
             else:
                 normalise(r["src"], dst, r["dur"], w, h, cap, start=r["start"],
-                          caption_from=r["caption_from"])
+                          caption_from=r["caption_from"], label=label)
             files.append(dst)
         final = outdir / f"walkthrough-{name}{suffix}.mp4"
         concat(files, final)
@@ -329,6 +384,8 @@ def main() -> int:
                     help="transition cut: stand in free crossfades for clips not made yet")
     ap.add_argument("--out", required=True)
     ap.add_argument("--no-captions", action="store_true")
+    ap.add_argument("--label", help="transition cut: burn this disclosure text into every frame "
+                    "(default: the listing json's \"label\", if it has one)")
     ap.add_argument("--no-holds", action="store_true",
                     help="transition cut: leave out photos no clip touches instead of holding them as stills")
     args = ap.parse_args()
@@ -339,7 +396,8 @@ def main() -> int:
         res = build_transitions(json.loads(pathlib.Path(args.listing).read_text()),
                                 pathlib.Path(args.photos), pathlib.Path(args.clips),
                                 pathlib.Path(args.out), draft_fill=args.draft,
-                                captions=not args.no_captions, no_holds=args.no_holds)
+                                captions=not args.no_captions, no_holds=args.no_holds,
+                                label=args.label)
     else:
         if not args.shots:
             ap.error("give --shots (one clip per photo) or --listing/--photos/--clips (transitions)")

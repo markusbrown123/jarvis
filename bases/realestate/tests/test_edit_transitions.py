@@ -188,6 +188,62 @@ class T(unittest.TestCase):
         for name in ("16x9", "9x16"):
             self.assertGreater(res["outputs"][name]["duration_s"], 5)
 
+    def frame_at(self, path, at):
+        png = self.d / f"{pathlib.Path(path).parent.name}-{pathlib.Path(path).stem}-{at}.png"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(at), "-i", str(path),
+                        "-frames:v", "1", str(png)], check=True)
+        from PIL import Image
+        return Image.open(png).convert("RGB")
+
+    def label_region_differs(self, labelled, bare, at, aspect):
+        from PIL import ImageChops
+        im = self.frame_at(labelled, at)
+        W, H = im.size
+        y0 = round(H * (0.09 if aspect == "9x16" else 0.04))
+        box = (0, y0, int(W * 0.5), y0 + round(H * 0.05))
+        return ImageChops.difference(im.crop(box), self.frame_at(bare, at).crop(box)).getbbox() is not None
+
+    def test_label_is_on_every_second_of_both_cuts_from_frame_zero(self):
+        """The AI-sample label covers the whole clip (held stills and model clips, 16:9 and 9:16),
+        not just the opening, and is not tied to the room caption's fade."""
+        self.textured(4)
+        lst = listing(4, cuts=(2,))   # one clip, a hard cut, one held photo: both segment kinds
+        self.make("move", lst, self.paid(3))
+        clips = self.d / "clips"
+        bare = edit.build_transitions(lst, self.d, clips, self.d / "bare", provenance_rows=self.paid(3),
+                                      captions=False)
+        lab = edit.build_transitions({**lst, "label": "AI-generated sample home - not a real property"},
+                                     self.d, clips, self.d / "lab", provenance_rows=self.paid(3), captions=False)
+        self.assertEqual(lab["label"], "AI-generated sample home - not a real property")
+        self.assertIsNone(bare["label"])
+        for aspect in ("16x9", "9x16"):
+            path, plain = lab["outputs"][aspect]["path"], bare["outputs"][aspect]["path"]
+            dur = lab["outputs"][aspect]["duration_s"]
+            self.assertAlmostEqual(dur, bare["outputs"][aspect]["duration_s"], delta=0.1)
+            t = 0.0
+            while t < dur - 0.2:
+                self.assertTrue(self.label_region_differs(path, plain, round(t, 2), aspect),
+                                f"{aspect}: no label at {t:.1f}s")
+                t += 1.0
+            self.assertTrue(self.label_region_differs(path, plain, round(dur - 0.15, 2), aspect))
+
+    def test_label_fits_a_narrow_frame(self):
+        from PIL import Image
+        png = self.d / "l.png"
+        w, h = edit.label_png("AI-generated sample home - not a real property", 1080, 1920, png)
+        self.assertLessEqual(w, 1080 * 0.9 + 1)
+        self.assertEqual(Image.open(png).size, (w, h))
+
+    def test_label_cannot_be_silently_dropped(self):
+        orig = edit.captions_available
+        edit.captions_available = lambda: False
+        try:
+            r = self.cut({**listing(3), "label": "AI sample"})
+        finally:
+            edit.captions_available = orig
+        self.assertFalse(r["ok"])
+        self.assertIn("label", r["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

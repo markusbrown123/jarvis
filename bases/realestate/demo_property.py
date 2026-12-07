@@ -235,7 +235,7 @@ def cmd_listing(a, spec) -> None:
         shots.append(e)
     dst = stills_dir(a).parent / "listing.json"
     dst.write_text(json.dumps({"listing_id": spec["listing_id"], "address_line": "AI demo house (fictional)",
-                               "target_duration_s": 40, "shots": shots}, indent=2) + "\n")
+                               "label": spec["label"], "target_duration_s": 40, "shots": shots}, indent=2) + "\n")
     print(dst)
 
 
