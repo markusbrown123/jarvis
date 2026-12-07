@@ -190,6 +190,17 @@ export class BeatTracker {
     }
   }
 
+  /** A tap on the one count: take this tempo (0 keeps the one found) and put the beat at `now`. False when there is no tempo to go on. */
+  setTempo(bpm: number, now: number): boolean {
+    if (bpm > 0) this.bpm = bpm
+    if (this.bpm <= 0) return false
+    this.locked = true
+    this.candidateRuns = 0
+    this.anchor = now
+    this.tick = 0
+    return true
+  }
+
   /** `ignore`: a key is being pressed, so this frame's clicks are not music: no hit is taken from it and nothing is learned from it. */
   push(spectrum: ArrayLike<number>, now: number, ignore = false): BeatFrame {
     if (this.last < 0 || now - this.last > 1) {

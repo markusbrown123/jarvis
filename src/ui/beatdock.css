@@ -104,3 +104,129 @@
     display: none;
   }
 }
+
+/* The Music pill's popover: Tap tempo, the tempo, Reset and the on/off switch. Hangs under the pill, in the body so the bar's glass does not clip it. */
+.tt-pop {
+  position: fixed;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 236px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 22px;
+  background: rgba(34, 38, 54, 0.66);
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #f5f7fc;
+  font: 400 13.5px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  user-select: none;
+}
+.tt-pop button {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tt-tap {
+  height: 44px;
+  border-radius: 999px;
+  background: #0a84ff;
+  color: #fff;
+  font-weight: 600;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+.tt-tap:hover {
+  background: #2e96ff;
+}
+.tt-tap:active {
+  transform: scale(0.97);
+  background: #0070e0;
+}
+.tt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 6px;
+}
+.tt-bpm {
+  min-width: 2.4ch;
+  font-size: 26px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.tt-bpm.hit {
+  animation: tt-hit 0.18s ease-out;
+}
+@keyframes tt-hit {
+  from {
+    color: #64b5ff;
+  }
+}
+.tt-unit {
+  color: rgba(236, 241, 255, 0.55);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.tt-pop .tt-reset {
+  margin-left: auto;
+  padding: 2px 4px;
+  background: none;
+  color: #64b5ff;
+  font-size: 13px;
+}
+.tt-pop .tt-reset:hover {
+  color: #9bd0ff;
+}
+.tt-pop .tt-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  padding: 0 6px;
+  background: none;
+  color: rgba(236, 241, 255, 0.78);
+}
+.tt-pop :is(.tt-tap + .tt-row + .tt-switch) {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 10px;
+  height: 38px;
+}
+.tt-switch i {
+  position: relative;
+  width: 36px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(120, 128, 160, 0.4);
+  transition: background 0.15s ease;
+}
+.tt-switch i::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+.tt-switch[aria-checked='true'] i {
+  background: #30d158;
+}
+.tt-switch[aria-checked='true'] i::after {
+  transform: translateX(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-pop * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

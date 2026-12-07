@@ -584,6 +584,24 @@ function step(now: number) {
   }
 }
 
+/** A tap on the one count (the Music popover): the clock takes `bpm` (0 keeps the tempo found) and counts this moment as the one. False when nothing is listening yet. */
+export function tapBeat(bpm: number): boolean {
+  const trk = boundSys ? sysTracker : tracker
+  if (!trk || !trk.setTempo(bpm, performance.now() / 1000)) return false
+  barLocked = true
+  beatNo = downSlot = 0
+  slotScore.fill(0)
+  peak = ACCENT[0]
+  return true
+}
+
+/** Forget the taps: the tempo and the beat are found from the music again. */
+export function unTapBeat(): void {
+  const trk = boundSys ? sysTracker : tracker
+  trk?.reset()
+  barLocked = false
+}
+
 function start() {
   if (raf) return
   window.addEventListener('keydown', onKey, { capture: true })

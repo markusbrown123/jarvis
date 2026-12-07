@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { floorBeat, openSpotifyWeb, shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
+import { createPortal } from 'react-dom'
+import { floorBeat, openSpotifyWeb, shareAudio, tapBeat, unTapBeat, useMusicSync, type MusicStatus } from '../lib/musicsync'
+import { addTap, TAP_IDLE_MS } from '../lib/taptempo'
 import './beatdock.css'
 
 /**
@@ -9,7 +11,9 @@ import './beatdock.css'
  * level meter. On by default; nothing to set, the tempo and the beat are found
  * from the music. `BeatDock` is only the prompt: when no sound is arriving, a
  * glass note under the top bar says why in plain words, with the button that
- * fixes it. It never shows while the music is fine.
+ * fixes it. It never shows while the music is fine. Hovering or clicking the
+ * pill opens a small frosted popover under it: Tap tempo with the live tempo,
+ * Reset, and the on/off switch.
  */
 
 const SAY: Partial<Record<MusicStatus, { head: string; body: string }>> = {
@@ -34,6 +38,48 @@ export function MusicButton() {
   const system = useMusicSync((s) => s.system)
   const dot = useRef<HTMLSpanElement>(null)
   const meter = useRef<HTMLSpanElement>(null)
+  const pill = useRef<HTMLButtonElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
+  const timer = useRef(0)
+  const [open, setOpen] = useState(false)
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null)
+  const hold = () => window.clearTimeout(timer.current)
+  const later = (to: boolean, ms: number) => {
+    hold()
+    timer.current = window.setTimeout(() => setOpen(to), ms)
+  }
+  useEffect(() => hold, [])
+  // Under the pill, centred on it, kept on screen.
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = () => {
+      const r = pill.current?.getBoundingClientRect()
+      if (!r) return setAt(null)
+      setAt({ top: Math.round(r.bottom + 8), left: Math.round(Math.max(12, Math.min(window.innerWidth - POP_W - 12, r.left + r.width / 2 - POP_W / 2))) })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open])
+  // A click anywhere else, or Escape, closes it.
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => {
+      const n = e.target as Node
+      if (!pill.current?.contains(n) && !pop.current?.contains(n)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  const toggle = () => {
+    setOn(!on)
+    if (!on) setHidden(false)
+  }
   useEffect(() => {
     if (!on) return
     let raf = 0
@@ -55,14 +101,21 @@ export function MusicButton() {
   return (
     <>
     <button
+      ref={pill}
       className={`m-music${on ? ' on' : ''}${problem ? ' warn' : ''}`}
       onClick={() => {
-        setOn(!on)
-        if (!on) setHidden(false)
+        hold()
+        toggle()
+        setOpen(true)
       }}
+      onPointerEnter={() => later(true, 120)}
+      onPointerLeave={() => later(false, 250)}
       aria-pressed={on}
+      aria-expanded={open}
       title={
-        on
+        open
+          ? undefined
+          : on
           ? `${problem && warning ? `${warning.head}. ${warning.body} ` : ''}Music sync is on: the room beats to the music and finds the tempo by itself. Click to turn it off`
           : 'Music sync is off. Click to let the room beat to the music'
       }
@@ -76,11 +129,84 @@ export function MusicButton() {
         </span>
       )}
     </button>
+    {open &&
+      at &&
+      createPortal(
+        <div ref={pop} className="tt-pop" style={at} role="dialog" aria-label="Music tempo" onPointerEnter={hold} onPointerLeave={() => later(false, 250)}>
+          {on && <TapTempo bpm={locked && bpm > 0 ? bpm : 0} />}
+          <button className="tt-switch" role="switch" aria-checked={on} onClick={toggle}>
+            <span>Music sync</span>
+            <i aria-hidden />
+          </button>
+        </div>,
+        document.body,
+      )}
     {on && !tab && system !== 'running' && (
       <button className="m-music-tab" onClick={() => void shareAudio()} title="Share the browser tab the music is playing in (for Spotify: the web player, open.spotify.com)">
         Sync to a tab
       </button>
     )}
+    </>
+  )
+}
+
+const POP_W = 236
+
+/** Tap in time with the music: the tempo from the last taps, and each tap becomes the one count. */
+function TapTempo({ bpm }: { bpm: number }) {
+  const taps = useRef<number[]>([])
+  const idle = useRef(0)
+  const [live, setLive] = useState(0)
+  const [tapped, setTapped] = useState(false)
+  const [flash, setFlash] = useState(0)
+  useEffect(() => () => window.clearTimeout(idle.current), [])
+  const tap = (stamp: number) => {
+    const r = addTap(taps.current, (stamp > 0 ? stamp : performance.now()))
+    taps.current = r.taps
+    setLive(r.bpm)
+    setTapped(true)
+    setFlash((f) => f + 1)
+    tapBeat(r.steady ? r.bpm : 0)
+    window.clearTimeout(idle.current)
+    idle.current = window.setTimeout(() => {
+      taps.current = []
+      setLive(0)
+    }, TAP_IDLE_MS)
+  }
+  const reset = () => {
+    window.clearTimeout(idle.current)
+    taps.current = []
+    setLive(0)
+    setTapped(false)
+    unTapBeat()
+  }
+  const shown = live > 0 ? Math.round(live) : bpm > 0 ? bpm : 0
+  return (
+    <>
+      <button
+        className="tt-tap"
+        onPointerDown={(e) => e.button === 0 && tap(e.timeStamp)}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+            e.preventDefault()
+            tap(e.timeStamp)
+          }
+        }}
+        title="Tap on the one count of the music, four or more times"
+      >
+        Tap tempo
+      </button>
+      <div className="tt-row">
+        <b key={flash} className={`tt-bpm${flash ? ' hit' : ''}`}>
+          {shown || '–'}
+        </b>
+        <span className="tt-unit">BPM</span>
+        {tapped && (
+          <button className="tt-reset" onClick={reset} title="Forget the taps and find the tempo from the music again">
+            Reset
+          </button>
+        )}
+      </div>
     </>
   )
 }
