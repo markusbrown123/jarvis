@@ -1,7 +1,24 @@
 /** Where Markus's own pictures (public/station/art) hang; art.tsx draws them. */
 
 export type Spot = { wall: 'house'; deg: number } | { wall: 'garage'; right: number }
-export type Piece = { id: string; file: string; w: number; y: number; at: Spot; replaces?: string }
+/** The frame each piece is built in (art.tsx FRAMES); `thin-black` when not given. */
+export type FrameStyle = 'thin-black' | 'float-black' | 'baroque-black' | 'thin-gold' | 'ornate-gold' | 'walnut-gold'
+/**
+ * `roll`: a cylinder standing out of the canvas (the lips piece's rolled $100s), in fractions of the picture: its
+ * centre `y` down from the top, radius `r` of the height, from `x0` to `x1` of the width (x0 below 0 runs out past
+ * the frame), its printed side from `band`. `relief`: a height image that pushes the picture out up to `depth` metres.
+ */
+export type Piece = {
+  id: string
+  file: string
+  w: number
+  y: number
+  at: Spot
+  replaces?: string
+  frame?: FrameStyle
+  roll?: { band: string; y: number; r: number; x0: number; x1: number }
+  relief?: { file: string; depth: number }
+}
 
 /** `w` is the width in metres; the height follows the image's own proportions. `y` is the centre's height. */
 export const REAL_ART: Piece[] = [
@@ -15,6 +32,14 @@ export const REAL_ART: Piece[] = [
   { id: 'eagle', file: 'art3.jpeg', w: 1.7, y: 2.85, at: { wall: 'house', deg: 226.5 } },
   { id: 'head', file: 'art2.jpeg', w: 0.8, y: 1.4, at: { wall: 'house', deg: 219.8 }, replaces: 'page' },
   { id: 'money-pop', file: 'money-pop.jpg', w: 3.0, y: 2.6, at: { wall: 'house', deg: 237.0 } },
+  // The east stretch (306.7–343.4°, behind the chrome duck), salon-style like the west: Starry Night the largest,
+  // high over the duck; the lips and roll beside it; Ace over Medusa as a stacked pair. The softest sources hang smallest.
+  { id: 'ace', file: 'ace-skull.jpg', w: 0.82, y: 3.05, at: { wall: 'house', deg: 308.2 }, frame: 'baroque-black' },
+  { id: 'medusa', file: 'medusa.jpg', w: 0.66, y: 1.48, at: { wall: 'house', deg: 308.2 }, frame: 'thin-gold' },
+  { id: 'lips-roll', file: 'lips-roll.jpg', w: 1.5, y: 2.3, at: { wall: 'house', deg: 315.4 }, frame: 'float-black', roll: { band: 'lips-roll-band.jpg', y: 0.502, r: 0.158, x0: -0.11, x1: 0.85 } },
+  { id: 'starry-night', file: 'starry-night.jpg', w: 2.6, y: 2.95, at: { wall: 'house', deg: 326.1 }, frame: 'walnut-gold' },
+  { id: 'ski', file: 'ski-impasto.jpg', w: 1.05, y: 2.15, at: { wall: 'house', deg: 335.9 }, frame: 'thin-black', relief: { file: 'ski-impasto-h.jpg', depth: 0.03 } },
+  { id: 'money-soup', file: 'money-soup.jpg', w: 0.7, y: 2.6, at: { wall: 'house', deg: 342.7 }, frame: 'ornate-gold' },
   { id: 'tension', file: 'kaws-tension-no-2.jpg', w: 1.9, y: 3.0, at: { wall: 'garage', right: 8.7 } },
 ]
 

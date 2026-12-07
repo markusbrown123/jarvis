@@ -1,17 +1,18 @@
-import { Suspense, useEffect, useMemo } from 'react'
-import { useLoader, useThree } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { REAL_ART, type Piece } from './artplan'
+import { REAL_ART, type FrameStyle, type Piece } from './artplan'
 import { GARAGE, HOUSE } from './layout'
 import { useStation } from './stationStore'
+import { LAMP } from '../lib/roomlight'
 
 /**
  * Markus's own pictures (public/station/art), hung as gallery pieces: each at its image's exact
- * aspect, in a thin dark frame with a picture light on an arm over it and the soft pool that
- * light throws on the wall. Four hang on the house's back wall, in the slots of the drawn
- * pieces they replace (artwork.ts, which wallart.tsx skips via REPLACED, so no two share a
- * wall), centred between the wall's uplights; one hangs on the garage's far wall, right of the
- * roll-up door, above bare concrete. Sources are at most 1223 px, loaded as they are. No real
+ * aspect, in its own frame (FRAMES: thin black by default, float, baroque, gold, walnut) with a
+ * picture light on an arm over it and the soft pool that light throws on the wall. Most hang on
+ * the house's back wall, salon-style on its west and east stretches; one hangs on the garage's far
+ * wall, right of the roll-up door, above bare concrete. Two have depth: the lips piece's roll of
+ * notes stands out of the canvas, and the ski impasto's face is a relief. Sources are at most 1223 px, loaded as they are. No real
  * lights, like the rest of the room: the pictures are lifted by their own emissive map.
  */
 
@@ -19,6 +20,44 @@ const R = HOUSE.r
 const BAR = 0.028
 const FRONT = 0.034
 const PICTURE = 0.014
+
+/**
+ * Each frame style as rings of bars from the picture outwards: `b` the bar's width, `f` how far its face stands out
+ * from the wall, `m` its material. `gap` is a dark reveal between picture and frame (a float frame), `lift` how far
+ * the canvas stands forward of the backing, `skulls` the small silver skulls at a baroque frame's corners.
+ */
+type Ring = { b: number; f: number; m: 'bar' | 'gloss' | 'gold' | 'goldDark' | 'walnut' }
+type Frame = { rings: Ring[]; gap?: number; lift?: number; skulls?: boolean }
+const FRAMES: Record<FrameStyle, Frame> = {
+  'thin-black': { rings: [{ b: BAR, f: FRONT, m: 'bar' }] },
+  'float-black': { rings: [{ b: 0.032, f: 0.075, m: 'bar' }], gap: 0.035, lift: 0.03 },
+  'baroque-black': {
+    rings: [
+      { b: 0.022, f: 0.05, m: 'gloss' },
+      { b: 0.03, f: 0.085, m: 'gloss' },
+      { b: 0.035, f: 0.07, m: 'gloss' },
+      { b: 0.028, f: 0.095, m: 'gloss' },
+      { b: 0.02, f: 0.06, m: 'gloss' },
+    ],
+    skulls: true,
+  },
+  'thin-gold': { rings: [{ b: 0.024, f: 0.032, m: 'gold' }] },
+  'ornate-gold': {
+    rings: [
+      { b: 0.014, f: 0.045, m: 'goldDark' },
+      { b: 0.03, f: 0.075, m: 'gold' },
+      { b: 0.018, f: 0.06, m: 'goldDark' },
+      { b: 0.034, f: 0.085, m: 'gold' },
+      { b: 0.014, f: 0.05, m: 'goldDark' },
+    ],
+  },
+  'walnut-gold': {
+    rings: [
+      { b: 0.012, f: 0.03, m: 'gold' },
+      { b: 0.06, f: 0.055, m: 'walnut' },
+    ],
+  },
+}
 
 /** How far a flat frame this wide stands off the curved wall at its middle, once its ends touch it. */
 const sag = (width: number) => R - Math.sqrt(R * R - (width / 2) * (width / 2))
@@ -44,13 +83,18 @@ function poolTexture() {
   return t
 }
 
-type Shared = { bar: THREE.Material; fitting: THREE.Material; lamp: THREE.Material; pool: THREE.Material; spill: THREE.Material; poolTex: THREE.Texture }
+type Shared = { bar: THREE.Material; gloss: THREE.Material; gold: THREE.Material; goldDark: THREE.Material; walnut: THREE.Material; silver: THREE.Material; fitting: THREE.Material; lamp: THREE.Material; pool: THREE.Material; spill: THREE.Material; poolTex: THREE.Texture }
 
 function useShared(): Shared {
   const s = useMemo<Shared>(() => {
     const poolTex = poolTexture()
     return {
       bar: new THREE.MeshStandardMaterial({ color: '#0d0d0f', metalness: 0.35, roughness: 0.38, envMapIntensity: 0.6 }),
+      gloss: new THREE.MeshStandardMaterial({ color: '#08080a', metalness: 0.5, roughness: 0.16, envMapIntensity: 1.1 }),
+      gold: new THREE.MeshStandardMaterial({ color: '#c9a04c', metalness: 1, roughness: 0.28, envMapIntensity: 1.2, emissive: '#3a2a0e' }),
+      goldDark: new THREE.MeshStandardMaterial({ color: '#8a6a2c', metalness: 1, roughness: 0.4, envMapIntensity: 1, emissive: '#22180a' }),
+      walnut: new THREE.MeshStandardMaterial({ color: '#2e1d12', metalness: 0.05, roughness: 0.45 }),
+      silver: new THREE.MeshStandardMaterial({ color: '#d4d4d8', metalness: 1, roughness: 0.22, envMapIntensity: 1.4, emissive: '#2a2a2e' }),
       fitting: new THREE.MeshStandardMaterial({ color: '#1a1a1d', metalness: 0.85, roughness: 0.3 }),
       lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd49a').multiplyScalar(1.5), toneMapped: false }),
       pool: new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -60,7 +104,7 @@ function useShared(): Shared {
   }, [])
   useEffect(
     () => () => {
-      for (const m of [s.bar, s.fitting, s.lamp, s.pool, s.spill]) m.dispose()
+      for (const m of [s.bar, s.gloss, s.gold, s.goldDark, s.walnut, s.silver, s.fitting, s.lamp, s.pool, s.spill]) m.dispose()
       s.poolTex.dispose()
     },
     [s],
@@ -70,14 +114,23 @@ function useShared(): Shared {
 
 function Gallery({ piece, tex, shared }: { piece: Piece; tex: THREE.Texture; shared: Shared }) {
   const img = tex.image as { width: number; height: number }
+  const face = useRef<THREE.MeshStandardMaterial>(null)
+  // The picture's own glow is a fill light: it goes down with the room's.
+  useFrame(() => {
+    if (face.current) face.current.emissiveIntensity = 0.7 * LAMP.ceiling
+  })
   const w = piece.w
   const h = (piece.w * img.height) / img.width
-  const ow = w + 2 * BAR
-  const oh = h + 2 * BAR
+  const frame = FRAMES[piece.frame ?? 'thin-black']
+  const gap = frame.gap ?? 0
+  const lift = frame.lift ?? 0
+  const rim = gap + frame.rings.reduce((t, r) => t + r.b, 0)
+  const ow = w + 2 * rim
+  const oh = h + 2 * rim
   const house = piece.at.wall === 'house'
   const s = house ? sag(ow) : 0
-  const depth = s + FRONT + 0.02
-  const zc = (FRONT - s - 0.02) / 2
+  // The picture's face: on the backing, or forward of it on its own canvas block (a float frame).
+  const pz = PICTURE + (lift ? lift + 0.001 : 0)
 
   const place = useMemo(() => {
     if (piece.at.wall === 'house') {
@@ -104,30 +157,45 @@ function Gallery({ piece, tex, shared }: { piece: Piece; tex: THREE.Texture; sha
   }, [house, gw, gh, place.a])
   useEffect(() => () => wallPool.dispose(), [wallPool])
 
-  const bars: [number, number, number, number][] = [
-    [0, oh / 2 - BAR / 2, ow, BAR],
-    [0, -oh / 2 + BAR / 2, ow, BAR],
-    [-ow / 2 + BAR / 2, 0, BAR, oh - 2 * BAR],
-    [ow / 2 - BAR / 2, 0, BAR, oh - 2 * BAR],
-  ]
+  // Each ring's four bars, from the picture (and its reveal) outwards; top and bottom run the ring's full width.
+  const bars: [number, number, number, number, Ring][] = []
+  let iw = w + 2 * gap
+  let ih = h + 2 * gap
+  for (const r of frame.rings) {
+    const W = iw + 2 * r.b
+    const H = ih + 2 * r.b
+    bars.push([0, H / 2 - r.b / 2, W, r.b, r], [0, -H / 2 + r.b / 2, W, r.b, r], [-W / 2 + r.b / 2, 0, r.b, ih, r], [W / 2 - r.b / 2, 0, r.b, ih, r])
+    iw = W
+    ih = H
+  }
+  const top = Math.max(...frame.rings.map((r) => r.f))
   return (
     <>
       {house && <mesh geometry={wallPool} material={shared.pool} position={[0, piece.y + gy, 0]} renderOrder={1} />}
       <group position={place.pos} rotation-y={place.yaw}>
         {!house && <mesh geometry={wallPool} material={shared.spill} position={[0, gy, 0.004]} renderOrder={1} />}
-        {bars.map(([x, y, bw, bh], i) => (
-          <mesh key={i} position={[x, y, zc]} material={shared.bar}>
-            <boxGeometry args={[bw, bh, depth]} />
+        {bars.map(([x, y, bw, bh, r], i) => (
+          <mesh key={i} position={[x, y, (r.f - s - 0.02) / 2]} material={shared[r.m]}>
+            <boxGeometry args={[bw, bh, s + r.f + 0.02]} />
           </mesh>
         ))}
         <mesh position={[0, 0, (PICTURE - s - 0.008) / 2]} material={shared.bar}>
-          <boxGeometry args={[w, h, s + PICTURE]} />
+          <boxGeometry args={[w + 2 * gap, h + 2 * gap, s + PICTURE]} />
         </mesh>
-        <mesh position={[0, 0, PICTURE]}>
-          <planeGeometry args={[w, h]} />
-          <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.7} roughness={0.6} metalness={0} envMapIntensity={0.25} />
+        {lift > 0 && (
+          <mesh position={[0, 0, PICTURE + lift / 2]} material={shared.bar}>
+            <boxGeometry args={[w, h, lift]} />
+          </mesh>
+        )}
+        <mesh position={[0, 0, pz]}>
+          {piece.relief ? <Relief file={piece.relief.file} w={w} h={h} /> : <planeGeometry args={[w, h]} />}
+          <meshStandardMaterial ref={face} map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.7} roughness={0.6} metalness={0} envMapIntensity={0.25} />
         </mesh>
-        <mesh position={[0, h * 0.1, PICTURE + 0.003]} renderOrder={2}>
+        {piece.relief && <ReliefMap file={piece.relief.file} depth={piece.relief.depth} face={face} />}
+        {piece.roll && <Roll roll={piece.roll} w={w} h={h} z={pz} />}
+        {frame.skulls &&
+          [-1, 1].flatMap((sx) => [-1, 1].map((sy) => <Skull key={`${sx}${sy}`} at={[sx * (ow / 2 - 0.05), sy * (oh / 2 - 0.05), top + 0.012]} mat={shared.silver} />))}
+        <mesh position={[0, h * 0.1, pz + (piece.relief?.depth ?? 0) + 0.003]} renderOrder={2}>
           <planeGeometry args={[w, h * 0.8]} />
           <primitive object={shared.spill} attach="material" />
         </mesh>
@@ -143,6 +211,108 @@ function Gallery({ piece, tex, shared }: { piece: Piece; tex: THREE.Texture; sha
         </mesh>
       </group>
     </>
+  )
+}
+
+/** A finely divided plane for a relief picture; ReliefMap pushes it out. */
+function Relief({ w, h }: { file: string; w: number; h: number }) {
+  return <planeGeometry args={[w, h, 160, Math.round((160 * h) / w)]} />
+}
+
+/** Sets a relief picture's height image on its face's material: bright paint stands out, by up to `depth` metres. */
+function ReliefMap({ file, depth, face }: { file: string; depth: number; face: React.RefObject<THREE.MeshStandardMaterial | null> }) {
+  const map = useLoader(THREE.TextureLoader, `/station/art/${file}`)
+  useEffect(() => {
+    const m = face.current
+    if (!m) return
+    m.displacementMap = map
+    m.displacementScale = depth
+    m.needsUpdate = true
+  }, [map, depth, face])
+  return null
+}
+
+/** The end of a roll of notes: tight rings of paper, darker at the core. */
+function rollEndTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const g = c.getContext('2d')!
+  g.fillStyle = '#cfc4a0'
+  g.fillRect(0, 0, 256, 256)
+  for (let r = 126; r > 10; r -= 3.2) {
+    g.strokeStyle = r % 2 < 1 ? '#9d936f' : '#e2d8b6'
+    g.lineWidth = 1.4
+    g.beginPath()
+    g.arc(128, 128, r, 0, Math.PI * 2)
+    g.stroke()
+  }
+  g.fillStyle = '#2a2417'
+  g.beginPath()
+  g.arc(128, 128, 12, 0, Math.PI * 2)
+  g.fill()
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+/** The rolled $100s standing out of the lips piece: its printed front from the picture, plain paper behind, the rolled end showing. */
+function Roll({ roll, w, h, z }: { roll: NonNullable<Piece['roll']>; w: number; h: number; z: number }) {
+  const band = useLoader(THREE.TextureLoader, `/station/art/${roll.band}`)
+  const r = roll.r * h
+  const len = (roll.x1 - roll.x0) * w
+  const cx = (roll.x0 + roll.x1) / 2 * w - w / 2
+  const cy = h / 2 - roll.y * h
+  const { mats, end } = useMemo(() => {
+    band.colorSpace = THREE.SRGBColorSpace
+    const end = rollEndTexture()
+    const glow = (map: THREE.Texture | null, color = '#ffffff') =>
+      new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: map ? '#ffffff' : color, color, roughness: 0.8, metalness: 0, envMapIntensity: 0.08 })
+    return { mats: [glow(band), glow(null, '#cbbf98'), glow(end)], end }
+  }, [band])
+  useEffect(() => () => {
+    mats.forEach((m) => m.dispose())
+    end.dispose()
+  }, [mats, end])
+  useFrame(() => {
+    mats[0].emissiveIntensity = 0.42 * LAMP.ceiling
+    mats[1].emissiveIntensity = 0.2 * LAMP.ceiling
+    mats[2].emissiveIntensity = 0.36 * LAMP.ceiling
+  })
+  // Lying along x: the cylinder's top end points right. Its front half (from the top round to the bottom) carries the print.
+  return (
+    <group position={[cx, cy, z + r * 0.55]} rotation-z={-Math.PI / 2}>
+      <mesh material={mats[0]}>
+        <cylinderGeometry args={[r, r, len, 48, 1, true, -Math.PI / 2, Math.PI]} />
+      </mesh>
+      <mesh material={mats[1]}>
+        <cylinderGeometry args={[r, r, len, 48, 1, true, Math.PI / 2, Math.PI]} />
+      </mesh>
+      {[1, -1].map((k) => (
+        <mesh key={k} position-y={(k * len) / 2} rotation-x={-k * Math.PI / 2} material={mats[2]}>
+          <circleGeometry args={[r, 48]} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/** A small silver skull for a baroque frame's corner, facing out. */
+function Skull({ at, mat }: { at: [number, number, number]; mat: THREE.Material }) {
+  return (
+    <group position={at}>
+      <mesh material={mat} scale={[0.9, 1, 0.85]}>
+        <sphereGeometry args={[0.04, 20, 14]} />
+      </mesh>
+      <mesh material={mat} position={[0, -0.036, 0.012]}>
+        <boxGeometry args={[0.042, 0.026, 0.036]} />
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.015, -0.002, 0.03]}>
+          <sphereGeometry args={[0.011, 10, 8]} />
+          <meshBasicMaterial color="#050505" />
+        </mesh>
+      ))}
+    </group>
   )
 }
 

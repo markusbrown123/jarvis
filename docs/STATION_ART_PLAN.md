@@ -1,6 +1,6 @@
 # Station art plan
 
-Each art reference Markus supplied, and where it is placed. Only his own images are used as artwork textures, at their own proportions. The east side of the back wall (house angles 306.7–343.4°) has no wall art until Markus supplies more; the chrome duck stands in front of it.
+Each art reference Markus supplied, and where it is placed. Only his own images are used as artwork textures, at their own proportions. The east side of the back wall (house angles 306.7–343.4°) carries a second salon hang of six pieces he sent from his phone; the chrome duck stands in front of it.
 
 House angles are measured from +X towards −Z. The glass runs 0–180°, the back wall 180–360°, and the garage portal is at 270°.
 
@@ -21,6 +21,12 @@ The gallery wall is hung salon-style: every piece is a different size, the gaps 
 | "KEEP OFF" rug (`rug-keepoff.jpg`) | il_1588xN.6457907482….webp | In front of the gorilla couch, square to it and centred on it. The texture is the photo unwarped flat from the rug's four fitted edges, with the two corners outside the photo filled with the rug's own pile | `decor.tsx` RUG |
 | Bearbricks | images (21).jpeg | On two walnut plinths beside the couch: a 72 cm and a 30 cm figure on each, wearing his own pictures (money pop, monogram, ghost, Comfort) | `decor.tsx` PLINTHS |
 | Beaker | s-l1200 (1).jpg | The bong at the side table by the sliding door | `beaker.ts` |
+| Ace of Spades gold skull (`ace-skull.jpg`) | phone screenshot c2eb36d6, cropped to the card and its black mount | East wall, 308.2°, 0.82 m, high, over Medusa; glossy black baroque frame with a small silver skull at each corner | REAL_ART `frame: 'baroque-black'` |
+| Pink Medusa (`medusa.jpg`) | phone screenshot 0a127d02, cropped to the canvas | East wall, 308.2°, 0.66 m, low, under the Ace (the softest source, so small); thin gold frame | REAL_ART `frame: 'thin-gold'` |
+| Lips biting a $100 roll (`lips-roll.jpg`, `lips-roll-band.jpg`) | phone screenshot fd702e6a, the canvas unwarped flat from its four corners | East wall, 315.4°, 1.5 m; black float frame. The roll is a cylinder standing out of the canvas and past the frame's left edge, the printed notes on its front, the rolled end showing | REAL_ART `frame: 'float-black'`, `roll` |
+| The Starry Night (`starry-night.jpg`) | phone screenshot 45e74fb7 (Van Gogh, public domain), cropped to the painting | East wall, 326.1°, 2.6 m wide: the stretch's main piece, high over the chrome duck; walnut frame with a gold liner | REAL_ART `frame: 'walnut-gold'` |
+| Ski slope impasto (`ski-impasto.jpg`, `ski-impasto-h.jpg`) | phone screenshot 05d4f4e8, unwarped flat | East wall, 335.9°, 1.05 m; thin black frame. Its face is a relief, pushed out up to 3 cm by a height image made from the paint's own brightness | REAL_ART `relief` |
+| Money Soup (`money-soup.jpg`) | phone screenshot 6e769aca, cropped inside its frame | East wall, 342.7°, 0.7 m, high (a soft source, so small); ornate gold frame | REAL_ART `frame: 'ornate-gold'` |
 | Chrome duck with champagne bottles | il_1588xN.5845597223….webp, made 3D (Hunyuan3D, `public/station/hf/duck.glb`, 1.2 m) | On a walnut plinth centred on the back wall's east stretch, 325°, facing the room; mirror chrome over its own colours | `decor.tsx` DUCK |
 
 The couch, the plinths and the duck's plinth are walk obstacles (`layout.ts` OBSTACLES). The rug can be walked on.
