@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { MAX_TURNS } from './lib/chatmemory'
 
 export type Phase =
   | 'offline'   // waiting for the click that unlocks audio
@@ -469,7 +470,8 @@ export const useStore = create<State>((set) => ({
   setActiveTool: (activeTool) => set({ activeTool }),
   setError: (error) => set({ error }),
   setConnected: (connected) => set({ connected }),
-  pushTurn: (turn) => set((s) => ({ turns: [...s.turns.slice(-40), turn] })),
+  // A line already on screen (restored after a reload, then replayed by the bridge) is not added twice.
+  pushTurn: (turn) => set((s) => (s.turns.some((t) => t.id === turn.id) ? s : { turns: [...s.turns.slice(-(MAX_TURNS - 1)), turn] })),
   pushSurvey: (survey) => set((s) => ({ surveys: [...s.surveys.filter((x) => x.id !== survey.id), survey] })),
   dropSurvey: (id) => set((s) => ({ surveys: s.surveys.filter((x) => x.id !== id) })),
   appendToLastTurn: (text) =>
@@ -483,7 +485,7 @@ export const useStore = create<State>((set) => ({
   appendToTurn: (id, text) =>
     set((s) => {
       const at = s.turns.findIndex((t) => t.id === id)
-      if (at < 0) return { turns: [...s.turns.slice(-40), { id, role: 'jarvis', text }] }
+      if (at < 0) return { turns: [...s.turns.slice(-(MAX_TURNS - 1)), { id, role: 'jarvis', text }] }
       const turns = [...s.turns]
       turns[at] = { ...turns[at], text: turns[at].text + text }
       return { turns }

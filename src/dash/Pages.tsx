@@ -3,6 +3,7 @@ import { hubActions, useHub } from '../hub/client'
 import { ago, clock } from '../hub/format'
 import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
+import { setWindowHours, windowHours } from '../lib/chatmemory'
 import { timingSummary, type Stat } from '../lib/metrics'
 import { Empty } from './shared'
 import { NeedsFeed } from './NeedsFeed'
@@ -135,6 +136,7 @@ export function Settings() {
   const setTalkMode = useStore((x) => x.setTalkMode)
   const micArmed = useStore((x) => x.micArmed)
   const controls = useStore((x) => x.controls)
+  const [chatHours, setChatHours] = useState(windowHours)
   const t = timingSummary()
   const level = micLevel()
   const rb = s?.projects.roblox
@@ -156,6 +158,23 @@ export function Settings() {
               <option value="tap">Tap — Space to talk, Space again to send</option>
               <option value="hold">Hold to talk — hold Space, let go to send</option>
               <option value="auto">Auto — “Hey Jarvis”, ends when you pause</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Remember the chat for</span>
+            <select
+              className="input"
+              value={chatHours}
+              onChange={(e) => {
+                setWindowHours(Number(e.target.value))
+                setChatHours(windowHours())
+              }}
+            >
+              {[1, 2, 3, 4].map((h) => (
+                <option key={h} value={h}>
+                  {h} {h === 1 ? 'hour' : 'hours'} — the chat and the unsent text come back after a reload if you were last here within this long
+                </option>
+              ))}
             </select>
           </label>
           <div className="field">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { writeClipboard } from '../dash/NeedsFeed'
 import { useStore, type SurveyQuestion } from '../store'
 import { answerSurvey } from '../lib/brain'
+import { loadDraft, saveDraft } from '../lib/chatmemory'
 import { typing } from './shared'
 import './talkchat.css'
 
@@ -301,7 +302,7 @@ export function SurveyCards() {
 /* --------------------------------------------------------------- composer */
 
 export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) => void; onSendNow: (t: string) => void; offline: boolean }): ReactNode {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(loadDraft)
   const muted = useStore((s) => !s.micArmed)
   const wispr = useStore((s) => s.wispr)
   const speaking = useStore((s) => s.phase === 'speaking')
@@ -318,6 +319,11 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
     onSendNow(t)
     setText('')
   }
+  const restored = useRef(text)
+  useEffect(() => {
+    if (text !== restored.current) saveDraft(text)
+    restored.current = text
+  }, [text])
   useEffect(() => {
     const el = area.current
     if (!el) return
