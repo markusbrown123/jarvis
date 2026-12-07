@@ -198,7 +198,7 @@ const ALLOWED_CLASSES = new Set([
   'hud-tag', 'hud-metric', 'hud-unit', 'hud-note', 'hud-img', 'hud-caption',
   'hud-grid', 'hud-bar', 'hud-dim', 'hud-hot',
   'hud-gallery', 'hud-thumb', 'hud-video', 'hud-embed', 'hud-figure',
-  'hud-choice',
+  'hud-choice', 'hud-copy',
 ])
 
 function narrowClasses(root: Element) {
@@ -232,8 +232,10 @@ export function sanitisePanelHtml(html: string): string {
         'class', 'src', 'alt', 'style',
         'controls', 'poster', 'loop', 'muted', 'playsinline', 'preload',
         'width', 'height', 'allow', 'allowfullscreen', 'referrerpolicy',
-        'type', 'title',
+        'type', 'title', 'data-title',
       ],
+      // Only data-title, and only on .hud-copy (stripped elsewhere below).
+      ALLOW_DATA_ATTR: false,
       // Attributes that are not URLs and must not be judged as if they were.
       //
       // DOMPurify tests ALLOWED_URI_REGEXP against the value of *every*
@@ -246,7 +248,7 @@ export function sanitisePanelHtml(html: string): string {
       // deliberately absent — those are real URLs and stay under the regexp.
       ADD_URI_SAFE_ATTR: [
         'controls', 'loop', 'muted', 'playsinline', 'preload', 'width',
-        'height', 'allow', 'allowfullscreen', 'referrerpolicy', 'type',
+        'height', 'allow', 'allowfullscreen', 'referrerpolicy', 'type', 'data-title',
       ],
       // http(s) is permitted here and then immediately taken away again:
       // rewriteMedia below turns every remote src into a bridge URL, so nothing
@@ -274,6 +276,10 @@ export function sanitisePanelHtml(html: string): string {
     else el.removeAttribute('style')
   })
   narrowClasses(doc.body)
+  doc.body.querySelectorAll('[data-title]').forEach((el) => {
+    if (el.classList.contains('hud-copy')) el.setAttribute('data-title', (el.getAttribute('data-title') ?? '').slice(0, 60))
+    else el.removeAttribute('data-title')
+  })
   // Order matters: rewriteEmbeds runs before hardenMedia so an iframe that is
   // about to be removed is never dressed up first, and both run after
   // narrowClasses so a dropped element takes its classes with it.

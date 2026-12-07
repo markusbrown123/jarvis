@@ -1,0 +1,94 @@
+/* Copy card: a titled block of text to paste elsewhere. Shared by the Talk chat and by .hud-copy in panels and blades. */
+
+.cc {
+  margin: 10px 0 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: #212121;
+  text-align: left;
+}
+.cc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  background: #2f2f2f;
+}
+.cc-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #b4b4b4;
+  font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cc-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #ececec;
+  color: #171717;
+  font: 600 14px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.cc-copy:hover,
+.cc-copy:focus-visible {
+  background: #fff;
+}
+.cc-copy:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+.cc-copy.copied {
+  background: #19c37d;
+  color: #04251a;
+}
+.cc-copy svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cc-body {
+  margin: 0;
+  padding: 14px 18px;
+  max-height: 320px;
+  overflow: auto;
+  scrollbar-width: thin;
+  font: 400 14.5px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color: #e6e6e6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cc-body:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: -2px;
+}
+.cc-body code {
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+.cc-cmd {
+  color: #82aaff;
+}
+.cc-arg {
+  color: #b5e48c;
+}
+.cc-note {
+  color: #7b7b7b;
+}

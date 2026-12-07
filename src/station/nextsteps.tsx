@@ -61,7 +61,7 @@ function Command({ value }: { value: string }) {
       setState('failed')
     }
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setState('idle'), 1800)
+    timer.current = window.setTimeout(() => setState('idle'), 2000)
   }
   return (
     <div className="ns-cmd">

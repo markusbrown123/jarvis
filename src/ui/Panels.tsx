@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { useStore, type Panel } from '../store'
 import { sanitisePanelHtml, tidyTitle } from './sanitise'
+import { useCopyCards } from './CopyCard'
 import { pickChoice, prepareChoices } from './choice'
 
 /**
@@ -133,6 +134,9 @@ const Card = memo(function Card({ panel }: { panel: Panel }) {
   }, [html])
 
   const sendText = useStore((s) => s.controls.sendText)
+  const copyCards = useCopyCards(body, html)
+  // One object per markup: React 19 rewrites innerHTML when the object changes, which would wipe the copy cards mounted into it.
+  const inner = useMemo(() => ({ __html: html }), [html])
 
   return (
     <motion.section
@@ -163,9 +167,10 @@ const Card = memo(function Card({ panel }: { panel: Panel }) {
           onKeyDown={(e) => {
             if ((e.key === 'Enter' || e.key === ' ') && pickChoice(e.target, sendText)) e.preventDefault()
           }}
-          dangerouslySetInnerHTML={{ __html: html }}
+          dangerouslySetInnerHTML={inner}
         />
       )}
+      {copyCards}
     </motion.section>
   )
 })

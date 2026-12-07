@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { useDoIt, useNextCard, writeClipboard } from '../dash/NeedsFeed'
+import { useDoIt, useNextCard } from '../dash/NeedsFeed'
 import { hubActions, useHub } from '../hub/client'
 import { useStore, type SurveyQuestion } from '../store'
 import { answerSurvey } from '../lib/brain'
 import { loadDraft, saveDraft } from '../lib/chatmemory'
 import { typing } from './shared'
+import { CopyCard, copyLabel } from '../ui/CopyCard'
 import { useStation } from './stationStore'
 import './talkchat.css'
 
@@ -36,79 +37,13 @@ export function Inline({ text }: { text: string }) {
   )
 }
 
-/* ------------------------------------------------------------- code block */
-
-const TIP_MS = 1800
-
-function ShellLine({ line }: { line: string }) {
-  if (/^\s*#/.test(line)) return <span className="tc-c-note">{line}</span>
-  const m = /^(\s*)(\S+)(.*)$/.exec(line)
-  if (!m) return <>{line}</>
-  return (
-    <>
-      {m[1]}
-      <span className="tc-c-cmd">{m[2]}</span>
-      <span className="tc-c-arg">{m[3]}</span>
-    </>
-  )
-}
-
-/** A rounded code block with a real copy button; the tooltip flips from "Copy code" to "Copied". */
-export function CopyCode({ value, label }: { value: string; label?: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const copy = async () => {
-    try {
-      await writeClipboard(value)
-      setState('copied')
-    } catch {
-      setState('failed')
-    }
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setState('idle'), TIP_MS)
-  }
-  const lines = value.split('\n')
-  return (
-    <div className="tc-codewrap">
-      {label && <div className="tc-codelabel">{label}</div>}
-      <div className="tc-code">
-        <pre tabIndex={0}>
-          <code>
-            {lines.map((l, n) => (
-              <span key={n}>
-                <ShellLine line={l} />
-                {n < lines.length - 1 ? '\n' : ''}
-              </span>
-            ))}
-          </code>
-        </pre>
-        <button type="button" className={`tc-copy ${state}`} onClick={copy} aria-label={state === 'copied' ? 'Copied' : 'Copy code'}>
-          {state === 'copied' ? (
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="m5 12.5 4.5 4.5L19 7.5" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <rect x="9" y="9" width="11" height="11" rx="2.5" />
-              <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" />
-            </svg>
-          )}
-          <span className="tc-tip" role="status">
-            {state === 'copied' ? 'Copied' : state === 'failed' ? 'Select it' : 'Copy code'}
-          </span>
-        </button>
-      </div>
-    </div>
-  )
-}
-
 /* --------------------------------------------------------------- markdown */
 
-type ListItem = { text: string; code: string[] }
-type Block = { t: 'p'; text: string } | { t: 'code'; text: string } | { t: 'list'; ordered: boolean; start: number; items: ListItem[] }
+type Fence = { text: string; lang: string }
+type ListItem = { text: string; code: Fence[] }
+type Block = { t: 'p'; text: string } | ({ t: 'code' } & Fence) | { t: 'list'; ordered: boolean; start: number; items: ListItem[] }
 
-const FENCE = /^(\s*)```[\w-]*\s*$/
+const FENCE = /^(\s*)```([\w-]*)\s*$/
 const NUMBERED = /^\s*(\d+)[.)]\s+(.*)$/
 const BULLET = /^\s*[-*•]\s+(.*)$/
 
@@ -131,8 +66,8 @@ export function parseChat(text: string): Block[] {
       for (i++; i < lines.length && !FENCE.test(lines[i]); i++) body.push(lines[i].startsWith(fence[1]) ? lines[i].slice(fence[1].length) : lines[i])
       const code = body.join('\n').replace(/\s+$/, '')
       const tail = last()
-      if (tail?.t === 'list' && fence[1].length > 0) tail.items[tail.items.length - 1].code.push(code)
-      else out.push({ t: 'code', text: code })
+      if (tail?.t === 'list' && fence[1].length > 0) tail.items[tail.items.length - 1].code.push({ text: code, lang: fence[2] })
+      else out.push({ t: 'code', text: code, lang: fence[2] })
       continue
     }
     const num = NUMBERED.exec(line)
@@ -141,7 +76,7 @@ export function parseChat(text: string): Block[] {
       flush()
       const ordered = Boolean(num)
       const tail = last()
-      const item = { text: (num ? num[2] : bul![1]).trim(), code: [] as string[] }
+      const item = { text: (num ? num[2] : bul![1]).trim(), code: [] as Fence[] }
       if (tail?.t === 'list' && tail.ordered === ordered) tail.items.push(item)
       else out.push({ t: 'list', ordered, start: num ? Number(num[1]) : 1, items: [item] })
       continue
@@ -174,7 +109,7 @@ export function Markdown({ text }: { text: string }) {
               ))}
             </p>
           )
-        if (b.t === 'code') return <CopyCode key={n} value={b.text} />
+        if (b.t === 'code') return <CopyCard key={n} text={b.text} label={copyLabel(b.lang)} shell={copyLabel(b.lang) === 'Command'} />
         const List = b.ordered ? 'ol' : 'ul'
         return (
           <List key={n} start={b.ordered ? b.start : undefined}>
@@ -182,7 +117,7 @@ export function Markdown({ text }: { text: string }) {
               <li key={k}>
                 <Inline text={it.text} />
                 {it.code.map((c, j) => (
-                  <CopyCode key={j} value={c} />
+                  <CopyCard key={j} text={c.text} label={copyLabel(c.lang)} shell={copyLabel(c.lang) === 'Command'} />
                 ))}
               </li>
             ))}

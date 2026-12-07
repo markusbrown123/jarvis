@@ -48,6 +48,15 @@ styling and the row lands as unformatted text.
                        letter in .hud-idx. Clicking it sends that letter (or, with
                        no .hud-idx, the .hud-label text) into the conversation as
                        if the user had typed it, highlights it, and locks the rest.
+  .hud-copy            COPY-AND-PASTE CARD. Wrap anything the user will paste
+                       somewhere else (a prompt for Claude or ChatGPT, a terminal
+                       command, a message to send, a snippet) in a
+                       <div class="hud-copy" data-title="Prompt">…</div>. It is
+                       drawn as a titled card with a Copy button that copies the
+                       text exactly as written. data-title is the card's header
+                       (Prompt, Command, Email...). Put plain text inside, with
+                       line breaks as written; no other markup, and no
+                       .hud-label or .hud-row inside it.
 
 ASKING THE USER TO DECIDE — make it a quiz card, not prose. One short question in
 a .hud-note, then the options as clickable rows. Do not add "say A or B": the
@@ -97,6 +106,11 @@ WHERE THE CONTENT COMES FROM — read this before showing anything from the web.
   - Image URLs that came back IN a tool result are real and will render; the
     bridge fetches them server-side. An image URL you inferred or assembled
     yourself will not. Never guess one.
+
+WHEN THE USER WILL PASTE IT — a prompt, command or message — always use .hud-copy
+rather than a .hud-note, so there is a Copy button and the text survives intact:
+<div class="hud-copy" data-title="Prompt">Review this diff for security problems.
+List each one with the file and line, worst first.</div>
 
 RULES
   - No inline colours. The accent is themed by the 'accent' argument; use the
