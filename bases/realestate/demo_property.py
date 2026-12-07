@@ -224,9 +224,24 @@ def cmd_sheet(a, spec) -> None:
     print(dst)
 
 
+def cmd_listing(a, spec) -> None:
+    """Write the transitions.py listing json (camera-move prompts from the spec) next to the stills."""
+    shots = []
+    for s in spec["shots"]:
+        e = {"file": s["file"], "room": s["room"], "hero": bool(s.get("hero"))}
+        for k in ("move", "prompt", "cut_before"):
+            if s.get(k):
+                e[k] = s[k]
+        shots.append(e)
+    dst = stills_dir(a).parent / "listing.json"
+    dst.write_text(json.dumps({"listing_id": spec["listing_id"], "address_line": "AI demo house (fictional)",
+                               "target_duration_s": 40, "shots": shots}, indent=2) + "\n")
+    print(dst)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["plan", "run", "label", "sheet"])
+    ap.add_argument("cmd", choices=["plan", "run", "label", "sheet", "listing"])
     ap.add_argument("--out", default=str(HERE / "out" / "demo-property"))
     ap.add_argument("--res", default="1k", choices=["1k", "2k", "4k"])
     ap.add_argument("--max-credits", type=float, default=0)
@@ -235,7 +250,8 @@ def main() -> int:
     ap.add_argument("--show-prompts", action="store_true")
     a = ap.parse_args()
     spec = load()
-    {"plan": cmd_plan, "run": cmd_run, "label": cmd_label, "sheet": cmd_sheet}[a.cmd](a, spec)
+    {"plan": cmd_plan, "run": cmd_run, "label": cmd_label, "sheet": cmd_sheet,
+     "listing": cmd_listing}[a.cmd](a, spec)
     return 0
 
 

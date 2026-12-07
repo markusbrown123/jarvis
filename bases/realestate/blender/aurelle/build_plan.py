@@ -32,7 +32,7 @@ rnd = random.Random(11)
 Wm, Dm = W * F, D * F
 
 # ---- world: blue hour, harbor, far shore
-world(sun_elev=-2.2, strength=1.0, rot_deg=float(ARG.get("sun", 0)))
+world(sun_elev=-2.2, strength=1.0, rot_deg=float(ARG.get("sun", 180)))
 water(ELEV[PLAN])
 skyline(ELEV[PLAN], seed=5)
 

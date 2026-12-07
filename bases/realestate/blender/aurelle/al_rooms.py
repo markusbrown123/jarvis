@@ -35,14 +35,14 @@ def _glow2(nb, hexc, strength):
     nb.L(e.outputs[0], nb.out.inputs["Surface"])
 
 
-def shelf_wall(f, st, u, v, face, w, h, rnd, rows=4, name="shelf"):
+def shelf_wall(f, st, u, v, face, w, h, rnd, rows=4, name="shelf", tag="both"):
     g = Grp(f, u, v, face)
-    g.box(name + "_back", 0.0, 0, 0.0, (0.34, w, h), st.cab, 0.004)
+    g.box(name + "_back", 0.0, 0, 0.0, (0.34, w, h), st.cab, 0.004, tag=tag)
     rh = h / rows
     for r in range(rows + 1):
-        g.box(f"{name}_sh{r}", 0.05, 0, r * rh - (0.02 if r == rows else 0), (0.32, w, 0.03), st.wood2, 0.004, seg=1)
+        g.box(f"{name}_sh{r}", 0.05, 0, r * rh - (0.02 if r == rows else 0), (0.32, w, 0.03), st.wood2, 0.004, seg=1, tag=tag)
     for r in range(rows):
-        books(f, *g.o(0.08, 0), r * rh + 0.03, w - 0.1, face + HP, rnd, st, n=int(w / 0.04), h=rh * 0.7)
+        books(f, *g.o(0.08, 0), r * rh + 0.03, w - 0.1, face + HP, rnd, st, n=int(w / 0.04), h=rh * 0.7, tag=tag)
 
 
 # ------------------------------------------------------------------ living (A: curved sofa + terracotta chairs)
@@ -109,7 +109,7 @@ def primary_A(f, st, H, rnd, bw=1.95):
     g.box("bench", 0, 0, 0.0, (0.46, 1.7, 0.44), st.sofa, 0.07)
     armchair(f, 1.0, 1.7, 0.3, st, st.chair, name="winchair")
     round_table(f, 1.0, 3.2, 0.26, 0.5, st, name="side2")
-    plant(f, w - 0.55, 0.7, st, 1.7, "fig3", 5)
+    plant(f, w - 0.5, 3.7, st, 1.7, "fig3", 5)
     curtains(f, st, H, [0.4, 1.4, w - 1.2, w - 0.3], 1.0)
     g2 = Grp(f, w - 0.35, d - 1.6, PI)
     g2.box("dresser", 0, 0, 0.1, (0.5, 1.7, 0.74), st.wood, 0.01)
@@ -189,6 +189,7 @@ def powder(f, st, H, rnd):
 
 
 # ------------------------------------------------------------------ plan A
+PW, PD = 7.92, 7.32
 A = dict(
     doors=[("x", 48, 19, 3.2), ("x", 74, 12, 3.2), ("y", 24, 9, 3.0), ("y", 24, 23, 3.0), ("y", 24, 41, 2.8),
            ("x", 36, 32, 3.0), ("y", 24, 47.4, 2.8), ("y", 24, 71, 3.0), ("x", 74, 32, 3.0), ("x", 82, 32, 2.6),
@@ -199,7 +200,7 @@ A = dict(
     plan_cams=dict(
         living=dict(pos=(1.3, 7.05, 1.4), tgt=(5.4, 0.6, 1.2), lens=18, exp=-0.15),
         kitchen=dict(pos=(0.5, 0.6, 1.5), tgt=(3.0, 6.0, 1.1), lens=20, exp=0.0),
-        primary=dict(pos=(7.1, 0.9, 1.45), tgt=(2.6, 6.2, 1.0), lens=18, exp=0.0),
+        primary=dict(pos=(7.0, 0.95, 1.45), tgt=(2.4, 6.2, 1.0), lens=18, exp=0.0),
         bath=dict(pos=(4.9, 6.95, 1.5), tgt=(1.9, 0.8, 1.0), lens=18, exp=0.0),
     ),
     furnish=dict(living=living_A, kitchen=kitchen_A, primary=primary_A, bath=bath_A,
@@ -222,7 +223,7 @@ def living_B(f, st, H, rnd):
     floor_lamp(f, cu - 2.4, 4.7, st)
     plant(f, 0.5, 0.8, st, 2.0, "fig", 3)
     plant(f, w - 0.6, 7.2, st, 1.6, "fig2", 8)
-    f.box("walnut_wall", cu, d - 0.04, 0.0, (5.8, 0.06, H), st.accent, 0.0, seg=1)
+    f.box("walnut_wall", cu, d - 0.04, 0.0, (5.8, 0.06, H), st.accent, 0.0, seg=1, tag="room")
     art(f, cu, d - 0.12, 1.1, 2.4, 1.3, -HP, st, 5, "art1")
     g = Grp(f, cu + 3.4, d - 0.25, -HP)
     g.box("cred", 0, 0, 0.12, (0.45, 2.2, 0.6), st.wood2, 0.01)
@@ -234,7 +235,7 @@ def living_B(f, st, H, rnd):
 
 def kitchen_B(f, st, H, rnd):
     w, d = f.w, f.d
-    kitchen_run(f, w / 2, d - 0.02, -HP, 5.0, st, "run", upper=True, H=H)
+    kitchen_run(f, w / 2, d - 0.02, -HP, 5.0, st, "run", upper=False, H=H)
     for k, u in enumerate((0.48, w - 0.48)):
         wardrobe(f, u, d - 0.32, -HP, 0.9, st, h=2.7, name=f"pantry{k}", mat=st.cab)
     isl = Grp(f, w / 2, 4.2, 0.0)
@@ -268,7 +269,7 @@ B = dict(
     plan_cams=dict(
         living=dict(pos=(1.4, 7.4, 1.4), tgt=(6.2, 0.6, 1.2), lens=18, exp=-0.15),
         kitchen=dict(pos=(0.5, 0.6, 1.5), tgt=(3.4, 6.0, 1.1), lens=20, exp=0.0),
-        primary=dict(pos=(7.9, 0.9, 1.45), tgt=(3.0, 6.4, 1.0), lens=18, exp=0.0),
+        primary=dict(pos=(7.6, 1.0, 1.45), tgt=(3.0, 6.4, 1.0), lens=18, exp=0.0),
         bath=dict(pos=(5.9, 7.2, 1.5), tgt=(2.0, 0.8, 1.0), lens=18, exp=0.0),
     ),
     furnish=dict(living=living_B, kitchen=kitchen_B, primary=primary_B, bath=bath_A,
@@ -306,13 +307,13 @@ def living_P(f, st, H, rnd):
 def library_P(f, st, H, rnd):
     w, d = f.w, f.d
     shelf_wall(f, st, 0.1, d / 2, 0.0, d - 1.0, 2.6, rnd, 6, "shA")
-    shelf_wall(f, st, w / 2, d - 0.1, -HP, w - 1.2, 2.6, rnd, 6, "shB")
+    shelf_wall(f, st, w / 2, d - 0.1, -HP, w - 1.2, 2.6, rnd, 6, "shB", tag="room")
     rug(f, w / 2 + 0.3, 3.2, 3.6, 3.0, st)
     armchair(f, w / 2 - 0.9, 3.4, -0.3, st, st.chair, name="rd1")
     armchair(f, w / 2 + 1.5, 3.4, PI + 0.3, st, st.chair, name="rd2")
     round_table(f, w / 2 + 0.3, 3.4, 0.4, 0.5, st, name="rt")
     table(f, w / 2 + 0.3, 1.2, HP, 1.8, 0.8, 0.76, st, "desk")
-    floor_lamp(f, 1.0, d - 1.0, st, 1.6)
+    floor_lamp(f, 1.1, 1.2, st, 1.6)
     curtains(f, st, H, [0.4, w - 0.4], 0.9)
     downlights(f, st, H, [(w / 2, 2.0), (w / 2, 5.0), (w / 2, 7.0)])
 
@@ -329,11 +330,11 @@ P = dict(
            ("y", 46, 98, 6, 0.9, 2.2), ("x", 118, 14, 14, 0.0, 2.9)],
     opens=[("x", 56, 0, 28)],
     plan_cams=dict(
-        library=dict(pos=(0.7, 7.9, 1.45), tgt=(4.6, 0.6, 1.3), lens=18, exp=0.0),
+        library=dict(pos=(6.0, 1.0, 1.45), tgt=(0.8, 7.0, 1.3), lens=17, exp=0.0),
         living=dict(pos=(1.6, 8.0, 1.5), tgt=(6.8, 0.6, 1.3), lens=17, exp=-0.15),
         kitchen=dict(pos=(0.5, 0.6, 1.5), tgt=(3.4, 6.0, 1.1), lens=20, exp=0.0),
-        primary=dict(pos=(6.9, 0.9, 1.45), tgt=(2.6, 6.4, 1.0), lens=18, exp=0.0),
-        bath=dict(pos=(4.9, 7.8, 1.5), tgt=(1.9, 0.8, 1.0), lens=18, exp=0.0),
+        primary=dict(pos=(5.6, 1.0, 1.45), tgt=(2.2, 6.4, 1.0), lens=18, exp=0.0),
+        bath=dict(pos=(3.7, 8.2, 1.5), tgt=(2.0, 0.8, 1.0), lens=17, exp=0.0),
     ),
     furnish=dict(library=library_P, living=living_P, kitchen=kitchen_B, primary=primary_P, bath=bath_A,
                  bed2=lambda f, st, H, r: bedroom(f, st, H, r, "bed2"), bed3=lambda f, st, H, r: bedroom(f, st, H, r, "bed3"),

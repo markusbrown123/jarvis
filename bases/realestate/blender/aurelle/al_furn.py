@@ -202,7 +202,7 @@ def art_mat(st, seed):
     return _art(f"art_{st.accentc[0]}_{seed}", list(st.art), seed)
 
 
-def books(f, u, v, z, w, face, rnd, st, n=18, h=0.28):
+def books(f, u, v, z, w, face, rnd, st, n=18, h=0.28, tag="both"):
     g = Grp(f, u, v, face)
     cols = ["#d9cdb4", "#8e6d47", "#3a4a44", "#b5603f", "#e8e0d0", "#22262a", "#7b8a7a", "#a89472"]
     mats = [flat("bk" + c, c, 0.7) for c in cols]
@@ -212,7 +212,7 @@ def books(f, u, v, z, w, face, rnd, st, n=18, h=0.28):
         hh = h * rnd.uniform(0.78, 1.05)
         if x + t > w / 2 - 0.03:
             break
-        g.box(f"bk{i}", 0, x + t / 2, z, (0.22, t, hh), rnd.choice(mats), 0.002, seg=1)
+        g.box(f"bk{i}", 0, x + t / 2, z, (0.22, t, hh), rnd.choice(mats), 0.002, seg=1, tag=tag)
         x += t + 0.002
 
 

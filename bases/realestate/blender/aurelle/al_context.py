@@ -6,7 +6,7 @@ from al_core import *
 import al_core as C
 
 
-def world(sun_elev=-2.0, strength=1.0, rot_deg=0.0, air=1.0, dust=1.0, dark=None):
+def world(sun_elev=-2.0, strength=1.0, rot_deg=180.0, air=1.0, dust=1.0, dark=None):
     w = bpy.data.worlds.new("dusk")
     C.SC.world = w
     w.use_nodes = True
@@ -39,9 +39,9 @@ def studio_world(hexc="#0b1019", strength=1.0):
     bg.inputs["Strength"].default_value = strength
 
 
-def grid_windows(nb, cw=3.6, ch=3.4, lit=0.5, warm="#ffd7a0", cool="#cfe2ff", strength=3.0, seed=0.0, base="#151c28", rough=0.35, refl=0.5):
+def grid_windows(nb, cw=3.6, ch=3.4, lit=0.5, warm="#ffd7a0", cool="#cfe2ff", strength=3.0, seed=0.0, base="#151c28", rough=0.35, refl=0.5, metal=0.0, ambient=0.0):
     """facade shader: lit/unlit window panes on a grid, driven by Object coordinates (u = x + y works for axis-aligned faces)"""
-    p = psdf(nb, lin(base), rough, 0.0, Specular_IOR_Level=refl)
+    p = psdf(nb, lin(base), rough, metal, Specular_IOR_Level=refl)
     tc = nb.n("ShaderNodeTexCoord")
     sep = nb.n("ShaderNodeSeparateXYZ")
     nb.L(tc.outputs["Object"], sep.inputs["Vector"])
@@ -88,8 +88,11 @@ def grid_windows(nb, cw=3.6, ch=3.4, lit=0.5, warm="#ffd7a0", cool="#cfe2ff", st
     nb.L(rv.outputs[0], grad.inputs[0])
     es = nb.n("ShaderNodeMath", operation="MULTIPLY"); es.inputs[1].default_value = strength
     nb.L(on.outputs[0], es.inputs[0])
+    am = nb.n("ShaderNodeMath", operation="MULTIPLY"); am.inputs[1].default_value = ambient * strength
+    nb.L(pane.outputs[0], am.inputs[0])
+    es1 = nb.n("ShaderNodeMath", operation="ADD"); nb.L(es.outputs[0], es1.inputs[0]); nb.L(am.outputs[0], es1.inputs[1])
     es2 = nb.n("ShaderNodeMath", operation="MULTIPLY")
-    nb.L(es.outputs[0], es2.inputs[0]); nb.L(grad.outputs[0], es2.inputs[1])
+    nb.L(es1.outputs[0], es2.inputs[0]); nb.L(grad.outputs[0], es2.inputs[1])
     nb.L(col, p.inputs["Emission Color"])
     nb.L(es2.outputs[0], p.inputs["Emission Strength"])
     return p
