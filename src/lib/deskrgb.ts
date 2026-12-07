@@ -86,6 +86,59 @@ export function useDeskRgb(): DeskRgb {
   return useSyncExternalStore(subscribe, () => current)
 }
 
+const FAV_KEY = 'jarvis.deskRgb.favs.v1'
+const MAX_FAVS = 14
+
+function cleanFavs(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  for (const v of raw) {
+    const c = typeof v === 'string' ? v.trim().toLowerCase() : ''
+    if (HEX.test(c)) seen.add(c)
+  }
+  return [...seen].slice(0, MAX_FAVS)
+}
+
+function loadFavs(): string[] {
+  try {
+    return cleanFavs(JSON.parse(localStorage.getItem(FAV_KEY) ?? 'null'))
+  } catch {
+    return []
+  }
+}
+
+let favs: string[] = loadFavs()
+const favListeners = new Set<() => void>()
+
+function setFavs(next: string[]): void {
+  favs = cleanFavs(next)
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(favs))
+  } catch {
+    /* per-browser preference only */
+  }
+  for (const l of favListeners) l()
+}
+
+/** Saves a colour as a favourite (newest last; the oldest drops off at 14). */
+export function addDeskFavourite(color: string): void {
+  const c = parseDeskColor(color)
+  if (c && !favs.includes(c)) setFavs([...favs, c].slice(-MAX_FAVS))
+}
+
+export function removeDeskFavourite(color: string): void {
+  setFavs(favs.filter((c) => c !== color))
+}
+
+const subscribeFavs = (cb: () => void) => {
+  favListeners.add(cb)
+  return () => favListeners.delete(cb)
+}
+
+export function useDeskFavourites(): string[] {
+  return useSyncExternalStore(subscribeFavs, () => favs)
+}
+
 /** Seconds for one full turn of the rainbow at a speed of 0..1. */
 export const cycleSeconds = (speed: number) => 24 / (0.1 + speed * 3.9)
 

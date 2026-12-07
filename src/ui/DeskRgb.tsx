@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { DESK_PRESETS, setDeskRgb, useDeskRgb } from '../lib/deskrgb'
+import { setDeskRgb, useDeskRgb } from '../lib/deskrgb'
+import { DeskColorPicker } from './DeskColorPicker'
 import './deskrgb.css'
 
-/** The desk's RGB: a small swatch in the top bar that opens a compact panel (colour, presets, cycle and speed). */
+/** The desk's RGB: a small swatch in the top bar that opens a compact panel (colour wheel, presets, favourites, cycle and speed). */
 export function DeskRgbButton() {
   const rgb = useDeskRgb()
   const [open, setOpen] = useState(false)
@@ -51,20 +52,8 @@ export function DeskRgbButton() {
         <i />
       </button>
       {open && (
-        <div ref={pop} className="rgb-pop" style={{ left: at.x, top: at.y }} role="dialog" aria-label="Desk RGB">
-          <div className="rgb-row">
-            <input type="color" value={rgb.color} onChange={(e) => setDeskRgb({ on: true, mode: 'solid', color: e.target.value })} aria-label="Desk colour" />
-            {DESK_PRESETS.map((p) => (
-              <button
-                key={p.name}
-                className={`rgb-dot${rgb.on && rgb.mode === 'solid' && rgb.color === p.color ? ' on' : ''}`}
-                style={{ background: p.color }}
-                onClick={() => setDeskRgb({ on: true, mode: 'solid', color: p.color })}
-                title={p.name}
-                aria-label={p.name}
-              />
-            ))}
-          </div>
+        <div ref={pop} className="rgb-pop" style={{ left: at.x, top: at.y, maxHeight: Math.max(160, window.innerHeight - at.y - 8) }} role="dialog" aria-label="Desk RGB">
+          <DeskColorPicker />
           <div className="rgb-seg" role="group" aria-label="Mode">
             <button className={!rgb.on ? 'on' : ''} onClick={() => setDeskRgb({ on: false })} title="Back to JARVIS's own colours">
               Off

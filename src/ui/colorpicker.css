@@ -1,0 +1,140 @@
+.dc {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.dc-wheel {
+  position: relative;
+  flex: none;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dc-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(0 100% 50%));
+  -webkit-mask: radial-gradient(circle farthest-side, transparent calc(100% - var(--dc-ring) - 0.5px), #000 calc(100% - var(--dc-ring)));
+  mask: radial-gradient(circle farthest-side, transparent calc(100% - var(--dc-ring) - 0.5px), #000 calc(100% - var(--dc-ring)));
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+}
+.dc-sv {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--dc-sq);
+  height: var(--dc-sq);
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, var(--dc-hue));
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.dc-knob {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+  outline: none;
+}
+.dc-knob:focus-visible {
+  box-shadow: 0 0 0 3px rgba(122, 162, 255, 0.85), 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.dc-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.dc-now > i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+.dc-now > span {
+  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 0.02em;
+}
+.dc-save {
+  height: 26px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dc-save:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+.dc-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.dc-favs {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.dc-dot {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+.dc-dot.on {
+  border-color: #fff;
+}
+.dc-favwrap {
+  position: relative;
+  display: inline-flex;
+}
+.dc-x {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 24, 38, 0.92);
+  color: #fff;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.4);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.dc-favwrap:hover .dc-x,
+.dc-favwrap:focus-within .dc-x {
+  opacity: 1;
+}
+@media (hover: none) {
+  .dc-x {
+    opacity: 0.85;
+  }
+}

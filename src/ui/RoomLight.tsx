@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { activeScene, SCENES, setRoomLight, setScene, useRoomLight, ZONES } from '../lib/roomlight'
+import { activeScene, RGBS, SCENES, setRoomLight, setScene, useRoomLight, ZONES } from '../lib/roomlight'
+import { useDeskRgb } from '../lib/deskrgb'
+import { DeskColorPicker } from './DeskColorPicker'
 import './roomlight.css'
 
 const WIDTH = 264
@@ -7,7 +9,9 @@ const WIDTH = 264
 /** The room's lights: a small bulb in the top bar that opens a frosted panel (level, temperature, scenes, on/off, a slider per zone). */
 export function RoomLightButton() {
   const light = useRoomLight()
+  const desk = useDeskRgb()
   const [open, setOpen] = useState(false)
+  const [colour, setColour] = useState(false)
   const [at, setAt] = useState({ x: 0, y: 0 })
   const btn = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
@@ -55,16 +59,19 @@ export function RoomLightButton() {
         </svg>
       </button>
       {open && (
-        <div ref={pop} className="rl-pop" style={{ left: at.x, top: at.y, width: WIDTH }} role="dialog" aria-label="Room lights">
+        <div ref={pop} className="rl-pop" style={{ left: at.x, top: at.y, width: WIDTH, maxHeight: Math.max(160, window.innerHeight - at.y - 8) }} role="dialog" aria-label="Room lights">
           <div className="rl-head">
-            <span>{light.on ? `${light.level}%` : 'Off'}</span>
+            <span>{!light.on ? 'Off' : light.blackout ? 'Blackout' : `${light.level}%`}</span>
+            <button className={`rl-off${light.on && light.blackout ? ' on' : ''}`} onClick={() => setRoomLight({ on: true, blackout: !(light.on && light.blackout) })} aria-pressed={light.on && light.blackout} title="Put the room lights out and keep only the RGB lights">
+              Lights off
+            </button>
             <button className={`rl-switch${light.on ? ' on' : ''}`} onClick={() => setRoomLight({ on: !light.on })} role="switch" aria-checked={light.on} aria-label="Lights on">
               <i />
             </button>
           </div>
           <label className="rl-row">
             <span className="rl-lab">Brightness</span>
-            <input type="range" min={0} max={100} step={1} value={light.level} onChange={(e) => setRoomLight({ on: true, level: Number(e.target.value) })} aria-label="Brightness" />
+            <input type="range" min={0} max={100} step={1} value={light.level} onChange={(e) => setRoomLight({ on: true, blackout: false, level: Number(e.target.value) })} aria-label="Brightness" />
           </label>
           <label className="rl-row">
             <span className="rl-end">Warm</span>
@@ -85,6 +92,36 @@ export function RoomLightButton() {
                 <input type="range" min={0} max={100} step={1} value={light.zones[zone]} onChange={(e) => setRoomLight({ zones: { [zone]: Number(e.target.value) } })} aria-label={`${label} lights`} />
               </label>
             ))}
+          </div>
+          <div className="rl-zones">
+            {RGBS.map(({ rgb, label }) => (
+              <label key={rgb} className="rl-row">
+                <span className="rl-lab">{label}</span>
+                <input type="range" min={0} max={100} step={1} value={light.rgb[rgb]} onChange={(e) => setRoomLight({ rgb: { [rgb]: Number(e.target.value) } })} aria-label={`${label} level`} />
+              </label>
+            ))}
+          </div>
+          <div className="rl-zones">
+            <button className="rl-colour" onClick={() => setColour(!colour)} aria-expanded={colour}>
+              <span className="rl-lab">Desk colour</span>
+              <i style={{ background: desk.on && desk.mode === 'solid' ? desk.color : undefined }} className={desk.on && desk.mode === 'cycle' ? 'cycle' : desk.on ? '' : 'off'} />
+              <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true" style={{ transform: colour ? 'rotate(180deg)' : undefined }}>
+                <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {colour && <DeskColorPicker />}
+          </div>
+          <div className="rl-day">
+            <label className="rl-row">
+              <span className="rl-lab">Daylight</span>
+              <input type="range" min={0} max={100} step={1} value={light.daylight} onChange={(e) => setRoomLight({ daylight: Number(e.target.value) })} aria-label="Daylight" />
+            </label>
+            <div className="rl-row">
+              <span className="rl-lab">Blinds</span>
+              <button className={`rl-switch rl-blinds${light.blinds ? ' on' : ''}`} onClick={() => setRoomLight({ blinds: !light.blinds })} role="switch" aria-checked={light.blinds} aria-label="Blinds closed">
+                <i />
+              </button>
+            </div>
           </div>
         </div>
       )}
