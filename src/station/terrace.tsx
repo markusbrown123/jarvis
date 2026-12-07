@@ -8,13 +8,14 @@ import { HOUSE, SHELF, wadeDepth } from './layout'
 import { poolSoundStep, poolSoundStop, poolSplash } from './poolsound'
 import { SKY } from './sky'
 import { useStation } from './stationStore'
-import { FIRE_BOWLS, LOUNGERS, PLANTERS, POOL_LAMPS, POST_H, POSTS, SIDE_TABLES, STOOLS } from './terraceplan'
+import { ChristmasLights } from './christmas'
+import { FIRE_BOWLS, LOUNGERS, PERGOLA, PLANTERS, POOL_LAMPS, POST_H, POSTS, SIDE_TABLES, STOOLS } from './terraceplan'
 
 /**
  * The terrace's furniture and lights, and the pool's: loungers on dark
  * platforms edged in blue LED like the garage's parking slots, towels, side
- * tables with a candle, stools at the bar, string lights on posts round the
- * rail, the pool's lamps and rim, and, on foot, rings spreading from your legs
+ * tables with a candle, stools at the bar under a slim pergola, posts round the
+ * rail for the Christmas lights (christmas.tsx), the pool's lamps and rim, and, on foot, rings spreading from your legs
  * in the shallows (poolsound.ts is the water you hear). Nothing here is a real
  * light: the scene's shaders would pay for each one, so every light is an
  * emissive part with a glow drawn round it, and all of them follow the night.
@@ -212,68 +213,45 @@ function Hearths() {
   )
 }
 
-// ---------------------------------------------------------------- string lights
+// ---------------------------------------------------------------- string-light posts and the pergola
 
-function StringLights() {
+/** A square bar from one point to another. */
+function bar(a: THREE.Vector3, b: THREE.Vector3, thick: number) {
+  const len = a.distanceTo(b)
+  const m = new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0))
+  m.setPosition(a.clone().add(b).multiplyScalar(0.5))
+  return new THREE.BoxGeometry(thick, thick, len).applyMatrix4(m)
+}
+
+/** The posts the string lights hang from (the lights themselves are christmas.tsx), and the bar's slim steel pergola between two of them. */
+function Posts() {
   const rig = useMemo(() => {
-    const A = new THREE.Vector3()
-    const B = new THREE.Vector3()
-    const bulbs: THREE.Vector3[] = []
-    const wire: number[] = []
-    for (let i = 0; i + 1 < POSTS.length; i++) {
-      A.set(POSTS[i].x, POST_H, POSTS[i].z)
-      B.set(POSTS[i + 1].x, POST_H, POSTS[i + 1].z)
-      const n = Math.max(4, Math.round(A.distanceTo(B) / 0.55))
-      const sag = 0.1 + 0.07 * A.distanceTo(B)
-      let prev = A.clone()
-      for (let k = 1; k <= n; k++) {
-        const t = k / n
-        const p = A.clone().lerp(B, t)
-        p.y -= sag * 4 * t * (1 - t)
-        wire.push(prev.x, prev.y, prev.z, p.x, p.y, p.z)
-        if (k < n) bulbs.push(p.clone().setY(p.y - 0.045))
-        prev = p
-      }
-    }
-    const posts = merge(POSTS.flatMap((p) => [cyl(0.022, 0.028, POST_H, at(p.x, POST_H / 2, p.z), 10), cyl(0.09, 0.1, 0.03, at(p.x, 0.015, p.z), 14), new THREE.SphereGeometry(0.04, 8, 6).translate(p.x, POST_H + 0.02, p.z)]))
-    const lines = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wire, 3))
-    const bulbGeo = new THREE.SphereGeometry(0.032, 8, 6)
-    const glowGeo = new THREE.BufferGeometry().setFromPoints(bulbs)
-    const mats = {
-      post: new THREE.MeshStandardMaterial({ color: '#16181c', metalness: 0.8, roughness: 0.35 }),
-      line: new THREE.LineBasicMaterial({ color: '#1a1c20' }),
-      bulb: new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false }),
-      glow: new THREE.PointsMaterial({ map: glowDot(), size: 0.62, sizeAttenuation: true, color: '#ffb866', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }),
-    }
-    const inst = new THREE.InstancedMesh(bulbGeo, mats.bulb, bulbs.length)
-    const m = new THREE.Matrix4()
-    bulbs.forEach((b, i) => inst.setMatrixAt(i, m.makeTranslation(b.x, b.y, b.z)))
-    inst.instanceMatrix.needsUpdate = true
-    return { posts, lines, bulbGeo, glowGeo, mats, inst, count: bulbs.length }
+    const post = (p: { x: number; z: number }) => [cyl(0.022, 0.028, POST_H, at(p.x, POST_H / 2, p.z), 10), cyl(0.09, 0.1, 0.03, at(p.x, 0.015, p.z), 14), new THREE.SphereGeometry(0.04, 8, 6).translate(p.x, POST_H + 0.02, p.z)]
+    const posts = merge(POSTS.flatMap(post))
+    const { lo, hi } = PERGOLA
+    const top = POST_H + 0.045
+    const v = (p: { x: number; z: number }) => new THREE.Vector3(p.x, top, p.z)
+    const frame = [
+      ...[lo.inner, hi.inner].flatMap((p) => [cyl(0.03, 0.036, POST_H, at(p.x, POST_H / 2, p.z), 12), cyl(0.1, 0.11, 0.03, at(p.x, 0.015, p.z), 16)]),
+      // The long beams run in from each outer post, the rafters across them.
+      bar(v(lo.inner), v(lo.outer), 0.07),
+      bar(v(hi.inner), v(hi.outer), 0.07),
+      ...[0, 0.17, 0.34, 0.5, 0.66, 0.83, 1].map((f) => bar(v(lo.inner).lerp(v(lo.outer), f).setY(top + 0.06), v(hi.inner).lerp(v(hi.outer), f).setY(top + 0.06), 0.045)),
+    ]
+    return { posts, frame: merge(frame), mat: new THREE.MeshStandardMaterial({ color: '#16181c', metalness: 0.8, roughness: 0.35 }) }
   }, [])
   useEffect(
     () => () => {
       rig.posts.dispose()
-      rig.lines.dispose()
-      rig.bulbGeo.dispose()
-      rig.glowGeo.dispose()
-      rig.inst.dispose()
-      Object.values(rig.mats).forEach((m) => m.dispose())
+      rig.frame.dispose()
+      rig.mat.dispose()
     },
     [rig],
   )
-  useFrame(({ clock }) => {
-    const d = dusk()
-    // Off by day (a pale bead); at night warm, with the faintest shimmer.
-    rig.mats.bulb.color.set('#bdb39f').lerp(new THREE.Color('#ffd9a0').multiplyScalar(1.9), d)
-    rig.mats.glow.opacity = d * (0.62 + 0.05 * Math.sin(clock.elapsedTime * 1.3))
-  })
   return (
     <group>
-      <mesh geometry={rig.posts} material={rig.mats.post} castShadow />
-      <lineSegments geometry={rig.lines} material={rig.mats.line} />
-      <primitive object={rig.inst} />
-      <points geometry={rig.glowGeo} material={rig.mats.glow} frustumCulled={false} renderOrder={4} />
+      <mesh geometry={rig.posts} material={rig.mat} castShadow />
+      <mesh geometry={rig.frame} material={rig.mat} castShadow />
     </group>
   )
 }
@@ -442,7 +420,8 @@ export function Terrace() {
     <>
       <Furniture />
       <Hearths />
-      <StringLights />
+      <Posts />
+      <ChristmasLights />
       <PoolLights />
       {walking && <Wading />}
     </>

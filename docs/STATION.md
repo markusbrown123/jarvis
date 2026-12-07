@@ -22,6 +22,7 @@ What is built, queued and missing on the Station's list (updated 2026-12-07). Ch
 | 4 | The eight garage vehicles | **Built (stand-in shapes)** | `public/garage/cars.json`: BMW M5 CS (grey), Koenigsegg CC850, Ferrari 812 Superfast (matte black), Range Rover Sport (matte black), Dodge Ram TRX (blue, black rims), Porsche 911 Turbo S (matte black), a custom 450 supermoto and a BMW M1000R. Drawn by the hall's own builder (`garagecars.tsx`), so the silhouettes are close, not scans. Colours not given: the CC850 is white, the supermoto orange, the M1000R white; change them in the file |
 | 5 | First-person hands | **Built** | `fphands.ts` hands are parented to what is held (`balcony.tsx` `MOUNT`): the left hand on the glass, the right on the cigarette and cart (a pinch), the bong's neck and the bottle's neck while pouring. Checked in test renders of every pose; the spots they take hold at are in the `MOUNT` table if a grip needs nudging |
 | 6 | Malibu house and pool | **Built earlier** | The pavilion on its cliff with the infinity pool and live water (`lair.tsx`), the estate, helipad and grounds (`estate.tsx`), the coast. Nothing added or duplicated |
+| 7 | Christmas lights on the terrace | **Built** | `christmas.tsx`: classic warm-white fairy and string lights (one bulb in about twenty-five a warm red or green, nothing else) in swags under the roof's lip with short drops, wound along the handrail, swagged between the string-light posts and up to the roof over the pool, hung as a canopy under a slim steel pergola over the bar table (new: `terraceplan.ts` `PERGOLA`, its two inner posts stop you walking through), and spiralled round the garden's trees and the planters. Each glow twinkles gently on its own slow phase (still under reduced motion); all of it is a wire, an instanced mesh and one points draw, follows the night and is dim and pale by day. There was no earlier Christmas code to restore: the only string lights before were the warm bulbs between the posts, which are now part of this |
 
 **A restart is needed** for items 1 and 2 (anything under `bridge/` only takes effect when JARVIS restarts): say "restart yourself".
 
@@ -194,6 +195,7 @@ In development, `window.__gl` reads the last frame's draw calls and triangles.
 | `camera.tsx` | Orbit controls, flights, cinematic drift |
 | `cinema.tsx`, `cinegrade.ts`, `clean.css` | Clean view's layout (`clean.css`); the film camera's shots and colour grade are kept but not driven by Clean |
 | `walk.tsx` | Walk mode: first-person movement, collisions, E and Q to use |
+| `terrace.tsx`, `terraceplan.ts`, `christmas.tsx` | The terrace's furniture, posts, pergola and pool lights; where it all stands (and what stops you); the Christmas lights |
 | `balcony.tsx`, `balconystate.ts` | The sliding glass door, the terrace bar table, the whiskey and the cigarette in hand and their smoke; what E and Q do there |
 | `cleantimer.tsx` | The Clean view's countdown timer |
 | `liquidglass.css`, `../ui/BeatDock.tsx` | The Liquid Glass look over the whole station; the Music pill and the no-sound prompt |

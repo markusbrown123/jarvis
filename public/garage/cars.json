@@ -1,14 +1,14 @@
 {
   "motto": "Never stop building",
   "cars": [
-    { "model": "sedan", "colour": "#6c7078", "pos": [-3.4, 6.5], "rotation": 0, "label": "BMW M5 CS — grey" },
-    { "model": "hyper", "colour": "#dfe3e8", "pos": [-3.4, 12.8], "rotation": 0, "label": "Koenigsegg CC850" },
-    { "model": "gt", "colour": "#0a0a0b", "finish": "matte", "pos": [-3.4, 19.1], "rotation": 0, "label": "Ferrari 812 Superfast — matte black" },
-    { "model": "suv", "colour": "#0c0c0d", "finish": "matte", "pos": [3.4, 6.5], "rotation": 0, "label": "Range Rover Sport — matte black" },
-    { "model": "pickup", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [3.4, 12.8], "rotation": 0, "label": "Dodge Ram TRX — blue, black rims" },
-    { "model": "coupe", "colour": "#0b0b0c", "finish": "matte", "pos": [3.4, 19.1], "rotation": 0, "label": "Porsche 911 Turbo S — matte black" },
-    { "model": "supermoto", "colour": "#e8591a", "pos": [-7.2, 8.6], "rotation": 24, "label": "Custom 450 supermoto" },
-    { "model": "naked", "colour": "#e9ecef", "pos": [-7.2, 12.2], "rotation": -24, "label": "BMW M1000R" },
+    { "model": "sedan", "colour": "#6c7078", "pos": [-5.85, 4.4], "rotation": 90, "label": "BMW M5 CS — grey" },
+    { "model": "hyper", "colour": "#dfe3e8", "pos": [-5.75, 8.1], "rotation": 90, "lift": 0.85, "label": "Koenigsegg CC850" },
+    { "model": "gt", "colour": "#0a0a0b", "finish": "matte", "pos": [-5.7, 11.8], "rotation": 90, "label": "Ferrari 812 Superfast — matte black" },
+    { "model": "coupe", "colour": "#0b0b0c", "finish": "matte", "pos": [-5.6, 15.5], "rotation": 90, "lift": 0.85, "label": "Porsche 911 Turbo S — matte black" },
+    { "model": "suv", "colour": "#0c0c0d", "finish": "matte", "pos": [5.8, 4.4], "rotation": -90, "label": "Range Rover Sport — matte black" },
+    { "model": "pickup", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [6.3, 8.1], "rotation": -90, "label": "Dodge Ram TRX — blue, black rims" },
+    { "model": "naked", "colour": "#e9ecef", "pos": [4.35, 11.8], "rotation": -90, "label": "BMW M1000R" },
+    { "model": "supermoto", "colour": "#e8591a", "pos": [3.5, 15.5], "rotation": -90, "label": "Custom 450 supermoto" },
     { "model": "tumbler", "colour": "#121418", "pos": [0, 22.2], "rotation": 180, "label": "Hero slot — the Tumbler" }
   ],
   "cases": [

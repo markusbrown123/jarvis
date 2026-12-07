@@ -259,7 +259,7 @@ export function makeZone(t: Record<SetName, TexSet>, envMap: THREE.Texture) {
             ? coated(null, { ...base, roughness: 0.66, metalness: 0.18, clearcoat: 0, env: 0.95 })
             : finish === 'satin'
               ? coated(null, { ...base, roughness: 0.42, metalness: 0.45, clearcoat: 0.4, env: 1.4 })
-              : coated(null, { ...base, roughness: 0.22, metalness: 0.62, env: 2.0 }),
+              : coated(null, { ...base, roughness: 0.15, metalness: 0.58, env: 2.5 }),
         )
         paintCache.set(k, m)
       }

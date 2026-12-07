@@ -135,6 +135,19 @@ const SPECS: Record<Exclude<(typeof BUILT_IN)[number], 'tumbler' | Bike>, Spec> 
   },
 }
 
+/** A car's side silhouette for the wall's blueprints: the body's top and underside, the glass roof, and the wheels, in metres along the car (tail to nose) and up. */
+export function sideProfile(kind: string) {
+  const spec = SPECS[kind as keyof typeof SPECS]
+  if (!spec) return null
+  const n = 60
+  const along = (u: number) => (u - 0.5) * spec.length
+  const top = Array.from({ length: n + 1 }, (_, i) => [along(i / n), at(spec.top, i / n)] as [number, number])
+  const bottom = Array.from({ length: n + 1 }, (_, i) => [along(i / n), at(spec.bottom, i / n)] as [number, number])
+  const g = spec.glass
+  const roof = Array.from({ length: n + 1 }, (_, i) => g.from + ((g.to - g.from) * i) / n).map((u) => [along(u), at(g.roof, u)] as [number, number])
+  return { length: spec.length, top, bottom, roof, wheels: [spec.wheel.front, spec.wheel.rear].map((z) => ({ z, r: spec.wheel.r })) }
+}
+
 type Detail = 0 | 1 | 2
 const STATIONS = [36, 60, 84] as const
 const RINGS = [20, 30, 42] as const
@@ -299,17 +312,25 @@ function wheel(parts: Record<'tyre' | 'rim' | 'brake' | 'caliper' | 'chrome', TH
   const barrel = new THREE.CylinderGeometry(ri, ri, w * 0.92, seg, 1, true).rotateZ(Math.PI / 2)
   parts.rim.push(placed(barrel, x, y, z))
   const face = x + side * (w / 2 - 0.035)
-  const spokes = detail === 0 ? 5 : 10
   const hub = new THREE.CylinderGeometry(ri * 0.2, ri * 0.2, 0.05, seg).rotateZ(Math.PI / 2)
   parts.chrome.push(placed(hub, face + side * 0.012, y, z))
   parts.rim.push(placed(new THREE.CylinderGeometry(ri * 0.96, ri * 0.96, 0.012, seg).rotateZ(Math.PI / 2), face - side * 0.04, y, z))
+  // Five twin spokes (a single blade each on Low), reaching from the hub to the lip, and five lug nuts round the hub.
+  const spokes = 5
   for (let k = 0; k < spokes; k++) {
     const a = (k / spokes) * Math.PI * 2
-    const len = ri * 0.86
-    const sp = new THREE.BoxGeometry(0.03, len, detail === 0 ? 0.07 : 0.045)
-    parts.rim.push(placed(sp, face, y + Math.cos(a) * len * 0.52, z + Math.sin(a) * len * 0.52, a, 0, 0))
+    const [r0, r1] = [ri * 0.2, ri * 0.97]
+    const mid = (r0 + r1) / 2
+    for (const d of detail === 0 ? [0] : [-0.1, 0.1]) {
+      const sp = new THREE.BoxGeometry(0.028, r1 - r0, detail === 0 ? 0.07 : 0.034)
+      parts.rim.push(placed(sp, face, y + Math.cos(a + d) * mid, z + Math.sin(a + d) * mid, a + d, 0, 0))
+    }
+    if (detail > 0) {
+      const lug = new THREE.CylinderGeometry(0.014, 0.014, 0.03, 6).rotateZ(Math.PI / 2)
+      parts.chrome.push(placed(lug, face + side * 0.02, y + Math.cos(a + 0.31) * ri * 0.3, z + Math.sin(a + 0.31) * ri * 0.3))
+    }
   }
-  parts.rim.push(placed(new THREE.TorusGeometry(ri * 0.98, 0.012, 6, seg * 2).rotateY(Math.PI / 2), face + side * 0.01, y, z))
+  parts.rim.push(placed(new THREE.TorusGeometry(ri * 0.985, 0.017, 6, seg * 2).rotateY(Math.PI / 2), face + side * 0.012, y, z))
   if (detail > 0) {
     parts.brake.push(placed(new THREE.CylinderGeometry(ri * 0.82, ri * 0.82, 0.022, seg).rotateZ(Math.PI / 2), x - side * 0.005, y, z))
     parts.caliper.push(placed(new THREE.BoxGeometry(0.07, ri * 0.38, ri * 0.55), x + side * 0.0, y + ri * 0.45, z + ri * 0.1))

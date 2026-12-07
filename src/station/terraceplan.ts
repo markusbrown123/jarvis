@@ -45,6 +45,19 @@ export const POSTS = (() => {
   return out
 })()
 
+/**
+ * A slim pergola over the bar table, between the two string-light posts that
+ * stand either side of it: those two are its outer corners, and two more posts
+ * a step in towards the pool are its inner ones.
+ */
+export const PERGOLA = (() => {
+  const tableDeg = (Math.atan2(-TABLE.z, TABLE.x) * 180) / Math.PI
+  const lo = POSTS.filter((p) => p.deg < tableDeg).sort((a, b) => b.deg - a.deg)[0]
+  const hi = POSTS.filter((p) => p.deg > tableDeg).sort((a, b) => a.deg - b.deg)[0]
+  const side = (outer: { x: number; z: number; deg: number }) => ({ outer, inner: { ...polar(outer.deg, HOUSE.rail - 0.55 - 1.4), deg: outer.deg } })
+  return { lo: side(lo), hi: side(hi), height: POST_H }
+})()
+
 /** Pool lamps sit in the water along both long edges and the shelf's step line. */
 export const POOL_LAMPS = (() => {
   const p = HOUSE.pool
@@ -68,4 +81,5 @@ export const TERRACE_SOLIDS: [number, number, number][] = [
   ...FIRE_BOWLS.map((f): [number, number, number] => [f.x, f.z, 0.5]),
   ...PLANTERS.map((q): [number, number, number] => [q.x, q.z, 0.5]),
   ...POSTS.map((p): [number, number, number] => [p.x, p.z, 0.08]),
+  ...[PERGOLA.lo.inner, PERGOLA.hi.inner].map((p): [number, number, number] => [p.x, p.z, 0.08]),
 ]

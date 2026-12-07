@@ -6,6 +6,7 @@ import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
 import { BENCH, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry, type GarageQuality } from './garage'
 import { Car, Suit } from './garagecars'
+import { Blueprints, Lifts, Neon } from './garagedress'
 import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehall'
 import { applyLevels, LIGHT, LV, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
 import { enableReflect, makePlanar } from './garagereflect'
@@ -861,6 +862,9 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       {data.cars.map((c, i) => (
         <Car key={i} entry={c} zone={zones.bay} glows={glows} probe={probes.probes.bay} detail={q.detail} />
       ))}
+      <Lifts cars={data.cars} zone={zones.bay} />
+      <Blueprints />
+      <Neon />
       <Holo glows={glows} level={q.holo} x={bx} z={bz} />
 
       <Ceiling probe={probes.probes.bay} />
