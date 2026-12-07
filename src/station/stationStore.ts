@@ -100,7 +100,9 @@ type StationStore = {
    * on Talk and Walk, so Command or Cinematic leaves it; Focus and it exclude each other.
    */
   clean: boolean
-  setClean: (on: boolean) => void
+  /** True while Clean was switched on by the AFK timer (not remembered across reloads). */
+  idleClean: boolean
+  setClean: (on: boolean, idle?: boolean) => void
   toggleClean: () => void
   toggleConnections: () => void
   fly: (v: View) => void
@@ -233,7 +235,8 @@ export const useStation = create<StationStore>((set, get) => ({
   },
   toggleFocus: () => get().setFocus(!get().focus),
   clean: savedClean() && !savedFocus(),
-  setClean: (on) => {
+  idleClean: false,
+  setClean: (on, idle = false) => {
     if (get().clean === on) return
     if (on) {
       // Walking stays as it is; anything else comes back to the chair.
@@ -244,8 +247,9 @@ export const useStation = create<StationStore>((set, get) => ({
         set({ focus: false })
       }
     }
-    saveClean(on)
-    set({ clean: on })
+    // The AFK timer's Clean is not remembered: a reload comes back to the normal view.
+    if (!idle) saveClean(on)
+    set({ clean: on, idleClean: on && idle })
   },
   toggleClean: () => get().setClean(!get().clean),
   walk: { hint: null, locked: false },

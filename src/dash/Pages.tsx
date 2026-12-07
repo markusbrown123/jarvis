@@ -4,6 +4,7 @@ import { ago, clock } from '../hub/format'
 import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
 import { setWindowHours, windowHours } from '../lib/chatmemory'
+import { AFK_CHOICES, afkLabel, afkSeconds, setAfkSeconds } from '../lib/afk'
 import { shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
 import { timingSummary, type Stat } from '../lib/metrics'
 import { Empty } from './shared'
@@ -189,6 +190,7 @@ export function Settings() {
   const micArmed = useStore((x) => x.micArmed)
   const controls = useStore((x) => x.controls)
   const [chatHours, setChatHours] = useState(windowHours)
+  const [afk, setAfk] = useState(afkSeconds)
   const t = timingSummary()
   const level = micLevel()
   const rb = s?.projects.roblox
@@ -225,6 +227,23 @@ export function Settings() {
               {[1, 2, 3, 4].map((h) => (
                 <option key={h} value={h}>
                   {h} {h === 1 ? 'hour' : 'hours'} — the chat and the unsent text come back after a reload if you were last here within this long
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Go Clean after idle</span>
+            <select
+              className="input"
+              value={afk}
+              onChange={(e) => {
+                setAfkSeconds(Number(e.target.value))
+                setAfk(afkSeconds())
+              }}
+            >
+              {AFK_CHOICES.map((n) => (
+                <option key={n} value={n}>
+                  {afkLabel(n)} — the station turns Clean by itself after this long with no movement, key or voice
                 </option>
               ))}
             </select>

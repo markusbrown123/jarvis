@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
 import { useStore, sourceLabel } from '../store'
+import { afkSeconds } from '../lib/afk'
 import { setAmbientLevel, startAmbient, toggleAmbientMuted, useAmbient } from '../lib/ambient'
 import { setVoiceLevel, toggleVoiceMuted, useVoiceVolume } from '../lib/voicevolume'
 import { ago, clock, until } from '../hub/format'
@@ -687,6 +688,43 @@ export function Station() {
   // The panels are a HUD over the room. (Placed inside the 3D scene they
   // blank the frame once the reflective floor is on.)
   return (
+  // AFK: after the Settings idle time (default 45 s) at the desk with no pointer, key, touch, wheel or voice activity the view
+  // turns Clean; it holds off while JARVIS is speaking, working or waiting on you. Any input, a voice turn or Walk brings the
+  // normal view back. Never touches the microphone or speech.
+  useEffect(() => {
+    let timer = 0
+    const arm = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const st = useStation.getState()
+        const app = useStore.getState()
+        const busy = app.phase !== 'dormant' || app.surveys.length > 0 || st.needsOpen || useHub.getState().code.sessions.some((x) => x.state === 'approval')
+        if (busy || st.clean || st.focus || st.intro !== 'done' || st.screen || st.mode !== 'talk') return arm()
+        st.setClean(true, true)
+      }, afkSeconds() * 1000)
+    }
+    const wake = () => {
+      const st = useStation.getState()
+      if (st.idleClean) st.setClean(false)
+      arm()
+    }
+    const events = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel'] as const
+    for (const n of events) window.addEventListener(n, wake, { passive: true })
+    const offStation = useStation.subscribe((s, prev) => {
+      if (s.idleClean && s.mode !== 'talk') s.setClean(false)
+      if (s.mode !== prev.mode || s.focus !== prev.focus || s.needsOpen !== prev.needsOpen) arm()
+    })
+    const offApp = useStore.subscribe((s, prev) => {
+      if (s.phase !== prev.phase || s.surveys.length > prev.surveys.length) wake()
+    })
+    arm()
+    return () => {
+      window.clearTimeout(timer)
+      for (const n of events) window.removeEventListener(n, wake)
+      offStation()
+      offApp()
+    }
+  }, [])
     <div className={`station is-${mode}${focus ? ' is-focus' : ''}${clean ? ' is-clean' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
       <ModelSync />
       <StationScene graphics={graphics} />
