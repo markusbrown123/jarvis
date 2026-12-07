@@ -249,6 +249,8 @@ export type VoiceControls = {
   setMicArmed: (on: boolean) => void
   /** Send a typed message as a turn. */
   sendText: (text: string) => void
+  /** Cut his voice and send a typed message now, rather than after he has finished. */
+  sendNow: (text: string) => void
 }
 
 const noop = () => {}
@@ -259,6 +261,7 @@ const NO_CONTROLS: VoiceControls = {
   startTalking: noop,
   setMicArmed: noop,
   sendText: noop,
+  sendNow: noop,
 }
 
 /**

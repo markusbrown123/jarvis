@@ -460,7 +460,7 @@ function TalkPanel() {
               </p>
             )}
           </div>
-          <Composer onSend={(t) => c.sendText(t)} offline={phase === 'offline'} />
+          <Composer onSend={(t) => c.sendText(t)} onSendNow={(t) => c.sendNow(t)} offline={phase === 'offline'} />
         </>
       )}
     </section>

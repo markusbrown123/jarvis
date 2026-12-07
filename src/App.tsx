@@ -38,6 +38,7 @@ import {
 import { startAnalyser, micLevel, releaseMic } from './lib/audio'
 import { recordTurn, type TurnTiming } from './lib/metrics'
 import { createRemoteTurns, isTalking } from './lib/remote'
+import { planSendNow } from './lib/sendnow'
 import { probeCapabilities } from './lib/capabilities'
 import { env } from './config'
 
@@ -113,7 +114,7 @@ export default function App() {
    */
   const turn = useRef(0)
   /** The request in flight, so a continuation can be joined to it. */
-  const inflight = useRef<{ text: string; spokeAt: number; tools: boolean } | null>(null)
+  const inflight = useRef<{ text: string; spokeAt: number; tools: boolean; answered: boolean } | null>(null)
   /** Turns Markus started on this page and still waiting on the bridge, whether or not they were stood down. */
   const asking = useRef(0)
   /** A request abandoned while it was being prepared, waiting for the rest of
@@ -214,7 +215,7 @@ export default function App() {
       done: 0,
       source,
     }
-    const job = { text: said, spokeAt: 0, tools: false }
+    const job = { text: said, spokeAt: 0, tools: false, answered: false }
     inflight.current = job
 
     clearIdle()
@@ -282,6 +283,7 @@ export default function App() {
           }
         },
       })
+      job.answered = true
 
       // A reply that came back whole, with nothing streamed, still goes in the transcript.
       if (!started && text) store.getState().pushTurn({ id: turnId, role: 'jarvis', text })
@@ -615,6 +617,21 @@ export default function App() {
     }
     abandonReply()
     void respond(said, 'typed')
+  }
+
+  /** Cut his voice (this page's audio only) and send the message. While the answer is still arriving it goes the moment that ends, so the agent is never stopped. */
+  const sendNow = (text: string) => {
+    const open = inflight.current ? !inflight.current.answered : talking()
+    const plan = planSendNow(text, typedNext.current, open)
+    if (!plan) return
+    carry.current = null
+    silence()
+    if (!plan.now) {
+      typedNext.current = plan.text
+      return
+    }
+    typedNext.current = null
+    void respond(plan.text, 'typed')
   }
 
   const onPartial = (text: string) => {
@@ -990,6 +1007,7 @@ export default function App() {
       startTalking,
       setMicArmed: (on) => void setMicArmed(on),
       sendText,
+      sendNow,
     })
 
     store.getState().setPhase('dormant')

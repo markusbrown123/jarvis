@@ -471,7 +471,11 @@ says whether it's held.
   the Stop button or `Esc` cuts him off. Keystrokes (Space, V, T and the rest),
   typing in the text box, keyboard or room noise, loud audio on the mic and the
   echo of his own voice never do. A message typed while he talks is sent when
-  he stops. `M` still mutes the mic, and typing works while muted.
+  he stops (the round arrow). **Send now**, next to the text box and live only
+  while he is speaking — or Enter, then — cuts his voice on this page at once and
+  sends the message as a normal turn (`lib/sendnow.ts`); his reply stays in the
+  chat. It never stops the agent: if the answer is still arriving, the message
+  goes the moment it ends. `M` still mutes the mic, and typing works while muted.
 - The built-in Mac microphone is preferred over an iPhone or AirPods.
 - Settings → Voice shows median/p95 from this browser's own turns.
 

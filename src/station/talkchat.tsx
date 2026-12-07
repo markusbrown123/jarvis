@@ -300,14 +300,21 @@ export function SurveyCards() {
 
 /* --------------------------------------------------------------- composer */
 
-export function Composer({ onSend, offline }: { onSend: (t: string) => void; offline: boolean }): ReactNode {
+export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) => void; onSendNow: (t: string) => void; offline: boolean }): ReactNode {
   const [text, setText] = useState('')
   const muted = useStore((s) => !s.micArmed)
+  const speaking = useStore((s) => s.phase === 'speaking')
   const area = useRef<HTMLTextAreaElement>(null)
   const submit = () => {
     const t = text.trim()
     if (!t || offline) return
     onSend(t)
+    setText('')
+  }
+  const sendNow = () => {
+    const t = text.trim()
+    if (!t || offline || !speaking) return
+    onSendNow(t)
     setText('')
   }
   useEffect(() => {
@@ -319,7 +326,8 @@ export function Composer({ onSend, offline }: { onSend: (t: string) => void; off
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
-      submit()
+      if (speaking) sendNow()
+      else submit()
     }
   }
   return (
@@ -351,6 +359,9 @@ export function Composer({ onSend, offline }: { onSend: (t: string) => void; off
           disabled={offline}
           enterKeyHint="send"
         />
+        <button type="button" className="tc-sendnow" disabled={!text.trim() || offline || !speaking} onClick={sendNow} title="Stop his voice and send this now">
+          Send now
+        </button>
         <button type="submit" className="tc-send" disabled={!text.trim() || offline} aria-label="Send">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" />
