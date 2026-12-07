@@ -1,28 +1,53 @@
-# Public portfolio site: design mockups
+# Automaton studio site: design mockups
 
-Static HTML/CSS mockups. They are not published or deployed. Open `index.html` in a browser; it needs no server and loads nothing from the network.
+This is a redesign concept for automaton.llc, the site that sells to clients. It is static HTML, CSS and JS with no libraries, and it is not published or deployed. To view it, open `index.html` in a browser. No server is needed.
 
-| Page | File | Screenshots |
-|---|---|---|
-| Home | `index.html` | `shots/home-1440.png`, `shots/home-390.png` |
-| Project index | `work.html` | `shots/work-1440.png`, `shots/work-390.png` |
-| Case study (The Station) | `work/station.html` | `shots/case-study-1440.png`, `shots/case-study-390.png` |
-| Contact / inquiry | `contact.html` | `shots/contact-1440.png`, `shots/contact-390.png` |
+| Page | File |
+|---|---|
+| Home | `index.html` |
+| Project index | `work.html` |
+| Case study (Aurelle Tower explorer) | `work/aurelle.html` |
+| Book a call | `contact.html` |
 
-The path to an inquiry: Home → "See how I build" or the case-study card → The Station → "Start an inquiry" → Contact. Every page also has Contact in the header and a CTA band before the footer.
+**Path to an inquiry.** From Home, either "See the work" or the Aurelle card leads to the case study, then "Book a call" leads to Contact, with the package preselected. A Book a call button is also in the header and on every page's closing section.
 
-**Identity.** It uses the desk console's palette and type from `src/station/monitors.tsx` (commit f943a88): warm dark metal `#1b1916`→`#0f0e0c`, frame `#3a342c`, ink `#efe8dc`, amber `#d9a25b`, with Barlow Condensed, Barlow and IBM Plex Mono. Panels have the same bezel and mono title strip as the monitors. The fonts in `fonts/` are copies of the app's @fontsource files. Images come from `../station-art/*.jpg` and are not copied.
+## Before every screenshot or commit
 
-**Content.** Everything on the pages comes from the repo: the offers from `bases/sites/TIERS.md` and `PACKAGES.md`, the process ("payment only after they approve the preview", "Markus makes every contact himself"), and the Station from `docs/STATION.md` and f943a88. There are no invented clients, numbers or testimonials. Demos and samples carry the label "fictional".
+```bash
+node docs/website/check.mjs --shots
+```
 
-## Placeholders (dashed amber boxes) for Markus to fill
-- **Prices** for the three offers. There are two ladders on file: TIERS.md (Dec 6) says about $300, $500–1,500 and $1,000–5,000+, while TRACKER.md (Dec 7) says 1200, 3500 and 7500. Pick one before publishing.
-- Public email, phone, Cal.com link, and a reply time you can promise.
-- Screenshots: the Aurelle explorer demo and the Harbor Line sample site.
-- The walkthrough entry: its listing name and a still, shown only with the agent's OK.
-- A Tower render (`docs/tower/` does not exist yet).
-- A desk-console render for the case study.
-- The case study's "What it changed", in Markus's own words.
-- Whether to show the private Station publicly at all, and how much of it.
+It fails before taking any screenshot if any of these is true:
+- **Private material appears:** Ridge Rd, Furman St, `bases/realestate`, the Station or `station-art`. Those are Markus's own homes and his private room, and they never go on this site.
+- **A project is unlabelled,** or something is labelled "client work" with no approved client listed in `check.mjs`.
+- **A price is off the ladder in `kit/sites/automaton.mjs`.** The ladder is $1,200 + $79/mo, $3,500 + $149/mo and $7,500 + $299/mo.
+- **A local link, image or video path is broken.**
+- **A real-browser check fails** at 1440 or 390 wide: console errors, horizontal overflow, an image that failed to load, or a font that failed to load.
 
-Screenshots: Playwright with Chromium, full page, at 1440×900 and 390×844 (@2x). No horizontal overflow and no console or request errors on any page.
+Full-page screenshots go to `shots/<page>-<1440|390>.png`. They are taken with reduced motion, so the whole layout shows.
+
+## Media (`media/`, rebuilt by `build-media.sh`; the .mp4 films are git-ignored, so run it once after a fresh checkout)
+Everything here is fictional and labelled on the page:
+- **Aurelle Tower renders and the 16-second hero film** (slow push-ins on the renders). These are AI-generated concept images of a fictional building, and the case study says so.
+- **Screen recordings of our own builds** (`record.mjs`): the Aurelle explorer and the Palmetto & Pine and Brightwater sample sites. The recordings come from `bases/sites`, served from disk through Playwright, with no server and no network.
+- **Sample trade-site screenshots** from `bases/sites/out/premium-samples`. They are shown in a browser frame so they don't get cropped.
+
+## Effects (`fx.js`)
+Every effect switches off under reduced motion or when JS fails, and the page then shows its plain layout:
+- A preloader that draws the logo, shown once per visit.
+- A pinned film hero: the video shrinks into a framed card as you scroll, and the wordmark rises letter by letter.
+- A statement whose words light up as you read.
+- A pinned package scene: a step rail with a progress bar, each image wiping in, and the copy swapping.
+- A marquee and a horizontal pinned work gallery, with video previews that play on hover and a cursor label.
+- Parallax figures and a case-study film that grows to full width.
+- On the project index, an image that follows the cursor, plus filters.
+- A header that hides as you scroll down, a scroll progress bar, and buttons that lean toward the cursor.
+
+On phones, the pinned scenes become stacked sections and the gallery becomes a native swipe row.
+
+## Placeholders (dashed amber boxes)
+- **Client work:** there isn't any to show yet. Once a client agrees, add their slug to `CLIENTS` in `check.mjs`.
+- **Case studies:** Brightwater, Tallpine and Palmetto & Pine don't have one yet.
+- **Booking:** the Cal.com link, once the account exists.
+
+Type: Big Shoulders Display, Bodoni Moda, Geist and IBM Plex Mono, all OFL and self-hosted in `fonts/`. Logo: an "A" drawn as a tower with one lit window (inline SVG).

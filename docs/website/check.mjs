@@ -1,0 +1,88 @@
+// Gate for the Automaton site mockups. Run before any screenshot or commit:
+//   node docs/website/check.mjs          static checks + browser checks
+//   node docs/website/check.mjs --shots  ...then, only if everything passed, the screenshots
+// Exits 1 on the first failing group, so nothing is screenshotted or committed on a bad build.
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { join, dirname, extname, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
+
+const root = dirname(fileURLToPath(import.meta.url))
+const fails = []
+const fail = (m) => fails.push(m)
+const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return n.startsWith('.') || n === 'shots' ? [] : statSync(p).isDirectory() ? walk(p) : [p] })
+const files = walk(root)
+const pages = files.filter((f) => f.endsWith('.html'))
+const text = files.filter((f) => ['.html', '.css', '.js', '.sh'].includes(extname(f)) || f.endsWith('record.mjs'))
+
+/* 1. Private material never goes on the public site.
+      Ridge Rd and Furman St are Markus's own properties; docs/station-art is his private room. */
+const BANNED = [/ridge[\s_-]?rd/i, /\bridge[-_]/i,/furman/i, /station-art/i, /bases\/realestate/i, /penfield/i, /demo-001/i, /\bthe station\b/i]
+for (const f of text) {
+  const s = readFileSync(f, 'utf8')
+  for (const re of BANNED) if (re.test(s) && !(f.endsWith('build-media.sh') && /Never point this at/.test(s.split('\n').find((l) => re.test(l)) || ''))) fail(`private material: ${relative(root, f)} matches ${re}`)
+}
+for (const f of files.filter((f) => f.includes('/media/'))) for (const re of BANNED) if (re.test(f)) fail(`private media file: ${relative(root, f)}`)
+
+/* 2. Every project is labelled, and "client work" needs a real, approved client. */
+const CLIENTS = [] // add a client's slug here only once Markus confirms they are a client and agreed to be shown
+for (const f of pages) {
+  const s = readFileSync(f, 'utf8')
+  const cards = [...s.matchAll(/<(a|li|div)[^>]*class="(wk|pk-img[^"]*)"[^>]*>[\s\S]*?(?=<(?:a|li|div)[^>]*class="(?:wk|pk-img)|<\/div>\s*<\/div>\s*<\/section>|$)/g)]
+  for (const c of cards) if (!/class="[^"]*badge (demo|sample|client)/.test(c[0])) fail(`unlabelled project card in ${relative(root, f)}: ${c[0].slice(0, 80)}…`)
+  for (const li of s.matchAll(/<li data-f[^>]*>[\s\S]*?<\/li>/g)) if (!/badge (demo|sample|client)/.test(li[0])) fail(`unlabelled index row in ${relative(root, f)}`)
+  for (const m of s.matchAll(/badge client[^>]*>([^<]*)/g)) if (!CLIENTS.length) fail(`"client work" label in ${relative(root, f)} but no approved clients are listed in check.mjs`)
+}
+
+/* 3. Prices match the ladder on file (kit/sites/automaton.mjs). */
+const PRICES = new Set(['$0', '$1,200', '$3,500', '$7,500', '$79', '$149', '$299'])
+for (const f of pages) for (const m of readFileSync(f, 'utf8').matchAll(/\$[\d,]+/g)) if (!PRICES.has(m[0])) fail(`unknown price ${m[0]} in ${relative(root, f)}`)
+
+/* 4. Every local link and source resolves. */
+for (const f of pages) {
+  const s = readFileSync(f, 'utf8')
+  for (const m of s.matchAll(/(?:href|src|poster)="([^"#?]+)[^"]*"/g)) {
+    const u = m[1]
+    if (/^(https?:|mailto:|tel:|data:)/.test(u)) continue
+    if (!existsSync(join(dirname(f), u))) fail(`broken path in ${relative(root, f)}: ${u}`)
+  }
+}
+
+if (fails.length) { console.error('STATIC CHECKS FAILED\n- ' + fails.join('\n- ')); process.exit(1) }
+console.log(`static: ok (${pages.length} pages, ${files.length} files)`)
+
+/* 5. In a real browser at both widths: no errors, no overflow, every image and video loads. */
+const require = createRequire(join(homedir(), 'premium-client-redesigns/package.json'))
+const { chromium } = require('playwright')
+const b = await chromium.launch()
+const shots = process.argv.includes('--shots')
+const names = { 'index.html': 'home', 'work.html': 'work', 'work/aurelle.html': 'case-study', 'contact.html': 'contact' }
+for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w === 390 ? 2 : 1, reducedMotion: shots ? 'reduce' : 'no-preference' })
+  const p = await ctx.newPage()
+  const errs = []
+  p.on('console', (m) => m.type() === 'error' && errs.push(m.text()))
+  p.on('pageerror', (e) => errs.push(e.message))
+  for (const rel of Object.keys(names)) {
+    errs.length = 0
+    await p.goto('file://' + join(root, rel))
+    await p.evaluate(() => document.fonts.ready)
+    await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 50)) } scrollTo(0, 0) })
+    await p.waitForTimeout(600)
+    const r = await p.evaluate(() => ({
+      over: document.documentElement.scrollWidth - innerWidth,
+      badImg: [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src')),
+      fonts: [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family),
+    }))
+    if (r.over > 0) fail(`${tag} ${rel}: ${r.over}px horizontal overflow`)
+    if (r.badImg.length) fail(`${tag} ${rel}: images failed ${r.badImg.join(', ')}`)
+    if (r.fonts.length) fail(`${tag} ${rel}: fonts failed ${r.fonts.join(', ')}`)
+    errs.forEach((e) => fail(`${tag} ${rel}: console ${e}`))
+    if (shots && !fails.length) await p.screenshot({ path: join(root, 'shots', `${names[rel]}-${tag}.png`), fullPage: true })
+  }
+  await ctx.close()
+}
+await b.close()
+if (fails.length) { console.error('BROWSER CHECKS FAILED\n- ' + fails.join('\n- ')); process.exit(1) }
+console.log(`browser: ok (4 pages × 1440 and 390)${shots ? ', screenshots written to shots/' : ''}`)

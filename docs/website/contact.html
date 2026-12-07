@@ -3,94 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start an inquiry — Markus Brown</title>
+<title>Book a call — Automaton</title>
+<script>(function(){var r=document.documentElement;r.classList.add('fx');if(matchMedia('(prefers-reduced-motion: reduce)').matches)r.classList.add('still')})()</script>
 <link rel="stylesheet" href="site.css">
+<script src="fx.js" defer></script>
 </head>
 <body>
-<div class="mock-bar">DESIGN MOCKUP — not published. The form is not wired to anything.</div>
+<div class="progress" aria-hidden="true"></div>
+<p class="mock">Design mockup · form not wired</p>
 
-<header class="top">
+<header class="hdr">
   <div class="wrap">
-    <a class="brand" href="index.html"><i aria-hidden="true"></i>Markus Brown</a>
-    <nav class="nav" aria-label="Main">
+    <a class="logo" href="index.html" aria-label="Automaton, home">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="currentColor" stroke-width="2.6"/><rect x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg>
+      <span>Automaton</span>
+    </a>
+    <nav aria-label="Main">
       <a href="work.html">Work</a>
-      <a class="hide-sm" href="index.html#offers">Services</a>
+      <a href="index.html#packages">Packages</a>
+      <a href="index.html#process">Process</a>
       <a href="contact.html" aria-current="page">Contact</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <div class="page-head">
+  <div class="ph-head">
     <div class="wrap">
-      <p class="label">Contact</p>
-      <h1>Start an inquiry</h1>
-      <p class="lede">Tell me what you have and where it is. I read every inquiry and reply myself.</p>
+      <div class="eyebrow mono dim"><span>Contact</span><span>Reply within one business day</span></div>
+      <h1 class="lines"><span class="ln"><span>Book a call</span></span></h1>
+      <p class="lead" data-rv>Tell us about the business. We'll talk through what it needs from its website and which package fits, then tell you what comes next.</p>
     </div>
   </div>
 
-  <div class="wrap contact">
-    <form class="panel" action="#" onsubmit="return false">
-      <div class="panel-head"><span class="label">New inquiry</span><span class="label">Takes about two minutes</span></div>
-      <div class="panel-body">
-        <fieldset>
-          <legend>What do you need?</legend>
-          <div class="choices">
-            <label class="choice"><input type="radio" name="need" value="site" checked><span>A website<small>For a trade or local business</small></span></label>
-            <label class="choice"><input type="radio" name="need" value="walkthrough"><span>A listing walkthrough<small>Video from your listing photos</small></span></label>
-            <label class="choice"><input type="radio" name="need" value="explorer"><span>A property explorer<small>A building as a website</small></span></label>
-            <label class="choice"><input type="radio" name="need" value="other"><span>Something else<small>Tell me below</small></span></label>
-          </div>
-        </fieldset>
-        <div class="two">
-          <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name"></div>
-          <div class="field"><label for="biz">Business or listing</label><input id="biz" name="business" autocomplete="organization"></div>
+  <div class="wrap ct">
+    <form class="form" action="#" onsubmit="return false" data-rv>
+      <fieldset class="q">
+        <legend>What are you looking for?</legend>
+        <div class="pills">
+          <label class="pill"><input type="radio" name="package" value="launch" checked><span>A website <small>Launch</small></span></label>
+          <label class="pill"><input type="radio" name="package" value="premium"><span>Site + walkthrough videos <small>Premium</small></span></label>
+          <label class="pill"><input type="radio" name="package" value="signature"><span>Real estate or a building <small>Signature</small></span></label>
+          <label class="pill"><input type="radio" name="package" value="unsure"><span>Not sure yet</span></label>
         </div>
-        <div class="two">
-          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email"></div>
-          <div class="field"><label for="phone">Phone <span class="muted">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
-        </div>
-        <div class="field">
-          <label for="where">Town and state</label>
-          <input id="where" name="where" autocomplete="address-level2">
-          <span class="hint">So the site or walkthrough is made for where you actually are.</span>
-        </div>
-        <div class="field">
-          <label for="msg">What are you working on?</label>
-          <textarea id="msg" name="message"></textarea>
-          <span class="hint">A link to your listing or Google profile helps.</span>
-        </div>
-        <div class="form-foot">
-          <span class="muted" style="font-size:14px">Nothing is charged until you approve a preview.</span>
-          <button class="btn btn-primary btn-block-sm" type="submit">Send inquiry <span class="arr" aria-hidden="true">→</span></button>
-        </div>
+      </fieldset>
+      <div class="two">
+        <div class="fl"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" placeholder="First and last"></div>
+        <div class="fl"><label for="biz">Business</label><input id="biz" name="business" autocomplete="organization" placeholder="Business name"></div>
+      </div>
+      <div class="two">
+        <div class="fl"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@business.com"></div>
+        <div class="fl"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-0100"></div>
+      </div>
+      <div class="fl">
+        <label for="site">Current website or Google profile</label>
+        <input id="site" name="site" inputmode="url" placeholder="Link, if you have one">
+        <span class="hint">It helps to have these to hand for the call.</span>
+      </div>
+      <div class="fl"><label for="msg">Anything else</label><textarea id="msg" name="message" placeholder="Your trade, your town, what isn't working now"></textarea></div>
+      <div class="form-foot">
+        <button class="btn btn-amber mag" type="submit">Send <span class="ar" aria-hidden="true">→</span></button>
+        <p>Nothing is charged until you approve a preview.</p>
       </div>
     </form>
 
-    <div class="next-steps">
-      <p class="label" style="margin-bottom:6px">What happens next</p>
+    <aside class="side-card" data-rv style="--d:.1s">
+      <h3>What happens next</h3>
       <ol>
-        <li><strong>I reply myself</strong>Not a bot and not a sequence. <span class="ph">PLACEHOLDER — reply time Markus can promise</span></li>
-        <li><strong>A short call</strong>About what you have, what you need, and what it would cost.</li>
-        <li><strong>A working preview</strong>Built from what your business or listing already shows. Change anything.</li>
-        <li><strong>Approve, then pay</strong>It goes live on your domain after you approve it.</li>
+        <li><div><b>We reply</b>Within one business day.</div></li>
+        <li><div><b>A short call</b>What the business needs, and which package fits.</div></li>
+        <li><div><b>Your preview</b>Usually ready to review 12 to 24 hours after the survey.</div></li>
+        <li><div><b>Approve, then pay</b>Live the same day. Unlimited revisions until then.</div></li>
       </ol>
       <div class="direct">
-        <p class="label" style="margin:12px 0 0">Or directly</p>
-        <div><span class="label">Email</span><span class="ph">PLACEHOLDER — public email</span></div>
-        <div><span class="label">Phone</span><span class="ph">PLACEHOLDER — public number</span></div>
-        <div><span class="label">Book a call</span><span class="ph">PLACEHOLDER — Cal.com link</span></div>
+        <span class="mono dim" style="margin-bottom:8px">Or directly</span>
+        <a href="tel:+18623253923">(862) 325-3923</a>
+        <a href="mailto:support@automaton.llc">support@automaton.llc</a>
+        <span class="ph" style="margin-top:14px;justify-self:start">PLACEHOLDER — Cal.com booking link once the account exists</span>
       </div>
-    </div>
+    </aside>
   </div>
 </main>
 
-<footer>
+<footer class="ftr">
   <div class="wrap">
-    <span class="neon">Never stop building</span>
-    <nav class="nav" aria-label="Footer"><a href="work.html">Work</a><a href="contact.html">Contact</a></nav>
-    <span class="label">© 2026 Markus Brown</span>
+    <div class="top">
+      <div>
+        <a class="logo" href="index.html" aria-label="Automaton, home"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="currentColor" stroke-width="2.6"/><rect x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg><span>Automaton</span></a>
+        <p>Premium websites for trades and real estate, with the selling built in.</p>
+      </div>
+      <div><h4>Site</h4><ul><li><a href="work.html">Work</a></li><li><a href="index.html#packages">Packages</a></li><li><a href="index.html#process">Process</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h4>Packages</h4><ul><li><a href="contact.html?package=launch">Launch</a></li><li><a href="contact.html?package=premium">Premium</a></li><li><a href="contact.html?package=signature">Signature</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li><a href="tel:+18623253923">(862) 325-3923</a></li><li><a href="mailto:support@automaton.llc">support@automaton.llc</a></li></ul></div>
+    </div>
+    <div class="sig" aria-hidden="true"><span>A</span><span>u</span><span>t</span><span>o</span><span>m</span><span>a</span><span>t</span><span>o</span><span>n</span></div>
+    <div class="base mono"><span>© 2026 Automaton</span><span>automaton.llc</span></div>
   </div>
 </footer>
+<script>
+  // Preselect the package a CTA linked to (?package=premium)
+  var p = new URLSearchParams(location.search).get('package'); if (p) { var r = document.querySelector('input[name=package][value="' + p + '"]'); if (r) r.checked = true }
+</script>
 </body>
 </html>

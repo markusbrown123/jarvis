@@ -3,151 +3,232 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Markus Brown — websites, walkthroughs, property explorers</title>
-<meta name="description" content="Websites for local trades, walkthrough videos for agents, and explorable sites for buildings. You see a working preview before you pay.">
+<title>Automaton — websites that get local businesses found, booked and followed up</title>
+<meta name="description" content="Premium websites for trades and real estate, with a booking assistant, walkthrough videos and building explorers. Nothing is charged until you approve the preview.">
+<script>(function(){var r=document.documentElement;r.classList.add('fx');if(matchMedia('(prefers-reduced-motion: reduce)').matches)r.classList.add('still');else if(!sessionStorage.getItem('am-seen'))r.classList.add('loading')})()</script>
 <link rel="stylesheet" href="site.css">
+<script src="fx.js" defer></script>
 </head>
 <body>
-<div class="mock-bar">DESIGN MOCKUP — not published. Dashed amber boxes are placeholders that still need Markus's real content.</div>
+<div class="loader" aria-hidden="true">
+  <div class="in">
+    <svg viewBox="0 0 40 40" fill="none"><path class="stroke" d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="#ece6da" stroke-width="2.4" stroke-linejoin="miter"/><rect class="win" x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg>
+    <span class="count">000</span>
+  </div>
+</div>
+<div class="progress" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"></div>
+<p class="mock">Design mockup · not published</p>
 
-<header class="top">
+<header class="hdr">
   <div class="wrap">
-    <a class="brand" href="index.html"><i aria-hidden="true"></i>Markus Brown</a>
-    <nav class="nav" aria-label="Main">
+    <a class="logo" href="index.html" aria-label="Automaton, home">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="currentColor" stroke-width="2.6"/><rect x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg>
+      <span>Automaton</span>
+    </a>
+    <nav aria-label="Main">
       <a href="work.html">Work</a>
-      <a class="hide-sm" href="index.html#offers">Services</a>
+      <a href="#packages">Packages</a>
+      <a href="#process">Process</a>
       <a href="contact.html">Contact</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="contact.html">Start an inquiry</a>
+    <a class="btn btn-amber mag" href="contact.html">Book a call <span class="ar" aria-hidden="true">→</span></a>
   </div>
 </header>
 
 <main>
-  <div class="hero">
-    <img src="../station-art/portal.jpg" alt="The Station, a 3D build by Markus: a marble gallery with two easels opening onto a lit garage under a NEVER STOP BUILDING sign" width="1440" height="900">
-    <div class="wrap">
-      <p class="label"><b>●</b> Web builds · walkthroughs · explorers</p>
-      <h1>Sites that are made, not stamped.</h1>
-      <p class="lede">I build websites for local trades, walkthrough videos for agents, and explorable sites for whole buildings. You see a working preview before you pay anything.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="work/station.html">See how I build <span class="arr" aria-hidden="true">→</span></a>
-        <a class="btn" href="contact.html">Start an inquiry</a>
+  <!-- 1. Pinned film hero: the walkthrough plays full screen, then shrinks into a frame -->
+  <section class="hero-run" aria-label="Introduction">
+    <div class="hero-stage">
+      <div class="hero-media">
+        <video autoplay muted loop playsinline poster="media/aurelle-hero.jpg">
+          <source src="media/aurelle-film-9x16.mp4" type="video/mp4" media="(max-aspect-ratio: 4/5)">
+          <source src="media/aurelle-film.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="hero-caption mono">
+        <span class="live">Now playing</span>
+        <span class="badge demo">Aurelle Tower · demo · fictional building</span>
+      </div>
+      <div class="hero-copy">
+        <div class="wrap">
+          <div class="hero-top">
+            <p><strong>Websites that get local businesses found, booked and followed up.</strong> Built for your trade and your town, with an assistant that books calls into your calendar. Nothing is charged until you approve the preview.</p>
+            <div class="actions">
+              <a class="btn btn-amber mag" href="contact.html">Book a call <span class="ar" aria-hidden="true">→</span></a>
+              <a class="btn btn-ghost" href="work/aurelle.html">See the work</a>
+            </div>
+          </div>
+          <h1 class="wordmark" data-chars>Automaton</h1>
+        </div>
+      </div>
+      <div class="hero-after">
+        <p>That tower doesn't exist. We built it, its film and its explorer to show what a Signature site does.</p>
+        <p class="mono scroll-cue"><i aria-hidden="true"></i>Keep scrolling</p>
       </div>
     </div>
-    <p class="cap label">Render: The Station, gallery to garage</p>
+  </section>
+
+  <!-- 2. Statement on bone: words light up as you read down -->
+  <section class="statement" aria-label="What we do">
+    <div class="wrap">
+      <div class="head mono"><span>01 — What we do</span><span>Trades · Agents · Buildings</span></div>
+      <p class="big" data-words>A visitor decides in seconds whether to call. We build the site they land on, put an assistant on it that <span class="hl">answers from your own facts</span> and books the call into your calendar, and draft every follow-up <span class="hl">for you to approve</span> before it goes out.</p>
+      <div class="stat-row">
+        <div data-rv><b>12–24 h</b><span>Usually designed and ready to review after the short survey.</span></div>
+        <div data-rv style="--d:.1s"><b>$0</b><span>Charged before you approve the preview. If you don't want it, you don't pay.</span></div>
+        <div data-rv style="--d:.2s"><b>∞</b><span>Revisions before launch. Your content stays yours, and it can be exported if you leave.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Pinned packages: one scene, three steps -->
+  <section class="pk-run" id="packages" aria-label="Packages">
+    <div class="pk-stage">
+      <div class="pk-left">
+        <div class="pk-rail" role="group" aria-label="Packages">
+          <span class="mono t">02 — Packages</span>
+          <button type="button">01 Launch</button>
+          <button type="button">02 Premium</button>
+          <button type="button">03 Signature</button>
+        </div>
+        <div class="pk-bar" aria-hidden="true"><i></i></div>
+        <div class="pk-panes">
+          <article class="pk-pane">
+            <div class="m-img"><img src="media/sample-tallpine-roofing.jpg" alt="A sample roofing site with a large condensed headline and a lit house illustration" width="1600" height="1000" loading="lazy"></div>
+            <span class="mono for">For trade businesses</span>
+            <h3>Launch</h3>
+            <p class="price">$1,200 <small>one time · then $79 a month</small></p>
+            <ul>
+              <li>A premium site built for your trade and service area, not a template</li>
+              <li>Mobile first, click to call, local search copy, schema and Google Maps</li>
+              <li>A booking assistant, missed-call text-back and an instant quote page</li>
+              <li>Typically under 48 hours from survey to live</li>
+            </ul>
+            <a class="btn btn-ghost" href="contact.html?package=launch">Start with Launch <span class="ar" aria-hidden="true">→</span></a>
+          </article>
+          <article class="pk-pane">
+            <div class="m-img"><img src="media/aurelle-entrance.jpg" alt="Lobby entrance of the demo tower, from its walkthrough film" width="1920" height="1086" loading="lazy"></div>
+            <span class="mono for">When the site should keep selling</span>
+            <h3>Premium</h3>
+            <p class="price">$3,500 <small>one time · then $149 a month</small></p>
+            <ul>
+              <li>Everything in Launch</li>
+              <li>Walkthrough videos of your work or your listing</li>
+              <li>A follow-up drafted after every new lead and booking, sent only once you approve it</li>
+              <li>Extra pages</li>
+            </ul>
+            <a class="btn btn-ghost" href="contact.html?package=premium">Talk about Premium <span class="ar" aria-hidden="true">→</span></a>
+          </article>
+          <article class="pk-pane">
+            <div class="m-img"><img src="media/rec-explorer.jpg" alt="The building explorer demo: pick a floor of the tower" width="1280" height="800" loading="lazy"></div>
+            <span class="mono for">For real estate: agents, developers, buildings</span>
+            <h3>Signature</h3>
+            <p class="price">$7,500 <small>one time · then $299 a month</small></p>
+            <ul>
+              <li>Everything in Premium</li>
+              <li>An interactive building explorer: click a floor, see the residence, its price and rooms</li>
+              <li>Walk through it room by room</li>
+              <li>A walkthrough video for each listing</li>
+            </ul>
+            <a class="btn btn-ghost" href="contact.html?package=signature">Talk about Signature <span class="ar" aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </div>
+      <div class="pk-right" aria-hidden="true">
+        <div class="pk-img shotbg"><div class="browser"><i></i><img src="media/sample-tallpine-roofing.jpg" alt="" width="1600" height="1000"></div><span class="tagline badge sample">Sample site · fictional business</span></div>
+        <div class="pk-img"><video muted loop playsinline preload="none" poster="media/aurelle-entrance.jpg"><source src="media/aurelle-film.mp4" type="video/mp4"></video><span class="tagline badge demo">Walkthrough film · demo tower, fictional</span></div>
+        <div class="pk-img shotbg"><div class="browser"><i></i><video muted loop playsinline preload="none" poster="media/rec-explorer.jpg"><source src="media/rec-explorer.mp4" type="video/mp4"></video></div><span class="tagline badge demo">Explorer demo · fictional tower</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-label="Terms">
+    <div class="track">
+      <span>Nothing charged until you approve</span><span>Unlimited revisions before launch</span><span>Live the same day it's approved</span><span>You own your content</span><span>Missed-call text-back</span><span>Booked into your own calendar</span>
+      <span aria-hidden="true">Nothing charged until you approve</span><span aria-hidden="true">Unlimited revisions before launch</span><span aria-hidden="true">Live the same day it's approved</span><span aria-hidden="true">You own your content</span><span aria-hidden="true">Missed-call text-back</span><span aria-hidden="true">Booked into your own calendar</span>
+    </div>
   </div>
 
-  <section id="offers">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="label">01 — What I make</p>
-          <h2>Three things, each built for one client.</h2>
-        </div>
-        <p class="muted" style="max-width:30em;margin:0">Any of the first two can add an assistant that answers from facts you approve, and booking into your own calendar.</p>
+  <!-- 4. Horizontal work gallery -->
+  <section class="hz-run" aria-label="Selected work">
+    <div class="hz-stage">
+      <div class="wrap hz-head">
+        <h2 class="lines"><span class="ln"><span>Selected</span></span><span class="ln"><span>work</span></span></h2>
+        <p class="mono dim">Every piece is labelled: demo or sample</p>
       </div>
-      <div class="offers">
-        <article class="panel offer">
-          <div class="panel-head"><span class="label">Site</span><span class="label">For trades</span></div>
-          <div class="panel-body">
-            <h3>Base website</h3>
-            <p class="who">For plumbers, roofers, HVAC and other trades with a listing but no site of their own.</p>
-            <ul>
-              <li>Phone first, tap to call, a contact form that reaches you</li>
-              <li>Copy from what your own listing shows; nothing it can't back up</li>
-              <li>Hosting and HTTPS on your domain</li>
-              <li>Unlimited changes before launch</li>
-            </ul>
-            <div class="price"><span class="label">Price</span><span class="ph">PLACEHOLDER — Markus to set</span></div>
-          </div>
-        </article>
-        <article class="panel offer">
-          <div class="panel-head"><span class="label">Video</span><span class="label">For agents</span></div>
-          <div class="panel-body">
-            <h3>Listing walkthrough</h3>
-            <p class="who">For real estate agents: a walkthrough video made from your own listing photos, with a page to send buyers to.</p>
-            <ul>
-              <li>Cut from the photos you already have</li>
-              <li>A page for the listing, ready to share</li>
-              <li>Optional assistant and booking for showings</li>
-            </ul>
-            <div class="price"><span class="label">Price</span><span class="ph">PLACEHOLDER — Markus to set</span></div>
-          </div>
-        </article>
-        <article class="panel offer">
-          <div class="panel-head"><span class="label">Explorer</span><span class="label">For buildings</span></div>
-          <div class="panel-body">
-            <h3>Property explorer</h3>
-            <p class="who">For developers and leasing teams: the building as a website.</p>
-            <ul>
-              <li>Scroll the tower, pick a floor, see its residences</li>
-              <li>Step into a cutaway of the floor, then a room</li>
-              <li>Private tour and call booking wired in</li>
-            </ul>
-            <div class="price"><span class="label">Price</span><span class="ph">PLACEHOLDER — Markus to set</span></div>
-          </div>
-        </article>
+      <div class="hz-track">
+        <a class="wk" href="work/aurelle.html" data-cursor="Case study">
+          <div class="fr"><video data-hover muted loop playsinline preload="none" poster="media/aurelle-lounge.jpg"><source src="media/rec-explorer.mp4" type="video/mp4"></video><span class="badge demo">Demo · fictional</span></div>
+          <div class="meta"><h3>Aurelle Tower</h3><span class="mono dim">Explorer</span></div>
+          <p>A 26-residence building as a website: pick a floor, see the residence, walk it.</p>
+        </a>
+        <a class="wk" href="work.html#tallpine" data-cursor="View">
+          <div class="fr shot"><img src="media/sample-tallpine-roofing.jpg" alt="Tallpine Roofing sample site" width="1600" height="1000" loading="lazy"><span class="badge sample">Sample · fictional</span></div>
+          <div class="meta"><h3>Tallpine Roofing</h3><span class="mono dim">Launch</span></div>
+        </a>
+        <a class="wk" href="work.html#brightwater" data-cursor="View">
+          <div class="fr shot"><video data-hover muted loop playsinline preload="none" poster="media/sample-brightwater-hvac.jpg"><source src="media/rec-brightwater.mp4" type="video/mp4"></video><span class="badge sample">Sample · fictional</span></div>
+          <div class="meta"><h3>Brightwater Climate</h3><span class="mono dim">Launch</span></div>
+          <p>HVAC, with the scroll hero that tells the cold-house-to-warm-house story.</p>
+        </a>
+        <a class="wk" href="work.html#palmetto" data-cursor="View">
+          <div class="fr shot"><video data-hover muted loop playsinline preload="none" poster="media/sample-palmetto-pine.jpg"><source src="media/rec-palmetto.mp4" type="video/mp4"></video><span class="badge sample">Sample · fictional</span></div>
+          <div class="meta"><h3>Palmetto &amp; Pine</h3><span class="mono dim">Agent site</span></div>
+        </a>
+        <div class="hz-end">
+          <p>Yours could be next on this wall.</p>
+          <a class="btn btn-amber mag" href="contact.html">Book a call <span class="ar" aria-hidden="true">→</span></a>
+          <a class="mono" href="work.html">All work →</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="rule-t">
+  <!-- 5. Process -->
+  <section class="process" id="process" aria-label="Process">
     <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="label">02 — Case study</p>
-          <h2>The Station</h2>
-        </div>
-        <a class="btn btn-sm" href="work.html">All work <span class="arr" aria-hidden="true">→</span></a>
+      <div class="sec-k">
+        <h2 class="lines"><span class="ln"><span>See it</span></span><span class="ln"><span>before</span></span><span class="ln"><span>you pay</span></span></h2>
+        <p data-rv>Four steps. You talk to a person on the call, and you see a working site before any money changes hands.</p>
       </div>
-      <a class="feature" href="work/station.html">
-        <img src="../station-art/gallery.jpg" alt="The Station's round gallery: five framed paintings under picture lights, a sculpture on a plinth, a marble floor" width="1440" height="900" loading="lazy">
-        <div class="txt">
-          <span class="tag own">Own project</span>
-          <h3 style="font-size:34px">A 3D control room run on live data</h3>
-          <p class="muted">My own workspace, built in the browser: every light, screen and moving part is driven by something real, and when a source can't be read, the room says so instead of making it up.</p>
-          <span class="btn btn-primary btn-sm">Read the case study <span class="arr" aria-hidden="true">→</span></span>
-        </div>
-      </a>
+      <ol class="steps">
+        <li data-rv><span class="n">01</span><h3>Short survey</h3><p>Your trade, your town, your current site and Google profile if you have them.</p></li>
+        <li data-rv style="--d:.08s"><span class="n">02</span><h3>Preview</h3><p>Designed and ready to review, usually within 12 to 24 hours.</p></li>
+        <li data-rv style="--d:.16s"><span class="n">03</span><h3>Revise</h3><p>Unlimited changes before launch, until it's right.</p></li>
+        <li data-rv style="--d:.24s"><span class="n">04</span><h3>Approve, go live</h3><p>Live the same day you approve it, on your own domain. We handle the DNS.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section class="rule-t">
+  <!-- 6. CTA -->
+  <section class="cta-big" aria-label="Book a call">
+    <img src="media/aurelle-lounge.jpg" alt="" width="1920" height="1086" loading="lazy">
     <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="label">03 — How it works</p>
-          <h2>You see it before you pay.</h2>
-        </div>
-      </div>
-      <div class="steps">
-        <div class="step"><span class="n">01</span><h3>Tell me about it</h3><p>Send an inquiry or take my call. I make every first contact myself.</p></div>
-        <div class="step"><span class="n">02</span><h3>Get a preview</h3><p>I build a working preview from what your business or listing already shows.</p></div>
-        <div class="step"><span class="n">03</span><h3>Change anything</h3><p>Unlimited changes until you're happy with it.</p></div>
-        <div class="step"><span class="n">04</span><h3>Approve, then pay</h3><p>Payment happens only after you approve. Then it goes live on your domain.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <div class="cta">
-        <div>
-          <p class="label">Next step</p>
-          <h2 style="margin-top:14px">Have a business, a listing or a building?</h2>
-          <p>Tell me what it is and where it is. I'll reply myself with what I'd build for it.</p>
-        </div>
-        <a class="btn btn-primary btn-block-sm" href="contact.html">Start an inquiry <span class="arr" aria-hidden="true">→</span></a>
+      <p class="mono dim" data-rv>05 — Next</p>
+      <h2 class="lines"><span class="ln"><span>Let's build</span></span><span class="ln"><span><span class="s">yours.</span></span></span></h2>
+      <div class="cta-row" data-rv>
+        <a class="btn btn-amber mag" href="contact.html">Book a call <span class="ar" aria-hidden="true">→</span></a>
+        <a class="plain" href="tel:+18623253923">(862) 325-3923</a>
+        <a class="plain" href="mailto:support@automaton.llc">support@automaton.llc</a>
       </div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer class="ftr">
   <div class="wrap">
-    <span class="neon">Never stop building</span>
-    <nav class="nav" aria-label="Footer"><a href="work.html">Work</a><a href="contact.html">Contact</a></nav>
-    <span class="label">© 2026 Markus Brown</span>
+    <div class="top">
+      <div>
+        <a class="logo" href="index.html" aria-label="Automaton, home"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="currentColor" stroke-width="2.6"/><rect x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg><span>Automaton</span></a>
+        <p>Premium websites for trades and real estate, with the selling built in.</p>
+      </div>
+      <div><h4>Site</h4><ul><li><a href="work.html">Work</a></li><li><a href="#packages">Packages</a></li><li><a href="#process">Process</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h4>Packages</h4><ul><li><a href="contact.html?package=launch">Launch</a></li><li><a href="contact.html?package=premium">Premium</a></li><li><a href="contact.html?package=signature">Signature</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li><a href="tel:+18623253923">(862) 325-3923</a></li><li><a href="mailto:support@automaton.llc">support@automaton.llc</a></li></ul></div>
+    </div>
+    <div class="sig" aria-hidden="true"><span>A</span><span>u</span><span>t</span><span>o</span><span>m</span><span>a</span><span>t</span><span>o</span><span>n</span></div>
+    <div class="base mono"><span>© 2026 Automaton</span><span>automaton.llc</span></div>
   </div>
 </footer>
 </body>

@@ -3,119 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Work — Markus Brown</title>
+<title>Work — Automaton</title>
+<script>(function(){var r=document.documentElement;r.classList.add('fx');if(matchMedia('(prefers-reduced-motion: reduce)').matches)r.classList.add('still')})()</script>
 <link rel="stylesheet" href="site.css">
+<script src="fx.js" defer></script>
 </head>
 <body>
-<div class="mock-bar">DESIGN MOCKUP — not published. Dashed amber boxes are placeholders that still need Markus's real content.</div>
+<div class="progress" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"></div>
+<p class="mock">Design mockup · not published</p>
 
-<header class="top">
+<header class="hdr">
   <div class="wrap">
-    <a class="brand" href="index.html"><i aria-hidden="true"></i>Markus Brown</a>
-    <nav class="nav" aria-label="Main">
+    <a class="logo" href="index.html" aria-label="Automaton, home">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="currentColor" stroke-width="2.6"/><rect x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg>
+      <span>Automaton</span>
+    </a>
+    <nav aria-label="Main">
       <a href="work.html" aria-current="page">Work</a>
-      <a class="hide-sm" href="index.html#offers">Services</a>
+      <a href="index.html#packages">Packages</a>
+      <a href="index.html#process">Process</a>
       <a href="contact.html">Contact</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="contact.html">Start an inquiry</a>
+    <a class="btn btn-amber mag" href="contact.html">Book a call <span class="ar" aria-hidden="true">→</span></a>
   </div>
 </header>
 
 <main>
-  <div class="page-head">
+  <div class="ph-head">
     <div class="wrap">
-      <p class="label">Work · 5 entries</p>
-      <h1>What I've built</h1>
-      <p class="lede">Every entry says what it is. Demos and samples use fictional businesses and buildings, and are labelled that way.</p>
-      <div class="filters" role="group" aria-label="Filter work">
-        <button class="chip" aria-pressed="true">All</button>
-        <button class="chip" aria-pressed="false">Sites</button>
-        <button class="chip" aria-pressed="false">Walkthroughs</button>
-        <button class="chip" aria-pressed="false">Explorers</button>
-        <button class="chip" aria-pressed="false">Own builds</button>
+      <div class="eyebrow mono dim"><span>Work</span><span>04 projects</span></div>
+      <h1 class="lines"><span class="ln"><span>The work</span></span></h1>
+      <p class="lead" data-rv>Demos and samples we build to show what each package does, every one labelled. Client work goes here once clients agree to be shown.</p>
+      <div class="filters" role="group" aria-label="Filter projects" data-rv>
+        <button class="chip" type="button" data-f="all" aria-pressed="true">All<sup>04</sup></button>
+        <button class="chip" type="button" data-f="explorer" aria-pressed="false">Explorers<sup>01</sup></button>
+        <button class="chip" type="button" data-f="site" aria-pressed="false">Sites<sup>03</sup></button>
       </div>
-      <div class="legend">
-        <span class="tag own">Own project</span>
-        <span class="tag client">Client work</span>
-        <span class="tag demo">Demo, fictional</span>
-        <span class="tag sample">Sample, fictional</span>
+      <div class="legend" data-rv>
+        <span class="badge demo">Demo · fictional</span>
+        <span class="badge sample">Sample · fictional business</span>
       </div>
     </div>
   </div>
 
-  <div class="wrap">
-    <div class="grid">
-      <a class="card wide" href="work/station.html">
-        <div class="media"><img src="../station-art/portal.jpg" alt="The Station: gallery opening onto the lit garage" width="1440" height="900"></div>
-        <div class="body">
-          <div class="meta"><span class="tag own">Own project</span><span class="label">3D · Web · 2026</span></div>
-          <h3>The Station</h3>
-          <p>A 3D control room in the browser, run on live data: a desk of four working monitors, a gallery and a garage of scanned cars.</p>
-          <span class="go">Read the case study →</span>
-        </div>
-      </a>
-
-      <article class="card">
-        <div class="media"><div class="ph-block">PLACEHOLDER — screenshot needed<span>Explorer demo, kit/public/explorer/?p=aurelle</span></div></div>
-        <div class="body">
-          <div class="meta"><span class="tag demo">Demo, fictional</span><span class="label">Explorer</span></div>
-          <h3>Aurelle Tower explorer</h3>
-          <p>A building as a website: scroll the tower, pick a floor, step into a cutaway of it, then a room. The tower is fictional.</p>
-          <span class="go off">Case study not written yet</span>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="media"><div class="ph-block">PLACEHOLDER — screenshot needed<span>Live sample site, out/live-sample/site</span></div></div>
-        <div class="body">
-          <div class="meta"><span class="tag sample">Sample, fictional</span><span class="label">Site</span></div>
-          <h3>Harbor Line HVAC</h3>
-          <p>The trade-site template with the assistant and booking switched on, published as a working sample. The business is fictional.</p>
-          <span class="go off">Case study not written yet</span>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="media"><div class="ph-block">PLACEHOLDER — still or poster frame<span>Walkthrough cut-v2 · needs the agent's OK to show</span></div></div>
-        <div class="body">
-          <div class="meta"><span class="tag client">Client work</span><span class="label">Walkthrough</span></div>
-          <h3><span class="ph">PLACEHOLDER — listing name</span></h3>
-          <p>A listing walkthrough cut from the agent's own photos. Shown only once the agent agrees.</p>
-          <span class="go off">Pending permission</span>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="media"><div class="ph-block">PLACEHOLDER — tower render<span>docs/tower/ has no approved renders yet</span></div></div>
-        <div class="body">
-          <div class="meta"><span class="tag own">Own project</span><span class="label">Design</span></div>
-          <h3>The Tower</h3>
-          <p>A tower design in progress. Renders go here once they're approved.</p>
-          <span class="go off">In progress</span>
-        </div>
-      </article>
-    </div>
+  <div class="wrap" style="padding-bottom:120px">
+    <ul class="plist">
+      <li data-f="explorer" id="aurelle">
+        <a href="work/aurelle.html" data-k="aurelle">
+          <img class="thumb" src="media/aurelle-hero.jpg" alt="" width="1920" height="1080" loading="lazy">
+          <span class="no">01</span>
+          <h3>Aurelle Tower</h3>
+          <span class="k"><span class="badge demo">Demo · fictional</span></span>
+          <span class="k yr">Explorer · case study</span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li data-f="site" id="brightwater">
+        <a href="#brightwater" data-k="brightwater">
+          <img class="thumb" src="media/sample-brightwater-hvac.jpg" alt="" width="1600" height="1000" loading="lazy">
+          <span class="no">02</span>
+          <h3>Brightwater Climate</h3>
+          <span class="k"><span class="badge sample">Sample · fictional</span></span>
+          <span class="k yr">HVAC site · 2026</span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li data-f="site" id="tallpine">
+        <a href="#tallpine" data-k="tallpine">
+          <img class="thumb" src="media/sample-tallpine-roofing.jpg" alt="" width="1600" height="1000" loading="lazy">
+          <span class="no">03</span>
+          <h3>Tallpine Roofing</h3>
+          <span class="k"><span class="badge sample">Sample · fictional</span></span>
+          <span class="k yr">Roofing site · 2026</span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li data-f="site" id="palmetto">
+        <a href="#palmetto" data-k="palmetto">
+          <img class="thumb" src="media/sample-palmetto-pine.jpg" alt="" width="1600" height="1000" loading="lazy">
+          <span class="no">04</span>
+          <h3>Palmetto &amp; Pine</h3>
+          <span class="k"><span class="badge sample">Sample · fictional</span></span>
+          <span class="k yr">Agent site · 2026</span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </li>
+    </ul>
+    <p class="mono dim" style="margin-top:28px">Case studies for 02–04 are still to be written <span class="ph">PLACEHOLDER — link each to its live demo once published</span></p>
   </div>
 
-  <section>
+  <div class="follow" aria-hidden="true">
+    <img data-k="aurelle" src="media/aurelle-hero.jpg" alt="">
+    <img data-k="brightwater" src="media/sample-brightwater-hvac.jpg" alt="">
+    <img data-k="tallpine" src="media/sample-tallpine-roofing.jpg" alt="">
+    <img data-k="palmetto" src="media/sample-palmetto-pine.jpg" alt="">
+  </div>
+
+  <section class="cta-big" aria-label="Book a call">
+    <img src="media/aurelle-entrance.jpg" alt="" width="1600" height="905" loading="lazy">
     <div class="wrap">
-      <div class="cta">
-        <div>
-          <p class="label">Next step</p>
-          <h2 style="margin-top:14px">Want one of these for your business?</h2>
-          <p>Tell me what you have. I'll reply myself and build a preview you can look at before paying.</p>
-        </div>
-        <a class="btn btn-primary btn-block-sm" href="contact.html">Start an inquiry <span class="arr" aria-hidden="true">→</span></a>
+      <h2 class="lines"><span class="ln"><span>Your business</span></span><span class="ln"><span><span class="s">on this list.</span></span></span></h2>
+      <div class="cta-row" data-rv>
+        <a class="btn btn-amber mag" href="contact.html">Book a call <span class="ar" aria-hidden="true">→</span></a>
+        <a class="plain" href="tel:+18623253923">(862) 325-3923</a>
       </div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer class="ftr">
   <div class="wrap">
-    <span class="neon">Never stop building</span>
-    <nav class="nav" aria-label="Footer"><a href="work.html">Work</a><a href="contact.html">Contact</a></nav>
-    <span class="label">© 2026 Markus Brown</span>
+    <div class="top">
+      <div>
+        <a class="logo" href="index.html" aria-label="Automaton, home"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 36 L20 4 L35 36 M11.5 23 H28.5" stroke="currentColor" stroke-width="2.6"/><rect x="18" y="27" width="4" height="5" fill="#d9a25b"/></svg><span>Automaton</span></a>
+        <p>Premium websites for trades and real estate, with the selling built in.</p>
+      </div>
+      <div><h4>Site</h4><ul><li><a href="work.html">Work</a></li><li><a href="index.html#packages">Packages</a></li><li><a href="index.html#process">Process</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h4>Packages</h4><ul><li><a href="contact.html?package=launch">Launch</a></li><li><a href="contact.html?package=premium">Premium</a></li><li><a href="contact.html?package=signature">Signature</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li><a href="tel:+18623253923">(862) 325-3923</a></li><li><a href="mailto:support@automaton.llc">support@automaton.llc</a></li></ul></div>
+    </div>
+    <div class="sig" aria-hidden="true"><span>A</span><span>u</span><span>t</span><span>o</span><span>m</span><span>a</span><span>t</span><span>o</span><span>n</span></div>
+    <div class="base mono"><span>© 2026 Automaton</span><span>automaton.llc</span></div>
   </div>
 </footer>
 </body>
