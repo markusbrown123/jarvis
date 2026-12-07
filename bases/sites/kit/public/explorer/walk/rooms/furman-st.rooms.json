@@ -1,0 +1,553 @@
+{
+  "schema": "roomgraph/1",
+  "tour": "furman-st",
+  "source": {
+    "photos": 17,
+    "floorPlan": "p12.jpg",
+    "note": "Read from the 17 listing photos and the listing's own floor plan (photo 12, unit N-1010: lower, entry and roof levels). Room names and sizes are the plan's; a photo is matched to a plan room by what it shows. Pins sit on the plan at the room the photo shows. Where a photo could be one of several plan rooms (three bedrooms, two small baths) the room says so. The plan's header is cropped, so no total area is claimed."
+  },
+  "levels": {
+    "grounds": {
+      "plan": null
+    },
+    "entry": {
+      "plan": {
+        "image": "media/furman-st/p12.jpg",
+        "size": [
+          1536,
+          1152
+        ],
+        "crop": [
+          550,
+          170,
+          490,
+          850
+        ],
+        "real": true,
+        "label": "Entry level, from the listing's floor plan"
+      }
+    },
+    "lower": {
+      "plan": {
+        "image": "media/furman-st/p12.jpg",
+        "size": [
+          1536,
+          1152
+        ],
+        "crop": [
+          30,
+          180,
+          490,
+          970
+        ],
+        "real": true,
+        "label": "Lower level, from the listing's floor plan"
+      }
+    },
+    "roof": {
+      "plan": {
+        "image": "media/furman-st/p12.jpg",
+        "size": [
+          1536,
+          1152
+        ],
+        "crop": [
+          1085,
+          150,
+          451,
+          920
+        ],
+        "real": true,
+        "label": "Roof level, from the listing's floor plan"
+      }
+    },
+    "amenities": {
+      "plan": null
+    }
+  },
+  "rooms": [
+    {
+      "id": "exterior",
+      "name": "Building entrance",
+      "kind": "outdoor",
+      "level": "grounds",
+      "views": [
+        {
+          "node": "exterior",
+          "photo": "p10.jpg",
+          "facing": "along the street front toward the timber-finned glass entrance",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "foyer",
+      "name": "Foyer",
+      "kind": "entry",
+      "level": "entry",
+      "pin": [
+        830,
+        905
+      ],
+      "views": [],
+      "note": "The unit's front door opens here (the plan's entry arrow)."
+    },
+    {
+      "id": "powder",
+      "name": "Powder room",
+      "kind": "bath",
+      "level": "entry",
+      "pin": [
+        958,
+        885
+      ],
+      "size": {
+        "label": "6' 11\" x 7' 10\"",
+        "ft": [
+          6.9,
+          7.8
+        ],
+        "from": "floor plan"
+      },
+      "views": []
+    },
+    {
+      "id": "dining",
+      "name": "Dining area and stair",
+      "kind": "dining",
+      "level": "entry",
+      "pin": [
+        940,
+        570
+      ],
+      "size": {
+        "label": "12' 3\" x 24' 9\"",
+        "ft": [
+          12.25,
+          24.75
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "dining",
+          "photo": "p01.jpg",
+          "facing": "down the dining table toward the window wall and the river",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "level": "entry",
+      "pin": [
+        690,
+        765
+      ],
+      "size": {
+        "label": "16' 0\" x 16' 9\"",
+        "ft": [
+          16,
+          16.75
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "kitchen",
+          "photo": "p02.jpg",
+          "facing": "along the island toward the walnut cabinets and the wall-mounted TV",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "breakfast-living",
+      "name": "Breakfast and living area",
+      "kind": "living",
+      "level": "entry",
+      "pin": [
+        690,
+        565
+      ],
+      "size": {
+        "label": "16' 0\" x 13' 11\"",
+        "ft": [
+          16,
+          13.9
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "kitchen-living",
+          "photo": "p14.jpg",
+          "facing": "across the island toward the window wall and the skyline",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "terrace",
+      "name": "Terrace",
+      "kind": "terrace",
+      "level": "entry",
+      "pin": [
+        640,
+        300
+      ],
+      "size": {
+        "label": "15' 6\" x 15' 6\"",
+        "ft": [
+          15.5,
+          15.5
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "terrace",
+          "photo": "p08.jpg",
+          "facing": "across the water to the Brooklyn Bridge and lower Manhattan",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Living room",
+      "kind": "living",
+      "level": "lower",
+      "pin": [
+        140,
+        390
+      ],
+      "size": {
+        "label": "16' 0\" x 21' 4\"",
+        "ft": [
+          16,
+          21.3
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "living",
+          "photo": "p13.jpg",
+          "facing": "across the sofa to the steel stair and the loft railing, with the den beyond",
+          "best": true
+        }
+      ],
+      "note": "Double height: the plan marks it open to above, and the gas fireplace is on its east wall."
+    },
+    {
+      "id": "den",
+      "name": "Den",
+      "kind": "living",
+      "level": "lower",
+      "pin": [
+        150,
+        690
+      ],
+      "size": {
+        "label": "13' 11\" x 24' 6\"",
+        "ft": [
+          13.9,
+          24.5
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "sitting",
+          "photo": "p16.jpg",
+          "facing": "to the timber feature wall, away from the window",
+          "best": true
+        }
+      ],
+      "note": "Matched to the plan's Den by the Union Jack cushions that also sit on the living room sofa in photo 13; not certain.",
+      "confidence": "low"
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "kind": "study",
+      "level": "lower",
+      "pin": [
+        85,
+        815
+      ],
+      "views": []
+    },
+    {
+      "id": "master",
+      "name": "Master bedroom",
+      "kind": "bedroom",
+      "level": "lower",
+      "pin": [
+        378,
+        370
+      ],
+      "size": {
+        "label": "16' 0\" x 13' 11\"",
+        "ft": [
+          16,
+          13.9
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "primary",
+          "photo": "p15.jpg",
+          "facing": "to the floor-to-ceiling window: the river and the lower Manhattan skyline",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "master-bath",
+      "name": "Master bath",
+      "kind": "bath",
+      "level": "lower",
+      "pin": [
+        405,
+        600
+      ],
+      "size": {
+        "label": "15' 9\" x 11' 2\"",
+        "ft": [
+          15.75,
+          11.2
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "primary-bath",
+          "photo": "p17.jpg",
+          "facing": "to the double vanity and the black pocket door",
+          "best": true
+        },
+        {
+          "node": "tub",
+          "photo": "p06.jpg",
+          "facing": "to the freestanding tub and the glass shower"
+        }
+      ],
+      "note": "Photos 17 and 06 are both the master bath: the plan shows the tub, the shower and the double vanity in the one room."
+    },
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "kind": "bedroom",
+      "level": "lower",
+      "pin": [
+        246,
+        930
+      ],
+      "views": [
+        {
+          "node": "bedroom",
+          "photo": "p05.jpg",
+          "facing": "to the two windows over the rooftops",
+          "best": true
+        }
+      ],
+      "note": "One of the three secondary bedrooms along the south edge of the plan (9' 11\" x 16' 8\", 9' 10\" x 16' 8\", 12' 3\" x 16' 8\"); the listing does not say which.",
+      "confidence": "low"
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "kind": "bath",
+      "level": "lower",
+      "pin": [
+        290,
+        735
+      ],
+      "views": [
+        {
+          "node": "bath",
+          "photo": "p07.jpg",
+          "facing": "to the sink, the striped marble wall and the shower",
+          "best": true
+        }
+      ],
+      "note": "One of the plan's secondary baths; which one is not stated.",
+      "confidence": "low"
+    },
+    {
+      "id": "roof",
+      "name": "Roof terrace",
+      "kind": "terrace",
+      "level": "roof",
+      "pin": [
+        1440,
+        570
+      ],
+      "size": {
+        "label": "32' 0\" x 62' 6\"",
+        "ft": [
+          32,
+          62.5
+        ],
+        "from": "floor plan"
+      },
+      "views": [
+        {
+          "node": "roof",
+          "photo": "p09.jpg",
+          "facing": "across the roof terrace to the lower Manhattan skyline",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "gym",
+      "name": "Fitness center",
+      "kind": "amenity",
+      "level": "amenities",
+      "views": [
+        {
+          "node": "gym",
+          "photo": "p11.jpg",
+          "facing": "down the row of treadmills to the window wall",
+          "best": true
+        },
+        {
+          "node": "gym-2",
+          "photo": "p03.jpg",
+          "facing": "along the window wall, past the palm and the treadmills"
+        }
+      ],
+      "note": "A building amenity, not part of the unit; the listing does not say where it is."
+    },
+    {
+      "id": "playroom",
+      "name": "Children's playroom",
+      "kind": "amenity",
+      "level": "amenities",
+      "views": [
+        {
+          "node": "playroom",
+          "photo": "p04.jpg",
+          "facing": "across the play structure to the window wall",
+          "best": true
+        }
+      ],
+      "note": "A building amenity; the listing does not say where it is."
+    }
+  ],
+  "connections": [
+    {
+      "a": "exterior",
+      "b": "foyer",
+      "via": "door",
+      "evidence": "inferred",
+      "note": "The building's front leads to the unit's door through a lobby and corridor that no photo shows."
+    },
+    {
+      "a": "foyer",
+      "b": "dining",
+      "via": "open",
+      "evidence": "plan"
+    },
+    {
+      "a": "foyer",
+      "b": "powder",
+      "via": "door",
+      "evidence": "plan"
+    },
+    {
+      "a": "foyer",
+      "b": "kitchen",
+      "via": "open",
+      "evidence": "plan"
+    },
+    {
+      "a": "dining",
+      "b": "kitchen",
+      "via": "open",
+      "evidence": "plan",
+      "seenIn": [
+        "p01"
+      ],
+      "note": "Open plan with the stair between them."
+    },
+    {
+      "a": "kitchen",
+      "b": "breakfast-living",
+      "via": "open",
+      "evidence": "seen",
+      "seenIn": [
+        "p02",
+        "p14"
+      ]
+    },
+    {
+      "a": "breakfast-living",
+      "b": "terrace",
+      "via": "glass-door",
+      "evidence": "plan",
+      "note": "The plan draws glass doors along the terrace edge; photo 08 shows the glass wall from the terrace."
+    },
+    {
+      "a": "dining",
+      "b": "den",
+      "via": "stair",
+      "evidence": "plan",
+      "note": "The entry level has a stair down and the lower level a stair up."
+    },
+    {
+      "a": "dining",
+      "b": "roof",
+      "via": "stair",
+      "evidence": "plan",
+      "note": "The entry-level stair also goes up to the roof level."
+    },
+    {
+      "a": "living",
+      "b": "den",
+      "via": "open",
+      "evidence": "seen",
+      "seenIn": [
+        "p13"
+      ],
+      "note": "Photo 13 looks from the living room straight into the den, with the desk and pool table beyond."
+    },
+    {
+      "a": "den",
+      "b": "office",
+      "via": "open",
+      "evidence": "plan"
+    },
+    {
+      "a": "den",
+      "b": "master",
+      "via": "door",
+      "evidence": "inferred",
+      "note": "The master bedroom is across the fireplace wall from the living room and the plan draws no door on it, so it most likely opens off the den side."
+    },
+    {
+      "a": "master",
+      "b": "master-bath",
+      "via": "door",
+      "evidence": "plan"
+    },
+    {
+      "a": "den",
+      "b": "bedroom",
+      "via": "door",
+      "evidence": "plan"
+    },
+    {
+      "a": "den",
+      "b": "bath",
+      "via": "door",
+      "evidence": "inferred"
+    }
+  ]
+}

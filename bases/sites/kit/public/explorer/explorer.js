@@ -410,7 +410,7 @@ async function boot() {
     const hots = u.rooms.filter((r) => r.hotspot).map((r) => `<button type="button" class="hot" data-act="room" data-room="${esc(r.id)}" style="left:${r.hotspot.x}%;top:${r.hotspot.y}%" aria-label="${esc(`${r.number}. ${r.name}`)}"><b>${r.number}</b><span>${esc(r.label)}</span></button>`).join('')
     const levels = [...ix.levelsWithUnits].reverse().map((lv) => `<button type="button" class="lv${floorSummary(ix.byLevel.get(lv)).available ? ' open' : ''}" data-act="level" data-level="${lv}" ${lv === u.level ? 'aria-current="true"' : ''} aria-label="${esc(`${c.floor} ${lv}`)}">${lv}</button>`).join('')
     planEl.innerHTML = `
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u)}${unitToggle()}${walkLink(u, null, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u)}${unitToggle()}${walkLink(u, null, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn small book-top" data-act="book-unit">${esc(c.book)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 <div class="vbody">
   <div class="plan-col">
     <div class="plan-scroll"><div class="canvas">
@@ -461,8 +461,8 @@ async function boot() {
       roomEl.innerHTML = `
 <img class="room-img" src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
 <div class="shade2"></div>
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}${unitToggle()}${walkLink(u, room.id, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
-<div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><p class="size" data-r="size"></p><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><p class="room-imagery">${esc(label)}</p></div>`
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}${unitToggle()}${walkLink(u, room.id, 'btn ghost small tour-top')}<button type="button" class="btn small tour-top" data-act="tour-unit">${esc(c.tour)}</button><button type="button" class="btn small book-top" data-act="book-unit">${esc(c.book)}</button><button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><p class="size" data-r="size"></p><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><p class="room-imagery">${esc(label)}</p><p class="key-hint">A / D or ← → to change room</p></div>`
     } else {
       const img = $('.room-img', roomEl)
       img.classList.add('swap')
@@ -606,11 +606,12 @@ async function boot() {
         first.focus()
       }
     }
-    if (roomOpen() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input')) {
+    const step = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key]
+    if (roomOpen() && step && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select')) {
       const u = ix.units.get(current.id)
       const tabs = u.rooms.filter((r) => r.image)
       const i = tabs.findIndex((r) => r.id === current.room)
-      openRoom(tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length].id)
+      openRoom(tabs[(i + step + tabs.length) % tabs.length].id)
     }
   })
 

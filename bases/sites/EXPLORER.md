@@ -192,6 +192,24 @@ Video transitions for a residence go in `property.json` as `"walk": {"clips": {"
 Not done: only checked in Chrome at 1440 and 390 wide, not Safari, Firefox or a screen reader; no true 360 panoramas (stills only, so
 "look around" is a parallax drift, not a turn); no swipe gestures.
 
+## Room graph, plan pins and Book a Call (walk mode and tower)
+
+Each tour reads a **room graph** (`kit/public/explorer/walk/rooms/<tour>.rooms.json`, schema `roomgraph/1`, logic in `walk/rooms.mjs`):
+rooms (id, name, `kind`, level, plan size, pin or schematic rectangle), the **views** each room has (the tour node and photo, `facing`: the
+direction that view looks, and which one is `best`), and **connections** between rooms (`via` door, arch, open, opening, french-door, glass-door,
+stair or adjacent; `evidence` seen in a photo, on the floor plan, inferred or a guess; a `note`). Rooms nobody photographed are in the graph with
+no views, so a hall's dining-room opening shows as "no photo" rather than disappearing. A tower residence gets the same shape built from its
+plan (`tower.mjs` `unitGraph`: every plan room, a connection wherever two rectangles share a wall of 2 ft or more, evidence "plan", via "adjacent").
+
+- **Ridge Rd** (`ridge-rd.rooms.json`): 10 rooms and 11 openings from the 11 photos, carried over from `bases/realestate/layouts/ridge-rd.layout.json` with a facing for every view. No floor plan exists, so its plan is a labelled schematic.
+- **Furman St** (`furman-st.rooms.json`): 17 rooms and 15 connections from the 17 photos **and the listing's own floor plan (photo 12, unit N-1010)**. Names and sizes are the plan's own (kitchen 16' 0" x 16' 9", roof terrace 32' 0" x 62' 6"), levels follow the plan, pins sit on the plan at the room each photo shows. Doubtful matches say so (`confidence: low`: the den is matched to p16 by the cushions that also sit on the living room sofa in p13; the bedroom and the small bath are one of several on the plan). The plan header is cropped in the source, so no total area is claimed.
+
+What the walk page does with it: a kind and level chip and the plan's room size under the room title; "Looking <facing>" with a "Best view of this room" link when you stand on a side angle; a **Connects to** list (jump to that room's best view, how the opening is known; no-photo rooms are listed but not links); a **Plan** button (key `P`, Escape closes) showing the listing's own floor plan for the level with numbered pins and a legend (click to walk there), or a labelled schematic of the room shapes where there is no plan (Ridge Rd, and every tower residence, to scale in feet). **Book a Call** is in the top bar on every view of every tour: the site's Cal.com link with a note naming the room (`Looking at 90 Furman St, Apt 1010, Kitchen.`, or the unit and room for a tower residence), else the assistant opens already asking. The listings book through the `walkthroughs` site (`booking` in `tours.json`), the tower through `calder` (from `property.json`).
+
+In the tower explorer itself the room view now has **Book a Call** beside Private Tour (it stays on a phone, where Private Tour is hidden), and **A / D** step between rooms like the arrow keys; Walk this residence opens the WASD walk.
+
+`node tools/walk.mjs rooms [tour id]` (free) prints each tour's graph and sorts every planned clip into a reframe (same room, reads as a pan), a move through an opening (through an unphotographed indoor room counts; the weakest evidence on the way is named) or a cut (the rooms do not touch, so the model dissolves through a wall) and prices the cuts: **Ridge Rd's 8 clips reproduce the eyes-on audit** (the sitting room to billiard room clip crosses a wall); **Furman St's planned 10 include 3 across a wall** (living room to primary bedroom, bedroom to bath, gym to playroom): 18.75 credits, about $0.92, better as hard cuts before anything is paid for. `check` validates every graph (every photo in exactly one room, one best view each, connections between real rooms, pins inside their crop). `stage` also copies each level's plan image (`p12.jpg`) from the inbox into `walk/media/` (ignored, like the photos).
+
 ## What is not done, or not verified
 
 - Checked in Chromium by script at 390, 820, 1024 and 1440 widths (touch and mouse): scroll, hover, tap, cutaway, level switcher, room views, back stack, deep links, ft/m, the assistant opening with the unit, Book a Call with a stubbed link. **Not** in Safari or Firefox, on a real phone, or with a screen reader.

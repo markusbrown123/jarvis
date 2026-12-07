@@ -1,6 +1,7 @@
 // Walk mode: pick a floor, then move room to room with the arrow keys or WASD. All content is in tours.json.
 import { DIRS, DIR_LABEL, buildGraph, move, clipFor, keyToDir } from './nav.mjs'
-import { indexProperty } from '../model.mjs'
+import { indexProperty, fill } from '../model.mjs'
+import { indexGraph, describe, levelPlan, bestView, KIND_LABEL, EVIDENCE_LABEL } from './rooms.mjs'
 import { unitTour, defaultUnit } from './tower.mjs'
 
 const $ = (sel, el = document) => el.querySelector(sel)
@@ -23,7 +24,7 @@ const MOVES = {
 const FADE = { out: [{ opacity: 1 }, { opacity: 0 }], in: [{ opacity: 0 }, { opacity: 1 }] }
 const MS = 850
 
-const state = { tours: [], towers: [], made: new Map(), tour: null, graph: null, at: null, busy: false, queued: null, video: false, map: true, skip: null, layer: 0, idle: [] }
+const state = { tours: [], towers: [], made: new Map(), graphs: new Map(), gx: null, booking: null, plan: false, tour: null, graph: null, at: null, busy: false, queued: null, video: false, map: true, skip: null, layer: 0, idle: [] }
 const root = $('#app')
 let el = {}
 
@@ -33,6 +34,13 @@ const url = (p) => new URL(p, base).href
 async function boot() {
   const data = await (await fetch(url('tours.json'))).json()
   state.tours = data.tours
+  state.booking = data.booking ?? null
+  for (const t of state.tours) {
+    if (!t.layout) continue
+    try {
+      t.graph = await (await fetch(url(t.layout))).json()
+    } catch {}
+  }
   for (const t of data.towers ?? []) {
     try {
       const raw = await (await fetch(url(t.property))).json()
@@ -45,7 +53,7 @@ async function boot() {
   <header class="top">
     <a class="brand" href="../index.html" aria-label="Calder Tower explorer">Automaton <span>Property walk</span></a>
     <div class="seg tabs" role="group" aria-label="Property"></div>
-    <a class="backlink" href="../index.html" hidden></a>
+    <div class="topr"><button type="button" class="planbtn" data-act="plan" aria-pressed="false">Plan</button><button type="button" class="book" data-act="book">Book a Call</button><a class="backlink" href="../index.html" hidden></a></div>
   </header>
   <main id="stage" class="stage" aria-label="Room view" tabindex="-1">
     <div class="rig">
@@ -57,20 +65,21 @@ async function boot() {
     <div class="badge" hidden>Placeholder drawing</div>
   </main>
   <nav class="levels" aria-label="Floors"><p class="eyebrow lv-h">Floors</p><div class="lv"></div><p class="eyebrow rooms-h">Rooms</p><ul class="rooms"></ul></nav>
+  <aside class="plan" role="dialog" aria-label="Floor plan" hidden><div class="plan-head"><b class="plan-title"></b><button type="button" class="mini" data-act="plan-close">Close</button></div><div class="plan-body"></div><ul class="plan-legend"></ul><p class="plan-note"></p></aside>
   <section class="hud" aria-label="Where you are">
-    <div class="here"><p class="eyebrow tourline"></p><h1 class="display room"></h1><p class="blurb"></p></div>
+    <div class="here"><p class="eyebrow tourline"></p><h1 class="display room"></h1><p class="chips"></p><p class="blurb"></p><div class="info" hidden><p class="facing"></p><div class="conn" hidden><p class="eyebrow">Connects to</p><ul></ul></div></div></div>
     <div class="pad" role="group" aria-label="Move"></div>
   </section>
   <aside class="map" aria-label="Map of the route"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Route map"></svg><p class="eyebrow">Indicative route</p></aside>
   <div class="foot">
     <details class="disc"><summary></summary><p class="note"></p></details>
-    <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk · <kbd>V</kbd> video transitions <button class="mini vtog" aria-pressed="false">off</button> · <kbd>M</kbd> map</p>
+    <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk · <kbd>V</kbd> video transitions <button class="mini vtog" aria-pressed="false">off</button> · <kbd>M</kbd> map · <kbd>P</kbd> floor plan</p>
   </div>
   <p class="sr" aria-live="polite" id="announce"></p>`
   el = {
     tabs: $('.tabs'), back: $('.backlink'), lvh: $('.lv-h'), stage: $('.stage'), rig: $('.rig'), layers: [...root.querySelectorAll('.layer')], clip: $('.clip'), missing: $('.missing'), badge: $('.badge'),
     levels: $('.lv'), rooms: $('.rooms'), tourline: $('.tourline'), room: $('.room'), blurb: $('.blurb'), pad: $('.pad'), map: $('.map'), mapsvg: $('.map svg'),
-    disc: $('.disc'), vtog: $('.vtog'), say: $('#announce'),
+    disc: $('.disc'), vtog: $('.vtog'), say: $('#announce'), bookBtn: $('.book'), chips: $('.chips'), info: $('.info'), facing: $('.facing'), conn: $('.conn'), connList: $('.conn ul'), planBtn: $('.planbtn'), plan: $('.plan'), planTitle: $('.plan-title'), planBody: $('.plan-body'), planLegend: $('.plan-legend'), planNote: $('.plan-note'),
   }
   el.tabs.innerHTML =
     state.towers.map((t) => `<button type="button" data-tower="${esc(t.id)}" aria-pressed="false" title="${esc(t.ix.p.property.name)}: floor, residence, rooms">${esc(t.ix.p.property.name)}</button>`).join('') +
@@ -129,6 +138,21 @@ function bind() {
     }
   })
   el.vtog.addEventListener('click', toggleVideo)
+  el.bookBtn.addEventListener('click', book)
+  el.planBtn.addEventListener('click', () => setPlan(!state.plan))
+  el.plan.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="plan-close"]')) return setPlan(false)
+    const n = e.target.closest('[data-node]')
+    if (n) goTo(n.dataset.node)
+  })
+  el.conn.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-node]')
+    if (n) goTo(n.dataset.node)
+  })
+  el.facing.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-node]')
+    if (n) goTo(n.dataset.node)
+  })
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(e.target.tagName)) return
     const dir = keyToDir(e.key)
@@ -136,6 +160,8 @@ function bind() {
       e.preventDefault()
       if (!e.repeat) step(dir)
     } else if (e.key === 'v' || e.key === 'V') toggleVideo()
+    else if (e.key === 'p' || e.key === 'P') setPlan(!state.plan)
+    else if (e.key === 'Escape' && state.plan) setPlan(false)
     else if (e.key === 'm' || e.key === 'M') {
       state.map = !state.map
       root.classList.toggle('nomap', !state.map)
@@ -179,9 +205,12 @@ async function openTour(id, nodeId) {
   }
   state.tour = resolveTour(id)
   state.graph = buildGraph(state.tour)
+  state.gx = state.tour.graph ? indexGraph(state.tour.graph) : null
+  useBooking(state.tour)
   state.at = null
   for (const b of el.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tour === id || (!!state.tour.towerId && b.dataset.tower === state.tour.towerId)))
   el.lvh.textContent = state.tour.levelsLabel ?? 'Floors'
+  el.bookBtn.textContent = (state.tour.booking ?? state.booking)?.label ?? 'Book a Call'
   el.back.hidden = !state.tour.back
   if (state.tour.back) el.back.textContent = state.tour.back.label
   const d = state.tour.disclosure ?? {}
@@ -315,6 +344,8 @@ function render(node) {
   for (const c of el.mapsvg.querySelectorAll('[data-node]')) c.classList.toggle('far', state.graph.byId.get(c.dataset.node).level !== node.level)
   const can = DIRS.filter((d) => links[d]).map((d) => `${DIR_LABEL[d].toLowerCase()} to ${state.graph.byId.get(links[d]).name}`)
   if (state.tour.back) el.back.href = state.tour.back.href.replace('{node}', node.id)
+  renderRoomInfo(node)
+  if (state.plan) drawPlan(node)
   el.say.textContent = `${node.name}, ${level.name}. ${can.length ? 'You can go ' + can.join(', ') + '.' : 'End of the route: go back.'}`
   for (const l of Object.values(links)) {
     const n = state.graph.byId.get(l)
@@ -322,6 +353,116 @@ function render(node) {
     i.src = url(n.image)
   }
   warmClips()
+}
+
+function renderRoomInfo(node) {
+  const d = state.gx ? describe(state.gx, node.id) : null
+  el.planBtn.disabled = !(state.gx && levelPlan(state.gx, node.level))
+  if (!d) {
+    el.chips.textContent = ''
+    el.facing.textContent = ''
+    el.conn.hidden = true
+    el.info.hidden = true
+    return
+  }
+  const lvl = state.tour.levels.find((l) => l.id === d.room.level)?.name
+  const chips = [KIND_LABEL[d.room.kind], lvl && state.tour.levels.length > 1 ? lvl : null, d.room.size ? `${d.room.size.label}${d.room.size.from === 'floor plan' ? ' · plan' : ''}` : null].filter(Boolean)
+  el.chips.innerHTML = chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')
+  el.facing.innerHTML = d.facing
+    ? `<span>Looking ${esc(d.facing)}.</span>${!d.isBest && d.bestNode ? ` <button type="button" class="linkbtn" data-node="${esc(d.bestNode)}">Best view of this room</button>` : ''}`
+    : ''
+  el.conn.hidden = !d.links.length
+  el.info.hidden = !d.facing && !d.links.length
+  el.connList.innerHTML = d.links
+    .map((l) => {
+      const how = `${l.via === 'adjacent' ? 'shares a wall' : l.via.replace('-', ' ')} · ${EVIDENCE_LABEL[l.evidence]}`
+      return l.node
+        ? `<li><button type="button" data-node="${esc(l.node)}">${esc(l.name)}<small>${esc(how)}</small></button></li>`
+        : `<li><span class="nophoto">${esc(l.name)}<small>no photo · ${esc(how)}</small></span></li>`
+    })
+    .join('')
+}
+
+function setPlan(on) {
+  state.plan = on
+  el.planBtn.setAttribute('aria-pressed', String(on))
+  el.plan.hidden = !on
+  if (on && state.at) drawPlan(state.graph.byId.get(state.at))
+}
+
+// The listing's own plan with a pin on each room that has a photo, or a schematic of the room shapes when there is no plan.
+function drawPlan(node) {
+  const d = state.gx ? describe(state.gx, node.id) : null
+  const p = state.gx ? levelPlan(state.gx, node.level) : null
+  el.planBtn.disabled = !p
+  if (!p) {
+    el.planBody.innerHTML = '<p class="plan-none">No plan for this level.</p>'
+    el.planLegend.innerHTML = ''
+    el.planNote.textContent = ''
+    return
+  }
+  const here = d?.room.id
+  const level = state.tour.levels.find((l) => l.id === node.level)
+  el.planTitle.textContent = level?.name ?? 'Plan'
+  if (p.kind === 'image') {
+    const pins = p.pins.map((q, i) => `<button type="button" class="pin" data-node="${esc(q.node)}" style="left:${q.x.toFixed(2)}%;top:${q.y.toFixed(2)}%" aria-label="${esc(q.name)}" ${q.room === here ? 'aria-current="true"' : ''}><span>${i + 1}</span><i>${esc(q.name)}</i></button>`).join('')
+    el.planBody.innerHTML = `<div class="plan-img" style="--ar:${p.aspect.toFixed(4)}"><img src="${esc(url(p.image))}" alt="${esc(p.label)}" style="width:${p.img.w.toFixed(2)}%;left:${p.img.x.toFixed(2)}%;top:${p.img.y.toFixed(2)}%">${pins}</div>`
+  } else {
+    const [vx, vy, vw, vh] = p.viewBox
+    const fs = Math.max(vw, vh) / 26
+    const Y = (y, h) => (p.flipY ? vy * 2 + vh - y - h : y)
+    const cells = p.rooms
+      .map((r) => {
+        const [x, y, w, h] = r.rect
+        const yy = Y(y, h)
+        const size = Math.min(fs, (w * 0.9) / (r.name.length * 0.56))
+        const label = `<text x="${x + w / 2}" y="${yy + h / 2}" font-size="${size.toFixed(2)}" text-anchor="middle" dominant-baseline="middle">${esc(r.name)}</text>`
+        const attrs = r.node ? `class="cell go${r.room === here ? ' here' : ''}" data-node="${esc(r.node)}" tabindex="0" role="button" aria-label="${esc(r.name)}"` : 'class="cell nophoto"'
+        return `<g ${attrs}><rect x="${x}" y="${yy}" width="${w}" height="${h}"/>${label}</g>`
+      })
+      .join('')
+    el.planBody.innerHTML = `<svg class="plan-svg" viewBox="${vx} ${vy} ${vw} ${vh}" role="group" aria-label="Plan of the rooms">${cells}</svg>`
+  }
+  el.planLegend.innerHTML = p.kind === 'image' ? p.pins.map((q, i) => `<li><button type="button" data-node="${esc(q.node)}" ${q.room === here ? 'aria-current="true"' : ''}><b>${i + 1}</b>${esc(q.name)}</button></li>`).join('') : ''
+  el.planNote.textContent = p.label + (p.kind === 'image' && p.noPhoto?.length ? `. No photo of: ${p.noPhoto.join(', ')}.` : '')
+}
+
+// Book a Call: on every view. The kit's Cal.com link when it has one (the note says where you were), else the assistant already asking.
+const kit = { site: null, cfg: null }
+function useBooking(tour) {
+  const b = tour.booking ?? state.booking
+  if (!b?.site || kit.site === b.site) return
+  kit.site = b.site
+  kit.cfg = null
+  document.querySelector('[data-ui="automaton-kit"]')?.remove()
+  delete window.AutomatonKit
+  document.querySelectorAll('script[data-kit-widget]').forEach((s) => s.remove())
+  const base = (b.kit ?? '').replace(/\/$/, '')
+  const w = document.createElement('script')
+  w.src = `${base}/kit/widget.js`
+  w.dataset.site = b.site
+  w.dataset.kitWidget = ''
+  w.defer = true
+  document.body.append(w)
+  fetch(`${base}/api/site?site=${encodeURIComponent(b.site)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((cfg) => {
+      if (kit.site === b.site) kit.cfg = cfg
+    })
+    .catch(() => {})
+}
+function book() {
+  const b = state.tour?.booking ?? state.booking
+  const node = state.graph?.byId.get(state.at)
+  const vars = { name: state.tour?.name ?? '', room: node?.name ?? '' }
+  const link = kit.cfg?.booking?.url
+  if (link) {
+    const target = new URL(link)
+    target.searchParams.set('notes', fill(b.note, vars))
+    return window.open(target, '_blank', 'noopener')
+  }
+  if (window.AutomatonKit) return window.AutomatonKit.open(fill(b.question, vars))
+  el.say.textContent = 'Booking is not connected on this copy yet.'
 }
 
 function warmClips() {

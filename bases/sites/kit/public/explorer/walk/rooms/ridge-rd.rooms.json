@@ -1,0 +1,325 @@
+{
+  "schema": "roomgraph/1",
+  "tour": "ridge-rd",
+  "source": {
+    "photos": 11,
+    "floorPlan": false,
+    "note": "Read from the 11 listing photos (2026-12-06). No floor plan was supplied, so room shapes are a schematic (x east, y north, grid units are not metres) and nothing here is a measurement. Every connection says how it is known: seen in a photo, or inferred, or a guess. Rooms with no photo are seen only through another photo."
+  },
+  "levels": {
+    "grounds": {
+      "plan": null
+    },
+    "main": {
+      "plan": null
+    }
+  },
+  "rooms": [
+    {
+      "id": "exterior",
+      "name": "Front of the house",
+      "kind": "outdoor",
+      "level": "grounds",
+      "rect": [
+        8,
+        -9,
+        20,
+        9
+      ],
+      "views": [
+        {
+          "node": "exterior",
+          "photo": "photo-01.jpg",
+          "facing": "toward the front door across the lawn and the curved drive",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "foyer",
+      "name": "Entry hall",
+      "kind": "entry",
+      "level": "main",
+      "rect": [
+        15,
+        0,
+        6,
+        17
+      ],
+      "views": [
+        {
+          "node": "entry",
+          "photo": "photo-02.jpg",
+          "facing": "back toward the open front door"
+        },
+        {
+          "node": "hall",
+          "photo": "photo-03.jpg",
+          "facing": "up the hall to the octagonal arch and the curved stair",
+          "best": true
+        },
+        {
+          "node": "gallery",
+          "photo": "photo-04.jpg",
+          "facing": "toward the arch into the family room and the opening to the dining room"
+        }
+      ],
+      "note": "Long hall from the front door to an octagonal arch; curved stair on one side, painting and bench on the other."
+    },
+    {
+      "id": "study",
+      "name": "Study",
+      "kind": "study",
+      "level": "main",
+      "rect": [
+        5,
+        0,
+        10,
+        9
+      ],
+      "views": [
+        {
+          "node": "study",
+          "photo": "photo-05.jpg",
+          "facing": "to the white curved desk and the horse portrait",
+          "best": true
+        },
+        {
+          "node": "study-b",
+          "photo": "photo-06.jpg",
+          "facing": "from behind the desk to the window and the patterned curtains"
+        }
+      ]
+    },
+    {
+      "id": "powder",
+      "name": "Powder room",
+      "kind": "bath",
+      "level": "main",
+      "rect": [
+        21,
+        0,
+        5,
+        5
+      ],
+      "views": [
+        {
+          "node": "powder",
+          "photo": "photo-07.jpg",
+          "facing": "to the pedestal sink and the black-framed mirror",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "dining",
+      "name": "Dining room",
+      "kind": "dining",
+      "level": "main",
+      "rect": [
+        5,
+        10,
+        10,
+        9
+      ],
+      "views": [],
+      "note": "Seen only through the opening beside the painting in photos 03 and 04: a table with white chairs and pendant lights."
+    },
+    {
+      "id": "family",
+      "name": "Family room",
+      "kind": "living",
+      "level": "main",
+      "rect": [
+        15,
+        17,
+        11,
+        10
+      ],
+      "views": [
+        {
+          "node": "family",
+          "photo": "photo-08.jpg",
+          "facing": "down the room to the French windows onto the lawn",
+          "best": true
+        },
+        {
+          "node": "fireplace",
+          "photo": "photo-09.jpg",
+          "facing": "to the fireplace wall, with the kitchen bar through the opening at the right"
+        }
+      ]
+    },
+    {
+      "id": "sitting",
+      "name": "Sitting room",
+      "kind": "living",
+      "level": "main",
+      "rect": [
+        4,
+        19,
+        11,
+        8
+      ],
+      "views": [
+        {
+          "node": "sitting",
+          "photo": "photo-10.jpg",
+          "facing": "to the French doors onto the rear lawn",
+          "best": true
+        }
+      ],
+      "note": "Its bubble chandelier is visible from the family room (photo 08), so the two are open to each other."
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "level": "main",
+      "rect": [
+        26,
+        17,
+        9,
+        11
+      ],
+      "views": [],
+      "note": "Seen only as a bar with white stools at the right edge of photos 08 and 09."
+    },
+    {
+      "id": "billiard",
+      "name": "Billiard room",
+      "kind": "games",
+      "level": "main",
+      "rect": [
+        26,
+        28,
+        9,
+        7
+      ],
+      "views": [
+        {
+          "node": "billiard",
+          "photo": "photo-11.jpg",
+          "facing": "across the table to the French doors",
+          "best": true
+        }
+      ]
+    },
+    {
+      "id": "rear",
+      "name": "Rear lawn",
+      "kind": "outdoor",
+      "level": "grounds",
+      "rect": [
+        4,
+        27,
+        22,
+        8
+      ],
+      "views": [],
+      "note": "Seen through the French doors in photos 08, 10 and 11."
+    }
+  ],
+  "connections": [
+    {
+      "a": "exterior",
+      "b": "foyer",
+      "via": "door",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-01",
+        "photo-02"
+      ]
+    },
+    {
+      "a": "foyer",
+      "b": "family",
+      "via": "arch",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-03",
+        "photo-04"
+      ],
+      "note": "the octagonal cased arch at the end of the hall"
+    },
+    {
+      "a": "foyer",
+      "b": "dining",
+      "via": "arch",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-03",
+        "photo-04"
+      ]
+    },
+    {
+      "a": "foyer",
+      "b": "study",
+      "via": "door",
+      "evidence": "inferred",
+      "note": "no photo shows this door; the study has to open off the hall, and the white panel door at the left of photo 05 is its door"
+    },
+    {
+      "a": "foyer",
+      "b": "powder",
+      "via": "door",
+      "evidence": "guess",
+      "note": "no photo evidence at all; a powder room is normally off the entry hall"
+    },
+    {
+      "a": "family",
+      "b": "sitting",
+      "via": "open",
+      "evidence": "inferred",
+      "seenIn": [
+        "photo-08"
+      ]
+    },
+    {
+      "a": "family",
+      "b": "kitchen",
+      "via": "opening",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-08",
+        "photo-09"
+      ]
+    },
+    {
+      "a": "kitchen",
+      "b": "billiard",
+      "via": "door",
+      "evidence": "inferred",
+      "note": "striped curtains like the billiard room's are glimpsed at the right edge of photo 09"
+    },
+    {
+      "a": "family",
+      "b": "rear",
+      "via": "french-door",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-08"
+      ]
+    },
+    {
+      "a": "sitting",
+      "b": "rear",
+      "via": "french-door",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-10"
+      ]
+    },
+    {
+      "a": "billiard",
+      "b": "rear",
+      "via": "french-door",
+      "evidence": "seen",
+      "seenIn": [
+        "photo-11"
+      ]
+    }
+  ],
+  "flipY": true,
+  "schematicLabel": "Schematic from the photos, not to scale. No floor plan was supplied."
+}

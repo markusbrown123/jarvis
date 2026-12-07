@@ -5,6 +5,7 @@
 //   node tools/walk.mjs stage [--inbox ~/RealEstate/Inbox]               copy each tour's photos and transition clips into walk/media/ (Kling clips win over the free drafts)
 //   node tools/walk.mjs status                                           free: photos and Kling clips on disk per tour, and the exact paid command (never run)
 //   node tools/walk.mjs plan <tour id> [--inbox ...]                     free: write the Kling pair list for a tour (each room's forward link, chained), set the tour's clip keys, print the free quote and the paid command
+//   node tools/walk.mjs rooms [tour id]                                  free: the room graph per tour (rooms, kinds, connections and how each is known) and every planned move sorted into reframe / through an opening / cut, with the credits a cut would waste
 //   node tools/walk.mjs scaffold <tour id> [--inbox ...]                 rebuild a placeholder tour from the photos that arrived in its inbox folder (rooms still to be named)
 //
 // The photos and clips of a real listing stay out of git: walk/media/ is ignored, so a clone shows a "photos not on this machine" card.
@@ -15,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { validateTour } from '../public/explorer/walk/nav.mjs'
 import { indexProperty } from '../public/explorer/model.mjs'
 import { unitTour, walkable } from '../public/explorer/walk/tower.mjs'
+import { indexGraph, validateGraph, auditMoves } from '../public/explorer/walk/rooms.mjs'
 import { chainPlan, clipSource, draftNote, klingNote, scaffoldTour } from './walk-lib.mjs'
 
 const KIT = fileURLToPath(new URL('..', import.meta.url))
@@ -28,6 +30,45 @@ const file = JSON.parse(readFileSync(dataPath, 'utf8'))
 const tours = file.tours
 const REALESTATE = resolve(KIT, '../../realestate')
 
+const loadGraph = (t) => {
+  try {
+    return JSON.parse(readFileSync(join(walkDir, t.layout), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+// Kling start/end-frame, 5 s, pro: 6.25 credits a clip at about 4.9 cents a credit (bases/realestate/WALKTHROUGH_METHOD.md).
+const CLIP_CREDITS = 6.25
+const CREDIT_USD = 0.049
+
+function rooms() {
+  const only = argv.filter((a) => !a.startsWith('--'))[1]
+  for (const t of tours.filter((x) => x.layout && (!only || x.id === only))) {
+    const g = loadGraph(t)
+    if (!g) return console.log(`${t.id}: no room graph at ${t.layout}`) || process.exit(2)
+    const ix = indexGraph(g)
+    console.log(`${t.id}: ${g.rooms.length} rooms, ${g.connections.length} connections`)
+    for (const r of g.rooms) {
+      const best = r.views.find((v) => v.best)
+      const links = ix.adj.get(r.id).map((a) => `${a.to} (${a.via}, ${a.evidence})`).join('; ')
+      console.log(`  ${r.id.padEnd(17)} ${r.kind.padEnd(8)} ${(best ? best.photo : 'no photo').padEnd(10)} ${best ? 'looks ' + best.facing : ''}`)
+      if (links) console.log(`  ${''.padEnd(17)} connects: ${links}`)
+    }
+    const moves = auditMoves(ix, t)
+    const clips = moves.filter((m) => m.source === 'clip')
+    console.log(`  planned clips (${clips.length}):`)
+    for (const m of clips) console.log(`    ${(m.from + ' > ' + m.to).padEnd(30)} ${m.type}${m.via?.length ? ' via ' + m.via.join(', ') : ''}${m.evidence ? ' (' + m.evidence + ')' : ''}`)
+    const links = moves.filter((m) => m.source === 'link' && m.type === 'cut')
+    if (links.length) console.log(`  walk links with no known opening (cuts on screen): ${links.map((m) => m.from + ' > ' + m.to).join(', ')}`)
+    const cuts = clips.filter((m) => m.type === 'cut').length
+    const weak = clips.filter((m) => m.type === 'through' && m.evidence === 'guess').length
+    const rf = clips.filter((m) => m.type === 'reframe').length
+    console.log(`  of ${clips.length}: ${clips.length - cuts - rf} through an opening, ${rf} same-room reframes (read as a pan), ${cuts} across a wall`)
+    if (cuts) console.log(`  ${cuts} clip(s) would dissolve through a wall: ${(cuts * CLIP_CREDITS).toFixed(2)} credits, about $${(cuts * CLIP_CREDITS * CREDIT_USD).toFixed(2)}, better as a hard cut${weak ? `; ${weak} more rest on a guess` : ''}`)
+  }
+}
+
 function check() {
   let bad = 0
   for (const t of tours) {
@@ -39,6 +80,20 @@ function check() {
     for (const e of errors) console.log(`  ERROR ${e}`)
     for (const w of warnings) console.log(`  warn  ${w}`)
     bad += errors.length
+    if (t.layout) {
+      const g = loadGraph(t)
+      if (!g) {
+        console.log(`  ERROR layout ${t.layout} is missing or not JSON`)
+        bad++
+        continue
+      }
+      const r = validateGraph(g, t)
+      const plans = Object.values(g.levels ?? {}).map((l) => l.plan?.image).filter(Boolean)
+      console.log(`  room graph: ${g.rooms.length} rooms, ${g.connections.length} connections, ${plans.length} plan level(s) (${have([...new Set(plans)])} plan image(s) on disk)`)
+      for (const e of r.errors) console.log(`  ERROR ${e}`)
+      for (const w of r.warnings) console.log(`  warn  ${w}`)
+      bad += r.errors.length
+    }
   }
   for (const tw of file.towers ?? []) {
     const ix = indexProperty(JSON.parse(readFileSync(resolve(walkDir, tw.property), 'utf8')))
@@ -74,12 +129,14 @@ function stage() {
       if (!node.image.startsWith('media/')) continue
       copy(join(src, node.image.split('/').pop()), node.image)
     }
+    const g = t.layout && loadGraph(t)
+    for (const l of Object.values(g?.levels ?? {})) if (l.plan?.image) copy(join(src, l.plan.image.split('/').pop()), l.plan.image)
     const work = join(src, 'walkthrough/work')
     const kling = resolve(opt('kling', join(REALESTATE, 'out', t.source.listing ?? t.id, 'transitions/kling_o3_flf')))
     const used = { kling: 0, draft: 0 }
     for (const rel of Object.values(t.clips ?? {})) {
       const num = rel.match(/t-(\d+)\.mp4$/)?.[1]
-      const control = join(REALESTATE, 'out', t.source.listing ?? t.id, 'transitions/crossfade-control')
+      const control = resolve(opt('control', join(REALESTATE, 'out', t.source.listing ?? t.id, 'transitions/crossfade-control')))
       const c = clipSource(num, { kling, work, control }, existsSync)
       if (!c) console.log(`  no clip for ${rel}`)
       else {
@@ -162,8 +219,9 @@ if (cmd === 'check') check()
 else if (cmd === 'plan') plan()
 else if (cmd === 'scaffold') scaffold()
 else if (cmd === 'stage') stage()
+else if (cmd === 'rooms') rooms()
 else if (cmd === 'status') status()
 else {
-  console.log('usage: node tools/walk.mjs check|stage|status|plan|scaffold <tour id>')
+  console.log('usage: node tools/walk.mjs check|stage|status|plan|rooms|scaffold <tour id>')
   process.exit(2)
 }
