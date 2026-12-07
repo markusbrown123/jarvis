@@ -1,11 +1,11 @@
-import { Component, Suspense, useMemo, type ReactNode } from 'react'
+import { Component, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { BUILT_IN, GLOW, isGlb, noSun, type CarEntry, type Finish } from './garage'
 import type { Glows, Zone } from './garagemats'
-import { hallToWorld } from './layout'
+import { GARAGE, hallToWorld } from './layout'
 
 /**
  * What stands in the garage: placeholder cars (smooth lofted bodies, glass,
@@ -728,12 +728,32 @@ class FileGuard extends Component<{ fallback: ReactNode; children: ReactNode }, 
   }
 }
 
+/**
+ * The scans are the heaviest thing in the station (24 MB of files, three 2048 px maps each on the GPU) and
+ * can't be seen from the desk, so they load the first time the camera comes towards the garage, and stay.
+ * Until then each car is its cheap built-in stand-in, which is also what shows for the second it takes to load.
+ */
+let garageSeen = false
+const nearGarage = (p: THREE.Vector3) => p.z > GARAGE.z0 - 8 && Math.abs(p.x) < GARAGE.half + 10 && p.y < 10
+function useGarageSeen() {
+  const [seen, setSeen] = useState(garageSeen)
+  useFrame(({ camera }) => {
+    if (seen) return
+    if (garageSeen || nearGarage(camera.position)) {
+      garageSeen = true
+      setSeen(true)
+    }
+  })
+  return seen
+}
+
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
+  const seen = useGarageSeen()
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={isGlb(entry.model) ? entry.scale : 1}>
-      {isGlb(entry.model) && detail > 0 ? (
+      {isGlb(entry.model) && detail > 0 && seen ? (
         <FileGuard fallback={placeholder}>
           <Suspense fallback={placeholder}>
             <GlbCar url={entry.model} probe={probe} finish={entry.finish} />

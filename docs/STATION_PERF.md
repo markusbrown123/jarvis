@@ -20,10 +20,19 @@ Measured headless on this Mac (Chromium with `--use-angle=metal`: the real Apple
 
 Of the 80 MB still sent in dev, about 23 MB is unminified libraries (drei alone 10.5 MB) that the build does not send. The largest assets now: `lair.glb` 7.4 MB, the TRX 6.0, the M5 5.1, `console.glb` 3.7.
 
+## After: car scans load on the first approach to the garage (2026-12-07)
+
+`garagecars.tsx` `useGarageSeen`: each scanned car is its built-in stand-in until the camera first comes within 8 m of the garage's side of the house, then the scan loads and stays. Walking in, the scans are there by the time you reach the portal (checked headless: TRX and Range Rover scans in place 6 s after a teleport into the hall).
+
+| View | Quality | Canvas | Frame avg / p95 (ms) | Draw calls | Textures uploaded | Transfer | Network idle |
+|---|---|---|---|---|---|---|---|
+| Desk (Talk), before | high | 1600×1000 | 8.3 / 9.6 | 799 | ~1.37 GB (221) | 80 MB | 1.9 s |
+| Desk (Talk), after | high | 1600×1000 | 8.3 / 9.9 | 799 | ~1.0 GB (204) | 50 MB | 1.9 s |
+
 ## What is heavy, in order
 
 1. **Texture memory on ultra (~2.6 GB).** Every prop's texture set loads at the tier's size whether or not it is in view; ultra is 4K. Next step: load the set by tier *and* by distance (garage sets only once you walk in).
-2. **The garage is always loaded.** The six car models, their materials and the hall are built at the desk though you can't see them. Next step: mount the garage when walking towards it (`garagecars.tsx`, `garageroom.tsx`).
+2. **The garage hall is always built.** The car scans now wait for the first approach (above); the hall, its probes and the dressing are still built at the desk. Next step: the same gate in `garageroom.tsx`.
 3. **Draw calls (~750 at the desk, ~890 in the garage).** Repeated props (rail posts, bulbs, shelving, tiles) are candidates for instancing; the Christmas lights already are.
 4. **GLB geometry is uncompressed.** Meshopt would roughly halve the remaining GLB bytes and `useGLTF` already decodes it; needs `gltf-transform` (not installed: the session could not fetch it without permission).
 
