@@ -19,6 +19,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as hub from './store.mjs'
+import { ledger } from './ledger.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const FILE = join(hub.DATA_DIR, 'builds.json')
@@ -80,6 +81,7 @@ export async function request({ title, request: body }) {
   const b = { number, url, repo, title: t, at: Date.now(), done: false, seen: 0 }
   builds.push(b)
   save()
+  ledger.record({ id: `build:${number}`, kind: 'request', title: `Cloud build: ${t}`, request: text, owner: 'jarvis', project: 'jarvis', status: 'running', note: `Filed as issue #${number} (${url}); the cloud picks it up within the hour.` })
   job(b, { state: 'queued', stage: 'waiting for the cloud (checked hourly)', summary: text.slice(0, 400), createdAt: b.at, heartbeatAt: b.at })
   hub.activity({ source: 'jarvis', project: 'jarvis', title: `Cloud build requested: ${t}`, ref: url })
   return b
@@ -98,6 +100,7 @@ export async function check() {
       if (v.state === 'CLOSED') {
         b.done = true
         const ok = v.stateReason !== 'NOT_PLANNED'
+        ledger.update(`build:${b.number}`, ok ? { status: 'done', outcome: 'completed', note: `Issue #${b.number} closed: built and pushed.` } : { status: 'died', outcome: 'closed-unbuilt', note: `Issue #${b.number} was closed without building.` })
         job(b, { state: ok ? 'completed' : 'failed', stage: ok ? 'built and pushed — say "update yourself"' : 'closed without building', output: String(last?.body ?? '').slice(0, 4000) })
       } else if (comments.length > b.seen) {
         job(b, asking ? { state: 'needs_markus', stage: 'the cloud has a question (on the issue)', output: String(last?.body ?? '').slice(0, 4000) } : { state: 'running', stage: String(last?.body ?? '').split('\n')[0].slice(0, 140), heartbeatAt: Date.now() })
