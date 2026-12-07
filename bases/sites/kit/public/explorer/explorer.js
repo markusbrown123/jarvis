@@ -491,22 +491,46 @@ async function boot() {
     )
     a.finished.then(done, done)
   }
-  function zoomToRoom(room) {
+  // where a room's dot sits on screen with the cutaway at rest (the canvas may still carry the push-in)
+  function dotAt(roomId) {
     const cv = $('.canvas', planEl)
-    const hot = cv && $(`.hot[data-room="${room.id}"]`, cv)
-    if (reduced || !hot) return false
+    const hot = cv && $(`.hot[data-room="${roomId}"]`, cv)
+    if (!hot) return null
+    const was = roomZoom
+    if (was) was.cancel()
     const cr = cv.getBoundingClientRect()
     const hr = hot.getBoundingClientRect()
-    const ox = hr.left + hr.width / 2 - cr.left
-    const oy = hr.top + hr.height / 2 - cr.top
-    cv.style.transformOrigin = `${ox}px ${oy}px`
-    roomZoom?.cancel()
-    roomZoom = cv.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${innerWidth / 2 - (cr.left + ox)}px, ${innerHeight / 2 - (cr.top + oy)}px) scale(3.2)`, filter: 'blur(2px)' }], { duration: DUR * 0.85, easing: EASE, fill: 'forwards' })
+    return { cv, ox: hr.left + hr.width / 2 - cr.left, oy: hr.top + hr.height / 2 - cr.top, x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 }
+  }
+  const planChrome = () => $$('.vbar, .panel, .levels, .hot, .illus, .mbar', planEl)
+  const roomChrome = () => $$('.vbar, .room-meta, .mbar', roomEl)
+  const PUSH = 'cubic-bezier(.62, 0, .22, 1)'
+  const pushTo = (d) => `translate(${innerWidth / 2 - d.x}px, ${innerHeight / 2 - d.y}px) scale(3.4)`
+  const RT = 1150
+  function zoomToRoom(room) {
+    const d = !reduced && dotAt(room.id)
+    if (!d) return false
+    const R = Math.ceil(Math.hypot(innerWidth, innerHeight))
+    d.cv.style.transformOrigin = `${d.ox}px ${d.oy}px`
+    for (const el of planChrome()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' })
+    roomZoom = d.cv.animate([{ transform: 'none' }, { transform: pushTo(d) }], { duration: RT * 0.9, easing: PUSH, fill: 'forwards' })
     roomEl.style.animation = 'none'
-    roomEl.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: DUR, easing: 'ease-out' })
-    $('.room-img', roomEl)?.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: DUR * 1.3, easing: EASE })
+    roomEl.getAnimations().forEach((a) => a.cancel())
+    // the opening travels with the dot as the camera carries it to the middle of the screen
+    const cx = innerWidth / 2
+    const cy = innerHeight / 2
+    const mid = (k) => `${(d.x + (cx - d.x) * k).toFixed(1)}px ${(d.y + (cy - d.y) * k).toFixed(1)}px`
+    roomEl.animate([{ clipPath: `circle(0px at ${mid(0)})` }, { clipPath: `circle(0px at ${mid(0.3)})`, offset: 0.34 }, { clipPath: `circle(${R}px at ${mid(1)})` }], { duration: RT, easing: PUSH, fill: 'backwards' })
+    const img = $('.room-img', roomEl)
+    if (img) {
+      img.style.transformOrigin = '50% 50%'
+      img.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1.4)', offset: 0.34 }, { transform: 'none' }], { duration: RT * 1.2, easing: 'cubic-bezier(.3, 0, .15, 1)' })
+    }
+    $('.shade2', roomEl)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: RT + 200, fill: 'backwards' })
+    roomChrome().forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 0, transform: 'translateY(12px)', offset: 0.72 }, { opacity: 1, transform: 'none' }], { duration: RT + 380 + k * 60, easing: 'cubic-bezier(.2, .7, .2, 1)', fill: 'backwards' }))
     return true
   }
+
 
   const walkable = (u) => u.rooms.filter((r) => r.image).length >= 2
   const walkHref = (u, roomId) => new URL(`walk/#/${P.id}-${u.id}${roomId ? `/${roomId}` : ''}`, ROOT).href
@@ -591,7 +615,7 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
 <div class="shade2"></div>
 <div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
-<div class="room-meta"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}"></div><div class="cta room-cta"><button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost')}</div><p class="room-imagery"><span class="illus-chip">${esc(c.illustrativeImage)}</span> ${esc(label)}</p><p class="key-hint">A / D or ← → to change room</p></div>`
+<div class="room-meta"><div class="rcap"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p class="rblurb" data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div></div><div class="rside"><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}" aria-keyshortcuts="ArrowLeft ArrowRight"></div><div class="room-cta"><button type="button" class="btn small" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost small')}</div></div><p class="room-imagery">${esc(c.illustrativeImage)} · ${esc(label)}</p></div>`
     } else {
       const img = $('.room-img', roomEl)
       img.classList.add('swap')
@@ -606,7 +630,7 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     $('[data-r="eyebrow"]', roomEl).textContent = `${c.floor} ${u.level} · ${u.name}`
     $('[data-r="title"]', roomEl).textContent = room.name
     $('[data-r="blurb"]', roomEl).textContent = room.blurb ?? ''
-    $('[data-r="size"]', roomEl).textContent = `${c.roomSize}: ${f.dims(room.size)}`
+    $('[data-r="size"]', roomEl).textContent = f.dims(room.size)
     $('.room-tabs', roomEl).innerHTML = tabs.map((r) => `<button type="button" data-act="room" data-room="${esc(r.id)}" aria-pressed="${r.id === room.id}">${esc(r.label)}</button>`).join('')
     $('.crumbs', roomEl).outerHTML = crumb(u, ` · ${esc(room.name)}`)
     const wl = $('[data-walk]', roomEl)
@@ -678,18 +702,35 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
       roomEl.hidden = true
       roomEl.innerHTML = ''
       roomEl.style.animation = ''
+      roomEl.getAnimations().forEach((a) => a.cancel())
       requestAnimationFrame(() => (planOpen() ? $(`.hot[data-room="${id}"]`, planEl) ?? $('.hot, .back', planEl) : null)?.focus?.({ preventScroll: true }))
     }
-    if (reduced || !roomZoom) {
+    const showPlanChrome = () => planChrome().forEach((el) => el.getAnimations().forEach((a) => a.cancel()))
+    const d = !reduced && planOpen() && dotAt(id)
+    if (!d) {
       roomZoom?.cancel()
       roomZoom = null
+      showPlanChrome()
       return finish()
     }
-    roomEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR * 0.45, easing: 'ease-in', fill: 'forwards' }).finished.then(finish, finish)
-    const z = roomZoom
+    const R = Math.ceil(Math.hypot(innerWidth, innerHeight))
+    for (const el of roomChrome()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
+    $('.shade2', roomEl)?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' })
+    const img = $('.room-img', roomEl)
+    if (img) {
+      img.style.transformOrigin = '50% 50%'
+      img.animate([{ transform: 'none' }, { transform: 'scale(1.4)' }], { duration: RT, delay: 120, easing: PUSH, fill: 'forwards' })
+    }
+    // the photo closes back into the dot, which the camera is carrying home from the middle of the screen
+    const cx = innerWidth / 2
+    const cy = innerHeight / 2
+    const at = (k) => `${(cx + (d.x - cx) * k).toFixed(1)}px ${(cy + (d.y - cy) * k).toFixed(1)}px`
+    roomEl.animate([{ clipPath: `circle(${R}px at ${at(0)})` }, { clipPath: `circle(0px at ${at(0.88)})` }], { duration: RT * 0.78, delay: 120, easing: PUSH, fill: 'forwards' }).finished.then(finish, finish)
+    d.cv.style.transformOrigin = `${d.ox}px ${d.oy}px`
+    const z = d.cv.animate([{ transform: pushTo(d) }, { transform: 'none' }], { duration: RT, delay: 120, easing: PUSH, fill: 'backwards' })
     roomZoom = null
-    z.reverse()
     z.finished.then(() => z.cancel(), () => {})
+    for (const el of planChrome()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: RT * 0.82, easing: 'ease-out', fill: 'both' }).finished.then(() => el.getAnimations().forEach((a) => a.cancel()), () => {})
   }
 
   function route() {

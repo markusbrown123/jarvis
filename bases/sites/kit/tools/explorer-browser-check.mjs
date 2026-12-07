@@ -120,7 +120,7 @@ try {
   await page.click('#plan .hot >> nth=0'); await settle(page, 900)
   ok(/#\/u\/5\/living/.test(await hash(page)) && (await page.textContent('#room h2')).trim() === 'Great Room', 'hotspot 1 opens the Great Room')
   ok((await page.locator('#room .room-tabs button').count()) === 4, 'four room views to choose from')
-  ok(await page.isVisible('#room [data-act="back-plan"]') && await page.isVisible('#room .room-cta [data-act="book-unit"]') && await page.isVisible('#room .size-row .unit-toggle') && await page.isVisible('#room .illus-chip'), 'room view: Back to floor plan, Book a Call under the caption, FT/M by the room size, the image labelled as illustration')
+  ok(await page.isVisible('#room [data-act="back-plan"]') && await page.isVisible('#room .room-cta [data-act="book-unit"]') && await page.isVisible('#room .size-row .unit-toggle') && /illustrative image/i.test(await page.textContent('#room .room-imagery')), 'room view: Back to floor plan, Book a Call under the caption, FT/M by the room size, the image labelled as illustration')
   await page.screenshot({ path: join(OUT, 'a-04-room.png') })
   await page.keyboard.press('d'); await settle(page, 800)
   ok((await page.textContent('#room h2')).trim() === 'Kitchen & Dining', 'D steps to the next room')
