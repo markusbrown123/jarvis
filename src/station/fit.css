@@ -1,0 +1,211 @@
+/*
+ * Fit: the Station on a laptop, a desktop and an ultrawide.
+ * Loaded last and written at (0,4,0)+ so it wins over the older layers; each
+ * block says what it fixes. Phone rules (<= 640px) stay in station.css.
+ */
+
+/* ---- top bar: one row, flex, nothing can sit on anything else */
+.station.station.station .st-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  box-sizing: border-box;
+}
+.station.station.station .st-top > * {
+  min-width: 0;
+}
+.station.station.station .st-brand {
+  flex: none;
+  white-space: nowrap;
+}
+.station.station.station .st-center {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 10px;
+  white-space: nowrap;
+  margin-inline: auto;
+}
+.station.station.station .st-center > * {
+  flex: none;
+}
+.station.station.station .st-nav {
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.station.station.station .st-nav > * {
+  flex: none;
+}
+.station.station.station .st-clock {
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.station.station.station .st-clock > span {
+  white-space: nowrap;
+}
+
+/* Items leave the bar in order of least use as it narrows, so nothing is ever clipped or overlapped. */
+@media (max-width: 2199px) {
+  .station.station.station .st-sub,
+  .station.station.station .st-clock > span:last-child,
+  .station.station.station .st-vol.st-amb,
+  .station.station.station .st-quality,
+  .station.station.station .st-mic,
+  .station.station.station .st-wispr-live {
+    display: none;
+  }
+  .station.station.station .st-clock {
+    margin: 0 4px;
+  }
+}
+@media (max-width: 1799px) {
+  .station.station.station .st-link {
+    display: none;
+  }
+}
+@media (max-width: 1639px) {
+  .station.station.station .st-clock {
+    display: none;
+  }
+}
+@media (max-width: 1559px) {
+  .station.station.station .st-vols {
+    display: none;
+  }
+}
+/* Under 1500px: only Needs and Wispr stay of the section links; the rest are on the mission tiles. */
+@media (max-width: 1499px) {
+  .station.station.station .st-nav > button:not(.st-need):not(.st-wispr) {
+    display: none;
+  }
+}
+/* Under 1240px: the mode switch loses its text padding, Wispr goes. */
+@media (max-width: 1239px) {
+  .station.station.station .st-nav > .st-wispr,
+  .station.station.station .st-clock {
+    display: none;
+  }
+  .station.station.station :is(.st-mode, .st-quality) button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .station.station.station .st-talkbtn {
+    padding: 0 10px 0 8px;
+  }
+}
+
+/* ---- conversation: it takes the room the side panels give up */
+@media (min-width: 761px) {
+  .station.station .st-talk.chat {
+    width: min(62vw, 1100px);
+  }
+  .station.station:has(.tk) .st-talk.chat {
+    width: min(48vw, 1000px);
+  }
+  .station.station .st-talk.wide {
+    width: min(62vw, 1100px);
+  }
+  .station.station:has(.tk) .st-talk.wide {
+    width: min(48vw, 1000px);
+  }
+  /* The composer and every message use the whole panel. */
+  .station.station .st-talk.chat .st-talk-body {
+    padding-inline: clamp(16px, 2vw, 32px);
+  }
+  .station.station .st-talk.chat .tc-msg.you .tc-bubble {
+    max-width: min(88%, 760px);
+  }
+}
+/* A narrow laptop window: the chat is the page, Tasks sits behind its tab. */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .station.station .st-talk.chat,
+  .station.station .st-talk.wide,
+  .station.station:has(.tk) .st-talk.chat,
+  .station.station:has(.tk) .st-talk.wide {
+    width: calc(100vw - 48px);
+  }
+}
+/* Ultrawide: the cards and chat do not stretch past a readable width, the room shows between. */
+@media (min-width: 2400px) {
+  .station.station .st-talk.chat,
+  .station.station .st-talk.wide,
+  .station.station:has(.tk) .st-talk.chat,
+  .station.station:has(.tk) .st-talk.wide {
+    width: 960px;
+  }
+  .station.station .tk {
+    width: 400px;
+  }
+}
+
+/* The first line of a long chat fades under the tabs instead of being cut across the middle. */
+.station.station .st-talk.chat .st-talk-body {
+  padding-top: 22px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 12px), transparent 100%);
+}
+
+/* The mission tiles and the rows above the panels never run under the top bar. */
+.station.station .ms-bar5,
+.station.station .mr-station {
+  max-width: calc(100% - 48px);
+}
+
+/* ---- quiz options: the chosen one is unmistakable, the rest step back */
+.station.station .tc-quiz-options .tc-opt {
+  position: relative;
+  transition: opacity 140ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.station.station .tc-quiz-options .tc-opt.on,
+.station.station .tc-quiz-options .tc-opt.on:hover:not(:disabled) {
+  --pick: var(--lg-blue-hi, #5eb0ff);
+  border-color: var(--pick);
+  background: color-mix(in srgb, var(--lg-blue, #0a84ff) 42%, #10131c);
+  box-shadow: 0 0 0 2px var(--pick), 0 0 22px color-mix(in srgb, var(--lg-blue, #0a84ff) 55%, transparent);
+  opacity: 1;
+}
+.station.station .tc-quiz-options .tc-opt.on .tc-opt-text strong {
+  color: #fff;
+}
+.station.station .tc-quiz-options.picked .tc-opt:not(.on):not(:disabled) {
+  opacity: 0.45;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+.station.station .tc-quiz-options.picked .tc-opt:not(.on):hover:not(:disabled),
+.station.station .tc-quiz-options.picked .tc-opt:not(.on):focus-visible {
+  opacity: 0.85;
+}
+/* Filled tick in both modes: a disc for one choice, a rounded square for many. */
+.station.station .tc-quiz-options .tc-opt.on .tc-opt-n {
+  border-color: #fff;
+  background: var(--lg-blue-hi, #5eb0ff);
+  color: transparent;
+}
+.station.station .tc-quiz-options.multi .tc-opt .tc-opt-n {
+  border-radius: 8px;
+}
+.station.station .tc-quiz-options .tc-opt.on .tc-opt-n::after,
+.station.station .tc-quiz-options:not(.multi) .tc-opt.on .tc-opt-n::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  border: solid #04121f;
+  border-width: 0 3px 3px 0;
+  border-radius: 0;
+  background: none;
+  transform: translate(-50%, -62%) rotate(45deg);
+}
+
+/* ---- Tasks toggle: under the mission tiles, not behind them */
+.station.station .tk-tab {
+  top: var(--st-below);
+}

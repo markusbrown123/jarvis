@@ -5,6 +5,7 @@ import { NextSteps } from './nextsteps'
 import { buildTasks, clockOf, durationOf, type DoneRow, type TaskRow } from './tasks'
 import { useStation } from './stationStore'
 import './sidebar.css'
+import './fit.css'
 
 /**
  * Talk mode's right-hand sidebar, outside the conversation: the next steps
@@ -124,7 +125,7 @@ export function TaskSidebar() {
   const jobs = useHub((s) => s.state?.jobs)
   const sessions = useHub((s) => s.code.sessions)
   const waiting = useHub((s) => s.state?.need?.waiting ?? 0)
-  const wide = useMedia('(min-width: 1100px)')
+  const wide = useMedia('(min-width: 1900px)')
   const [pref, setPref] = useState<boolean | null>(readPref)
   const [stepsOpen, setStepsOpen] = useState(false)
   const [only, setOnly] = useState(readOnly)
