@@ -8,10 +8,13 @@
  */
 
 export const PACKAGE_FEATURES = {
-  site: { assistant: false, booking: false, followup: false },
-  bot: { assistant: true, booking: true, followup: false },
-  followup: { assistant: true, booking: true, followup: true },
+  site: { assistant: false, booking: false, followup: false, textback: false },
+  bot: { assistant: true, booking: true, followup: false, textback: true },
+  followup: { assistant: true, booking: true, followup: true, textback: true },
 }
+
+/** Markus's own Cal.com discovery call: the booking link a site ships with until its owner has a calendar of their own. */
+export const DEFAULT_BOOKING_URL = 'https://cal.com/markus-brown-tg4mc0/discovery-call'
 
 /** The agreement plan (kit/lib/agreement.mjs) that describes what each package switches on. */
 export const PACKAGE_PLAN = { site: 'launch', bot: 'assist', followup: 'premium' }

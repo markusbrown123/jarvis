@@ -94,7 +94,8 @@ export function look(b) {
   const process = pick(['rail', 'numerals'], seed, 'process')
   const flip = hash(`${seed}:flip`) % 2 === 1
   const motif = hash(`${seed}:motif`) % 3
-  return { seed, hue, sparkHue, theme, pal, type, font: TYPES[type], hero, services, voice, process, flip, motif, signature: [Math.round(hue), sparkHue, theme, type, hero, services, process].join('/') }
+  const quote = pick(['steps', 'panel', 'ladder'], seed, 'quote')
+  return { seed, hue, sparkHue, theme, pal, type, font: TYPES[type], hero, services, voice, process, flip, motif, quote, signature: [Math.round(hue), sparkHue, theme, type, hero, services, process].join('/') }
 }
 
 export { contrast }

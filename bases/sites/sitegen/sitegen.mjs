@@ -21,7 +21,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { glyph, scene } from './art.mjs'
 import { accessibility, copyFor, privacyPolicy, STATES, terms } from './copy.mjs'
-import { featuresFor, siteBlock, PACKAGE_PLAN } from './kitconfig.mjs'
+import { DEFAULT_BOOKING_URL, featuresFor, siteBlock, PACKAGE_PLAN } from './kitconfig.mjs'
 import { BODY, look } from './look.mjs'
 import { voice } from './voice.mjs'
 
@@ -134,6 +134,7 @@ const NAV = [
   ['/', 'Home'],
   ['/services/', 'Services'],
   ['/about/', 'About'],
+  ['/quote/', 'Get a quote'],
   ['/contact/', 'Contact'],
 ]
 
@@ -255,7 +256,7 @@ const factList = (m, cls) => {
   return f.length ? `<ul class="${cls}" aria-label="At a glance">${f.map(factHtml).join('')}</ul>` : ''
 }
 const art = (m, tone) => scene(m.look, m.trade, tone ?? (m.look.pal.theme === 'dusk' ? 'dark' : 'light'))
-const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/contact/">Request an estimate</a>${bookLink(m, 'btn btn-ghost')}</div>`
+const ctas = (m) => `<div class="ctas"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/quote/">Get a quote</a>${bookLink(m, 'btn btn-ghost')}</div>`
 
 // ---------------------------------------------------------------- the kit's parts (assistant, booking)
 
@@ -316,7 +317,7 @@ ${g?.rating ? `<section class="band reviews"><div class="wrap rev"><p class="rev
 <section class="cta">
   <div class="wrap cta-in">
     <h2>${esc(v.close)}</h2>
-    <a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>
+    <div class="cta-btns"><a class="btn btn-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a><a class="btn btn-ghost" href="/quote/">Get a quote</a>${bookLink(m, 'btn btn-ghost')}</div>
   </div>
 </section>
 ${footer(m)}`
@@ -341,7 +342,8 @@ ${header(m, '/about/')}
 <div class="prose">
   ${m.about ? m.about.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('\n  ') : gap(m, `${m.name}'s story goes here, in the owner's words: how long they've been doing this, who does the work, what they're proud of. We write it together on a short call.`)}
   ${m.areaText ? `<h2>${esc(voice(m, m.look).words.area)}</h2><p>${esc(m.areaText)}${m.areas.length ? ' and nearby' : ''}.</p>` : ''}
-  ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
+  ${m.kit?.features.textback ? `<h2>Missed us?</h2><p>If we can't pick up, we may follow up with one text to the number you called from.</p>` : ''}
+    ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
 </div>
 <div class="about-art">${art(m)}</div>
 </div></section>
@@ -376,6 +378,98 @@ ${header(m, '/contact/')}
 ${footer(m)}`
 }
 
+// ---------------------------------------------------------------- the instant quote page
+
+const TIMING = {
+  urgent: ['Emergency, today', 'This week', 'Within a month', 'Just pricing it out'],
+  plain: ['As soon as possible', 'This week', 'Within a month', 'Just pricing it out'],
+}
+const URGENT_TRADES = new Set(['hvac', 'plumbing', 'electrical', 'roofing', 'plumber', 'electrician', 'roofer'])
+
+/** Options for the quote: the business's own services, and a range for one only if the owner gave it (`quote.ranges`). */
+function quoteOptions(m) {
+  const ranges = m.quote?.ranges ?? {}
+  const jobs = m.services.slice(0, 8).map((sv) => ({ name: sv.name, range: typeof ranges[sv.name] === 'string' ? ranges[sv.name] : '' }))
+  jobs.push({ name: 'Something else', range: '' })
+  return { jobs, timing: URGENT_TRADES.has(String(m.trade ?? '').toLowerCase()) ? TIMING.urgent : TIMING.plain }
+}
+
+function quotePage(m, kit) {
+  const off = m.preview || !kit
+  const q = m.look.quote
+  const { jobs, timing } = quoteOptions(m)
+  const dis = off ? ' disabled' : ''
+  const tile = (name, value, label, sub = '') => `<label class="q-opt"><input type="radio" name="${name}" value="${esc(value)}" required${dis}><span class="q-opt-in"><span class="q-opt-t">${esc(label)}</span>${sub ? `<span class="q-opt-s">${esc(sub)}</span>` : ''}</span></label>`
+  const ranged = jobs.some((j) => j.range)
+  const steps = [
+    `<fieldset class="q-step"><legend><span class="q-n">1</span>What do you need done?</legend><div class="q-opts">${jobs.map((j) => tile('job', j.name, j.name, j.range)).join('')}</div></fieldset>`,
+    `<fieldset class="q-step"><legend><span class="q-n">2</span>How soon?</legend><div class="q-opts">${timing.map((t) => tile('timing', t, t)).join('')}</div></fieldset>`,
+    `<fieldset class="q-step"><legend><span class="q-n">3</span>Where is the job?</legend><label for="q-where">Town or ZIP code</label><input id="q-where" name="where" autocomplete="postal-code" required${dis}><label for="q-details">Anything we should know <span class="opt">(optional)</span></label><textarea id="q-details" name="details" rows="3"${dis}></textarea></fieldset>`,
+    `<fieldset class="q-step"><legend><span class="q-n">4</span>Where do we send the quote?</legend><label for="q-name">Name</label><input id="q-name" name="name" autocomplete="name" required${dis}><label for="q-phone">Phone</label><input id="q-phone" name="phone" type="tel" autocomplete="tel" required${dis}><label for="q-email">Email <span class="opt">(optional)</span></label><input id="q-email" name="email" type="email" autocomplete="email"${dis}><div class="trap" aria-hidden="true"><label for="q-web">Leave this empty</label><input id="q-web" name="website" tabindex="-1" autocomplete="off"></div></fieldset>`,
+  ]
+  const lead = `Tell us the job, the timing and the address, and we call you back with a firm number. ${ranged ? 'Ranges shown are typical; the final price is confirmed once we have seen the job.' : 'We do not guess a price from a description: an honest quote needs a look at the job.'}`
+  const summary = q === 'panel' ? `<aside class="q-side" aria-live="polite"><h2>Your quote request</h2><dl class="q-sum"><dt>Job</dt><dd data-sum="job">Not chosen yet</dd><dt>Timing</dt><dd data-sum="timing">Not chosen yet</dd><dt>Where</dt><dd data-sum="where">Not entered yet</dd></dl><h3>What happens next</h3><ol><li>You send this form.</li><li>We call you to confirm the details.</li><li>You get a firm quote, with no obligation.</li></ol></aside>` : ''
+  return `${head(m, { title: 'Get a quote', description: `Get a quote from ${m.name}: choose the job, tell us when and where, and we call you back with a firm number.`, path: '/quote/' })}
+${header(m, '/quote/')}
+<section class="page-head"><div class="wrap"><h1>Get a quote</h1><p class="lead">${esc(lead)}</p></div></section>
+<section class="band"><div class="wrap quote q-${q}">
+  <form class="form q-form" id="quote"${off ? '' : ` data-kit="${esc(kit.url.replace(/\/$/, ''))}" data-site="${esc(kit.site)}"`} novalidate>
+    ${off ? gap(m, 'This quote form is switched off in the preview. On the live site it sends straight to the owner, and they call you back.') : ''}
+    <div class="q-bar" aria-hidden="true"><span></span></div>
+    ${steps.join('\n    ')}
+    <div class="q-nav"><button class="btn btn-ghost q-back" type="button" hidden>Back</button><button class="btn btn-call q-next" type="button" hidden>Next</button><button class="btn btn-call q-send" type="submit"${dis}>Send my quote request</button></div>
+    <p class="small">We use these details only to get back to you. <a href="/privacy/">Privacy policy</a>.${m.kit?.features.textback ? ' If we miss your call, we may text you back on the number you called from.' : ''}</p>
+    <p class="form-status" role="status" aria-live="polite"></p>
+    <div class="q-done" hidden><h2>Request received</h2><p class="q-done-msg"></p><p class="q-done-range"></p><p>Need it sooner? Call <a href="tel:${esc(m.tel)}">${esc(m.phone)}</a>.</p>${bookLink(m, 'btn btn-call')}</div>
+  </form>
+  ${summary}
+</div></section>
+${footer(m)}`
+}
+
+const quoteJs = (ranges) => `// The quote page: one step at a time for the 'steps' layout, a live summary for 'panel', and a send to the site kit.
+const box = document.querySelector('.quote')
+const f = document.getElementById('quote')
+if (box && f) {
+  const steps = [...f.querySelectorAll('.q-step')]
+  const stepped = box.classList.contains('q-steps')
+  const back = f.querySelector('.q-back'), next = f.querySelector('.q-next'), send = f.querySelector('.q-send'), bar = f.querySelector('.q-bar span'), status = f.querySelector('.form-status')
+  const ranges = ${JSON.stringify(ranges).replace(/</g, '\\u003c')}
+  let at = 0
+  const show = (i) => {
+    at = i
+    steps.forEach((s, n) => { s.hidden = n !== at })
+    back.hidden = at === 0; next.hidden = at === steps.length - 1; send.hidden = at !== steps.length - 1
+    bar.style.width = ((at + 1) / steps.length * 100) + '%'
+  }
+  const ok = (s) => [...s.querySelectorAll('input[required]')].every((i) => (i.type === 'radio' ? s.querySelector('input[name="' + i.name + '"]:checked') : i.value.trim()))
+  if (stepped) {
+    box.classList.add('q-js'); show(0)
+    back.onclick = () => { status.textContent = ''; show(at - 1) }
+    next.onclick = () => { if (ok(steps[at])) { status.textContent = ''; show(at + 1) } else status.textContent = 'Please choose an option or fill in the field first.' }
+  }
+  const sum = (k) => box.querySelector('[data-sum="' + k + '"]')
+  f.addEventListener('input', () => { const d = Object.fromEntries(new FormData(f)); for (const k of ['job', 'timing', 'where']) if (sum(k) && d[k]) sum(k).textContent = d[k] })
+  if (f.dataset.kit) f.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const d = Object.fromEntries(new FormData(f))
+    const bad = steps.findIndex((s) => !ok(s))
+    if (bad >= 0) { if (stepped) show(bad); status.textContent = 'Please complete every step: the job, the timing, where, and your name and phone.'; return }
+    send.disabled = true; status.textContent = 'Sending…'
+    const message = ['QUOTE REQUEST', 'Job: ' + d.job, 'Timing: ' + d.timing, 'Where: ' + d.where, d.details && ('Details: ' + d.details)].filter(Boolean).join('\\n')
+    try {
+      const res = await fetch(f.dataset.kit + '/api/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: d.name, phone: d.phone, email: d.email, website: d.website, message, site: f.dataset.site, page: location.pathname }) })
+      const out = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(out.error || 'failed')
+      f.querySelectorAll('.q-step,.q-nav,.q-bar,.small,.form-status').forEach((n) => { n.hidden = true })
+      const done = f.querySelector('.q-done'); done.hidden = false
+      done.querySelector('.q-done-msg').textContent = out.message || 'Thanks, we have your details and will call you back.'
+      if (ranges[d.job]) done.querySelector('.q-done-range').textContent = 'Typical range for this job: ' + ranges[d.job] + '. We confirm the final price once we have seen it.'
+    } catch { status.textContent = 'That didn\\'t go through. Please call instead.'; send.disabled = false }
+  })
+}
+`
+
 function legal(m, title, path, sections, intro) {
   return `${head(m, { title, description: `${title} for the ${m.name} website: plain-language details${m.city ? ` from a ${m.noun} business in ${m.city}` : ''}.`, path })}
 ${header(m, path)}
@@ -403,7 +497,7 @@ const SECURITY = `  Strict-Transport-Security: max-age=31536000; includeSubDomai
   Cross-Origin-Opener-Policy: same-origin`
 // The pages the generator writes, so a tour folder can have its own policy (Netlify combines every matching rule,
 // and two policies would both apply, so the strict one is listed per path instead of as /*).
-const SITE_PATHS = ['/', '/index.html', '/services/*', '/about/*', '/contact/*', '/privacy/*', '/terms/*', '/accessibility/*', '/404.html', '/assets/*', '/favicon.svg', '/robots.txt', '/sitemap.xml']
+const SITE_PATHS = ['/', '/index.html', '/services/*', '/about/*', '/quote/*', '/contact/*', '/privacy/*', '/terms/*', '/accessibility/*', '/404.html', '/assets/*', '/favicon.svg', '/robots.txt', '/sitemap.xml']
 
 function headers(m, kit) {
   const kitOrigin = kit && !m.preview ? new URL(kit.url).origin : ''
@@ -557,6 +651,18 @@ p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.sm
 .form label{display:block;font-weight:600;margin:.9rem 0 .3rem}.opt{font-weight:400;color:var(--soft)}
 .form input,.form textarea{width:100%;font:inherit;padding:.7rem .8rem;border:1px solid var(--soft);border-radius:var(--r);min-height:48px;background:var(--bg);color:var(--ink)}
 .form button{margin-top:1.2rem}.trap{position:absolute;left:-9999px}.form-status{font-weight:600;margin-top:1rem}.big-tel{font:${f.weight} 1.9rem/1.1 var(--display)}
+/* quote page */
+.q-form{position:relative}.q-step{border:0;margin:0 0 1.4rem;padding:0;min-width:0}.q-step legend{font:${f.weight} 1.35rem/1.2 var(--display);${caps}display:flex;align-items:center;gap:.7rem;margin-bottom:.9rem;padding:0}.q-n{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--btn);color:var(--on-btn);font:700 .95rem/1 var(--body)}
+.q-opts{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}.form .q-opt{position:relative;margin:0;display:block;font-weight:400}.q-opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;min-height:0}
+.q-opt-in{display:flex;flex-direction:column;gap:.15rem;justify-content:center;min-height:56px;padding:.7rem 1rem;border:2px solid var(--line);border-radius:var(--r);background:var(--bg);font-weight:600}.q-opt-s{font-weight:400;font-size:.9rem;color:var(--soft)}
+.q-opt input:checked+.q-opt-in{border-color:var(--btn);background:var(--alt);box-shadow:inset 0 0 0 1px var(--btn)}.q-opt input:focus-visible+.q-opt-in{outline:3px solid var(--link);outline-offset:2px}
+.q-nav{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}.q-nav .btn{margin-top:0}.q-bar{height:.45rem;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:1.3rem;display:none}.q-bar span{display:block;height:100%;width:25%;background:var(--btn);transition:width .25s ease}
+.q-js .q-bar{display:block}.q-done h2{margin-top:0}
+.q-panel{display:grid;gap:2rem}@media(min-width:56rem){.q-panel{grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr);align-items:start}.q-side{position:sticky;top:6rem}}
+.q-side{background:var(--deep);color:var(--on-deep);border-radius:calc(var(--r) * 1.4);padding:1.4rem}.q-side h2,.q-side h3{color:var(--on-deep);margin-top:0}.q-side h3{font-size:1.05rem;margin-top:1.2rem}.q-sum{display:grid;grid-template-columns:auto 1fr;gap:.4rem 1rem;margin:0}.q-sum dt{color:var(--soft-deep)}.q-sum dd{margin:0;font-weight:600}.q-side ol{padding-left:1.2rem;margin:.4rem 0 0}
+.q-ladder .q-opts{grid-template-columns:1fr;gap:0}.q-ladder .q-opt-in{flex-direction:row;justify-content:space-between;align-items:center;border-width:0 0 1px;border-radius:0;background:transparent;padding-inline:.2rem}.q-ladder .q-opt input:checked+.q-opt-in{background:var(--alt);box-shadow:inset .3rem 0 0 var(--btn);padding-left:.9rem}
+.q-ladder .q-step{border-top:1px solid var(--line);padding-top:1.1rem}.q-ladder .q-step:first-of-type{border-top:0;padding-top:0}.q-steps .q-opts{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}.q-steps .q-opt-in{min-height:76px;font-size:1.05rem}
+.cta-btns{display:flex;flex-wrap:wrap;gap:.7rem}.cta .btn-ghost{color:var(--on-deep);border-color:var(--on-deep)}
 .foot{background:var(--alt);border-top:1px solid var(--line);padding:2.6rem 0 1.5rem}.foot-name{font-family:var(--display);font-size:1.2rem}.foot-in{display:grid;gap:1.5rem}@media(min-width:48rem){.foot-in{grid-template-columns:1fr 1fr}}
 .foot address{font-style:normal;line-height:1.9}.foot address a{display:inline-block;padding:.3rem 0;min-height:32px}.foot-links{list-style:none;padding:0;margin:0;columns:2}.foot-links a{display:inline-block;padding:.35rem 0;min-height:32px}
 `
@@ -611,6 +717,7 @@ export function kitOption(kit) {
  */
 export function kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl, bookingLabel, now = new Date() }) {
   const features = featuresFor(pkg)
+  bookingUrl ||= DEFAULT_BOOKING_URL
   const kit = kitOption({ url: kitUrl, site: clientId, features, bookingUrl: features.booking ? bookingUrl : undefined, bookingLabel })
   const m = model(business, 'live', now)
   const admin = { id: clientId, plan: PACKAGE_PLAN[pkg], features }
@@ -632,7 +739,9 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'services/index.html': servicesPage(m),
     'about/index.html': about(m),
     'contact/index.html': contact(m, kit),
-    'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, assistant: !!business.assistant || !!m.kit?.features.assistant, booking: !!m.kit?.features.booking }), 'What happens to the details you send us.'),
+    'quote/index.html': quotePage(m, kit),
+    'assets/quote.js': quoteJs(m.quote?.ranges ?? {}),
+    'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, assistant: !!business.assistant || !!m.kit?.features.assistant, booking: !!m.kit?.features.booking, textback: !!m.kit?.features.textback }), 'What happens to the details you send us.'),
     'terms/index.html': legal(m, 'Terms of use', '/terms/', terms(m, { date: m.date })),
     'accessibility/index.html': legal(m, 'Accessibility', '/accessibility/', accessibility(m, { date: m.date })),
     '404.html': notFound(m),
@@ -643,7 +752,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'robots.txt': m.preview || m.sample ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`,
   }
   if (!m.preview && !m.sample) {
-    const pages = ['', 'services/', 'about/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
+    const pages = ['', 'services/', 'about/', 'quote/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
     files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${esc(m.base + p)}</loc><lastmod>${m.date}</lastmod></url>`).join('\n')}\n</urlset>\n`
   }
   for (const [rel, body] of Object.entries(files)) {
