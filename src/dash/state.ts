@@ -39,9 +39,11 @@ export function inputState(): InputState {
   if (phase === 'boot') return { label: 'Starting…', tone: 'busy' }
   if (wispr) return { label: 'Wispr Flow — mic off, paste or copy to talk', tone: 'off' }
   if (!micArmed) return { label: 'Muted — press M', tone: 'off' }
-  // Red only when a person has to act (permission refused). Anything else is
-  // being retried on its own, so it is shown as work in progress, never as a fault.
+  // Red only when a person has to act (permission refused, or a window that
+  // can't hear at all). Anything else is being retried on its own, so it is
+  // shown as work in progress, never as a fault.
   if (voiceDiag.lastError === 'mic') return { label: 'Microphone blocked — allow it, then reconnect', tone: 'fail' }
+  if (voiceDiag.unusable) return { label: 'Can’t hear you in this window', tone: 'fail' }
   if (!voiceDiag.running) return { label: 'Reconnecting microphone…', tone: 'busy' }
   switch (phase) {
     case 'dormant':

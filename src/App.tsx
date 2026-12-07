@@ -136,6 +136,19 @@ function loadOpensMic(): boolean {
   return !resumed || nav?.type === 'reload'
 }
 
+/** The longest start-up waits on the microphone before carrying on without it. */
+const MIC_WAIT_MS = 10000
+
+/** Whether `p` settles within `ms`. It carries on either way; this only stops the wait. */
+const within = (p: Promise<unknown>, ms: number) =>
+  Promise.race([
+    p.then(
+      () => true,
+      () => true,
+    ),
+    new Promise<boolean>((r) => setTimeout(() => r(false), ms)),
+  ])
+
 export default function App() {
   const store = useStore
   const phase = useStore((s) => s.phase)
@@ -178,6 +191,10 @@ export default function App() {
   /** Something typed while he was still talking. He finishes first. */
   const typedNext = useRef<string | null>(null)
   const lastSendNow = useRef<{ text: string; at: number } | null>(null)
+  /** The turn in flight was typed. Noise the mic picks up while he answers it —
+   *  his own voice, a fan, the keyboard you just typed on — is not you cutting
+   *  in, and used to cancel the answer, so typed questions often got none. */
+  const typedTurn = useRef(false)
 
   // -- helpers --------------------------------------------------------------
 
@@ -267,6 +284,7 @@ export default function App() {
     }
     const job = { text: said, spokeAt: 0, tools: false, answered: false }
     inflight.current = job
+    typedTurn.current = source === 'typed'
 
     clearIdle()
     const s = store.getState()
@@ -411,9 +429,13 @@ export default function App() {
       case 'listening':
         return manual ? 'dictate' : 'command'
       case 'speaking':
-        return 'guard'
+        // Speaking over him cuts him off — except on a typed question, where
+        // mic noise is not you cutting in (Space, Escape or Cancel still stop him).
+        return typedTurn.current ? 'deaf' : 'guard'
       default:
-        return manual ? 'deaf' : 'guard' // thinking, tooling, speaking
+        // thinking, tooling, speaking. A typed question is answered without
+        // listening for barge-in; Space, Escape or Cancel still stop him.
+        return manual || typedTurn.current ? 'deaf' : 'guard'
     }
   }
 
@@ -1042,6 +1064,21 @@ export default function App() {
     await warming
     store.getState().setConnected(connectedLabels())
     store.getState().setVoice(currentVoiceName())
+
+    // Typing works whatever the microphone does. These used to be registered
+    // only once the voice loop had started — so where the microphone never
+    // came up (an app's preview window, a permission prompt left unanswered)
+    // the text box silently did nothing as well, for good.
+    store.getState().setControls({
+      stopTalking,
+      cancelReply,
+      finishSpeaking,
+      startTalking,
+      setMicArmed: (on) => void setMicArmed(on),
+      sendText,
+      sendNow,
+    })
+
     store.getState().setBootStage('microphone')
 
     // He comes up muted unless this load or the way he was woken opens the
@@ -1055,11 +1092,17 @@ export default function App() {
     // The analyser is what makes the reactor pulse with your voice. It needs a
     // getUserMedia stream; speech recognition does not, and gets its own. So a
     // failure here costs the animation and nothing else — saying "voice input
-    // is unavailable" was both alarming and untrue.
+    // is unavailable" was both alarming and untrue. Capped: a microphone
+    // request that is never answered used to hold the whole start-up.
     const openAnalyser = async () => {
-      try {
-        await startAnalyser()
-      } catch {
+      const ok = await Promise.race([
+        startAnalyser().then(
+          () => true,
+          () => false,
+        ),
+        new Promise<boolean>((r) => setTimeout(() => r(false), MIC_WAIT_MS)),
+      ])
+      if (!ok) {
         console.warn(
           '[jarvis] no microphone stream — the reactor will not pulse with your ' +
             'voice. Speech recognition is unaffected.',
@@ -1087,24 +1130,25 @@ export default function App() {
     }
     // Muted by default: no voice loop until his name or the mic button opens it.
     // His name may have opened it while he powered up, hence the second look.
+    // Capped: a microphone that never comes up no longer holds the start-up;
+    // typing works regardless (the controls are registered above).
     if (store.getState().micArmed) {
       await openAnalyser()
-      const v = await startVoice(handlers.current)
-      if (store.getState().micArmed) voice.current = v
-      else {
-        v.stop()
-        releaseMic()
+      const starting = startVoice(handlers.current).then((v) => {
+        if (store.getState().micArmed) voice.current = v
+        else {
+          v.stop()
+          releaseMic()
+        }
+      })
+      if (!(await within(starting, MIC_WAIT_MS))) {
+        store
+          .getState()
+          .setError(
+            'The microphone hasn’t started, so I can’t hear you yet — check for a permission prompt, or open JARVIS in Chrome at http://localhost:5173. Typing works.',
+          )
       }
     }
-    store.getState().setControls({
-      stopTalking,
-      cancelReply,
-      finishSpeaking,
-      startTalking,
-      setMicArmed: (on) => void setMicArmed(on),
-      sendText,
-      sendNow,
-    })
 
     // The mic is gated to his name alone for as long as the phase says he is
     // talking. If his answer is whole and nothing is coming out of the speakers,
@@ -1124,7 +1168,8 @@ export default function App() {
     // Wispr Flow was switched on before he booted: the mic he just opened goes off again.
     if (store.getState().wispr && store.getState().micArmed) void setMicArmed(false)
 
-    store.getState().setPhase('dormant')
+    // Unless a typed question is already being answered.
+    if (store.getState().phase === 'boot') store.getState().setPhase('dormant')
     store.getState().setBootStage('ready')
     try {
       sessionStorage.setItem(RESUME_KEY, '1')

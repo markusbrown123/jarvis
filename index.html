@@ -88,6 +88,30 @@
     <script>
       ;(function () {
         var shown = false
+        // The usual cause is files caught half-saved — Claude Code or one of
+        // JARVIS's self-builds still writing them, or an update landing — and
+        // a moment later they're whole again. This screen used to stay up for
+        // good, so a window opened at the wrong second looked frozen while a
+        // fresh one worked. Now it tries again by itself, backing off.
+        var KEY = 'jarvis.loadRetries'
+        var tries = 0
+        try {
+          tries = Number(sessionStorage.getItem(KEY)) || 0
+        } catch (e) {}
+        setTimeout(function () {
+          var root = document.getElementById('root')
+          if (!shown && root && root.childElementCount) {
+            try {
+              sessionStorage.removeItem(KEY)
+            } catch (e) {}
+          }
+        }, 8000)
+        function retry() {
+          try {
+            sessionStorage.setItem(KEY, String(tries + 1))
+          } catch (e) {}
+          location.reload()
+        }
         function show(detail) {
           var root = document.getElementById('root')
           if (shown || (root && root.childElementCount) || document.querySelector('vite-error-overlay')) return
@@ -103,10 +127,26 @@
           pre.textContent = detail
           pre.style.cssText = 'white-space:pre-wrap;color:#ffd2a8;font:13px/1.5 ui-monospace,monospace;margin:12px 0'
           var help = document.createElement('div')
-          help.textContent = 'Usually a file is missing or half-edited after an update. In Terminal: \u201ccd ~/jarvis && git status\u201d lists changed or deleted files, and \u201ctail -40 ~/Library/Logs/jarvis.log\u201d shows the exact error.'
-          inner.append(title, pre, help)
+          help.textContent = 'Usually files caught half-saved \u2014 Claude Code or a JARVIS self-build still writing them, or an update landing \u2014 which clears up by itself in a moment. If it keeps coming back, in Terminal: \u201ccd ~/jarvis && git status\u201d lists changed files, and \u201ctail -40 ~/Library/Logs/jarvis.log\u201d shows the exact error.'
+          var again = document.createElement('div')
+          again.style.cssText = 'margin-top:16px;display:flex;gap:14px;align-items:center;color:#9fb6cc'
+          var note = document.createElement('span')
+          var now = document.createElement('button')
+          now.textContent = 'Try now'
+          now.style.cssText = 'padding:8px 18px;border-radius:999px;border:1px solid rgba(56,189,248,.6);background:rgba(56,189,248,.12);color:#e0f2fe;font:600 14px -apple-system,system-ui,sans-serif;cursor:pointer'
+          now.onclick = retry
+          again.append(now, note)
+          inner.append(title, pre, help, again)
           box.append(inner)
           document.body.append(box)
+          // 3, 6, 12, 24, then every 30 seconds.
+          var left = Math.min(30, 3 * Math.pow(2, tries))
+          var tick = function () {
+            note.textContent = 'Trying again by itself in ' + left + ' s'
+            if (left-- <= 0) retry()
+            else setTimeout(tick, 1000)
+          }
+          tick()
         }
         window.addEventListener(
           'error',
