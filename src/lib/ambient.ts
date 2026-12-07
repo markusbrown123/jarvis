@@ -98,6 +98,7 @@ let started = false
 let speaking = false
 let nextCar = 0
 let nextPlane = 0
+let nextHorn = 0
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 
@@ -280,6 +281,36 @@ function plane(r: Rig) {
   thump?.stop(end + 0.1)
 }
 
+/** A big hauler's horn far out at sea: a low two-note blast, sometimes two in a row. */
+function horn(r: Rig) {
+  const side = Math.random() < 0.5 ? -0.6 : 0.6
+  const blasts = Math.random() < 0.4 ? 2 : 1
+  const base = rand(58, 72)
+  let at = r.ctx.currentTime
+  for (let i = 0; i < blasts; i++) {
+    const dur = rand(2.6, 3.6)
+    const tone = filter(r.ctx, 'lowpass', 420)
+    const out = gain(r.ctx, 0.0001)
+    const p = panner(r.ctx, side)
+    tone.connect(out).connect(p).connect(r.duck)
+    for (const ratio of [1, 1.5, 2.01]) {
+      const o = r.ctx.createOscillator()
+      o.type = 'sawtooth'
+      o.frequency.value = base * ratio
+      const g = gain(r.ctx, ratio === 1 ? 0.5 : ratio === 1.5 ? 0.32 : 0.12)
+      o.connect(g).connect(tone)
+      o.start(at)
+      o.stop(at + dur + 0.6)
+    }
+    // Slow swell, long held note, a soft tail as it carries off over the water.
+    out.gain.setValueAtTime(0.0001, at)
+    out.gain.linearRampToValueAtTime(0.5, at + 0.5)
+    out.gain.setValueAtTime(0.5, at + dur - 0.2)
+    out.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.5)
+    at += dur + rand(0.9, 1.6)
+  }
+}
+
 /** The night view's lights, as the coast and the aircraft decide them. */
 function night(): number {
   return clamp((SKY.uExposure.value - 1.5) / 4)
@@ -296,6 +327,11 @@ function tick() {
   r.humGain.gain.setTargetAtTime(0.35 + 0.35 * dusk, t, 3)
   const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
   r.rainGain.gain.setTargetAtTime(rain * 1.0, t, 4) // rain louder (Markus, Dec 7)
+  if (nextHorn === 0) nextHorn = t + rand(30, 90)
+  if (t > nextHorn) {
+    horn(r)
+    nextHorn = t + rand(150, 300)
+  }
   if (dusk > 0.6) {
     if (nextCar === 0) nextCar = t + rand(8, 25)
     if (t > nextCar) {
