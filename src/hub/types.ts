@@ -308,7 +308,7 @@ export type HubState = {
   jobs: Record<string, Job>
   items: Record<string, Item>
   /** Needs, one step at a time: the next item's id, how many steps wait, what is held back. */
-  need?: { id: string | null; waiting: number; held: { calls: number; keys: number }; testingFinished: boolean }
+  need?: { id: string | null; queue?: string[]; waiting: number; held: { calls: number; keys: number }; testingFinished: boolean }
   /** What Markus marked Done (kept off the list for good), newest first. */
   dismissed?: { key: string; title: string; at: number }[]
   projects: {

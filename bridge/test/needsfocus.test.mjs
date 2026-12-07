@@ -9,7 +9,7 @@ const list = (...xs) => Object.fromEntries(xs.map((x) => [x.id, x]))
 const rank = (items, focus) => rankNeeds(items, focus, NOW)
 
 test('sites and demos come before other projects, then priority', () => {
-  const items = list(item('a', 'Pick a name', { project: 'finance', priority: 'P1' }), item('b', 'Add the Cal.com link', { priority: 'P3' }), item('c', 'Merge the sites branch'))
+  const items = list(item('a', 'Pick a name', { project: 'youtube', priority: 'P1' }), item('b', 'Add the Cal.com link', { priority: 'P3' }), item('c', 'Merge the sites branch'))
   assert.deepEqual(rank(items).queue.map((i) => i.id), ['c', 'b', 'a'])
 })
 
@@ -31,11 +31,11 @@ test('a skipped step goes behind the rest, but never behind calls, and comes bac
 })
 
 test('keys and payments only when a run is blocked on them', () => {
-  const items = list(item('k', 'Add a Runway API key', { project: 'influencer' }), item('p', 'Pay the hosting invoice', { project: 'youtube' }), item('s', 'Send the site photos', { project: 'automaton' }))
+  const items = list(item('k', 'Add a Runway API key', { project: 'realestate' }), item('p', 'Pay the hosting invoice', { project: 'youtube' }), item('s', 'Send the site photos', { project: 'automaton' }))
   const idle = rank(items)
   assert.deepEqual(idle.queue.map((i) => i.id), ['s'])
   assert.equal(idle.held.keys, 2)
-  assert.deepEqual(rank(items, { blocked: ['influencer'] }).queue.map((i) => i.id), ['s', 'k'])
+  assert.deepEqual(rank(items, { blocked: ['realestate'] }).queue.map((i) => i.id), ['s', 'k'])
 })
 
 test('snoozed and resolved items never show; nothing waiting gives no next', () => {
@@ -50,4 +50,17 @@ test('a later step of a sequence waits until the step before it is done', () => 
   assert.deepEqual(rank(items, { skipped: { cal: NOW - 1000 } }).queue.map((i) => i.id), ['cal'])
   assert.deepEqual(rank(list(items.kit)).queue.map((i) => i.id), ['kit'])
   assert.deepEqual(rank(list(items.kit, { ...items.cal, state: 'resolved' })).queue.map((i) => i.id), ['kit'])
+})
+
+test('paused streams never show, and the same step from two sources counts once', () => {
+  const items = list(
+    item('rb', 'Approve the Roblox build', { project: 'roblox' }),
+    item('fi', 'Pick a broker', { project: 'finance' }),
+    item('in', 'Approve the reel', { project: 'influencer' }),
+    item('q:1', 'Add the Cal.com link', { createdAt: NOW - 500 }),
+    item('job:1', 'Add the Cal.com link!', { createdAt: NOW - 900 }),
+    item('x', 'Approve the demo preview'),
+  )
+  const r = rank(items)
+  assert.deepEqual(r.queue.map((i) => i.id).sort(), ['job:1', 'x'])
 })

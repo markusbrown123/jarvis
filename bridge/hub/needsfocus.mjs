@@ -8,12 +8,16 @@
  * blocked on them; until then they're held back. Calling businesses ("Call
  * ...", lead batch calls) always comes last and stays hidden until Markus
  * says testing is finished. An item with `after: <id>` is a later step of a
- * sequence: it stays out of the way until that item is done. Pure: the store
- * feeds it items and his choices.
+ * sequence: it stays out of the way until that item is done. Steps for paused
+ * streams (Roblox, finance, the influencer) never show, and two items with the
+ * same title count once. Pure: the store feeds it items and his choices.
  */
 
 const OPEN = new Set(['open', 'in_progress', 'verifying'])
 const PRIORITY = { P1: 0, P2: 1, P3: 2 }
+/** Streams Markus has paused (bases/PRIORITIES.md): no steps listed for them until he says otherwise. */
+export const PAUSED_PROJECTS = new Set(['roblox', 'finance', 'influencer'])
+const titleKey = (i) => String(i.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 /** A skipped item goes behind the rest for this long, then competes on its merits again. */
 export const SKIP_MS = 12 * 3600000
 
@@ -35,7 +39,14 @@ const isSites = (i) => i.project === 'automaton' || SITES.test(`${i.title ?? ''}
 export function rankNeeds(items, { testingFinished = false, skipped = {}, blocked = [] } = {}, now = Date.now()) {
   const all = items ?? {}
   const waitingOn = (i) => Boolean(i.after) && Boolean(all[i.after]) && !['resolved', 'canceled'].includes(all[i.after].state)
-  const open = Object.values(all).filter((i) => OPEN.has(i.state) && !waitingOn(i))
+  const seen = new Set()
+  const open = Object.values(all)
+    .filter((i) => OPEN.has(i.state) && !waitingOn(i) && !PAUSED_PROJECTS.has(i.project))
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0) || String(a.id).localeCompare(String(b.id)))
+    .filter((i) => {
+      const k = titleKey(i) || i.id
+      return seen.has(k) ? false : (seen.add(k), true)
+    })
   const queue = []
   const held = { calls: 0, keys: 0 }
   for (const i of open) {

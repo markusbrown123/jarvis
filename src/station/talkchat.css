@@ -414,3 +414,53 @@
   font-size: 13.5px;
   color: var(--tc-muted, #9a9a9a);
 }
+
+/* ---- needs dock: one collapsed line above the composer, never over the chat */
+
+.tc-needs-dock {
+  flex: none;
+  padding: 0 14px 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.tc-needs-toggle {
+  width: 100%;
+  text-align: left;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--tc-line, rgba(255, 255, 255, 0.14));
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tc-needs-dock .tc-needs {
+  margin-top: 8px;
+}
+.tc-needs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tc-needs-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tc-needs-h {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tc-muted);
+}
+.tc-needs-h span {
+  margin-left: 6px;
+  color: #cfcfcf;
+}
+.tc-need-top > .tc-need {
+  border: 1px solid rgba(245, 176, 74, 0.55);
+  box-shadow: 0 0 0 3px rgba(245, 176, 74, 0.12);
+}

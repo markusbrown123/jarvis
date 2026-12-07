@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { ago, clock, until } from '../hub/format'
 import { TerminalFeed, type TermFocus } from '../dash/Terminal'
 import { VoiceWave } from '../dash/VoiceWave'
-import { openItems, useTick } from '../dash/state'
+import { useTick } from '../dash/state'
 import { StationScene } from './StationScene'
 import { useStation, type Mode } from './stationStore'
 import { useStationModel } from './model'
@@ -13,7 +13,7 @@ import { ZONE, ZONES, type View as Focus, type ZoneId } from './layout'
 import { describe, termMatch } from './describe'
 import { Detail } from './Detail'
 import { DeskCode, DeskIdeas } from './desk'
-import { Composer, Markdown, NeedsMessages, mentionsNeeds } from './talkchat'
+import { Composer, Markdown, NeedsMessages } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
@@ -269,7 +269,7 @@ function TopHud() {
   const setPrefs = useHub((s) => s.setPrefs)
   const go = useHub((s) => s.go)
   const s = useHub((x) => x.state)
-  const needs = openItems(s?.items).length
+  const needs = s?.need?.waiting ?? 0
   const now = new Date()
   return (
     <header className="st-top">
@@ -351,14 +351,13 @@ function TalkPanel() {
   const tool = useStore((s) => s.activeTool)
   const c = useStore((s) => s.controls)
   const body = useRef<HTMLDivElement>(null)
-  const needCount = useHub((s) => openItems(s.state?.items).length)
+  const needCount = useHub((s) => s.state?.need?.waiting ?? 0)
+  const [needsOpen, setNeedsOpen] = useState(false)
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
   }, [turns, live, caption, needCount])
   const shown = turns.slice(-14)
-  // The needs list sits right after the latest JARVIS turn that read or mentioned it, else at the end.
-  const needsAt = [...shown].reverse().find((t) => t.role === 'jarvis' && mentionsNeeds(t))?.id ?? null
   const tab = useStation((s) => s.desk.tab)
   const setDesk = useStation((s) => s.setDesk)
   const codeState = useHub((s) => (s.code.sessions.some((x) => x.state === 'approval') ? 'ask' : s.code.sessions.some((x) => x.state === 'working') ? 'busy' : null))
@@ -395,7 +394,6 @@ function TalkPanel() {
                   <div className="tc-bubble">{t.role === 'user' ? t.text : <Markdown text={t.text} />}</div>
                   {t.role === 'jarvis' && t.tools && t.tools.length > 0 && <span className="tc-tools">used {[...new Set(t.tools)].map((x) => x.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')).join(' · ')}</span>}
                 </div>
-                {t.id === needsAt && <NeedsMessages />}
               </Fragment>
             ))}
             {live && (
@@ -404,7 +402,6 @@ function TalkPanel() {
                 <div className="tc-bubble">{caption}</div>
               </div>
             )}
-            {needsAt === null && <NeedsMessages />}
             {!shown.length && !live && (
               <p className="st-talk-empty">
                 {TOUCH ? (
@@ -419,6 +416,14 @@ function TalkPanel() {
               </p>
             )}
           </div>
+          {needCount > 0 && (
+            <div className="tc-needs-dock">
+              <button type="button" className="tc-needs-toggle" aria-expanded={needsOpen} onClick={() => setNeedsOpen((o) => !o)}>
+                {needCount === 1 ? 'One step needs you' : `Your next step · ${needCount} waiting`} {needsOpen ? '▾' : '▸'}
+              </button>
+              {needsOpen && <NeedsMessages />}
+            </div>
+          )}
           <FeedStrip />
           <Composer onSend={(t) => c.sendText(t)} offline={phase === 'offline'} />
         </>

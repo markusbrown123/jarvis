@@ -184,7 +184,8 @@ function saveFocus() {
 
 /** The one step to show now, and what is held back. */
 export function nextNeed() {
-  return rankNeeds(state.items, { ...focus, blocked: blockedProjects })
+  const items = Object.fromEntries(Object.entries(state.items).filter(([, i]) => !isDismissed(i)))
+  return rankNeeds(items, { ...focus, blocked: blockedProjects })
 }
 
 export function setBlockedProjects(list) {
@@ -295,7 +296,7 @@ export function snapshot() {
     ...rest,
     jobs,
     dismissed: done,
-    need: { id: next?.id ?? null, waiting: queue.length, held, testingFinished: focus.testingFinished },
+    need: { id: next?.id ?? null, queue: queue.map((i) => i.id), waiting: queue.length, held, testingFinished: focus.testingFinished },
     serverTime: now,
   }
 }
@@ -442,8 +443,9 @@ export function dismissItem(ref) {
     if (loose.length !== 1) return null
     item = loose[0]
   }
-  dismissed.push({ id: item.id, key: normTitle(item.title), title: item.title, at: Date.now() })
-  delete state.items[item.id]
+  const doneKey = normTitle(item.title)
+  dismissed.push({ id: item.id, key: doneKey, title: item.title, at: Date.now() })
+  for (const [id, other] of Object.entries(state.items)) if (id === item.id || normTitle(other.title) === doneKey) delete state.items[id]
   try {
     saveDismissed()
   } catch (err) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { hubActions, useHub } from '../hub/client'
 import { ago } from '../hub/format'
 import { bridgeLink } from '../config'
-import { TestingToggle, heldNote, useDoIt, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
+import { TestingToggle, cardsOf, heldNote, useDoIt, useNextCard, writeClipboard, type Card } from '../dash/NeedsFeed'
 import { useStore } from '../store'
 import { typing } from './shared'
 import './talkchat.css'
@@ -287,22 +287,42 @@ function NeedBubble({ card, canSkip }: { card: Card; canSkip: boolean }) {
   )
 }
 
-/** The one next step on Markus's list as a chat message, with Done and Skip. Null when nothing is waiting or held. */
+const NEED_SECTIONS = [
+  { id: 'terminal', label: 'Terminal commands' },
+  { id: 'decisions', label: 'Decisions and approvals' },
+  { id: 'keys', label: 'Keys' },
+] as const
+
+const sectionOf = (c: Card): (typeof NEED_SECTIONS)[number]['id'] => (c.group === 'keys' ? 'keys' : c.snippets.length ? 'terminal' : 'decisions')
+
+/** Every open step as a scrollable list in the bridge's order, the top one highlighted, grouped by what it takes; each with Done and Skip. */
 export function NeedsMessages() {
-  const { card, waiting, held, testingFinished } = useNextCard()
+  const items = useHub((s) => s.state?.items)
+  const need = useHub((s) => s.state?.need)
+  const { held, testingFinished } = useNextCard()
+  const cards = useMemo(() => (need?.queue ?? []).flatMap((id) => (items?.[id] ? cardsOf([items[id]]) : [])), [items, need?.queue])
   const note = heldNote(held)
-  if (!card && !note && !testingFinished) return null
+  if (!cards.length && !note && !testingFinished) return null
+  const top = need?.id
   return (
-    <div className="tc-msg him tc-needs" data-tc-needs>
-      {card ? (
-        <>
-          <div className="tc-bubble">
-            <p>
-              <strong>{waiting === 1 ? 'One step needs you' : `Your next step · ${waiting} waiting`}</strong>
-            </p>
-          </div>
-          <NeedBubble key={card.key} card={card} canSkip={waiting > 1} />
-        </>
+    <div className="tc-needs tc-needs-list" data-tc-needs>
+      {cards.length ? (
+        NEED_SECTIONS.map((sec) => {
+          const rows = cards.filter((c) => sectionOf(c) === sec.id)
+          if (!rows.length) return null
+          return (
+            <section key={sec.id} className="tc-needs-sec" aria-label={sec.label}>
+              <h4 className="tc-needs-h">
+                {sec.label} <span>{rows.length}</span>
+              </h4>
+              {rows.map((c) => (
+                <div key={c.key} className={c.key === top ? 'tc-need-top' : undefined}>
+                  <NeedBubble card={c} canSkip={cards.length > 1} />
+                </div>
+              ))}
+            </section>
+          )
+        })
       ) : (
         <div className="tc-bubble">
           <p>Nothing else needs you right now.</p>
