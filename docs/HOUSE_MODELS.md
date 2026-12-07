@@ -45,3 +45,21 @@ Bikes (not in the six-car list, but they are in `cars.json`): `images (16).jpeg`
 None of the three unnamed images shows furniture, art, bongs, cigars or whiskey; those references are still to come.
 
 Cap and log unchanged: 0 of 300 Tripo credits spent.
+
+## Second reference batch (Downloads, 2026-12-07) — queued after the cars and first props, nothing generated
+
+| File | What it is | Route |
+|---|---|---|
+| `gorilla-sofa-bring-the-wild-indoors-5692145.webp` | Black faux-fur gorilla armchair/sofa, grey chest and hands/feet, yellow eyes; front view on white | Tripo prop (furniture), front concept is already clean; 3/4 view concept preferred |
+| `Barrells__1_.jpg` | NOT barrels: a Johnnie Walker Blue Label bottle (square shoulders, gold cap, blue label) with a ribbed rocks tumbler, a coupe cocktail with orange peel, olives, on a teal marble table | Whiskey bottle + ribbed tumbler concepts cropped from it. If he does want barrels, send a barrel reference |
+| `MEDIO-1-jpeg-1-scaled-e1771785842449.jpg` | A Cohiba cigar (gold/yellow/black band, "Habana, Cuba", ash on the tip) held in a hand | Cigar prop; crop the cigar only, no hand. Replaces the cigarette/cigar primitives |
+| `download.webp` (= `art1`) | Painted monogram canvas, brown ground, "Est. Paris 1854" | Already hung flat (`artplan.ts` id `monogram`) |
+| `images (13).jpeg` (= `art2`) | Green face on orange, white outline (Basquiat-style) | Already hung flat (`head`) |
+| `images (14).jpeg` (= `art3`) | Bald eagle, orange beak, blue ground (Warhol-style screen print) | Already hung flat (`eagle`) |
+| KAWS `comfort` and `tension no. 2` (.avif) | Flat KAWS screen prints | Already hung flat (`comfort`, `tension` in the garage) |
+
+Recommendation: do NOT send the five art pieces through Tripo. They are flat canvases and are already on the walls from these exact images; an image-to-3D model of a flat painting would cost credits and look worse than the image. Spend the budget on objects (cars, gorilla sofa, bottle, tumbler, cigar, bong, arcade machine). If he wants frames or sculpted KAWS companions, that is a separate ask.
+
+Rough budget at the reference price of 30 credits per prop: 6 cars + sofa + bottle + tumbler + cigar = 10 models = 300, the whole cap. Cars will need the pricier settings (high face counts), so the bong, arcade machine and the bikes will not all fit. Confirm priorities before spending; the live price is checked first.
+
+Still 0 of 300 Tripo credits spent: the Tripo tools are not loaded in this session and there is no API key.
