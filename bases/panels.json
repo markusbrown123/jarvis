@@ -1,0 +1,50 @@
+{
+  "automaton": {
+    "folder": "bases/sites",
+    "brief": "bases/sites/BRIEF.md",
+    "autopilot": true,
+    "leads": true,
+    "outputs": ["bases/sites/out/livecheck", "bases/sites/out/shipqa", "bases/sites/out/live-sample", "bases/sites/out/proposals", "bases/sites/proposal"],
+    "facts": [
+      { "label": "Kit bot, booking and follow-up", "paths": ["bases/sites/kit/sites/automaton.mjs", "bases/sites/MEETINGS.md"] },
+      { "label": "Package prices and proposal", "paths": ["bases/sites/PACKAGES.md", "bases/sites/TIERS.md", "bases/sites/proposal"] },
+      { "label": "Lead engine and prospects", "paths": ["bases/sites/leads"] },
+      { "label": "Client sites pipeline", "paths": ["bases/sites/STATE.md"] }
+    ],
+    "links": [
+      { "label": "automaton.llc", "url": "https://automaton.llc" },
+      { "label": "Live sample HVAC site", "url": "https://automaton-sample-hvac.netlify.app" }
+    ]
+  },
+  "premium": {
+    "folder": "bases/sites/kit/public",
+    "brief": "docs/web-design/DESIGN_BRIEF.md",
+    "outputs": [
+      "bases/sites/out/tower-site",
+      "bases/sites/out/tower-shots",
+      "bases/sites/out/tower-tour",
+      "bases/sites/out/studio",
+      "bases/sites/out/studio-site",
+      "bases/sites/out/premium-samples",
+      "bases/sites/out/showcase",
+      "bases/sites/out/shots",
+      "bases/sites/references/teardowns"
+    ],
+    "facts": [
+      { "label": "Sitegen look and copy", "paths": ["bases/sites/sitegen/look.mjs", "bases/sites/sitegen/copy.mjs", "bases/sites/sitegen/art.mjs"] },
+      { "label": "Tower explorer", "paths": ["bases/sites/kit/public/explorer"] },
+      { "label": "Client template", "paths": ["bases/sites/kit/public/studio", "bases/sites/TEMPLATE.md"] },
+      { "label": "Template teardown", "paths": ["bases/sites/TEMPLATE_TEARDOWN.md", "bases/sites/references/teardowns"] },
+      { "label": "Playbook and review checklist", "paths": ["docs/web-design/REFERENCE_PLAYBOOK.md", "docs/web-design/REVIEW_CHECKLIST.md"] }
+    ]
+  },
+  "explorer": {
+    "folder": "bases/sites/kit/public/explorer",
+    "brief": "bases/sites/EXPLORER.md",
+    "outputs": ["bases/sites/out/tower-site", "bases/sites/out/tower-tour", "bases/sites/out/tower-shots", "bases/sites/out/explorer-now"],
+    "facts": [
+      { "label": "Explorer template and walk mode", "paths": ["bases/sites/kit/public/explorer"] },
+      { "label": "Walk graph and tours", "paths": ["bases/sites/kit/public/explorer/walk"] }
+    ]
+  }
+}

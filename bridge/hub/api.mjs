@@ -546,6 +546,19 @@ export function startHub({ runner, phone, code, proactive } = {}) {
           return json(res, cors, 400, { error: err.message })
         }
       }
+      // A mission-bar panel's own screen (bases/panels.json): the same shape as a project's, from its own folder, brief and outputs.
+      const pn = path.match(/^\/api\/panels\/([a-z]+)\/(view|open)$/)
+      if (pn) {
+        try {
+          if (req.method === 'GET' && pn[2] === 'view') return json(res, cors, 200, projectview.panel(pn[1]))
+          if (req.method === 'POST' && pn[2] === 'open') {
+            const body = JSON.parse((await readBody(req)) || '{}')
+            return json(res, cors, 200, { ok: true, ...(await projectview.openPanel(pn[1], String(body.what ?? ''), body.path)) })
+          }
+        } catch (err) {
+          return json(res, cors, 400, { error: err.message })
+        }
+      }
       // JARVIS building a project himself (autopilot.mjs): now, pause/resume, or Markus's word on it.
       const ap = path.match(/^\/api\/autopilot\/([a-z]+)\/(run|pause|note)$/)
       if (req.method === 'POST' && ap) {

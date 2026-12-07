@@ -7,8 +7,9 @@
  * posted or deployed from this module.
  */
 import { execFile } from 'node:child_process'
-import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs'
-import { extname, isAbsolute, join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import * as leadengine from './leadengine.mjs'
 import { BUILT, baseDir } from './streams.mjs'
 import * as walkthroughs from './walkthroughs.mjs'
@@ -32,6 +33,8 @@ const KINDS = {
   '.wav': 'audio',
 }
 const SKIP = new Set(['node_modules', '__pycache__'])
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const PANELS_FILE = join(REPO, 'bases', 'panels.json')
 const SHOWN = 8
 const LISTINGS = 12
 
@@ -117,6 +120,52 @@ export function view(project) {
   return out
 }
 
+/** bases/panels.json: which folder, brief, outputs and facts each panel of the mission bar reads. Read fresh, so an edit counts at the next refresh. */
+function panelConfig(id) {
+  let all
+  try {
+    all = JSON.parse(readFileSync(PANELS_FILE, 'utf8'))
+  } catch (err) {
+    throw new Error(`Couldn't read bases/panels.json: ${err.message}`)
+  }
+  const c = Object.hasOwn(all, id) ? all[id] : null
+  if (!c) throw new Error(`${id} has no panel in bases/panels.json.`)
+  return c
+}
+
+const abs = (p) => resolve(REPO, p)
+
+/** When something last changed, and how many files: a file, or a folder a few levels down. */
+function stamp(path) {
+  const full = abs(path)
+  if (!existsSync(full)) return { at: 0, n: 0 }
+  const info = statSync(full)
+  if (!info.isDirectory()) return { at: info.mtimeMs, n: 1 }
+  const files = recent(full, { depth: 4, n: Infinity })
+  return { at: files[0]?.at ?? info.mtimeMs, n: files.length }
+}
+
+/** One panel's live screen data, from its own entry in bases/panels.json: its outputs, its facts, and only the sections it asks for. */
+export function panel(id) {
+  const c = panelConfig(id)
+  const outputs = (c.outputs ?? [])
+    .flatMap((d) => recent(abs(d), { n: SHOWN }))
+    .sort((a, b) => b.at - a.at)
+    .slice(0, SHOWN)
+  const facts = (c.facts ?? []).map((f) => {
+    const found = f.paths.map(stamp)
+    return { label: f.label, path: abs(f.paths.find((p) => existsSync(abs(p))) ?? f.paths[0]), at: Math.max(0, ...found.map((x) => x.at)), n: found.reduce((a, x) => a + x.n, 0) }
+  })
+  const out = { project: 'automaton', panel: id, folder: abs(c.folder), brief: abs(c.brief), outputs, latest: null, autopilot: c.autopilot === true, facts, links: c.links ?? [] }
+  if (c.leads) {
+    out.leads = leadengine.batchRows()
+    const p = out.leads.batch?.rows.find((r) => r.preview)
+    out.latest = p ? { label: `Preview ${p.name}`, url: p.preview } : null
+  }
+  if (!out.latest && outputs[0]) out.latest = { label: outputs[0].name, path: outputs[0].path }
+  return out
+}
+
 const defaultRun = (args) =>
   new Promise((resolve, reject) => {
     const cmd = process.platform === 'darwin' ? 'open' : 'xdg-open'
@@ -137,7 +186,7 @@ const inside = (root, real) => {
 export async function open(project, what, path, { run = defaultRun } = {}) {
   if (!BUILT.includes(project)) throw new Error(`${project} has no folder to open.`)
   const dir = baseDir(project)
-  const roots = [dir, ...(project === 'realestate' ? [walkthroughs.INBOX] : [])].filter((r) => existsSync(r)).map((r) => realpathSync(r))
+  const roots = [dir, ...(project === 'realestate' ? [walkthroughs.INBOX] : [])]
   let target
   if (what === 'folder') target = dir
   else if (what === 'brief') target = join(dir, 'BRIEF.md')
@@ -148,6 +197,25 @@ export async function open(project, what, path, { run = defaultRun } = {}) {
     if (typeof path !== 'string' || !isAbsolute(path)) throw new Error('Say which file.')
     target = path
   } else throw new Error(`Don't know how to open "${what}".`)
+  return reveal(roots, target, what, run)
+}
+
+/** Show a panel's folder, brief or one of its outputs and facts; a path must sit inside what its own entry in bases/panels.json names. */
+export async function openPanel(id, what, path, { run = defaultRun } = {}) {
+  const c = panelConfig(id)
+  const roots = [c.folder, dirname(c.brief), ...(c.outputs ?? []), ...(c.facts ?? []).flatMap((f) => f.paths)].map(abs)
+  let target
+  if (what === 'folder') target = abs(c.folder)
+  else if (what === 'brief') target = abs(c.brief)
+  else if (what === 'file') {
+    if (typeof path !== 'string' || !isAbsolute(path)) throw new Error('Say which file.')
+    target = path
+  } else throw new Error(`Don't know how to open "${what}".`)
+  return reveal(roots, target, what, run)
+}
+
+async function reveal(roots, target, what, run) {
+  roots = roots.filter((r) => existsSync(r)).map((r) => realpathSync(r))
   let real
   try {
     real = realpathSync(target)

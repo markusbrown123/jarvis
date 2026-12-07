@@ -26,7 +26,7 @@ const FINISHED = ['completed', 'failed']
 const WEEK = 7 * 86400000
 
 /** What the bridge says is on disk for this project, kept fresh while shown. */
-function useView(project: string) {
+function useView(project: string, panel?: string) {
   const [view, setView] = useState<View | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const settled = useHub((x) => Object.values(x.state?.jobs ?? {}).filter((j) => j.project === project && !RUNNING.includes(j.state)).length)
@@ -34,7 +34,7 @@ function useView(project: string) {
     let live = true
     const load = () =>
       hubActions
-        .projectView(project)
+        .projectView(project, panel)
         .then((v) => live && (setView(v), setErr(null)))
         .catch((e: Error) => live && setErr(e.message))
     void load()
@@ -43,7 +43,7 @@ function useView(project: string) {
       live = false
       clearInterval(t)
     }
-  }, [project, settled])
+  }, [project, panel, settled])
   return { view, err }
 }
 
@@ -66,6 +66,48 @@ function Outputs({ view, open }: { view: View; open: (path: string) => void }) {
           ))}
         </div>
       )}
+    </section>
+  )
+}
+
+/** A panel's own facts (what it tracks, and when each last changed) and links, from bases/panels.json. */
+function Facts({ view, open }: { view: View; open: (path: string) => void }) {
+  if (!view.facts?.length && !view.links?.length) return null
+  return (
+    <section className="pv-sec">
+      <h3>
+        What it tracks <b>{view.facts?.length ?? 0}</b>
+      </h3>
+      <div className="pv-rows">
+        {view.facts?.map((f) => (
+          <div key={f.label} className="pv-row">
+            <span>
+              <b>{f.label}</b>
+              <span className="muted small">
+                {' '}
+                {f.n} file{f.n === 1 ? '' : 's'}
+                {f.at ? ` · changed ${ago(f.at)}` : ''}
+              </span>
+            </span>
+            <span className="pv-links">
+              <button type="button" className="btn" onClick={() => open(f.path)}>
+                Open
+              </button>
+            </span>
+          </div>
+        ))}
+        {view.links?.length ? (
+          <div className="pv-row">
+            <span className="pv-links">
+              {view.links.map((l) => (
+                <a key={l.url} className="btn btn-quiet" href={l.url} target="_blank" rel="noreferrer">
+                  {l.label} ↗
+                </a>
+              ))}
+            </span>
+          </div>
+        ) : null}
+      </div>
     </section>
   )
 }
@@ -230,9 +272,9 @@ function Work({ jobs }: { jobs: Job[] }) {
 }
 
 /** The project's controls and live data. `compact` leaves out what the mission panel already shows around it (running, waiting, finished). */
-export function ProjectBody({ project, compact = false }: { project: string; compact?: boolean }) {
+export function ProjectBody({ project, panel, compact = false }: { project: string; panel?: string; compact?: boolean }) {
   const { data } = useStreamsLive()
-  const { view, err } = useView(project)
+  const { view, err } = useView(project, panel)
   const jobs = useHub((x) => x.state?.jobs)
   const items = useHub((x) => x.state?.items)
   const sites = useHub((x) => x.state?.projects.automaton?.sites)
@@ -263,9 +305,10 @@ export function ProjectBody({ project, compact = false }: { project: string; com
       setBusy(false)
     }
   }
-  const show = (what: 'folder' | 'brief' | 'inbox' | 'file', path?: string) => act(() => hubActions.projectOpen(project, what, path), (r: { how: string }) => `On your Mac: ${r.how}`)
+  const show = (what: 'folder' | 'brief' | 'inbox' | 'file', path?: string) => act(() => hubActions.projectOpen(project, what, path, panel), (r: { how: string }) => `On your Mac: ${r.how}`)
 
-  const fallback = project === 'automaton' ? [...(sites ?? [])].sort((a, b) => b.updatedAt - a.updatedAt).find((s) => s.previewUrl) : null
+  const ops = panel ? view?.autopilot === true : true
+  const fallback = project === 'automaton' && !panel ? [...(sites ?? [])].sort((a, b) => b.updatedAt - a.updatedAt).find((s) => s.previewUrl) : null
   const latest = view?.latest ?? (fallback?.previewUrl ? { label: `Preview ${fallback.name}`, url: fallback.previewUrl } : null)
   const done = stream?.milestones.filter((m) => m.done).length ?? 0
   const total = stream?.milestones.length ?? 0
@@ -287,29 +330,35 @@ export function ProjectBody({ project, compact = false }: { project: string; com
           )}
         </div>
       )}
-      <p className="muted small pv-ap">
-        {!ap
-          ? 'Reading autopilot…'
-          : running
-            ? 'JARVIS is working on it now.'
-            : ap.off
-              ? 'Autopilot is off on this Mac (JARVIS_NO_AUTOPILOT).'
-              : ap.paused
-                ? 'Autopilot is paused: JARVIS leaves it until you say.'
-                : ap.blocked
-                  ? 'Waiting on you: the last run could not go further without you.'
-                  : ap.next
-                    ? `Autopilot is on${ap.lastAt ? ` · last run ${ago(ap.lastAt)}` : ' · not run yet'} · next: ${ap.next}`
-                    : 'Everything left is waiting on you.'}
-      </p>
-      {!writes && <p className="project-warn small">JARVIS is in read-only mode, so a run can plan but not write files.</p>}
+      {ops && (
+        <p className="muted small pv-ap">
+          {!ap
+            ? 'Reading autopilot…'
+            : running
+              ? 'JARVIS is working on it now.'
+              : ap.off
+                ? 'Autopilot is off on this Mac (JARVIS_NO_AUTOPILOT).'
+                : ap.paused
+                  ? 'Autopilot is paused: JARVIS leaves it until you say.'
+                  : ap.blocked
+                    ? 'Waiting on you: the last run could not go further without you.'
+                    : ap.next
+                      ? `Autopilot is on${ap.lastAt ? ` · last run ${ago(ap.lastAt)}` : ' · not run yet'} · next: ${ap.next}`
+                      : 'Everything left is waiting on you.'}
+        </p>
+      )}
+      {ops && !writes && <p className="project-warn small">JARVIS is in read-only mode, so a run can plan but not write files.</p>}
       <div className="pv-actions">
-        <button className="btn btn-primary" disabled={busy || running || !ap} onClick={() => act(() => hubActions.projectWork(project), `Working on ${stream?.name ?? project}`)}>
-          {running ? 'Working…' : 'Start work now'}
-        </button>
-        <button className="btn" disabled={busy || !ap} onClick={() => act(() => hubActions.projectPause(project, !ap?.paused), ap?.paused ? 'Autopilot back on' : 'Autopilot paused')}>
-          {ap?.paused ? 'Resume autopilot' : 'Pause autopilot'}
-        </button>
+        {ops && (
+          <>
+            <button className="btn btn-primary" disabled={busy || running || !ap} onClick={() => act(() => hubActions.projectWork(project), `Working on ${stream?.name ?? project}`)}>
+              {running ? 'Working…' : 'Start work now'}
+            </button>
+            <button className="btn" disabled={busy || !ap} onClick={() => act(() => hubActions.projectPause(project, !ap?.paused), ap?.paused ? 'Autopilot back on' : 'Autopilot paused')}>
+              {ap?.paused ? 'Resume autopilot' : 'Pause autopilot'}
+            </button>
+          </>
+        )}
         {latest?.url ? (
           <a className="btn" href={bridgeLink(latest.url)} target="_blank" rel="noreferrer" title={latest.label}>
             Open latest preview ↗
@@ -331,19 +380,21 @@ export function ProjectBody({ project, compact = false }: { project: string; com
           </button>
         )}
       </div>
-      <form
-        className="project-note"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!note.trim()) return
-          void act(() => hubActions.projectNote(project, note), 'Noted in the brief').then((ok) => ok && setNote(''))
-        }}
-      >
-        <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note to the brief (a choice, an answer)…" aria-label={`Note for ${stream?.name ?? project}`} />
-        <button className="btn" type="submit" disabled={!note.trim() || busy}>
-          Add note
-        </button>
-      </form>
+      {ops && (
+        <form
+          className="project-note"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!note.trim()) return
+            void act(() => hubActions.projectNote(project, note), 'Noted in the brief').then((ok) => ok && setNote(''))
+          }}
+        >
+          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note to the brief (a choice, an answer)…" aria-label={`Note for ${stream?.name ?? project}`} />
+          <button className="btn" type="submit" disabled={!note.trim() || busy}>
+            Add note
+          </button>
+        </form>
+      )}
       {err && !view && <p className="project-warn small">Couldn't read its folders: {err}</p>}
       {!compact && <Work jobs={mine} />}
       {!compact && needs.length > 0 && (
@@ -359,7 +410,8 @@ export function ProjectBody({ project, compact = false }: { project: string; com
         </section>
       )}
       {view && project === 'realestate' && <Clips view={view} />}
-      {view && project === 'automaton' && <Leads view={view} />}
+      {view?.leads && <Leads view={view} />}
+      {view && panel && <Facts view={view} open={(p) => void show('file', p)} />}
       {view && <Outputs view={view} open={(p) => void show('file', p)} />}
       <p className="muted small pv-foot">Nothing here sends, posts or deploys. Those wait on Needs for your yes.</p>
     </div>

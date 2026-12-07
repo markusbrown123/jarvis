@@ -29,6 +29,9 @@ function useMissionView(): TileView[] {
 /** The project a tile is part of: real estate's two, and the client-site streams that Automaton's runs build. */
 const PROJECT_OF: Record<Tile, string> = { higgsfield: 'realestate', pipeline: 'realestate', explorer: 'automaton', automaton: 'automaton', premium: 'automaton' }
 
+/** The tiles with their own entry in bases/panels.json: each reads its own folder, brief and outputs, not its project's. */
+const OWN_PANEL = new Set<Tile>(['explorer', 'automaton', 'premium'])
+
 const tileState = (t: TileView) => (t.needs.length ? 'needs' : t.working.length ? 'busy' : 'idle')
 
 function tileLine(t: TileView): string {
@@ -168,7 +171,7 @@ function Panel({ t }: { t: TileView }) {
         {p?.next && <p className="ms-next">Next: {p.next}</p>}
         {p && !p.next && <p className="ms-next">Every milestone on the brief is ticked.</p>}
       </div>
-      <ProjectBody project={PROJECT_OF[t.id]} compact />
+      <ProjectBody project={PROJECT_OF[t.id]} panel={OWN_PANEL.has(t.id) ? t.id : undefined} compact />
       <div className="ms-cols">
         <div className="ms-col">
           <h3>

@@ -70,3 +70,33 @@ test('a link out of the Inbox does not escape it, and a script is shown, not run
   assert.equal(calls[0][0], '-R')
   assert.equal((await pv.open('realestate', 'inbox', null, { run })).how, 'opened')
 })
+
+test('each mission panel reads its own folder, brief and outputs from bases/panels.json', () => {
+  const a = pv.panel('automaton')
+  const p = pv.panel('premium')
+  const e = pv.panel('explorer')
+  assert.match(a.brief, /bases\/sites\/BRIEF\.md$/)
+  assert.match(p.brief, /docs\/web-design\/DESIGN_BRIEF\.md$/)
+  assert.match(e.brief, /bases\/sites\/EXPLORER\.md$/)
+  assert.deepEqual([a.autopilot, p.autopilot, e.autopilot], [true, false, false])
+  assert.ok(a.leads && !p.leads && !e.leads)
+  assert.notDeepEqual(a.facts.map((f) => f.label), p.facts.map((f) => f.label))
+  assert.ok(a.links.some((l) => /automaton\.llc/.test(l.url)))
+  for (const v of [a, p, e]) for (const f of v.facts) assert.ok(f.path.startsWith('/'))
+})
+
+test('a panel that is not in the config has no screen', () => {
+  assert.throws(() => pv.panel('nope'), /no panel/)
+  assert.throws(() => pv.panel('__proto__'), /no panel/)
+})
+
+test('a panel opens its own folder, brief and outputs, and nothing outside them', async () => {
+  const calls = []
+  const run = async (args) => calls.push(args)
+  assert.equal((await pv.openPanel('premium', 'brief', null, { run })).how, 'opened')
+  assert.match(calls[0][0], /DESIGN_BRIEF\.md$/)
+  const fact = pv.panel('premium').facts.find((f) => f.label === 'Sitegen look and copy')
+  assert.equal((await pv.openPanel('premium', 'file', fact.path, { run })).how, 'shown in Finder')
+  await assert.rejects(pv.openPanel('premium', 'file', '/etc/hosts', { run }), /inside this project/)
+  await assert.rejects(pv.openPanel('premium', 'file', pv.panel('automaton').facts[1].path, { run }), /inside this project/)
+})

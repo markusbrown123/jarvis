@@ -363,6 +363,11 @@ export type ProjectView = {
   latest: { label: string; url?: string; path?: string } | null
   inbox?: { path: string; exists: boolean; listings: InboxListing[] }
   leads?: { batch: { n: number; rows: BatchRow[] } | null; stages: Record<string, number> }
+  /** Set on a mission-bar panel's view (bases/panels.json): which panel, whether it carries the autopilot controls, its facts and links. */
+  panel?: string
+  autopilot?: boolean
+  facts?: { label: string; path: string; at: number; n: number }[]
+  links?: { label: string; url: string }[]
 }
 
 export const hubActions = {
@@ -370,8 +375,9 @@ export const hubActions = {
   projectWork: (project: string) => post(`/api/autopilot/${project}/run`),
   projectPause: (project: string, paused: boolean) => post(`/api/autopilot/${project}/pause`, { paused }),
   projectNote: (project: string, text: string) => post(`/api/autopilot/${project}/note`, { text }),
-  projectView: (project: string): Promise<ProjectView> => get(`/api/projects/${project}/view`),
-  projectOpen: (project: string, what: 'folder' | 'brief' | 'inbox' | 'file', path?: string): Promise<{ how: string }> => post(`/api/projects/${project}/open`, { what, path }),
+  projectView: (project: string, panel?: string): Promise<ProjectView> => get(panel ? `/api/panels/${panel}/view` : `/api/projects/${project}/view`),
+  projectOpen: (project: string, what: 'folder' | 'brief' | 'inbox' | 'file', path?: string, panel?: string): Promise<{ how: string }> =>
+    post(panel ? `/api/panels/${panel}/open` : `/api/projects/${project}/open`, { what, path }),
   robloxGallery: (game: string): Promise<Gallery> => get(`/api/roblox/gallery?game=${encodeURIComponent(game)}`),
   robloxImages: (shas: string[]): Promise<{ files: Record<string, string | null> }> => post('/api/roblox/images', { shas }),
   checkItem: (id: string) => post(`/api/items/${encodeURIComponent(id)}/check`),
