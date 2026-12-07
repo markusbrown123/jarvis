@@ -23,11 +23,11 @@ import { masterMuted, onVoiceVolume } from './voicevolume'
  * in Clean view because nothing here looks at the view.
  *
  * Level and mute are kept in this browser only. The level is the gain itself:
- * 5 percent by default.
+ * 2.5 percent by default (halved Dec 7).
  */
 
 const KEY = 'jarvis.ambient.v1'
-const DEFAULT_LEVEL = 0.05
+const DEFAULT_LEVEL = 0.025
 /** Whole bed trimmed down (0.55 cut by a further 30%, Dec 7); the slider still sets the level. */
 const MASTER_TRIM = 0.385
 /** How far it drops while he speaks. */
