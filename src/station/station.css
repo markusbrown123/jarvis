@@ -114,19 +114,13 @@
 .st-wispr-live {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 6px;
-  color: #5eead4;
-  font: 500 11.5px var(--head);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
+  margin: 0 2px;
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: help;
 }
-.st-wispr-live i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #5eead4;
-  animation: st-wispr-pulse 1.6s ease-in-out infinite;
+.st-wispr-live:hover {
+  opacity: 0.9;
 }
 .st-mic {
   display: inline-flex;
@@ -157,11 +151,6 @@
 @keyframes st-wispr-pulse {
   50% {
     opacity: 0.3;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .st-wispr-live i {
-    animation: none;
   }
 }
 .st-vols {

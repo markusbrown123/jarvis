@@ -91,9 +91,13 @@ export function WisprFlow() {
         {on ? 'Wispr mode' : micArmed ? 'Mic live' : 'Mic off'}
       </span>
       {on && (
-        <span className="st-wispr-live" role="status" title="A fresh paste is sent at once; the clipboard is never read">
-          <i />
-          Wispr Flow listening
+        <span className="st-wispr-live" role="status" aria-label="Wispr Flow mode" title="Wispr Flow mode: microphone off. Paste text to talk; turn Wispr Flow off to listen again.">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.2" />
+            <path d="M5.4 6.4h.01M10.6 6.4h.01" strokeWidth="1.8" />
+            <path d="M5.6 10.4h4.8" />
+            <path d="M8 10.4V13.6" strokeWidth="1.5" />
+          </svg>
         </span>
       )}
     </>

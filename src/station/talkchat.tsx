@@ -498,11 +498,9 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
         submit()
       }}
     >
-      {muted && !offline && (
+      {muted && !offline && !wispr && (
         <div className="tc-muted" role="status">
-          {wispr
-            ? 'Wispr Flow mode — microphone off. Paste text to talk; turn Wispr Flow off to listen again.'
-            : 'Microphone muted — not listening. Type below, or press M to unmute.'}
+          Microphone muted — not listening. Type below, or press M to unmute.
         </div>
       )}
       <div className="tc-pill">

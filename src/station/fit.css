@@ -53,8 +53,7 @@
   .station.station.station .st-sub,
   .station.station.station .st-clock > span:last-child,
   .station.station.station .st-quality,
-  .station.station.station .st-mic,
-  .station.station.station .st-wispr-live {
+  .station.station.station .st-mic {
     display: none;
   }
   .station.station.station .st-clock {
@@ -101,6 +100,7 @@
 /* Under 1240px: the mode switch loses its text padding, Wispr goes. */
 @media (max-width: 1239px) {
   .station.station.station .st-nav > .st-wispr,
+  .station.station.station .st-wispr-live,
   .station.station.station .st-clock {
     display: none;
   }
