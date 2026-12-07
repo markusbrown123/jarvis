@@ -32,20 +32,21 @@ const FILE = join(hub.DATA_DIR, 'phone.json')
 const TG = process.env.TELEGRAM_API_BASE ?? 'https://api.telegram.org'
 const PO = process.env.PUSHOVER_API_BASE ?? 'https://api.pushover.net'
 
-/** A secret from the environment, or from the macOS Keychain by service name. */
+/**
+ * A secret from the environment, or from the macOS Keychain: by service name
+ * (the older way), else `jarvis-secret set <envName>` (service "jarvis", account envName).
+ */
 export function secret(envName, service) {
   if (process.env[envName]) return process.env[envName]
   if (process.platform !== 'darwin') return null
-  try {
-    const v = execFileSync('security', ['find-generic-password', '-a', process.env.USER ?? '', '-s', service, '-w'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 5000,
-    }).trim()
-    return v || null
-  } catch {
-    return null
+  const find = (args) => {
+    try {
+      return execFileSync('security', ['find-generic-password', ...args, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim() || null
+    } catch {
+      return null
+    }
   }
+  return find(['-a', process.env.USER ?? '', '-s', service]) ?? find(['-a', envName, '-s', 'jarvis'])
 }
 
 const DEFAULTS = {

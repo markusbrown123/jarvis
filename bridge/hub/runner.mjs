@@ -147,6 +147,8 @@ export function createRunner({ model, effort, canUseTool, mcpServers }) {
               if (block.type === 'text' && block.text.trim()) {
                 lastText = block.text.trim()
                 hub.term(`job:${title}`, lastText, 'text')
+                const line = lastText.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? ''
+                hub.upsertJob({ id, last: line.slice(0, 200), heartbeatAt: at, updatedAt: at })
               }
               if (block.type === 'tool_use') {
                 const what = block.input?.description ? ` — ${String(block.input.description).slice(0, 80)}` : ''

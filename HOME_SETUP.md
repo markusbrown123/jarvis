@@ -6,6 +6,11 @@ prices. About 45 minutes in all. Do it in order; each step says what it switches
 Keys go in the Keychain (never in a file). Plain settings go in `~/.zshrc`. After changing
 either, `jarvis restart` in a new Terminal window.
 
+To put a key in the Keychain, run `bin/jarvis-secret set NAME` in the jarvis folder: it asks for
+the value with the typing hidden, so the key never lands in a file, in git or in a chat.
+`jarvis-secret get NAME` prints it back (for a script). The commands below use `"$J/bin/jarvis-secret"`
+(`$J` is set in step 1), or add `alias jarvis-secret="$J/bin/jarvis-secret"` to `~/.zshrc`.
+
 ## 1. Update JARVIS — 2 min
 
 ```bash
@@ -32,7 +37,7 @@ pip3 install pillow
 1. **Key.** cloud.higgsfield.ai → API keys → create one (a key ID and a secret). Then:
 
    ```bash
-   security add-generic-password -a "$USER" -s HF_KEY -w 'KEY_ID:KEY_SECRET'
+   "$J/bin/jarvis-secret" set HF_KEY        # paste KEY_ID:KEY_SECRET
    ```
 
 2. **Price.** On your Higgsfield plan, work out what one DoP Turbo clip costs in dollars
@@ -79,7 +84,8 @@ pip3 install pillow
    npx netlify-cli login
    npx netlify-cli init                 # a new site; publish directory: public
    openssl rand -hex 24                 # run it twice: one for each secret below
-   npx netlify-cli env:set ANTHROPIC_API_KEY 'sk-ant-…'
+   "$J/bin/jarvis-secret" set ANTHROPIC_API_KEY     # paste the key (typing is hidden), once
+   npx netlify-cli env:set ANTHROPIC_API_KEY "$("$J/bin/jarvis-secret" get ANTHROPIC_API_KEY)"
    npx netlify-cli env:set KIT_ADMIN_KEY '<first random>'
    npx netlify-cli env:set CAL_WEBHOOK_SECRET '<second random>'
    npx netlify-cli env:set BOOKING_URL_AUTOMATON 'https://cal.com/<you>/discovery-call'
@@ -96,8 +102,8 @@ pip3 install pillow
 5. **Tell JARVIS where it is:**
 
    ```bash
-   security add-generic-password -a "$USER" -s KIT_URL -w 'https://<name>.netlify.app'
-   security add-generic-password -a "$USER" -s KIT_ADMIN_KEY -w '<first random>'
+   "$J/bin/jarvis-secret" set KIT_URL         # https://<name>.netlify.app
+   "$J/bin/jarvis-secret" set KIT_ADMIN_KEY   # <first random>
    jarvis restart
    ```
 
@@ -130,7 +136,7 @@ call yourself; JARVIS never calls, texts or emails a business.
    budget alert (Billing → Budgets, e.g. $10/month). Then:
 
    ```bash
-   security add-generic-password -a "$USER" -s GOOGLE_PLACES_API_KEY -w 'YOUR_KEY'
+   "$J/bin/jarvis-secret" set GOOGLE_PLACES_API_KEY
    ```
 
    Each weekly search is capped at 30 requests (about $1, and Google gives 1,000 a month free).
@@ -142,7 +148,7 @@ call yourself; JARVIS never calls, texts or emails a business.
    app.netlify.com → User settings → Applications → New access token.
 
    ```bash
-   security add-generic-password -a "$USER" -s NETLIFY_AUTH_TOKEN -w 'nfp_…'
+   "$J/bin/jarvis-secret" set NETLIFY_AUTH_TOKEN
    ```
 5. **Stripe and email for the kit**: the four settings under "Closing and client sites" in
    `bases/sites/kit/README.md` (`npx netlify-cli env:set …`, then `npx netlify-cli deploy --prod`).

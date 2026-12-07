@@ -48,7 +48,7 @@ npm test                                 # the API, end to end, against a stand-
 
    | Variable | |
    |---|---|
-   | `ANTHROPIC_API_KEY` | the assistant's key (console.anthropic.com). Without it the widget still takes details. |
+   | `ANTHROPIC_API_KEY` | the assistant's key (console.anthropic.com). Without it the widget still takes details. Keep it in the Keychain (`jarvis-secret set ANTHROPIC_API_KEY`) and pass it on without showing it: `npx netlify-cli env:set ANTHROPIC_API_KEY "$(jarvis-secret get ANTHROPIC_API_KEY)"` |
    | `KIT_ADMIN_KEY` | a long random string (`openssl rand -hex 24`); JARVIS uses it to read the feed |
    | `CAL_WEBHOOK_SECRET` | the secret you give Cal.com's webhook (`openssl rand -hex 24`) |
    | `BOOKING_URL_AUTOMATON` | the Cal.com link for a discovery call, e.g. `https://cal.com/automaton/discovery` |

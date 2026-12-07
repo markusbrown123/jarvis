@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
 import { useStore } from '../store'
-import { ago, clock, elapsed, JOB_LABEL, tone, until } from '../hub/format'
+import { ago, clock, until } from '../hub/format'
 import { TerminalFeed, type TermFocus } from '../dash/Terminal'
 import { VoiceWave } from '../dash/VoiceWave'
 import { openItems, useTick } from '../dash/state'
@@ -17,6 +17,8 @@ import { Composer, Markdown, NeedsMessages, mentionsNeeds } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
+import { FeedList, FeedStrip } from './livefeed'
+import { useFeed } from './usefeed'
 import './station.css'
 
 /**
@@ -98,32 +100,11 @@ function NeedsHolo({ go, rows }: { go: (v: View) => void; rows: number }) {
   )
 }
 
-function JobsHolo({ go, rows }: { go: (v: View) => void; rows: number }) {
-  useTick(5000)
-  const s = useHub((x) => x.state)
-  const select = useStation((x) => x.select)
-  const jobs = Object.values(s?.jobs ?? {})
-    .filter((j) => ['running', 'needs_markus', 'retrying', 'cancel_requested', 'queued'].includes(j.state))
-    .sort((a, b) => (b.heartbeatAt ?? b.updatedAt) - (a.heartbeatAt ?? a.updatedAt))
-  const running = jobs.filter((j) => j.state === 'running').length
+function FeedHolo({ go }: { go: (v: View) => void }) {
+  const rows = useFeed()
   return (
-    <Holo title="Running" badge={<span className="holo-count">{running}</span>} onOpen={() => go('jobs')}>
-      {jobs.slice(0, rows).map((j) => (
-        <button key={j.id} className={`holo-row tone-${tone(j.state, j.stale)}`} onClick={() => select({ kind: 'job', id: j.id, zone: 'jobs' })} title="Show on the Jobs pad">
-          <span className="holo-dot" />
-          <span className="holo-row-main">
-            <span className="holo-row-title">
-              {j.taskId && <span className="mono">{j.taskId} </span>}
-              {j.title}
-            </span>
-            <span className="holo-row-sub">
-              {j.stale ? 'no heartbeat' : JOB_LABEL[j.state]} · {j.stage ?? j.worker ?? j.source}
-              {j.state === 'running' && ` · ${elapsed(j.lease?.claimedAt ?? j.createdAt)}`}
-            </span>
-          </span>
-        </button>
-      ))}
-      {!jobs.length && <p className="holo-empty">Nothing running. Running jobs light up on the Jobs pad.</p>}
+    <Holo title="Running now" badge={<span className="holo-count">{rows.length}</span>} onOpen={() => go('jobs')}>
+      <FeedList rows={rows} />
     </Holo>
   )
 }
@@ -437,6 +418,7 @@ function TalkPanel() {
               </p>
             )}
           </div>
+          <FeedStrip />
           <Composer onSend={(t) => c.sendText(t)} offline={phase === 'offline'} />
         </>
       )}
@@ -507,7 +489,7 @@ export function Station() {
           <div className="st-panels st-right">
             <Detail />
             <NeedsHolo go={go} rows={selected ? 2 : 4} />
-            <JobsHolo go={go} rows={selected ? 2 : 5} />
+            <FeedHolo go={go} />
           </div>
         </>
       )}

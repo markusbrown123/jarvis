@@ -227,7 +227,7 @@ def hf_credits(model: dict, shot: dict, billed: float) -> float | None:
 
 
 def get_key(provider: str) -> str:
-    """Environment first, then the macOS Keychain (service = the env name)."""
+    """Environment first, then the macOS Keychain (service = the env name, or jarvis-secret's)."""
     if provider == "hfcli":
         return "cli" if hf_cli_ready() else ""
     name = ENV_KEYS.get(provider)
@@ -239,12 +239,16 @@ def get_key(provider: str) -> str:
     if provider == "higgsfield" and os.environ.get("HF_API_KEY") and \
             os.environ.get("HF_API_SECRET"):
         return f"{os.environ['HF_API_KEY']}:{os.environ['HF_API_SECRET']}"
-    try:
-        r = subprocess.run(["security", "find-generic-password", "-s", name,
-                            "-w"], capture_output=True, text=True, timeout=10)
-        return r.stdout.strip() if r.returncode == 0 else ""
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
+    # service = the env name, else `jarvis-secret set NAME` (service "jarvis", account NAME)
+    for args in (["-s", name], ["-s", "jarvis", "-a", name]):
+        try:
+            r = subprocess.run(["security", "find-generic-password", *args,
+                                "-w"], capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return ""
 
 
 def shot_price(model: dict, billed: float, shot: dict | None = None) -> float | None:

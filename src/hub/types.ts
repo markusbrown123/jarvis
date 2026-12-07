@@ -19,6 +19,8 @@ export type Job = {
   state: JobState
   stale?: boolean
   stage?: string
+  /** The last line the job wrote (a background agent's latest message). */
+  last?: string
   nextStep?: string
   worker?: string | null
   who?: string

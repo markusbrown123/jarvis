@@ -1,0 +1,113 @@
+/* ---- live activity feed: the Command-mode panel and Talk mode's strip */
+
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.feed-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid rgba(169, 216, 255, 0.08);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.feed-row:hover {
+  border-color: rgba(169, 216, 255, 0.3);
+}
+.feed-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--violet);
+  box-shadow: 0 0 8px currentColor;
+}
+.feed-row.s-needs .feed-dot,
+.feed-row.s-quiet .feed-dot {
+  background: var(--amber);
+}
+.feed-row.s-running .feed-dot {
+  animation: feed-pulse 1.8s ease-in-out infinite;
+}
+.reduced .feed-row.s-running .feed-dot {
+  animation: none;
+}
+@keyframes feed-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.feed-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.feed-name,
+.feed-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feed-name {
+  font-weight: 500;
+}
+.feed-name b {
+  font-weight: 600;
+  color: var(--cyan);
+}
+.feed-sub {
+  font-size: 13px;
+  color: #8f9ab0;
+}
+.feed-last {
+  color: #b5bfd2;
+}
+.feed-time {
+  flex: none;
+  font-size: 13px;
+  color: #8f9ab0;
+  font-variant-numeric: tabular-nums;
+}
+.feed-empty {
+  margin: 4px 0;
+  color: #8f9ab0;
+}
+
+.feed-strip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 14px 8px;
+}
+.feed-row.compact {
+  padding: 4px 8px;
+}
+.feed-row.compact .feed-dot {
+  margin-top: 5px;
+}
+.feed-row.compact .feed-name {
+  font-size: 13.5px;
+}
+.feed-row.compact .feed-sub,
+.feed-row.compact .feed-time {
+  font-size: 12.5px;
+}
+.feed-more,
+.feed-none {
+  padding: 0 8px;
+  font-size: 12.5px;
+  color: #8f9ab0;
+}

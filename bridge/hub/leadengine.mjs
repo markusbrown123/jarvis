@@ -24,6 +24,7 @@ import { rebase } from '../../bases/sites/sitegen/sitegen.mjs'
 import { closeUrl } from './closing.mjs'
 import { secret } from './phone.mjs'
 import * as hub from './store.mjs'
+import { SECRET_CMD } from './streams.mjs'
 
 const EVERY = 20 * 60000
 const WEEK = 7 * 24 * 3600_000
@@ -148,7 +149,7 @@ function setupNeeds(cfg) {
       project: PROJECT,
       title: 'Add a Google Places key so I can search for leads',
       why: 'Finding businesses uses Google Places (Text Search). Nothing is searched until there\'s a key.',
-      instructions: 'console.cloud.google.com → APIs & Services → enable "Places API (New)" → Credentials → API key, restricted to Places API (New). Then in Terminal:\nsecurity add-generic-password -a "$USER" -s GOOGLE_PLACES_API_KEY -w \'YOUR_KEY\'\nand restart JARVIS. Set a budget alert on the Google Cloud project too.',
+      instructions: 'console.cloud.google.com → APIs & Services → enable "Places API (New)" → Credentials → API key, restricted to Places API (New). Then in Terminal:\n' + SECRET_CMD + ' set GOOGLE_PLACES_API_KEY\nand paste the key (typing is hidden); JARVIS picks it up within a minute. Set a budget alert on the Google Cloud project too.',
       priority: 'P2',
       state: 'open',
     })

@@ -16,6 +16,7 @@ jarvis setup-claude # forward Claude Code's status line + hooks (usage %, sessio
 jarvis setup-claude --remove   # undo exactly that
 jarvis watch        # the live terminal feed, in colour, in this Terminal window
 jarvis setup-phone telegram|pushover|remove   # phone tokens into the Keychain
+bin/jarvis-secret set NAME    # any key into the Keychain (service "jarvis"), typing hidden; `get NAME` prints it for a script or job
 jarvis remote       # talk to him live from your iPhone over Tailscale (jarvis remote off to undo)
 ```
 

@@ -19,6 +19,9 @@ import { fileURLToPath } from 'node:url'
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const BASES = join(REPO, 'bases')
 
+/** The command that stores a key in the Keychain (typing is hidden): what a key step on the Needs list tells Markus to run. */
+export const SECRET_CMD = join(REPO, 'bin', 'jarvis-secret')
+
 /**
  * What Markus wants all this to become (bases/PRIORITIES.md), as a block for
  * the prompt of every conversation and every background job, so what JARVIS

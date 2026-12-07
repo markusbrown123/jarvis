@@ -18,6 +18,6 @@ Streams that have no repo of their own yet, and the client sites JARVIS builds o
 ## Rules for every stream
 
 - Nothing is sent, posted, published, deployed or paid unless Markus says so, in that session.
-- No secrets in any file here, or in git: keys and logins live in the Keychain or the environment.
+- No secrets in any file here, or in git: keys and logins live in the Keychain or the environment. Add one with `bin/jarvis-secret set NAME` (typing is hidden), read it with `bin/jarvis-secret get NAME`.
 - Figures are only real ones, with where they came from. Nothing is made up.
 - A brief's *Status* is edited by whoever moves the work along (JARVIS, or Claude Code at the desk), with the date.
