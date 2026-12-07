@@ -374,6 +374,7 @@ async function boot() {
 
   // ---------------------------------------------------------------- the sections under the hero
   let bedFilter = 'all'
+  let expFilter = 'all'
   const allUnits = [...ix.units.values()]
   function renderTypes() {
     $('#types').innerHTML = Object.entries(p.types)
@@ -388,12 +389,16 @@ async function boot() {
   }
   function renderTable() {
     const beds = [...new Set(allUnits.filter((u) => u.status === 'available').map((u) => u.beds))].sort((a, b) => a - b)
-    $('#filters').innerHTML = [`<button type="button" data-act="filter" data-v="all" aria-pressed="${bedFilter === 'all'}">${esc(c.allBeds)}</button>`, ...beds.map((b) => `<button type="button" data-act="filter" data-v="${b}" aria-pressed="${bedFilter === String(b)}">${esc(f.beds(b))}</button>`)].join('')
+    const exps = [...new Set(allUnits.filter((u) => u.status === 'available').flatMap((u) => u.exposure))].sort()
+    const btn = (kind, v, label, on) => `<button type="button" data-act="filter" data-kind="${kind}" data-v="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`
+    $('#filters').innerHTML = [btn('bed', 'all', c.allBeds, bedFilter === 'all'), ...beds.map((b) => btn('bed', b, f.beds(b), bedFilter === String(b))), ...(exps.length ? [`<span class="filter-sep" aria-hidden="true"></span>`, btn('exp', 'all', c.allExposures, expFilter === 'all'), ...exps.map((x) => btn('exp', x, x, expFilter === x))] : [])].join('')
     const rows = allUnits
-      .filter((u) => u.status === 'available' && (bedFilter === 'all' || String(u.beds) === bedFilter))
+      .filter((u) => u.status === 'available' && (bedFilter === 'all' || String(u.beds) === bedFilter) && (expFilter === 'all' || u.exposure.includes(expFilter)))
       .sort((a, b) => b.level - a.level || a.id.localeCompare(b.id))
-    $('#tbl').innerHTML = `<thead><tr><th>${esc(c.tableLevel)}</th><th>${esc(c.tableUnit)}</th><th>${esc(c.tableBeds)}</th><th class="hide-sm">${esc(c.tableBaths)}</th><th class="num">${esc(c.tableSize)}</th><th class="hide-sm">${esc(c.tableView)}</th><th class="num">${esc(c.tablePrice)}</th><th></th></tr></thead><tbody>${rows
-      .map((u) => `<tr><td>${esc(u.level)}</td><td>${esc(u.name)}</td><td>${esc(u.beds)}</td><td class="hide-sm">${esc(u.baths)}</td><td class="num">${esc(f.area(u.area))}</td><td class="hide-sm">${esc(u.view ?? '')}</td><td class="num">${esc(f.price(u.price))}</td><td><button type="button" class="btn small ghost" data-act="unit" data-id="${esc(u.id)}" aria-label="${esc(`${c.exploreResidence}: ${u.name}, ${c.floor} ${u.level}`)}">${esc(c.exploreResidence)}</button></td></tr>`)
+    const hasPpsf = rows.some((u) => u.ppsf != null)
+    const hasExp = exps.length > 0
+    $('#tbl').innerHTML = `<thead><tr><th>${esc(c.tableLevel)}</th><th>${esc(c.tableUnit)}</th><th>${esc(c.tableBeds)}</th><th class="hide-sm">${esc(c.tableBaths)}</th><th class="num">${esc(c.tableSize)}</th><th class="hide-sm">${esc(hasExp ? c.exposure : c.tableView)}</th>${hasPpsf ? `<th class="num hide-sm">${esc(system === 'm' ? c.tablePpsfM : c.tablePpsf)}</th>` : ''}<th class="num">${esc(c.tablePrice)}</th><th></th></tr></thead><tbody>${rows
+      .map((u) => `<tr><td>${esc(u.level)}</td><td>${esc(u.name)}</td><td>${esc(u.beds)}</td><td class="hide-sm">${esc(u.baths)}</td><td class="num">${esc(f.area(u.area))}</td><td class="hide-sm">${esc(hasExp ? u.exposure.join(' · ') : u.view ?? '')}</td>${hasPpsf ? `<td class="num hide-sm">${u.ppsf != null ? esc(f.ppsf(u.ppsf)) : ''}</td>` : ''}<td class="num">${esc(f.price(u.price))}</td><td><button type="button" class="btn small ghost" data-act="unit" data-id="${esc(u.id)}" aria-label="${esc(`${c.exploreResidence}: ${u.name}, ${c.floor} ${u.level}`)}">${esc(c.exploreResidence)}</button></td></tr>`)
       .join('')}</tbody>`
   }
 
@@ -445,6 +450,7 @@ async function boot() {
     <h2>${esc(u.name)}</h2>
     ${us.length > 1 ? `<div class="unit-tabs" role="group" aria-label="${esc(c.tableUnit)}">${us.map((x) => `<button type="button" data-act="unit" data-id="${esc(x.id)}" aria-pressed="${x.id === u.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
     <dl class="specs"><div><dt>${esc(c.tableBeds)}</dt><dd>${esc(u.beds)}</dd></div><div><dt>${esc(c.tableBaths)}</dt><dd>${esc(u.baths)}</dd></div><div><dt>${esc(c.tableSize)}</dt><dd>${esc(f.area(u.area))}</dd></div></dl>
+    ${u.elevation != null || u.ppsf != null || u.exposure.length ? `<dl class="specs more">${u.exposure.length ? `<div><dt>${esc(c.exposure)}</dt><dd>${esc(u.exposure.join(' · '))}</dd></div>` : ''}${u.elevation != null ? `<div><dt>${esc(c.elevation)}</dt><dd>${esc(f.elev(u.elevation))}</dd></div>` : ''}${u.ppsf != null && u.status === 'available' ? `<div><dt>${esc(system === 'm' ? c.tablePpsfM : c.tablePpsf)}</dt><dd>${esc(f.ppsf(u.ppsf))}</dd></div>` : ''}</dl>` : ''}
     <div class="price-row"><span class="eyebrow">${esc(u.status === 'available' ? c.from : f.status(u.status))}</span>${u.status === 'available' ? `<b>${esc(f.price(u.price))}</b>` : ''}</div>
     <p class="blurb">${esc(u.blurb ?? '')}</p>
     ${u.view ? `<p class="kv"><span>${esc(full ? c.facing : c.view)}</span>${esc(u.view)}</p>` : ''}
@@ -706,9 +712,10 @@ async function boot() {
       if (next && next.id !== u.id) nav(`/u/${next.id}`, 'replace')
     } else if (act === 'up' || act === 'down') stepFloor(act === 'up' ? 1 : -1)
     else if (act === 'filter') {
-      bedFilter = t.dataset.v
+      if (t.dataset.kind === 'exp') expFilter = t.dataset.v
+      else bedFilter = t.dataset.v
       renderTable()
-      $(`#filters [data-v="${bedFilter}"]`)?.focus()
+      $(`#filters [data-kind="${t.dataset.kind}"][data-v="${t.dataset.v}"]`)?.focus()
     } else if (act === 'type') {
       const us = allUnits.filter((x) => x.typeKey === t.dataset.key)
       const open = us.filter((x) => x.status === 'available').sort((a, b) => a.price - b.price)

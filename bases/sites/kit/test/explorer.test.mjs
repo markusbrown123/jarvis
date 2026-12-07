@@ -291,3 +291,37 @@ test('the full-floor demo draws its own look: placeholders, a stepped crown, and
   assert.match(run('check', '--strict', '--data', join(FF_DIR, 'property.json')), /0 error/)
   assert.match(run('slots', '--data', join(FF_DIR, 'property.json'), '--out', join(dir, 'out')), /plate-B/)
 })
+
+test('buyer data: exposure, elevation from the floor height, and price per sq ft come from the file, in ft or m', () => {
+  const p = loadFF()
+  const ix = indexProperty(p)
+  const u = ix.units.get('3')
+  assert.deepEqual(u.exposure, ['East'])
+  assert.equal(u.elevation, Math.round(p.property.baseElevationFt + 2 * p.property.floorHeightFt))
+  assert.equal(u.ppsf, Math.round(u.price / u.area))
+  assert.ok(ix.units.get('4').ppsf == null, 'a reserved floor with no price has no price per sq ft')
+  const ft = makeFormat(p, 'ft')
+  const m = makeFormat(p, 'm')
+  assert.match(ft.elev(45), /^45′$/)
+  assert.match(m.elev(45), /^14 m$/)
+  assert.ok(m.ppsf(1000) !== ft.ppsf(1000), 'per m² is a different number from per sq ft')
+  // a file without the optional fields still resolves, with nothing invented
+  const bare = structuredClone(p)
+  delete bare.property.baseElevationFt
+  delete bare.property.floorHeightFt
+  for (const t of Object.values(bare.types)) delete t.exposure
+  const b = indexProperty(bare).units.get('3')
+  assert.equal(b.elevation, null)
+  assert.deepEqual(b.exposure, [])
+  assert.deepEqual(validate(bare, { exists: () => true }).errors, [])
+})
+
+test('the check catches bad buyer data', () => {
+  const p = loadFF()
+  const bad = structuredClone(p)
+  bad.property.baseElevationFt = 'high'
+  bad.types.A.exposure = 'East'
+  const { errors } = validate(bad, { exists: () => true })
+  assert.ok(errors.some((e) => /baseElevationFt/.test(e)))
+  assert.ok(errors.some((e) => /exposure/.test(e)))
+})

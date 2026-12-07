@@ -8,7 +8,9 @@
     "developer": "Aurelle & Vane Development (fictional)",
     "currency": "USD",
     "locale": "en-US",
-    "fullFloor": true
+    "fullFloor": true,
+    "baseElevationFt": 22,
+    "floorHeightFt": 11.5
   },
   "disclosure": {
     "imagery": "placeholder",
@@ -226,6 +228,9 @@
             16
           ]
         }
+      ],
+      "exposure": [
+        "East"
       ]
     },
     "B": {
@@ -386,6 +391,10 @@
             16
           ]
         }
+      ],
+      "exposure": [
+        "South",
+        "East"
       ]
     },
     "P": {
@@ -571,6 +580,11 @@
             18
           ]
         }
+      ],
+      "exposure": [
+        "East",
+        "South",
+        "North"
       ]
     }
   },

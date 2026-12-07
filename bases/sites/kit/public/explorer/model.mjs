@@ -46,6 +46,11 @@ export const DEFAULT_COPY = {
   exploreResidence: 'Explore residence',
   wholeFloor: 'Entire floor',
   facing: 'Faces',
+  exposure: 'Exposure',
+  elevation: 'Elevation',
+  tablePpsf: 'Per sq ft',
+  tablePpsfM: 'Per m²',
+  allExposures: 'Any exposure',
   floorPlan: 'Floor plan',
   exploreFloor: 'Explore floor',
   backToTower: 'Back to tower',
@@ -136,6 +141,8 @@ export function imageryLabel(p) {
   return { placeholder: c.imageryPlaceholder, 'ai-generated': c.imageryAi, renders: c.imageryRenders, photographs: c.imageryPhotographs }[d.imagery] ?? c.imageryPlaceholder
 }
 
+const num0 = (n) => typeof n === 'number' && Number.isFinite(n)
+
 /** Resolve the file: every unit with its type, plate, floor, rooms and where to draw its pins. */
 export function indexProperty(raw) {
   const p = withDefaults(raw)
@@ -175,6 +182,9 @@ export function indexProperty(raw) {
         baths: type.baths,
         area: type.area,
         view: u.view ?? type.view,
+        exposure: type.exposure ?? [],
+        elevation: num0(p.property.baseElevationFt) && num0(p.property.floorHeightFt) ? Math.round(p.property.baseElevationFt + (f.level - 1) * p.property.floorHeightFt) : null,
+        ppsf: u.price != null && type.area > 0 ? Math.round(u.price / type.area) : null,
         blurb: u.blurb ?? type.blurb,
         status: u.status,
         price: u.price ?? null,
@@ -227,6 +237,8 @@ export function makeFormat(p, system = 'ft') {
     beds: (n) => (n === 0 ? copy.studio : `${n} ${n === 1 ? copy.bed : copy.beds}`),
     baths: (n) => `${n} ${n === 1 ? copy.bath : copy.baths}`,
     status: (s) => copy[s] ?? s,
+    elev: (ft) => (metric ? `${nf.format(Math.round(ft * FT_TO_M))} ${copy.m}` : `${nf.format(ft)}′`),
+    ppsf: (usdPerSqft) => money.format(metric ? Math.round(usdPerSqft / SQFT_TO_SQM) : usdPerSqft),
     n: (v) => nf.format(v),
   }
 }
@@ -282,6 +294,10 @@ export function validate(raw, { exists } = {}) {
       err(`property.locale "${p.locale}" is not a locale`)
     }
   }
+  if (isObj(p)) {
+    for (const k of ['baseElevationFt', 'floorHeightFt']) if (p[k] != null && !(num(p[k]) && p[k] >= 0)) err(`property.${k} must be a number of feet`)
+    if ((p.baseElevationFt != null) !== (p.floorHeightFt != null)) warn('property.baseElevationFt and floorHeightFt go together: elevation is shown only when both are set')
+  }
   if (isObj(p) && p.currency && !/^[A-Z]{3}$/.test(p.currency)) err('property.currency must be a 3-letter code')
   if (!IMAGERY.includes(raw.disclosure?.imagery)) err(`disclosure.imagery must be one of ${IMAGERY.join(', ')}`)
   if (raw.disclosure?.concept && !str(raw.disclosure?.note)) warn('disclosure.note is empty: say what is fictional')
@@ -315,6 +331,7 @@ export function validate(raw, { exists } = {}) {
     if (!num(t.beds) || t.beds < 0) err(`${w}.beds must be a number`)
     if (!num(t.baths) || t.baths < 0) err(`${w}.baths must be a number`)
     if (!num(t.area) || t.area <= 0) err(`${w}.area (square feet) must be a number`)
+    if (t.exposure != null && !(Array.isArray(t.exposure) && t.exposure.every((e) => str(e)))) err(`${w}.exposure must be a list of compass words, like ["East", "South"]`)
     if (!Array.isArray(t.footprint) || t.footprint.length !== 2 || !t.footprint.every(num)) {
       err(`${w}.footprint must be [width, depth] in feet`)
       continue

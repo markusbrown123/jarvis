@@ -122,6 +122,7 @@ section.block { padding: clamp(72px, 12vw, 160px) var(--pad); max-width: 1320px;
 .type .price small { display: block; margin-bottom: 6px; font: 500 11px/1 var(--body); letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 56px 0 16px; }
 .filters button { min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-btn); background: transparent; font-size: 12px; letter-spacing: var(--track); text-transform: var(--case); }
+.filter-sep { width: 1px; background: var(--line); margin: 6px 8px; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .tbl-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -185,6 +186,8 @@ footer.foot b { color: var(--ink); font-weight: 600; }
 .specs div { padding: 14px 0; }
 .specs div + div { padding-left: 16px; border-left: 1px solid var(--line); }
 .specs dt { font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); margin-bottom: 4px; }
+.specs.more { margin-top: -20px; border-top: 0; }
+.specs.more dd { font-size: 17px; }
 .specs dd { margin: 0; font: 400 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .price-row b { font: 400 32px/1 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }

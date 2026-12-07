@@ -111,6 +111,7 @@ try {
   ok((await hash(page)) === '#/u/5', 'the level switcher jumps to floor 5')
   await page.click('#plan [data-act="units"][data-v="m"]'); await settle(page, 300)
   ok(/m²/.test(await page.textContent('#plan .panel')), 'the ft/m toggle converts the size')
+  ok(/Elevation/.test(await page.textContent('#plan .panel')) && /Exposure/.test(await page.textContent('#plan .panel')), 'the unit panel shows exposure, elevation and price per area')
   await page.click('#plan [data-act="units"][data-v="ft"]')
 
   // room views
@@ -171,6 +172,14 @@ try {
   await page.screenshot({ path: join(OUT, 'a-07-residences.png') })
   ok((await page.locator('#types .type .thumb').count()) === 3, 'the three plans have a cutaway thumbnail on their cards')
   ok(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'no sideways scroll at 1440')
+  const rowsN = () => page.locator('#tbl tbody tr').count()
+  const allRows = await rowsN()
+  ok(/Exposure/.test(await page.textContent('#tbl thead')) && /Per m²|Per sq ft/.test(await page.textContent('#tbl thead')), 'the table shows exposure and price per area')
+  await page.click('#filters [data-kind="exp"][data-v="North"]'); await settle(page, 300)
+  const northRows = await rowsN()
+  ok(northRows > 0 && northRows < allRows && (await page.locator('#tbl tbody td:nth-child(6)').allTextContents()).every((t) => /North/.test(t)), `the North filter keeps only north-facing floors (${northRows} of ${allRows})`)
+  await page.click('#filters [data-kind="exp"][data-v="all"]'); await settle(page, 300)
+  ok((await rowsN()) === allRows, 'Any exposure brings every floor back')
   ok(await page.locator('img[src=""], [alt*="avatar" i]').count() === 0, 'no placeholder avatars or empty images')
 
   // ------------------------------------------------------------ regression: the original multi-unit demo
