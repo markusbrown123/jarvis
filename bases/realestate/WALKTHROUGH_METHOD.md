@@ -255,3 +255,29 @@ Real listing photos belong to the listing agent, so they cannot go in an outreac
 - Quote 56.25 credits ($2.76, pro 5 s); nine clips bought, plus one re-roll of t-09 (6.25), 62.5 credits ($3.06) total, all in `spend.jsonl`. The account balance moves for other reasons too (other jobs), so count from the ledger, not the balance.
 - Review (frames of every clip, plus seam SSIM): t-02, t-03, t-04, t-06, t-07, t-08 are real room-to-room travel with parallax. t-01 is a straight approach (reads close to a push-in). t-05 smears for about half a second mid-clip. Seams between clips: 0.88-0.99 except t-01 to t-02 (0.78).
 - The rise from the pool terrace to the aerial passes a porch post that Kling smears into a grey blob for about 0.3 s, with both the crane prompt and a "clear of the posts" prompt. Not worth a third buy: the post covers the lens at that moment, so the clip is cut there with a hard wipe (keep 0-1.57 s and 1.83 s on, `t-09.raw.mp4` kept). Rule: when a path passes a near post or door frame, cut on the frame where it covers the lens rather than re-rolling.
+
+---------------------------------------------------------------------------
+## 13. Compatible pairs only, and whips instead of dissolves (2026-12-07, after the pool-terrace rejection)
+
+Markus rejected the covered-patio to pool-terrace transition (file `t-08.mp4`, 0:37 to 0:38 of the cut): the model invented a path between two stills that do not share geometry, so a ceiling, a wall and the pool melted into others and lounge chairs appeared. The full frame-by-frame audit is `out/demo-property/TRANSITION_AUDIT.md` (local, `out/` is git-ignored). His rules: nothing may spawn, vanish or morph; every moment is one real camera in one real space; joins are motion-blur whips or match cuts, never an AI-looking dissolve.
+
+What is built (all free, tested in `tests/test_pair_gate.py`):
+- **Pair gate** (`transitions.pair_compat`, used by `transitions.py plan/run` and `shotplan.plan_joins`): a Kling start/end pair is bought only when the two stills are one camera move apart: same space or two spaces joined by a confirmed opening, turn under 45 degrees (under 60 through one doorway), travel under 6 m, camera height within 1 m, at least 3 shared landmarks AND either the end still was derived from the start still (`derived_from`) or someone compared the two images and set `pair_checks[n].verified` true. Missing geometry means unverified, never bought without `--allow-unverified`; an incompatible pair is never bought. Listings carry `geo` per shot (pose, space, landmarks), `links` and `pair_checks` (the demo's are in `fixtures/demo-property-geo.json`, estimated).
+- **Whip / match joins** (`joins.py`, `edit.build_cutplan`, `edit.py --cutplan`): the cut is a list of audited windows of the bought clips (each needs an audit score of 7 or more, or the build stops), joined by a directional motion-blur whip (blur and slide along the swing, speed ramp by skipping frames) or a forward match join (speed ramp and radial zoom blur). Frames are never averaged or blended, and the join kinds are only `whip`, `match` or a plain `cut`; a dissolve is refused. The label is burned in last, so it stays crisp on every frame.
+- **Audit tool** (`audit_transitions.py`): frame grabs, SSIM to start, end and previous frame, contact sheets.
+
+How to get compatible pairs cheaply (free quotes from `higgsfield generate cost`, 2026-12-07, one 16:9 still from the covered-patio still with a "same patio, camera walked 3 m forward" prompt; nothing generated):
+
+| Way to make the end still from the start still | Credits per still | USD | Nine derived stills | Plus nine Kling pro 5 s clips (56.25) |
+|---|---|---|---|---|
+| `gpt_image_2_6` (image edit with the start still as reference) | 0.75 | $0.04 | 6.75 | 63.0 credits, $3.09 |
+| `seedream_v4_5` | 1.0 | $0.05 | 9.0 | 65.25, $3.20 |
+| `nano_banana_2_1` 1k | 1.5 | $0.07 | 13.5 | 69.75, $3.42 |
+| `flux_kontext` | 1.5 | $0.07 | 13.5 | 69.75, $3.42 |
+| `nano_banana_2_1` 2k | 2.0 | $0.10 | 18.0 | 74.25, $3.64 |
+| `nano_banana_pro` | 2.0 | $0.10 | 18.0 | 74.25, $3.64 |
+| `3d_jutsu_angles` (Higgsfield multi-angle) | 2.5 | $0.12 | 22.5 | 78.75, $3.86 |
+| the Kling clip itself, `kling_o3_flf` pro 5 s | 6.25 | $0.31 | | |
+
+Today's walk cost 15 credits of stills plus 62.5 of clips, and only three pairs scored 7. The cheapest plan: derive every end still from the previous still (the tutorial's method: "preserve the identity of the same home", describe only the new camera position), with two candidates per still, and refuse to buy a Kling clip until the pair passes the gate AND an image-to-image check against the start still (same objects in the same places). Expect 1 to 2 retries in 10, so budget about 25 percent over the table. The demo's own failure shows why the check cannot be skipped: still 09 was made with stills 08 and 01 as references and still disagreed with 08, so a reference alone does not guarantee consistency.
+Suggested next paid step (needs Markus's yes and a cap): rebuild only the rejected pair. Derive still 09 from still 08 with three candidates (gpt_image_2_6 0.75, seedream_v4_5 1.0, nano_banana_2_1 1k 1.5 = 3.25 credits, $0.16), pick the one that keeps the patio, wing and pool, then one Kling pro clip (6.25) = 9.5 credits ($0.47). Cap suggestion 12 credits ($0.59). Only if the derived pair clears the gate and looks right image to image. The multi-angle tool in the Higgsfield MCP (`scene_builder_3d_generate_angles`) was not quoted.

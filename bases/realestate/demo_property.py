@@ -227,15 +227,20 @@ def cmd_sheet(a, spec) -> None:
 def cmd_listing(a, spec) -> None:
     """Write the transitions.py listing json (camera-move prompts from the spec) next to the stills."""
     shots = []
+    geo_path = HERE / "fixtures" / "demo-property-geo.json"
+    geo = json.loads(geo_path.read_text()) if geo_path.exists() else {}
     for s in spec["shots"]:
         e = {"file": s["file"], "room": s["room"], "hero": bool(s.get("hero"))}
         for k in ("move", "prompt", "cut_before"):
             if s.get(k):
                 e[k] = s[k]
+        if str(s["id"]) in geo.get("geo", {}):
+            e["geo"] = geo["geo"][str(s["id"])]
         shots.append(e)
     dst = stills_dir(a).parent / "listing.json"
     dst.write_text(json.dumps({"listing_id": spec["listing_id"], "address_line": "AI demo house (fictional)",
-                               "label": spec["label"], "target_duration_s": 40, "shots": shots}, indent=2) + "\n")
+                               "label": spec["label"], "target_duration_s": 40, "links": geo.get("links", []),
+                               "pair_checks": geo.get("pair_checks", {}), "shots": shots}, indent=2) + "\n")
     print(dst)
 
 

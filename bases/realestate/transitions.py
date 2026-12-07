@@ -53,6 +53,72 @@ def prompt_problems(prompt: str) -> list[str]:
     return bad
 
 
+# --- Pair-compatibility gate -------------------------------------------------
+# A start/end pair is only bought when the two stills are one believable camera
+# move apart. Models invent a path between views that share no geometry (the
+# demo's covered-patio -> pool-terrace clip morphs a ceiling, a wall and the
+# pool), and no prompt fixes that. Free to run; `run` refuses what fails.
+MAX_YAW_DEG = 45.0        # under about 45 degrees of turn ...
+MAX_YAW_THROUGH_OPENING = 60.0   # ... or one doorway
+MAX_TRAVEL_M = 6.0
+MAX_HEIGHT_DIFF_M = 1.0
+MIN_SHARED = 3
+
+
+def _yaw_delta(a: float, b: float) -> float:
+    return abs((b - a + 180) % 360 - 180)
+
+
+def pair_compat(a: dict, b: dict, links=(), check: dict | None = None,
+                b_derived_from_a: bool = False) -> dict:
+    """Is still b one real camera move from still a? Each shot carries
+    "geo": {"pos": [x, y] metres, "yaw": degrees (clockwise +), "height": m,
+    "space": room name, "scope": interior|exterior|aerial|interior-exterior,
+    "sees": [landmarks visible]}. `links` are [space, space] pairs that share an
+    opening. `check` is {"verified": bool, ...}: somebody compared the two
+    images and confirmed the shared landmarks keep their places. b_derived_from_a
+    (b was made from a by an image edit) proves overlap by construction.
+    Returns {"status": "ok" | "unverified" | "incompatible", "reasons": [...],
+    "yaw": deg, "travel_m": m, "shared": [...], "plan": "kling" | "whip",
+    "dir": camera swing for the whip}."""
+    ga, gb = a.get("geo"), b.get("geo")
+    r = {"status": "unverified", "reasons": [], "yaw": None, "travel_m": None, "shared": [],
+         "plan": "whip", "dir": "right"}
+    if not ga or not gb:
+        r["reasons"].append("no geo (pose, space, landmarks) declared for one of the stills: overlap cannot be checked")
+        return r
+    yaw = _yaw_delta(ga["yaw"], gb["yaw"])
+    travel = ((ga["pos"][0] - gb["pos"][0]) ** 2 + (ga["pos"][1] - gb["pos"][1]) ** 2) ** 0.5
+    shared = sorted(set(ga.get("sees", [])) & set(gb.get("sees", [])))
+    r.update(yaw=round(yaw, 1), travel_m=round(travel, 1), shared=shared)
+    swing = (gb["yaw"] - ga["yaw"] + 180) % 360 - 180
+    r["dir"] = "up" if gb.get("height", 1.5) - ga.get("height", 1.5) > 3 else ("right" if swing >= 0 else "left")
+    linked = ga["space"] != gb["space"] and any({ga["space"], gb["space"]} == set(l) for l in links)
+    bad = []
+    if ga["space"] != gb["space"] and not linked:
+        bad.append(f"{ga['space']} and {gb['space']} do not share a confirmed opening")
+    if yaw > (MAX_YAW_THROUGH_OPENING if linked else MAX_YAW_DEG):
+        bad.append(f"turn of {yaw:.0f} degrees is over the {MAX_YAW_THROUGH_OPENING if linked else MAX_YAW_DEG:.0f} limit")
+    if travel > MAX_TRAVEL_M:
+        bad.append(f"travel of {travel:.1f} m is over {MAX_TRAVEL_M:g} m")
+    if abs(gb.get("height", 1.5) - ga.get("height", 1.5)) > MAX_HEIGHT_DIFF_M and not (check or {}).get("verified"):
+        bad.append("camera height changes by more than 1 m (crane or aerial): needs a verified pair")
+    if bad:
+        r.update(status="incompatible", reasons=bad)
+        return r
+    if b_derived_from_a:
+        r.update(status="ok", plan="kling", reasons=["end still was derived from the start still"])
+    elif (check or {}).get("verified") is True and len(shared) >= MIN_SHARED:
+        r.update(status="ok", plan="kling", reasons=["verified: " + (check.get("basis") or "images compared")])
+    elif (check or {}).get("verified") is False:
+        r.update(reasons=["compared and NOT verified: " + (check.get("basis") or "stills disagree")])
+    elif len(shared) < MIN_SHARED:
+        r.update(status="incompatible", reasons=[f"only {len(shared)} shared landmark(s) ({', '.join(shared) or 'none'}), need {MIN_SHARED}"])
+    else:
+        r.update(reasons=["landmarks overlap on paper but nobody has compared the two images yet"])
+    return r
+
+
 def pairs(listing: dict, photos: pathlib.Path, ignore_cuts: bool = False) -> list[dict]:
     shots = listing["shots"]
     out = []
@@ -66,7 +132,9 @@ def pairs(listing: dict, photos: pathlib.Path, ignore_cuts: bool = False) -> lis
             bad = prompt_problems(prompt)
             if bad:
                 raise ValueError(f"transition {i + 1} prompt {'; '.join(bad)}: {prompt!r}")
-        out.append({"index": i + 1, "start": photos / a["file"], "end": photos / b["file"],
+        derived = b.get("derived_from") in (a["file"], i + 1)
+        compat = pair_compat(a, b, listing.get("links", ()), (listing.get("pair_checks") or {}).get(str(i + 1)), derived)
+        out.append({"index": i + 1, "start": photos / a["file"], "end": photos / b["file"], "compat": compat,
                     "from": a["room"], "to": b["room"], "move": move,
                     "prompt": (prompt.rstrip() + KEEP) if prompt else (MOVES[move] + KEEP),
                     "hard_cut_planned": bool(b.get("cut_before"))})
@@ -120,12 +188,17 @@ def cmd_plan(a, listing, ps):
           f"({len(listing['shots']) - 1 - len(ps)} hard cut(s))")
     total = 0.0
     for p in ps:
-        c = quote(p, a.mode, a.duration) if hf_cli_ready() else None
+        k = p["compat"]
+        c = quote(p, a.mode, a.duration) if hf_cli_ready() and k["status"] == "ok" else None
         total += c or 0
+        verdict = {"ok": "buy", "unverified": "NOT BOUGHT (unverified)", "incompatible": "NOT BOUGHT (incompatible)"}[k["status"]]
+        free = "" if k["status"] == "ok" else f"  -> free whip join ({k['plan'] and k['dir']})"
         print(f"  {p['index']:>2}  {p['from']} -> {p['to']}  [{p['move']}]  "
-              f"{c if c is not None else '?'} credits"
+              f"{(str(c) if c is not None else '?') if k['status'] == 'ok' else '0'} credits  {verdict}{free}"
               f"{'  (listing plans a hard cut here)' if p.get('hard_cut_planned') else ''}")
-    print(f"total {total:g} credits at {a.mode} {a.duration}s = ${total * USD_PER_CREDIT:.2f} "
+        for why in k["reasons"]:
+            print(f"        {why}")
+    print(f"to buy: total {total:g} credits at {a.mode} {a.duration}s = ${total * USD_PER_CREDIT:.2f} "
           f"(at ${USD_PER_CREDIT}/credit; Higgsfield Plus balance is separate, `higgsfield account status`)")
 
 
@@ -182,6 +255,11 @@ def cmd_run(a, listing, ps):
         if dst.exists():
             continue
         job = pending_get(dst)
+        k = p["compat"]
+        if not job and (k["status"] == "incompatible" or (k["status"] == "unverified" and not a.allow_unverified)):
+            print(f"  t{p['index']:02d} {p['from']} -> {p['to']}: NOT BOUGHT, {k['status']}: {'; '.join(k['reasons'])}. "
+                  f"Plan a {k['dir']} whip join or make the end still from the start still.")
+            continue
         c = quote(p, a.mode, a.duration)
         if c is None:
             sys.exit("could not get a credit quote; not creating")
@@ -242,6 +320,9 @@ def main() -> int:
     ap.add_argument("--only", help="just these transition indexes, e.g. 1,2,3,4,5,8,9,10")
     ap.add_argument("--all-pairs", action="store_true",
                     help="plan/quote every neighbouring pair, including ones the listing marks as a hard cut")
+    ap.add_argument("--allow-unverified", action="store_true",
+                    help="buy pairs whose overlap nobody has checked (listing has no geo); "
+                         "never overrides an incompatible pair")
     ap.add_argument("--go", action="store_true")
     a = ap.parse_args()
     listing = json.loads(pathlib.Path(a.listing).read_text())

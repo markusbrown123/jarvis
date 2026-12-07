@@ -1,0 +1,272 @@
+{
+ "note": "Approximate camera poses (metres in a house plan, yaw in degrees, positive = clockwise) read off each still's camera text, plus which spaces connect and what the audit found for each bought pair. Used by transitions.pair_compat. Estimated, not measured.",
+ "links": [
+  [
+   "front porch",
+   "entry hall"
+  ],
+  [
+   "entry hall",
+   "living room"
+  ],
+  [
+   "living room",
+   "kitchen"
+  ],
+  [
+   "kitchen",
+   "covered patio"
+  ],
+  [
+   "covered patio",
+   "pool terrace"
+  ],
+  [
+   "front lawn",
+   "front porch"
+  ]
+ ],
+ "pair_checks": {
+  "2": {
+   "verified": true,
+   "audit_score": 7,
+   "basis": "bought clip t-02 audited"
+  },
+  "3": {
+   "verified": true,
+   "audit_score": 8,
+   "basis": "bought clip t-03 audited"
+  },
+  "7": {
+   "verified": true,
+   "audit_score": 7,
+   "basis": "bought clip t-07 audited"
+  },
+  "9": {
+   "verified": false,
+   "audit_score": 7,
+   "basis": "bought clip t-09 is a crane up and back with a near post that smears: only two windows of it pass, joined by a whip"
+  },
+  "8": {
+   "verified": false,
+   "audit_score": 3,
+   "basis": "bought clip t-08: the two stills disagree (pool far ahead vs near right, stucco vs white-brick wing); the model morphs one into the other"
+  },
+  "4": {
+   "verified": false,
+   "audit_score": 5,
+   "basis": "bought clip t-04: a second sofa spawns, room re-lays out"
+  },
+  "5": {
+   "verified": false,
+   "audit_score": 5,
+   "basis": "bought clip t-05: smears and pendant count changes"
+  },
+  "6": {
+   "verified": false,
+   "audit_score": 5.5,
+   "basis": "bought clip t-06: island stretches, window wall vanishes"
+  }
+ },
+ "geo": {
+  "1": {
+   "pos": [
+    0,
+    -12
+   ],
+   "yaw": 0,
+   "height": 1.5,
+   "space": "front lawn",
+   "scope": "exterior",
+   "sees": [
+    "house facade",
+    "front door",
+    "covered porch",
+    "paver walk",
+    "hydrangea beds",
+    "black metal roof",
+    "cedar upper volume"
+   ]
+  },
+  "2": {
+   "pos": [
+    0,
+    -5
+   ],
+   "yaw": 0,
+   "height": 1.5,
+   "space": "front porch",
+   "scope": "exterior",
+   "sees": [
+    "house facade",
+    "front door",
+    "covered porch",
+    "paver walk",
+    "hydrangea beds",
+    "porch posts",
+    "planters",
+    "open door leaves"
+   ]
+  },
+  "3": {
+   "pos": [
+    0,
+    0.5
+   ],
+   "yaw": 0,
+   "height": 1.5,
+   "space": "entry hall",
+   "scope": "interior",
+   "sees": [
+    "front door",
+    "open door leaves",
+    "staircase",
+    "console table",
+    "arch",
+    "oak floor",
+    "porch posts",
+    "living room",
+    "fireplace wall",
+    "sofa"
+   ]
+  },
+  "4": {
+   "pos": [
+    0,
+    6
+   ],
+   "yaw": 0,
+   "height": 1.5,
+   "space": "living room",
+   "scope": "interior",
+   "sees": [
+    "arch",
+    "fireplace wall",
+    "sofa",
+    "lounge chairs",
+    "coffee table",
+    "black-framed windows",
+    "painting",
+    "oak floor"
+   ]
+  },
+  "5": {
+   "pos": [
+    -1,
+    9
+   ],
+   "yaw": -40,
+   "height": 1.5,
+   "space": "living room",
+   "scope": "interior",
+   "sees": [
+    "sofa",
+    "coffee table",
+    "dining table",
+    "kitchen island",
+    "pendants",
+    "black-framed windows",
+    "rug",
+    "fireplace wall"
+   ]
+  },
+  "6": {
+   "pos": [
+    -1,
+    12
+   ],
+   "yaw": 0,
+   "height": 1.5,
+   "space": "kitchen",
+   "scope": "interior",
+   "sees": [
+    "kitchen island",
+    "counter stools",
+    "pendants",
+    "walnut cabinetry",
+    "double ovens",
+    "dining table",
+    "black-framed windows"
+   ]
+  },
+  "7": {
+   "pos": [
+    2,
+    13
+   ],
+   "yaw": -70,
+   "height": 1.5,
+   "space": "kitchen",
+   "scope": "interior",
+   "sees": [
+    "kitchen island",
+    "counter stools",
+    "dining table",
+    "glass doors",
+    "pendants",
+    "covered patio",
+    "lawn",
+    "ceiling fan"
+   ]
+  },
+  "8": {
+   "pos": [
+    2,
+    18
+   ],
+   "yaw": -20,
+   "height": 1.5,
+   "space": "covered patio",
+   "scope": "interior-exterior",
+   "sees": [
+    "glass doors",
+    "cedar ceiling",
+    "ceiling fan",
+    "stone tile",
+    "outdoor dining table",
+    "lounge bench",
+    "lawn",
+    "pool",
+    "trees",
+    "covered patio"
+   ]
+  },
+  "9": {
+   "pos": [
+    3,
+    22
+   ],
+   "yaw": 0,
+   "height": 1.5,
+   "space": "pool terrace",
+   "scope": "exterior",
+   "sees": [
+    "pool",
+    "lawn",
+    "trees",
+    "hydrangeas",
+    "patio steps",
+    "house wing",
+    "cedar ceiling edge"
+   ]
+  },
+  "10": {
+   "pos": [
+    3,
+    30
+   ],
+   "yaw": 180,
+   "height": 25,
+   "space": "pool terrace",
+   "scope": "aerial",
+   "sees": [
+    "pool",
+    "lawn",
+    "trees",
+    "roof",
+    "cedar upper volume",
+    "covered patio"
+   ]
+  }
+ }
+}

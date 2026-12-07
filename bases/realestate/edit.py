@@ -12,6 +12,8 @@ and a 9:16 vertical.
     python3 edit.py --listing L.json --photos DIR \
         --clips out/L/transitions/kling_o3_flf --out out/L/cut [--draft]  # the product cut
 
+    python3 edit.py --cutplan out/L/cut-v2/cutplan.json --out out/L/cut-v2  # audited windows + whip joins
+
 The product cut stitches the start/end-frame transition clips from
 transitions.py in listing order, hard cuts where the plan has no transition.
 """
@@ -372,6 +374,67 @@ def build_transitions(listing: dict, photos: pathlib.Path, clips: pathlib.Path,
     return results
 
 
+MIN_SEGMENT_SCORE = 7.0   # the audit score a window needs before it may go in a shown cut
+
+
+def build_cutplan(plan: dict, base: pathlib.Path, outdir: pathlib.Path,
+                  min_score: float = MIN_SEGMENT_SCORE, label: str | None = None) -> dict:
+    """A cut made of audited windows of the bought clips, joined by motion-blur
+    whips / speed-ramp match joins done here in ffmpeg (joins.py), never a
+    dissolve. plan = {"listing_id", "label", "clips": dir, "segments": [{"clip":
+    "t-03.mp4", "in": 0.0, "out": 4.9, "score": 8, "caption": "Living Room",
+    "join_next": {"kind": "whip", "dir": "right"} | {"kind": "cut"} | null}]}.
+    A segment scoring under `min_score` stops the build: a shorter cut beats a
+    cut with a bad moment. The label is burned into every frame of every segment."""
+    import joins
+    label = label if label is not None else plan.get("label")
+    if label and not captions_available():
+        return {"ok": False, "reason": "needs the AI label burned in but overlays are unavailable"}
+    segs = plan["segments"]
+    bad = [f"segment {n + 1} ({s['clip']} {s['in']}-{s['out']}s) scores {s.get('score')} < {min_score}"
+           for n, s in enumerate(segs) if (s.get("score") or 0) < min_score]
+    if bad:
+        return {"ok": False, "reason": "; ".join(bad)}
+    clips = pathlib.Path(plan["clips"]) if pathlib.Path(plan["clips"]).is_absolute() else base / plan["clips"]
+    for s in segs:
+        if not (clips / s["clip"]).exists():
+            return {"ok": False, "reason": f"no clip {clips / s['clip']}"}
+    outdir.mkdir(parents=True, exist_ok=True)
+    work = outdir / "work"
+    work.mkdir(exist_ok=True)
+
+    def effect(j):
+        return None if not j or j.get("kind") == "cut" else j
+
+    prepared = []
+    for n, s in enumerate(segs):
+        dst = work / f"seg-{n:02d}.mp4"
+        head = effect(segs[n - 1].get("join_next")) if n else None
+        tail = effect(s.get("join_next")) if n < len(segs) - 1 else None
+        info = joins.render_segment(clips / s["clip"], s["in"], s["out"], dst, head=head, tail=tail)
+        prepared.append((dst, info))
+    use_captions = captions_available()
+    results = {"ok": True, "walkthrough": True, "label": label or None, "min_score": min_score,
+               "outputs": {}, "segments": [{**s, "frames": i["frames"]} for s, (_, i) in zip(segs, prepared)]}
+    for name, (w, h) in ASPECTS.items():
+        files = []
+        for n, ((src, info), s) in enumerate(zip(prepared, segs)):
+            dur = info["frames"] / info["fps"]
+            dst = work / f"{name}-{n:02d}.mp4"
+            cap = s.get("caption") if use_captions else None
+            normalise(src, dst, dur, w, h, cap, start=0.0, caption_from=min(0.3, dur / 3), label=label)
+            files.append(dst)
+        final = outdir / f"walkthrough-{name}.mp4"
+        concat(files, final)
+        results["outputs"][name] = {"path": str(final), "duration_s": round(probe_duration(final), 2)}
+        print(f"  {name}: {final} ({results['outputs'][name]['duration_s']:.2f}s)")
+    thumb = outdir / "thumbnail.jpg"
+    thumbnail(pathlib.Path(results["outputs"]["16x9"]["path"]), thumb)
+    results["outputs"]["thumbnail"] = str(thumb)
+    (outdir / "edit.json").write_text(json.dumps(results, indent=2) + "\n")
+    return results
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", default="out/demo/shotplan.json",
@@ -386,10 +449,20 @@ def main() -> int:
     ap.add_argument("--no-captions", action="store_true")
     ap.add_argument("--label", help="transition cut: burn this disclosure text into every frame "
                     "(default: the listing json's \"label\", if it has one)")
+    ap.add_argument("--cutplan", help="cut of audited clip windows joined by whips: the plan json "
+                    "(see build_cutplan); needs --out")
+    ap.add_argument("--min-score", type=float, default=MIN_SEGMENT_SCORE)
     ap.add_argument("--no-holds", action="store_true",
                     help="transition cut: leave out photos no clip touches instead of holding them as stills")
     args = ap.parse_args()
 
+    if args.cutplan:
+        res = build_cutplan(json.loads(pathlib.Path(args.cutplan).read_text()), pathlib.Path.cwd(),
+                            pathlib.Path(args.out), min_score=args.min_score, label=args.label)
+        if not res["ok"]:
+            print(f"cut skipped: {res['reason']}", file=sys.stderr)
+            return 1
+        return 0
     if args.listing:
         if not (args.photos and args.clips):
             ap.error("--listing needs --photos and --clips")

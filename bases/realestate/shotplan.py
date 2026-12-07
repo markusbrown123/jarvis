@@ -109,6 +109,26 @@ def build_prompt(room: str, move: str) -> str:
             f"at a constant speed, as if on a gimbal. {CONSTRAINTS}")
 
 
+def plan_joins(listing: dict) -> list[dict]:
+    """How each neighbouring pair of shots is to be joined, free to compute:
+    "kling" only where the two stills pass transitions.pair_compat (overlapping
+    geometry, a short camera path, end still derivable from the start by a move
+    under about 45 degrees or one doorway); otherwise a hard cut dressed with a
+    motion-blur whip in the edit (edit.build_cutplan), never a dissolve."""
+    import transitions
+    shots = listing["shots"]
+    out = []
+    for i in range(len(shots) - 1):
+        a, b = shots[i], shots[i + 1]
+        derived = b.get("derived_from") in (a["file"], i + 1)
+        k = transitions.pair_compat(a, b, listing.get("links", ()),
+                                    (listing.get("pair_checks") or {}).get(str(i + 1)), derived)
+        out.append({"from": a["file"], "to": b["file"], "plan": "kling" if k["status"] == "ok" else "whip",
+                    "status": k["status"], "dir": k["dir"], "reasons": k["reasons"],
+                    "yaw": k["yaw"], "travel_m": k["travel_m"], "shared": k["shared"]})
+    return out
+
+
 def build(listing: dict, photo_dir: pathlib.Path,
           min_shot_s: int = MIN_SHOT_S) -> dict:
     """min_shot_s: the shortest clip the chosen model will generate (Seedance
@@ -142,8 +162,10 @@ def build(listing: dict, photo_dir: pathlib.Path,
         raise FileNotFoundError(
             f"{len(missing)} photo(s) not in {photo_dir}: {', '.join(missing)}")
 
+    joins = plan_joins(listing) if any(s.get("geo") for s in all_shots) else []
     return {
         "listing_id": listing["listing_id"],
+        "joins": joins,
         "target_duration_s": target,
         "planned_duration_s": sum(durs),
         "shot_count": len(planned),
