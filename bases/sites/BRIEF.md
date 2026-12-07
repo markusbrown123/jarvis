@@ -22,8 +22,10 @@ Premium client websites that come with the selling built in: a bot that answers 
 - [x] Premium site playbook: the `website-standards` loop as a checklist, and one showcase rebuild of a real client site from `premium-client-redesigns` to that bar, rendered at phone, tablet and desktop
 - [x] Premium property explorer: a template (scroll hero, floor hover cards, isometric cutaway with hotspots, level switcher, ft/m, room views, booking and bot wired in, one JSON data file, per-client theme and voice, image-slot spec and a no-key placeholder pipeline) and a labelled concept demo (Calder Tower, fictional) — `kit/public/explorer/`, `EXPLORER.md`; the three-tier ladder is written up in `TIERS.md`
 - [x] ~~Review and merge the A-1 showcase branch `jarvis/a1-showcase`, then wire the kit's bot and booking into the A-1 site~~ — dropped 2026-12-06: Markus said that site is an old example for a past client, to ignore it and not ask him to review it. Nothing merged; the branch stays local and untouched in `~/jarvis-worktrees/premium-client-redesigns-a1-showcase` (its reveal-safe CSS, gallery-without-holes fix and the cure-clock interactive are worth borrowing for the site formula). Bot and booking go into the site template instead (milestone below)
-- [ ] Packages and proposal: three tiers (a site; a site with the bot and booking; a site with the bot, booking and follow-up), what's in each, and a one-page proposal template — the prices are Markus's call
+- [x] Packages and proposal: three tiers (a site; a site with the bot and booking; a site with the bot, booking and follow-up), what's in each, and a one-page proposal template — the prices are Markus's call — `PACKAGES.md`, `proposal/` (wording, one-page generator, tests); prices left blank for Markus
 - [ ] Bot, booking and follow-up added to the client site template, so each premium site can ship with them
+- [ ] Add a middle plan (assistant and booking, no follow-up) to `kit/lib/agreement.mjs` and the admin function, with tests, once Markus sets the three prices and the names
+- [ ] Decide and build where follow-up drafts go for client sites (emailed to the owner to approve, Markus's Needs list, or an approve page): `PACKAGES.md`
 - [ ] One price ladder: reconcile the closer ($299/$499/$799 + monthly), the manager panel and the public page into three tiers, with a premium tier (the prices are Markus's call; see `STATE.md`)
 - [ ] Premium lane: lead to photo intake to direction to build to publish, on the `premium-client-redesigns` components, so a premium site and Stripe/portfolio share one path (`STATE.md`, change 1)
 
@@ -35,7 +37,7 @@ Premium client websites that come with the selling built in: a bot that answers 
 - Leads' and clients' details stay out of git.
 
 ## Status
-2026-12-06 — Old-example site branch dropped on Markus's word (not merged, no review asked). Next: packages and proposal, then bot, booking and follow-up in the site template.
+2026-12-07 — Packages and one-page proposal done (`PACKAGES.md`, `proposal/`); prices are Markus's and left blank. Next: bot, booking and follow-up added to the site template.
 
 ## From Markus
 - 2026-12-06: 2026-12-06 Markus: focus is premium websites for BLUE-COLLAR trades (HVAC, roofing, plumbing, electrical and the rest of the lead engine's trades) and for real estate agents and tower buildings, to make real money. Roblox, finance and the influencer are paused. Put the lead engine, previews and the premium site formula first; drafts and calls wait for his yes.

@@ -1,0 +1,15 @@
+{
+  "id": "example-hvac",
+  "business": "Example Heating & Air (fictional)",
+  "owner": "Dana",
+  "product": "site",
+  "tier": "site",
+  "priceOneTime": 300,
+  "priceMonthly": 0,
+  "date": "2026-12-07",
+  "observations": [
+    "Your Google listing shows a phone number but no website of your own",
+    "Your listing shows 31 reviews averaging 4.8"
+  ],
+  "contact": { "name": "Markus Brown", "phone": "(862) 325-3923" }
+}
