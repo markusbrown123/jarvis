@@ -1,0 +1,26 @@
+import { createRequire } from 'node:module'
+const require = createRequire('/Users/markus/automaton-premium/qa/package.json')
+const { chromium } = require('playwright')
+const [out, url='http://localhost:8899/explorer/tower/'] = process.argv.slice(2)
+const b = await chromium.launch()
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
+const errs=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('console',m=>m.type()==='error'&&errs.push(m.text()))
+await p.goto(url,{waitUntil:'networkidle'}); await p.waitForTimeout(1500)
+await p.screenshot({path:`${out}/hero-1440.png`})
+const info = await p.evaluate(()=>{const s=document.querySelector('#tower');const r=s.getBoundingClientRect();return {top:r.top+scrollY,h:r.height}})
+console.log(info)
+// scrub points
+const pts=[0.05,0.3,0.6,0.85,1]
+for (const f of pts){ const y=info.top+(info.h-900)*f*0.82; await p.evaluate(v=>scrollTo(0,v),y); await p.waitForTimeout(500); await p.screenshot({path:`${out}/climb-${Math.round(f*100)}.png`}) }
+await p.evaluate(v=>scrollTo(0,v),info.top+info.h-900); await p.waitForTimeout(800)
+const z=await p.evaluate(()=>{const r=document.querySelector('#lp-zone').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,settled:document.querySelector('#tower').classList.contains('settled')}})
+console.log(z)
+await p.mouse.move(z.x+z.w/2,z.y+z.h*0.5); await p.waitForTimeout(400)
+await p.screenshot({path:`${out}/hover-1440.png`})
+// try a mid-scroll hover (pre-settle)
+await p.evaluate(v=>scrollTo(0,v),info.top+(info.h-900)*0.5); await p.waitForTimeout(500)
+const zz=await p.evaluate(()=>{const r=document.querySelector('#lp-zone').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})
+await p.mouse.move(zz.x+zz.w/2,zz.y+zz.h*0.5); await p.waitForTimeout(400)
+await p.screenshot({path:`${out}/hover-midclimb.png`})
+console.log('errors',errs)
+await b.close()

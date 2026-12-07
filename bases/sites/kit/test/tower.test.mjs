@@ -80,7 +80,7 @@ test('the rendered page: one h1, sections in the file order, every link goes to 
   const html = renderPage(m)
   assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1)
   const order = [...html.matchAll(/data-sec="(\w+)"/g)].map((x) => x[1]).filter((v, i, a) => a.indexOf(v) === i)
-  assert.deepEqual(order, ['hero', 'facts', 'tower', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit', 'footer'])
+  assert.deepEqual(order, ['hero', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit', 'footer'])
   const ids = new Set(m.ledger.map((r) => r.id))
   for (const [, id] of html.matchAll(/href="\.\.\/\?p=aurelle#\/u\/([\w-]+)(?:\/[\w-]+)?"/g)) assert.ok(ids.has(id), `link to unknown unit ${id}`)
   for (const [, id] of html.matchAll(/href="\.\.\/walk\/#\/aurelle-([\w-]+)/g)) assert.ok(ids.has(id), `walk link to unknown unit ${id}`)

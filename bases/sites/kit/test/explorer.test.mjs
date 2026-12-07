@@ -287,6 +287,7 @@ test('a walked residence carries its price, view, exposure and amenities for the
 
 test('the full-floor demo draws its own look: placeholders, a stepped crown, and the CLI check passes strictly', () => {
   const p = loadFF()
+  p.hero.image = 'img/hero.svg' // the demo's real hero is a render now; this test is about the placeholder drawing
   const dir = mkdtempSync(join(tmpdir(), 'explorer-ff-'))
   generate(p, dir)
   const hero = readFileSync(join(dir, 'img/hero.svg'), 'utf8')

@@ -3,6 +3,7 @@
 // `?p=aurelle` opens ../aurelle/property.json; `?theme=slate` previews a theme overlay from ../themes/.
 import { merge, fill } from '../model.mjs'
 import { buildModel, makeLinks, renderPage, renderFacts, renderChapters, renderPlans, renderLedger, renderRooms, renderRoomGrid, esc } from './landing.mjs'
+import { startSmooth } from './smooth.mjs'
 
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -162,11 +163,18 @@ async function boot() {
   reveal(app)
 
   // ------------------------------------------------------------------ header and hero
+  // The hero is the first beat of the same scene as the climb: with scripts on it is pinned, and as the page scrolls the
+  // camera dollies from the whole tower to the lobby, exactly where the climb starts, so there is no cut between them.
   const top = $('#lp-top')
-  const heroImg = $('.lp-hero-media img')
+  const heroSec = $('.lp-hero')
+  const heroWorld = $('#lp-hero-world')
+  const heroImg = $('img', heroWorld ?? heroSec ?? document)
+  const cue = $('#lp-cue')
+  let heroCam = null
   const onScroll = () => {
     top.classList.toggle('solid', scrollY > 40)
-    if (heroImg && !reduced && scrollY < innerHeight * 1.2) heroImg.style.transform = `translate3d(0,${(scrollY * 0.16).toFixed(1)}px,0) scale(${(1.04 + scrollY * 0.00012).toFixed(4)})`
+    if (heroCam) heroCam()
+    else if (heroImg && !reduced && scrollY < innerHeight * 1.2) heroImg.style.transform = `translate3d(0,${(scrollY * 0.16).toFixed(1)}px,0) scale(${(1.04 + scrollY * 0.00012).toFixed(4)})`
   }
 
   // ------------------------------------------------------------------ the tower climb and the floor cards
@@ -210,11 +218,26 @@ async function boot() {
       world.style.height = `${H}px`
       zEnd = clamp((0.74 * vh) / ((tw.y[1] - tw.y[0]) * H), 1, 1.5)
       if (live) sec.style.height = `${vh + vh * (1.5 + 0.55 * Math.max(2, chapters.length))}px`
+      if (heroWorld && live) {
+        heroWorld.style.width = `${Wd}px`
+        heroWorld.style.height = `${H}px`
+      }
     }
+    const headroom = Number(sec.dataset.headroom) || 0
+    // where the camera puts the world for zoom z, a world height fy that should sit at fyScreen of the viewport, and the tower at fxScreen
+    const aim = (z, fy, fyScreen, fxScreen = 0.5) => ({
+      tx: clamp(vw * fxScreen - fx * Wd * z, vw - Wd * z, 0),
+      ty: clamp(vh * fyScreen - fy * H * z, vh - H * z, headroom * H * z),
+    })
+    const put = (el, { tx, ty }, z) => (el.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${z.toFixed(4)})`)
     const place = (z, fy, fyScreen) => {
-      const tx = clamp(vw / 2 - fx * Wd * z, vw - Wd * z, 0)
-      const ty = clamp(vh * fyScreen - fy * H * z, vh - H * z, 0)
-      world.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${z.toFixed(4)})`
+      put(world, aim(z, fy, fyScreen), z)
+      sec.style.setProperty('--fy', `${(fyScreen * 100).toFixed(2)}%`)
+    }
+    const asc = 0.72
+    const stageStart = () => {
+      const z = clamp((0.62 * vw) / ((tw.x[1] - tw.x[0]) * Wd), zEnd + 0.12, 1.9)
+      return { z, ...aim(z, tw.y[1] - 0.025, 0.62) }
     }
     const mid = (zTop + zBot) / 2
     const frame = () => {
@@ -228,8 +251,7 @@ async function boot() {
       const run = r.height - innerHeight
       const raw = run > 0 ? clamp(-r.top / run, 0, 1) : 1
       const p = clamp(raw / 0.82, 0, 1)
-      const asc = 0.72
-      const zA = clamp((0.62 * vw) / ((tw.x[1] - tw.x[0]) * Wd), zEnd + 0.12, 1.9)
+      const zA = stageStart().z
       const climb = ease(clamp(p / asc, 0, 1))
       const fy = p < asc ? lerp(tw.y[1] - 0.025, tw.y[0] + 0.02, climb) : lerp(tw.y[0] + 0.02, mid, smooth(asc, 1, p))
       const z = lerp(zA, zEnd, smooth(asc, 1, p))
@@ -266,12 +288,17 @@ async function boot() {
     let hideT
     const unitLine = (fl) => {
       const u = fl.unit
-      const price = u.status === 'available' && u.price != null ? `<p class="price num"><span>${esc(m.c.from)}</span> ${esc(m.f.price(u.price))}</p>` : `<p class="price"><span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span></p>`
-      return `<p class="eyebrow plain num">${esc(`${m.c.floor} ${fl.level}`)}${m.full ? ` · ${esc(m.c.wholeFloor)}` : ''}</p>
-<h3>${esc(u.name)}</h3>
+      const open = u.status === 'available' && u.price != null
+      const price = open ? `<p class="price num"><span>${esc(m.c.priceFrom)}</span><b>${esc(m.f.price(u.price))}</b></p>` : `<p class="price"><span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span></p>`
+      const alt = !open ? m.plans.find((pl) => pl.key === u.typeKey) : null
+      const other = alt && alt.from != null && alt.rep ? `<p class="alt">${esc(fill(m.c.otherFloors, { plan: alt.name, price: m.f.price(alt.from), level: alt.rep.level }))}</p>` : ''
+      const elev = u.elevation != null ? ` · ${esc(m.c.elevation)} ${esc(m.f.elev(u.elevation))}` : ''
+      const thumb = u.image ? `<img class="thumb" src="${esc(m.asset(u.image))}" alt="" width="96" height="60" decoding="async">` : ''
+      return `<div class="head"><div><p class="eyebrow plain num">${esc(`${m.c.floor} ${fl.level}`)}${m.full ? ` · ${esc(m.c.wholeFloor)}` : ''}${elev}</p>
+<h3>${esc(u.name)}</h3></div>${thumb}</div>
+${price}${other}
 <ul class="spec num"><li>${esc(m.f.beds(u.beds))}</li><li>${esc(m.f.baths(u.baths))}</li><li>${esc(m.f.area(u.area))}</li></ul>
 ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
-${price}
 <div class="cta"><a class="btn primary small" href="${esc(fl.href)}">${esc(m.c.stepInside)}</a>${touchy ? '<button type="button" class="btn ghost small" data-act="card-close">' + esc(m.c.close) + '</button>' : `<button type="button" class="btn ghost small" data-act="tour-unit" data-unit="${esc(u.id)}">${esc(m.c.tour)}</button>`}</div>`
     }
     const cardHtml = (fl) => {
@@ -297,8 +324,10 @@ ${price}
       hudE.textContent = ''
     }
     function positionCard() {
+      const lead = $('#lp-lead')
       if (shown < 0 || matchMedia('(max-width: 760px)').matches) {
         card.style.left = card.style.top = ''
+        if (lead) lead.hidden = true
         return
       }
       const v = view.getBoundingClientRect()
@@ -306,13 +335,33 @@ ${price}
       const b = band.getBoundingClientRect()
       const cw = card.offsetWidth
       const ch = card.offsetHeight
-      const gap = 28
+      const gap = 64
+      const room = Math.max(v.right - z.right, z.left - v.left) - gap - 16
+      card.classList.toggle('dock', room < cw)
+      if (room < cw) {
+        card.style.left = card.style.top = ''
+        if (lead) lead.hidden = true
+        return
+      }
       let left = z.right + gap - v.left
-      if (left + cw > v.width - 16) left = z.left - gap - cw - v.left
+      let flip = false
+      if (left + cw > v.width - 16) {
+        left = z.left - gap - cw - v.left
+        flip = true
+      }
       left = clamp(left, 16, v.width - cw - 16)
       const mid = b.top + b.height / 2 - v.top
+      const cardTop = clamp(mid - ch / 2, 84, v.height - ch - 24)
       card.style.left = `${left}px`
-      card.style.top = `${clamp(mid - ch / 2, 84, v.height - ch - 24)}px`
+      card.style.top = `${cardTop}px`
+      if (lead) {
+        const x1 = (flip ? b.left : b.right) - v.left
+        const x2 = flip ? left + cw : left
+        const y2 = clamp(mid, cardTop + 28, cardTop + ch - 28)
+        const len = Math.hypot(x2 - x1, y2 - mid)
+        lead.style.cssText = `left:${x1}px;top:${mid}px;width:${len}px;transform:rotate(${Math.atan2(y2 - mid, x2 - x1)}rad)`
+        lead.hidden = false
+      }
     }
     function hideCard(now = false) {
       clearTimeout(hideT)
@@ -321,6 +370,8 @@ ${price}
         sticky = false
         card.hidden = true
         band.style.opacity = '0'
+        const lead = $('#lp-lead')
+        if (lead) lead.hidden = true
         hint.classList.remove('off')
       }
       if (now) go()
@@ -367,6 +418,38 @@ ${price}
     document.addEventListener('pointerdown', (e) => {
       if (shown >= 0 && sticky && !e.target.closest('.lp-zone, .lp-card')) hideCard(true)
     })
+    if (live && heroSec && heroWorld) {
+      heroSec.classList.add('live')
+      let lastHp = -1
+      heroCam = () => {
+        if (!vh) measure()
+        const r = heroSec.getBoundingClientRect()
+        const run = r.height - innerHeight
+        const hp = run > 0 ? clamp(-r.top / run, 0, 1) : 1
+        heroSec.classList.toggle('done', hp > 0.995)
+        if (hp === lastHp) return
+        lastHp = hp
+        heroSec.style.setProperty('--hp', hp.toFixed(3))
+        if (cue) cue.style.opacity = String(1 - smooth(0, 0.08, hp))
+        const z0 = 1
+        const end = stageStart()
+        const wide = vw >= 900
+        const start = {
+          tx: clamp(vw * (wide ? 0.6 : 0.5) - fx * Wd * z0, vw - Wd * z0, 0),
+          ty: clamp((wide ? 100 : 92) - zTop * H * z0, vh - H * z0, headroom * H * z0),
+        }
+        const k = end.z / z0
+        const e = ease(hp)
+        const z = z0 * Math.pow(k, e)
+        const slide = (a, b) => {
+          if (Math.abs(k - 1) < 1e-3) return lerp(a, b, e)
+          const c = (b - a * k) / (1 - k)
+          return c - (c - a) * (z / z0)
+        }
+        put(heroWorld, { tx: clamp(slide(start.tx, end.tx), vw - Wd * z, 0), ty: clamp(slide(start.ty, end.ty), vh - H * z, headroom * H * z) }, z)
+      }
+      lastHp = -1
+    }
     tower = { frame, measure, rerenderCard: () => shown >= 0 && showFloor(shown, sticky), chapters }
     measure()
     frame()
@@ -454,6 +537,8 @@ ${price}
   $$('.unit-toggle button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === system)))
   if (system !== 'ft') setSystem(system)
   queue()
+  // inertial wheel scroll: only with a mouse and without reduced motion; everything else stays native
+  startSmooth()
   // a deep link such as #residences lands after the layout is final
   if (/^#[\w-]+$/.test(location.hash)) setTimeout(() => $(location.hash)?.scrollIntoView(), 80)
 }

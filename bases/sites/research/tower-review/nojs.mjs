@@ -1,0 +1,12 @@
+import { createRequire } from 'node:module'
+const require = createRequire('/Users/markus/automaton-premium/qa/package.json')
+const { chromium } = require('playwright')
+const b = await chromium.launch()
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })
+const p = await ctx.newPage()
+await p.goto('http://localhost:8899/explorer/tower/zz-prebuilt-review.html',{waitUntil:'load'}); await p.waitForTimeout(1500)
+await p.screenshot({path:`after2/nojs-hero.png`})
+await p.evaluate(()=>document.querySelector('#tower').scrollIntoView())
+await p.screenshot({path:`after2/nojs-tower.png`})
+console.log(await p.evaluate(()=>({h:document.documentElement.scrollHeight,fonts:getComputedStyle(document.querySelector('h1')).fontFamily})))
+await b.close()

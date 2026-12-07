@@ -3,7 +3,7 @@
 // same markup the build tool prerenders for search engines and for a visitor with scripts off.
 import { indexProperty, floorSummary, totals, makeFormat, fill, imageryLabel, isFullFloor } from '../model.mjs'
 
-export const SECTIONS = ['hero', 'facts', 'tower', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit']
+export const SECTIONS = ['hero', 'tower', 'facts', 'residences', 'ledger', 'rooms', 'walk', 'amenities', 'visit']
 export const FACTS = ['residences', 'floors', 'available', 'from', 'area', 'beds', 'top']
 
 export const LP_COPY = {
@@ -11,6 +11,10 @@ export const LP_COPY = {
   navRooms: 'Rooms',
   navVisit: 'Visit',
   heroCta: 'Explore the tower',
+  scrollCue: 'Scroll to rise',
+  priceFrom: 'From',
+  otherFloors: '{plan} is available from {price}, on floor {level}.',
+  elevation: 'Elevation',
   towerEyebrow: 'The tower',
   towerTitle: 'Rise through {name}',
   towerLede: 'Scroll to climb from the lobby to the crown. At the top, hover or tap any floor.',
@@ -263,21 +267,32 @@ export function renderHeader(m) {
 </header>`
 }
 
+const skyStyle = (h) => (Array.isArray(h.sky) && h.sky.length ? ` style="--sky-a:${esc(h.sky[0])};--sky-b:${esc(h.sky[1] ?? h.sky[0])}"` : '')
+const words = (t) =>
+  String(t ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w, i) => `<span class="w" style="--i:${i}">${esc(w)}</span>`)
+    .join(' ')
+
 export function renderHero(m) {
   const c = m.c
   const h = m.p.hero
   const pos = m.site.heroPosition ?? '50% 58%'
   return `<section class="lp-hero" id="top" data-sec="hero" aria-label="${esc(m.P.name)}">
-  <div class="lp-hero-media"><img src="${esc(m.asset(h.image))}" alt="${esc(h.alt)}" width="${h.size[0]}" height="${h.size[1]}" style="object-position:${esc(pos)}" fetchpriority="high" decoding="async"></div>
-  <div class="lp-hero-shade"></div>
-  <div class="lp-hero-copy">
-    <p class="eyebrow plain">${esc(fill(c.heroEyebrow, m.vars))}</p>
-    <h1>${esc(fill(c.heroTitle, m.vars))}</h1>
-    <p class="lede">${esc(fill(c.heroSub, m.vars))}</p>
-    <div class="cta"><a class="btn primary" href="#tower">${esc(c.heroCta)}</a><button type="button" class="btn ghost" data-act="tour">${esc(c.tour)}</button></div>
+  <div class="lp-hero-stage">
+    <div class="lp-hero-world" id="lp-hero-world"${skyStyle(h)}><img src="${esc(m.asset(h.image))}" alt="${esc(h.alt)}" width="${h.size[0]}" height="${h.size[1]}" style="object-position:${esc(pos)}" fetchpriority="high" decoding="async"></div>
+    <div class="lp-hero-shade"></div>
+    <div class="lp-hero-copy" id="lp-hero-copy">
+      <p class="eyebrow plain">${esc(fill(c.heroEyebrow, m.vars))}</p>
+      <h1>${words(fill(c.heroTitle, m.vars))}</h1>
+      <p class="lede">${esc(fill(c.heroSub, m.vars))}</p>
+      <div class="cta"><a class="btn primary" href="#tower">${esc(c.heroCta)}</a><button type="button" class="btn ghost" data-act="tour">${esc(c.tour)}</button></div>
+    </div>
+    <p class="lp-cue" id="lp-cue" aria-hidden="true"><span>${esc(c.scrollCue)}</span><i></i></p>
+    ${m.concept ? `<p class="lp-tag">${esc(c.conceptTag)}</p>` : ''}
+    <p class="lp-imagery">${esc(m.label)}</p>
   </div>
-  ${m.concept ? `<p class="lp-tag">${esc(c.conceptTag)}</p>` : ''}
-  <p class="lp-imagery">${esc(m.label)}</p>
 </section>`
 }
 
@@ -303,15 +318,17 @@ export function renderTower(m) {
   const edges = t.edges ?? Array.from({ length: n + 1 }, (_, i) => t.y[0] + ((t.y[1] - t.y[0]) * i) / n)
   const zTop = edges[0]
   const zBot = edges[n]
-  return `<section class="lp-tower" id="tower" data-sec="tower" aria-labelledby="lp-tower-title" data-chapters="${m.chapters.length}">
+  return `<section class="lp-tower" id="tower" data-sec="tower" aria-labelledby="lp-tower-title" data-chapters="${m.chapters.length}" data-headroom="${h.headroom ?? 0}">
   <div class="lp-stage">
     <div class="lp-title"><p class="eyebrow"><i>${esc(m.num.tower)}</i><span>${esc(c.towerEyebrow)}</span></p><h2 id="lp-tower-title">${esc(fill(c.towerTitle, m.vars))}</h2><p class="lede">${esc(fill(c.towerLede, m.vars))}</p></div>
     <div class="lp-view">
-      <div class="lp-world" id="lp-world">
+      <div class="lp-world" id="lp-world"${skyStyle(h)}>
         <img src="${esc(m.asset(h.image))}" alt="" width="${h.size[0]}" height="${h.size[1]}" decoding="async" draggable="false">
         <div class="lp-zone" id="lp-zone" tabindex="0" role="group" aria-label="${esc(`${m.P.name}: ${c.hoverHint}`)}" data-top="${zTop}" data-bottom="${zBot}" data-edges="${esc(edges.join(','))}" style="left:${t.x[0] * 100}%;top:${zTop * 100}%;width:${(t.x[1] - t.x[0]) * 100}%;height:${(zBot - zTop) * 100}%"><div class="lp-band" id="lp-band"></div></div>
       </div>
       <div class="lp-vignette"></div>
+      <div class="lp-scan" id="lp-scan" aria-hidden="true"><i></i></div>
+      <span class="lp-lead" id="lp-lead" hidden></span>
       <div class="lp-hud" aria-hidden="true"><span class="eyebrow plain">${esc(c.levelWord)}</span><b class="num" id="lp-hud-level">${esc(pad2(m.stack.at(-1)?.level ?? 1))}</b><span class="num" id="lp-hud-elev"></span></div>
       <p class="lp-hint" id="lp-hint"><i></i>${esc(c.hoverHint)}</p>
       <div class="lp-card" id="lp-card" role="region" aria-live="polite" aria-label="${esc(c.floor)}" hidden></div>
@@ -484,6 +501,9 @@ export function validateSite(raw) {
 
 /** A complete static page for a property: what the build tool writes and what a search engine reads. */
 export function renderDocument(m, { cssHref = 'tower.css', scriptSrc = 'tower.mjs', dataHref, iconHref = '../../favicon.svg', fontCss = '', themeVars = '' } = {}) {
+  const files = m.p.theme.fonts?.files ?? []
+  if (!fontCss && files.length) fontCss = files.map((f) => `@font-face{font-family:${JSON.stringify(f.family)};src:url(${JSON.stringify(m.asset(f.src))}) format("woff2");font-weight:${f.weight ?? '400'};font-style:${f.style ?? 'normal'};font-display:swap}`).join('')
+  const preload = files.filter((f) => f.style !== 'italic').slice(0, 2).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${esc(m.asset(f.src))}">`).join('\n')
   const ld = m.concept
     ? ''
     : `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: m.P.name, description: m.seo.description, ...(m.P.location ? { address: { '@type': 'PostalAddress', addressLocality: m.P.location } } : {}) }).replace(/</g, '\\u003c')}</script>`
@@ -497,6 +517,7 @@ export function renderDocument(m, { cssHref = 'tower.css', scriptSrc = 'tower.mj
 <meta name="theme-color" content="${esc(m.p.theme.palette.bg)}">
 ${m.concept ? '<meta name="robots" content="noindex">' : ''}
 <link rel="icon" href="${esc(iconHref)}" type="image/svg+xml">
+${preload}
 <link rel="stylesheet" href="${esc(cssHref)}">
 ${fontCss ? `<style>${fontCss}</style>` : ''}
 ${ld}

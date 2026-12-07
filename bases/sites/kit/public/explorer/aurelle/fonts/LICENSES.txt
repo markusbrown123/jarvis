@@ -1,0 +1,3 @@
+Instrument Serif: copyright the Instrument Serif Project Authors (Rodrigo Fuenzalida, Jordan Egstad); SIL Open Font License 1.1 (commercial use allowed, may be embedded and self-hosted). https://github.com/Instrument/instrument-serif
+Geist: copyright Vercel, in collaboration with Basement Studio; SIL Open Font License 1.1 (commercial use allowed). https://github.com/vercel/geist-font
+Both fetched from fonts.gstatic.com (Google Fonts), Latin subset, 2026-12-07.

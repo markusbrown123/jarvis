@@ -15,7 +15,8 @@
   "disclosure": {
     "imagery": "placeholder",
     "concept": true,
-    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The images are illustrated placeholders, not photographs or renders of a real building."
+    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower picture is an AI-generated concept image; the room and plan pictures are still illustrated placeholders, not photographs or renders of a real building.",
+    "label": "Concept demo · fictional building · AI-generated exterior, illustrated interiors"
   },
   "booking": {
     "site": "aurelle"
@@ -31,9 +32,28 @@
       "accentInk": "#1b0f09"
     },
     "fonts": {
-      "display": "\"Didot\", \"Bodoni 72\", \"Bodoni MT\", \"Playfair Display\", \"Times New Roman\", serif",
-      "body": "\"Avenir Next\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
-      "files": []
+      "display": "\"Instrument Serif\", \"Cormorant Garamond\", Georgia, \"Times New Roman\", serif",
+      "body": "\"Geist\", \"Avenir Next\", \"Helvetica Neue\", Arial, sans-serif",
+      "files": [
+        {
+          "family": "Instrument Serif",
+          "src": "fonts/instrument-serif-latin.woff2",
+          "weight": "400",
+          "style": "normal"
+        },
+        {
+          "family": "Instrument Serif",
+          "src": "fonts/instrument-serif-latin-italic.woff2",
+          "weight": "400",
+          "style": "italic"
+        },
+        {
+          "family": "Geist",
+          "src": "fonts/geist-latin-wght.woff2",
+          "weight": "100 900",
+          "style": "normal"
+        }
+      ]
     },
     "shape": "pill",
     "caps": "none",
@@ -63,22 +83,59 @@
     "imageryPlaceholder": "Concept demo · fictional building · illustrated placeholder imagery"
   },
   "hero": {
-    "image": "img/hero.svg",
-    "alt": "Aurelle Tower at blue hour: a slender glass tower with a stepped crown rising from the water, lit windows against a deep blue sky",
+    "image": "img/hero.jpg",
+    "alt": "Aurelle Tower at blue hour: a slender glass tower with a stepped crown and a lit stone podium, rising from still water against a violet and peach sky",
     "size": [
-      2880,
-      1620
+      2560,
+      1440
     ],
     "tower": {
       "x": [
-        0.43,
-        0.57
+        0.4125,
+        0.5875
       ],
       "y": [
-        0.17,
-        0.8
+        0.022,
+        0.9
+      ],
+      "edges": [
+        0.022,
+        0.1,
+        0.1268,
+        0.1536,
+        0.1804,
+        0.2072,
+        0.234,
+        0.2608,
+        0.2877,
+        0.3145,
+        0.3413,
+        0.3681,
+        0.3949,
+        0.4217,
+        0.4485,
+        0.4753,
+        0.5021,
+        0.5289,
+        0.5557,
+        0.5825,
+        0.6093,
+        0.6362,
+        0.663,
+        0.6898,
+        0.7166,
+        0.7434,
+        0.7702,
+        0.797,
+        0.8485,
+        0.9
       ]
-    }
+    },
+    "sky": [
+      "#3f62b0",
+      "#2e54a0"
+    ],
+    "headroom": 0.1
   },
   "types": {
     "A": {
@@ -793,10 +850,26 @@
     }
   ],
   "site": {
-    "sections": ["hero", "facts", "tower", "residences", "ledger", "rooms", "walk", "amenities", "visit"],
-    "facts": ["residences", "floors", "from", "area"],
-    "heroPosition": "50% 62%",
-    "walk": { "level": 12 },
+    "sections": [
+      "hero",
+      "tower",
+      "facts",
+      "residences",
+      "ledger",
+      "rooms",
+      "walk",
+      "amenities",
+      "visit"
+    ],
+    "facts": [
+      "residences",
+      "floors",
+      "from",
+      "area"
+    ],
+    "walk": {
+      "level": 12
+    },
     "seo": {
       "title": "Aurelle Tower: concept demo of the Automaton tower website",
       "description": "Climb a fictional 29-level tower, hover a floor for its residence and price, step into the cutaway, the rooms and a walk-through. A concept demo made by Automaton."
@@ -815,31 +888,45 @@
     },
     "chapters": [
       {
-        "levels": [1, 2],
+        "levels": [
+          1,
+          2
+        ],
         "eyebrow": "Arrival",
         "title": "A lobby, a motor court, a club",
         "body": "A double-height lobby with a concierge desk and a private motor court. Level 2 is the Residents’ Club: a lounge, a fitness studio and a private dining room."
       },
       {
-        "levels": [3, 14],
+        "levels": [
+          3,
+          14
+        ],
         "eyebrow": "The Quay homes",
         "title": "{plan.A.name}",
         "body": "Each floor is the whole residence: {plan.A.beds} bedrooms, {plan.A.baths} baths and {plan.A.area}. Faces {plan.A.view}."
       },
       {
-        "levels": [15, 26],
+        "levels": [
+          15,
+          26
+        ],
         "eyebrow": "The Meridian homes",
         "title": "{plan.B.name}",
         "body": "A wider great room, a separate kitchen and dining room, {plan.B.beds} bedrooms and {plan.B.area} on one floor. Faces {plan.B.view}."
       },
       {
-        "levels": [27, 28],
+        "levels": [
+          27,
+          28
+        ],
         "eyebrow": "The Crown",
         "title": "{plan.P.name}",
         "body": "A library, a great room with a double-height ceiling and a terrace on three sides: {plan.P.beds} bedrooms, {plan.P.baths} baths, {plan.P.area}."
       },
       {
-        "levels": [29],
+        "levels": [
+          29
+        ],
         "eyebrow": "Sky Terrace",
         "title": "Above every residence",
         "body": "A terrace and lounge at the crown, for residents."
