@@ -55,6 +55,12 @@ Premium client websites that come with the selling built in: a bot that answers 
 
 ## Status
 
+2026-12-07 (trade-site template, free, nothing sent or deployed): 1. Every built trade site now ships an instant quote page (`/quote/`, three layouts chosen per business with its palette and type; shows a price range only if the owner gave one), quote and booking buttons on the home page, and the Cal.com discovery call (markus-brown-tg4mc0/discovery-call) as the default booking link until a client has their own.
+2. Missed-call text-back is a stub in the kit (`/api/missed-call`, Twilio signature checked, drafts the text on the owner's private approve page, sends nothing); owner-approved follow-up drafts and the booking bot were already in and are unchanged.
+3. Tests: 121 kit tests pass (new `textback.test.mjs`, `quotepage.test.mjs`); the real-Chrome ship check now drives three differently laid-out roofing, plumbing and electrical sites through quote, booking and text-back wording at 1440 and 390 wide (all pass).
+4. Needs Markus (not blocking): the Twilio auth token as `TWILIO_AUTH_TOKEN` on the kit's Netlify site plus A2P registration before any text can go out; Resend key and Netlify login for the live kit redeploy are already on his list.
+5. Next: owner-written price ranges per client in the intake form, and a Launch-tier decision (the `site` package has no bot or text-back switch while the Dec 7 Launch ladder lists both).
+
 2026-12-07 (tower explorer demo, free, nothing deployed): 1. Nothing walk-related was left uncommitted; the Aurelle Blender render scripts were the only loose tower files and are committed.
 2. The demo runs end to end at `?p=aurelle`: click a floor, hover card with price, cutaway with unit pins, room views, Walk this residence with arrow keys or WASD (Chrome pass at 1440 and 390, 115 kit tests).
 3. New: the walk's left panel now shows a residence card (price or status, size, view, exposure, elevation, price per area, amenities), compact on phone.

@@ -16,10 +16,12 @@ Nothing is ever emailed or texted from here.
 | `netlify/functions/stripe.mjs` | `POST /api/stripe` — Stripe's webhook, signature checked; records the payment once. |
 | `netlify/functions/admin.mjs` | `/api/admin/clients` — JARVIS creates and updates clients (`KIT_ADMIN_KEY`). Price can't change once agreed. |
 | `lib/drafts.mjs`, `lib/mail.mjs`, `netlify/functions/draft.mjs`, `netlify/functions/followup-sweep.mjs` | Follow-up for a client's owner: the reply, confirmation and reminder are drafted here and emailed to the owner as a private link `/d/<token>` where they edit and send it themselves (`tools/draft-browser-check.mjs` drives it in Chrome). The kit never writes to a customer. Route per client: `followupTo` `owner` (default) or `markus`; see `../PACKAGES.md`. |
+| `lib/textback.mjs`, `netlify/functions/missed-call.mjs` | Missed-call text-back, a stub: Twilio's call-status webhook `POST /api/missed-call?site=<client id>` (signature checked with `TWILIO_AUTH_TOKEN`; without it the endpoint says it is not set up). A missed call is kept, put on JARVIS's feed (`missed_call`), and a short text to the caller is drafted on the owner's private approve page to send from their own phone. Nothing is sent from the kit: texting strangers automatically needs the number registered for US texting (A2P 10DLC). Switch `textback` per client (`bot` and `followup` packages). |
 | `lib/reminders.mjs`, `tools/reminders.mjs` | The day-before reminder for each booked call: when it falls due (09:00 owner time, `KIT_OWNER_TZ`, default America/New_York), and the note drafted from the site's `reminder` block. `node tools/reminders.mjs` prints what's due from the live feed (`KIT_URL`, `KIT_ADMIN_KEY`) or `--file feed.json`. Sends nothing. |
 | `tools/check-booking.mjs` | The test for the first real Cal.com booking: checks the join link and attendee time zone arrive, and shows the reminder it would draft. `--payload body.json`, `--file feed.json`, or the live feed. Steps in `../MEETINGS.md`. |
 | `bridge-patch/reminders.patch` | JARVIS's side: puts each due reminder on the Needs list. Apply once: `git -C ~/jarvis apply bases/sites/kit/bridge-patch/reminders.patch`, then restart the bridge. |
 | `lib/agreement.mjs`, `lib/clients.mjs` | The website services agreement (versioned by hash), and client records in Blobs. |
+| `../sitegen/` quote page | Every built site has `/quote/`: pick the job, timing, town, contact; it posts to `/api/lead` as a `QUOTE REQUEST`. Three layouts (`steps`, `panel`, `ladder`) chosen per business with its palette and type. It shows a price range only if the owner gave one (`quote.ranges` in the business record). A site with no booking link of its own ships with Markus's discovery call (`DEFAULT_BOOKING_URL` in `sitegen/kitconfig.mjs`) until the client has a Cal.com. |
 | `sites/*.mjs` | One file per site: its facts, greeting, suggestions, allowed origins. The assistant answers only from `facts`. |
 | `public/kit/widget.js` | The widget. One script tag on any allowed site. |
 | `public/index.html` | Automaton Premium's page. |
@@ -56,6 +58,7 @@ node tools/live-check.mjs --origin https://<site>.netlify.app --kit $KIT_URL --c
    | `KIT_ADMIN_KEY` | a long random string (`openssl rand -hex 24`); JARVIS uses it to read the feed |
    | `CAL_WEBHOOK_SECRET` | the secret you give Cal.com's webhook (`openssl rand -hex 24`) |
    | `BOOKING_URL_AUTOMATON` | the Cal.com link for a discovery call, e.g. `https://cal.com/automaton/discovery` |
+   | `TWILIO_AUTH_TOKEN` | only for missed-call text-back: Twilio console → Account → Auth token; then point the number's call-status webhook at `<kit>/api/missed-call?site=<client id>` |
    | `BOOKING_URL_WALKTHROUGHS` | the Cal.com link for a walkthrough demo |
    | `KIT_SALT` | optional: any random string, for hashing visitors' addresses |
    | `KIT_CHAT_PER_VISITOR`, `KIT_CHAT_PER_DAY` | optional caps on assistant replies (40 a visitor, 400 a site, a day) |
