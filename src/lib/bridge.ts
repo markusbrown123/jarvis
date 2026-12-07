@@ -173,21 +173,37 @@ let firstReady = deferred()
 
 let everConnected = false
 
-/** Backoff for the automatic re-dial. It gives up after the last delay rather
- *  than retrying forever — a bridge that has been down for half a minute is
- *  usually one you stopped on purpose, and the next ask() re-dials anyway. */
-const RECONNECT_DELAYS = [500, 1000, 2000, 4000, 8000, 8000]
+/** Backoff for the automatic re-dial. It never gives up: a bridge restarting
+ *  for a self-restart or a build can be away for longer than any fixed number
+ *  of tries, and a page that stopped trying stayed disconnected until the next
+ *  ask(). A dial against a stopped bridge is cheap, so the last delay repeats. */
+const RECONNECT_DELAYS = [500, 1000, 2000, 4000, 8000]
 let attempt = 0
 let reconnectTimer = 0
 
 function scheduleReconnect() {
-  if (attempt >= RECONNECT_DELAYS.length) return
-  const delay = RECONNECT_DELAYS[attempt]
+  const delay = RECONNECT_DELAYS[Math.min(attempt, RECONNECT_DELAYS.length - 1)]
   attempt += 1
   clearTimeout(reconnectTimer)
   reconnectTimer = window.setTimeout(() => {
-    void connect().catch(() => {})
+    // A failed dial never opened, so its close handler will not schedule the
+    // next one: do it here, or a restart longer than one delay is permanent.
+    void connect().catch(scheduleReconnect)
   }, delay)
+}
+
+/** The tab came back or the network returned: dial now rather than at the next delay. */
+function redialNow() {
+  if (!everConnected || socket || connecting) return
+  attempt = 0
+  clearTimeout(reconnectTimer)
+  void connect().catch(scheduleReconnect)
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined') {
+  window.addEventListener('online', redialNow)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') redialNow()
+  })
 }
 
 /**

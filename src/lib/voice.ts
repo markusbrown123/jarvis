@@ -438,6 +438,28 @@ const SPEECH_BYTES = 10000
 const RECOVER_COOLDOWN_MS = 8000
 /** Waits between reconnect attempts while the microphone will not come back. */
 const RECONNECT_BACKOFF_MS = [1000, 2500, 5000, 10000]
+const backoff = (n: number) => RECONNECT_BACKOFF_MS[Math.min(n, RECONNECT_BACKOFF_MS.length - 1)]
+
+/** Everything waiting out a backoff, or listening for a tap on "reconnect". */
+const nudges = new Set<() => void>()
+
+/** Wait `ms` (for ever when Infinity), or until reconnectVoice() is called. */
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      nudges.delete(done)
+      resolve()
+    }
+    const timer = Number.isFinite(ms) ? setTimeout(done, ms) : undefined
+    nudges.add(done)
+  })
+}
+
+/** The "tap to reconnect" button: retry the microphone now instead of after the wait. */
+export function reconnectVoice(): void {
+  for (const n of [...nudges]) n()
+}
 
 /** Record why a transcript went nowhere. Silence always has a reason; this is
  *  the difference between debugging it and speculating about it. */
@@ -466,16 +488,71 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice> {
   try {
     await getMic()
   } catch (err) {
-    diag.lastError = 'mic'
-    h.onError(
-      err instanceof DOMException && err.name === 'NotAllowedError'
-        ? 'Microphone access denied — voice input is unavailable.'
-        : 'No microphone available.',
-    )
-    return { stop: () => {}, finish: async () => {}, live: () => false, refresh: () => {} }
+    return startWhenMicReturns(h, err)
   }
+  return startEngine(h)
+}
+
+function startEngine(h: VoiceHandlers): Promise<Voice> | Voice {
   diag.engine = caps().stt ? 'elevenlabs' : 'browser'
   return caps().stt ? startElevenVoice(h) : startBrowserVoice(h)
+}
+
+/**
+ * The microphone would not open at start-up: no device yet after waking from
+ * sleep or a restart, another app holding it, a permission still to grant.
+ * This used to hand back a voice that did nothing, so the HUD sat on
+ * "Reconnecting microphone…" until the page was reloaded. Now it keeps trying
+ * with a short backoff, and starts the real engine the moment the mic opens.
+ * A refused permission waits for a tap instead, since only a person can fix it.
+ */
+function startWhenMicReturns(h: VoiceHandlers, first: unknown): Voice {
+  let ended = false
+  let inner: Voice | null = null
+  diag.running = false
+  void (async () => {
+    let err = first
+    for (let tries = 0; !ended; ) {
+      const denied = err instanceof DOMException && err.name === 'NotAllowedError'
+      diag.lastError = denied ? 'mic' : ''
+      h.onWarn?.(
+        denied
+          ? 'Microphone access denied — allow it, then tap to reconnect.'
+          : 'Microphone unavailable — reconnecting.',
+      )
+      await pause(denied ? Infinity : backoff(tries++))
+      if (ended) return
+      try {
+        await getMic()
+      } catch (e) {
+        err = e
+        continue
+      }
+      if (ended) return
+      const v = await startEngine(h)
+      if (ended) {
+        v.stop()
+        return
+      }
+      inner = v
+      diag.lastError = ''
+      h.onWarn?.(null)
+      return
+    }
+  })()
+  return {
+    stop: () => {
+      ended = true
+      inner?.stop()
+      diag.running = false
+      reconnectVoice() // wakes the wait above so it can see it has ended
+    },
+    finish: async () => {
+      await inner?.finish()
+    },
+    live: () => inner?.live() ?? false,
+    refresh: () => inner?.refresh(),
+  }
 }
 
 /** VAD + ElevenLabs Scribe. */
@@ -575,8 +652,9 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       failStreak++
       // One failure is a hiccup. Two in a row means what he is saying is not
       // arriving, and he should be told rather than left talking to a wall.
+      // The microphone is fine here — the speech service or the bridge is not
+      // (a restart, a build) — so rebuilding the mic would only flash it red.
       if (failStreak >= 2) warn(`Voice input dropped — ${why}. Say it again.`)
-      if (failStreak >= 3) recover('transcription failing')
     }
     try {
       const send = () =>
@@ -751,9 +829,9 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     onError: (message) => {
       diag.lastError = 'capture'
       diag.running = false
-      // A re-open that fails mid-recovery is retried by the recovery loop and
-      // shown as "reconnecting"; a second, final-sounding error would be false.
-      if (!recovering) h.onError(message)
+      // The recovery loop keeps retrying, so this is never final. Shown as a
+      // warning, it clears itself once the microphone is back.
+      if (!recovering) warn(message)
     },
   }
 
@@ -773,6 +851,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
    * new stream rather than reusing whatever the last one left behind.
    */
   let lastRecoverAt = 0
+  let blocked = false
   function recover(reason: string) {
     if (ended || recovering) return
     const now = Date.now()
@@ -785,7 +864,8 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
     void (async () => {
       try {
         for (let attempt = 0; !ended; attempt++) {
-          if (attempt) await new Promise((r) => setTimeout(r, RECONNECT_BACKOFF_MS[Math.min(attempt - 1, RECONNECT_BACKOFF_MS.length - 1)]))
+          if (attempt) await pause(blocked ? Infinity : backoff(attempt - 1))
+          blocked = false
           if (ended) return
           try {
             const trackGone = vad?.health().track !== 'live'
@@ -808,9 +888,11 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
           } catch (err) {
             diag.running = false
             if (err instanceof DOMException && err.name === 'NotAllowedError') {
+              // Only a person can grant it; wait for the tap rather than hammer it.
               diag.lastError = 'mic'
-              h.onError('Microphone access denied — voice input is unavailable.')
-              return
+              blocked = true
+              warn('Microphone access denied — allow it, then tap to reconnect.')
+              continue
             }
             diag.lastError = String(err)
             console.warn(`[jarvis] voice: microphone reconnect attempt ${attempt + 1} failed — ${String(err)}`)
@@ -847,6 +929,27 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
   }
   const healthPoll = setInterval(checkHealth, 1000)
 
+  // Sleep, a plugged-in headset, the tab coming back: the stream or the audio
+  // engine is likely gone, so look now rather than at the next poll, and skip
+  // the cool-down. A tap on "reconnect" does the same and also ends any wait.
+  const looksNow = () => {
+    if (ended || recovering) return
+    lastRecoverAt = 0
+    checkHealth()
+  }
+  const tapped = () => {
+    if (ended || recovering || diag.running) return
+    lastRecoverAt = 0
+    recover('reconnect requested')
+  }
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') looksNow()
+  }
+  const devices = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+  devices?.addEventListener?.('devicechange', looksNow)
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible)
+  nudges.add(tapped)
+
   // Raise the trigger bar exactly while he speaks. The mode is polled rather
   // than pushed because nothing in the app pushes phase changes here, and a
   // 200ms lag on the echo gate is imperceptible.
@@ -866,6 +969,9 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       pendingAudio.length = 0
       clearInterval(guardPoll)
       clearInterval(healthPoll)
+      devices?.removeEventListener?.('devicechange', looksNow)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
+      nudges.delete(tapped)
       if (warnTimer) clearTimeout(warnTimer)
       assemble.cancel()
       vad?.stop()
@@ -913,6 +1019,13 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
 
   let stopped = false
   let running = false
+  /** Permission refused: nothing to retry until a tap. */
+  let blocked = false
+  /** Sessions in a row that ended at once without a word, for the backoff. */
+  let barren = 0
+  let startedAt = 0
+  let heardSince = false
+  let spinTimer: ReturnType<typeof setTimeout> | null = null
   let rec: any = null
   let started = false
   let lastWake = 0
@@ -1034,6 +1147,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
   const onResult = (e: any) => {
     if (stopped) return
     touch()
+    heardSince = true
     const mode = h.mode()
     diag.mode = mode
     // Checked against the results as they were before this event, so words
@@ -1112,8 +1226,17 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     bumpSilence()
   }
 
+  /** One pending start at most, so a tap and a timer cannot race two sessions. */
+  const spinLater = (ms: number) => {
+    if (spinTimer) clearTimeout(spinTimer)
+    spinTimer = setTimeout(() => {
+      spinTimer = null
+      spin()
+    }, ms)
+  }
+
   const spin = () => {
-    if (stopped || running) return
+    if (stopped || running || blocked) return
     rec = new Ctor()
     rec.continuous = true
     rec.interimResults = true
@@ -1122,15 +1245,18 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       running = true
       diag.running = true
       diag.sessions++
+      startedAt = Date.now()
+      heardSince = false
       touch()
     }
     rec.onresult = onResult
     rec.onerror = (ev: any) => {
       diag.lastError = String(ev.error ?? '')
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        stopped = true
+        blocked = true
+        diag.lastError = 'mic'
         diag.running = false
-        h.onError('Microphone access was refused — voice input is unavailable.')
+        h.onWarn?.('Microphone access was refused — allow it, then tap to reconnect.')
       }
     }
     rec.onend = () => {
@@ -1152,17 +1278,38 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       results = null
       base = 0
       skip = 0
-      if (!stopped) setTimeout(spin, 80)
+      // A session that dies at once with nothing heard (device gone, service
+      // unreachable) is retried on a growing wait, not in a tight loop; one
+      // that worked for a while is simply restarted.
+      const worked = heardSince || (startedAt > 0 && Date.now() - startedAt > 3000)
+      barren = worked ? 0 : barren + 1
+      if (worked && diag.lastError !== 'mic') diag.lastError = ''
+      if (!stopped && !blocked) spinLater(barren > 1 ? backoff(barren - 2) : 80)
     }
     try {
       rec.start()
     } catch {
       running = false
-      setTimeout(spin, 250)
+      spinLater(250)
     }
   }
 
   spin()
+
+  // A tap on "reconnect" (or the tab coming back) starts a session now.
+  const retry = () => {
+    if (stopped || running) return
+    blocked = false
+    barren = 0
+    if (diag.lastError === 'mic') diag.lastError = ''
+    h.onWarn?.(null)
+    spinLater(0)
+  }
+  nudges.add(retry)
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') retry()
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible)
 
   // Mode changes happen between results too — pressing Space, Escape, the
   // answer ending. Noticing them here means nothing from before the mic
@@ -1176,7 +1323,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
   // The heartbeat. If nothing has been heard from the engine for a while it has
   // gone quiet on us — tear it down and build a fresh one.
   const health = setInterval(() => {
-    if (stopped) return
+    if (stopped || blocked) return
     const idle = Date.now() - lastAlive
     diag.idleMs = idle
     if (idle < 15000) return
@@ -1196,6 +1343,9 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
   return {
     stop: () => {
       stopped = true
+      nudges.delete(retry)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
+      if (spinTimer) clearTimeout(spinTimer)
       clearInterval(health)
       clearInterval(modeWatch)
       clearSilence()

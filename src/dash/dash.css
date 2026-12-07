@@ -2203,6 +2203,14 @@ kbd {
 .vw-pill:hover {
   border-color: rgba(255, 255, 255, 0.36);
 }
+.vw-reconnect {
+  border-color: rgba(252, 165, 165, 0.55);
+  color: #fca5a5;
+}
+.vw-bar .vw-reconnect {
+  padding: 3px 10px;
+  font-size: 10px;
+}
 .vw-dot {
   width: 7px;
   height: 7px;

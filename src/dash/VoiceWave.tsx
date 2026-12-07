@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useStore } from '../store'
 import { micLevel } from '../lib/audio'
+import { diag, reconnectVoice } from '../lib/voice'
 import { inputState, useTick } from './state'
 
 /**
@@ -102,7 +103,11 @@ export function VoiceWave({ size = 'bar' }: { size?: 'bar' | 'large' }) {
   const phase = useStore((s) => s.phase)
   const talkMode = useStore((s) => s.talkMode)
   const c = useStore((s) => s.controls)
+  const micArmed = useStore((s) => s.micArmed)
   const st = inputState()
+  // Offered whenever the mic should be on and is not, whether it is shown as a
+  // fault or as a retry in progress: a tap skips the wait.
+  const micDown = micArmed && phase !== 'offline' && phase !== 'boot' && !diag.running
   const live = phase === 'listening' || phase === 'waking'
   const pill = live
     ? { text: talkMode === 'auto' ? 'LIVE · TAP TO FINISH' : 'LISTENING · TAP OR SPACE TO SEND', run: c.finishSpeaking }
@@ -116,7 +121,7 @@ export function VoiceWave({ size = 'bar' }: { size?: 'bar' | 'large' }) {
   const large = size === 'large'
   return (
     <div className={`vw vw-${size} state-${st.tone}`}>
-      {large && pill && (
+      {large && pill && !micDown && (
         <button className="vw-pill" onClick={pill.run}>
           <span className="vw-dot" />
           {pill.text}
@@ -126,6 +131,11 @@ export function VoiceWave({ size = 'bar' }: { size?: 'bar' | 'large' }) {
       <div className="vw-word" aria-live="polite">
         {stateWord(st.label)}
       </div>
+      {micDown && (
+        <button className="vw-pill vw-reconnect" onClick={reconnectVoice}>
+          TAP TO RECONNECT
+        </button>
+      )}
     </div>
   )
 }

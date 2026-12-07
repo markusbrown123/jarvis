@@ -146,25 +146,27 @@ const json = (body) => ({ ok: true, status: 200, json: async () => body })
 
 // ---- harness -------------------------------------------------------------
 
-let vite, voiceMod, ttsMod, capsMod, voice
+let vite, voiceMod, ttsMod, capsMod, audioMod, voice
 const events = { utterances: [], warns: [], errors: [] }
+const handlers = {
+  mode: () => 'command',
+  onWake() {},
+  onSpeechStart() {},
+  onPartial() {},
+  onUtterance: (t) => events.utterances.push(t),
+  onError: (m) => events.errors.push(m),
+  onWarn: (m) => events.warns.push(m),
+}
 
 before(async () => {
   installBrowser()
   vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' })
   capsMod = await vite.ssrLoadModule('/src/lib/capabilities.ts')
   voiceMod = await vite.ssrLoadModule('/src/lib/voice.ts')
+  audioMod = await vite.ssrLoadModule('/src/lib/audio.ts')
   ttsMod = await vite.ssrLoadModule('/src/lib/tts.ts')
   await capsMod.probeCapabilities()
-  voice = await voiceMod.startVoice({
-    mode: () => 'command',
-    onWake() {},
-    onSpeechStart() {},
-    onPartial() {},
-    onUtterance: (t) => events.utterances.push(t),
-    onError: (m) => events.errors.push(m),
-    onWarn: (m) => events.warns.push(m),
-  })
+  voice = await voiceMod.startVoice(handlers)
 })
 
 after(async () => {
@@ -272,4 +274,71 @@ test('voice: when ElevenLabs truly fails, the fallback is shown, and he returns 
   assert.equal(world.spoken.length, 1, 'no further system-voice lines')
   off()
   assert.ok(lastWarn() !== undefined)
+})
+
+// ---- start-up, permission and the "tap to reconnect" fallback ---------------
+
+/** Start a fresh voice with no microphone stream held, as after a restart or a sleep. */
+async function coldStart() {
+  voice.stop()
+  audioMod.releaseMic()
+  voice = await voiceMod.startVoice(handlers)
+}
+
+test('mic will not open at start-up: voice keeps trying and starts once it does', async () => {
+  const opened = world.openedMics
+  const errors = events.errors.length
+  const heard = events.utterances.length
+  world.micFailures = 2
+  await coldStart()
+  assert.equal(voiceMod.diag.running, false, 'red while it waits')
+  await until(() => voiceMod.diag.running && world.openedMics > opened, 15000, 'the mic to open after failed attempts')
+
+  assert.equal(world.micFailures, 0, 'the failed attempts were really made')
+  assert.equal(events.errors.length, errors, 'never reported as a final error')
+  assert.ok(events.warns.some((w) => /Microphone unavailable/.test(w ?? '')), 'HUD said it was reconnecting')
+  assert.equal(events.warns.at(-1), null, 'and the warning cleared once it worked')
+  await speak()
+  assert.equal(events.utterances.length, heard + 1, 'transcripts flow after the late start')
+})
+
+test('tap to reconnect skips the wait', async () => {
+  world.micFailures = 3 // the natural backoff would take about eight seconds
+  const t0 = Date.now()
+  await coldStart()
+  await until(() => {
+    voiceMod.reconnectVoice()
+    return voiceMod.diag.running
+  }, 6000, 'the tapped retries to get through')
+  assert.ok(Date.now() - t0 < 5000, `reconnected in ${Date.now() - t0}ms, well under the backoff`)
+  assert.equal(world.micFailures, 0)
+})
+
+test('permission refused: it waits for a tap rather than hammering, then recovers', async () => {
+  world.micFailures = 1
+  world.micFailWith = 'NotAllowedError'
+  await coldStart()
+  const opened = world.openedMics
+  await sleep(2500)
+  assert.equal(world.openedMics, opened, 'no retry without a tap')
+  assert.equal(voiceMod.diag.running, false)
+  assert.ok(events.warns.some((w) => /tap to reconnect/.test(w ?? '')), 'HUD said what to do')
+
+  world.micFailWith = 'NotFoundError'
+  voiceMod.reconnectVoice()
+  await until(() => voiceMod.diag.running && world.openedMics > opened, 5000, 'the tap to reopen the mic')
+  await speak()
+})
+
+test('mid-session: a refused permission waits for a tap, not for ever', async () => {
+  const opened = world.openedMics
+  world.micFailures = 1
+  world.micFailWith = 'NotAllowedError'
+  world.streams.at(-1).track.stop()
+  await until(() => events.warns.at(-1)?.includes('tap to reconnect'), 6000, 'the denial to be shown')
+  assert.equal(voiceMod.diag.running, false)
+  world.micFailWith = 'NotFoundError'
+  voiceMod.reconnectVoice()
+  await until(() => voiceMod.diag.running && world.openedMics > opened, 6000, 'the tap to reopen the mic')
+  await speak()
 })
