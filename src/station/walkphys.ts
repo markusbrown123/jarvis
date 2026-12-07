@@ -1,48 +1,60 @@
-import { DUME, FOUNDRY, OBSTACLES, PROJECT_PADS, SOLIDS, ZONES, walkable } from './layout'
+import { DUME, FOUNDRY, OBSTACLE_RUNS, OBSTACLES, SOLIDS, walkable, type Solid } from './layout'
 import { TERRACE_SOLIDS } from './terraceplan'
 
 /**
  * Walk mode's collision, kept apart from the camera so it can be tested on its
  * own: where a body of BODY metres may stand, and how a step is carried out
- * along whatever stops it. Everything that blocks you is either a circle (the
- * console, pads, furniture, posts, cars) or the house's own outline
+ * along whatever stops it. Everything that blocks you is either a circle
+ * [x, z, r] (the console, furniture, posts), a capsule [x0, z0, x1, z1, r] for
+ * long things (cars, the couch, a run of cases), or the house's own outline
  * (layout.ts walkable: the glass, the walls, the pool's edge, the railing).
+ * Long things are capsules, not rows of circles, so their sides are smooth and
+ * nothing catches in the notches between circles.
  */
 
 export const BODY = 0.3
 /** No single move is longer than this, so nothing thin can be stepped through. */
 const MAX_STEP = 0.1
 
-const SOLID_LISTS = [OBSTACLES, SOLIDS, TERRACE_SOLIDS]
+const SOLID_LISTS: Solid[][] = [OBSTACLES, OBSTACLE_RUNS, SOLIDS, TERRACE_SOLIDS]
 
 /**
- * Clean view hides the work floor (StationScene): the zones' clusters, the
- * project pads, the build bay, Dum-E and the drone docks. While it is on, what
- * you can't see doesn't stop you either. walk.tsx keeps `on` in step.
+ * Clean view hides the work floor (StationScene): the build bay and Dum-E are the solid
+ * things on it that block you. While it is on, what you can't see doesn't stop you either.
+ * walk.tsx keeps `on` in step.
  */
 export const CLEAN_WALK = { on: false }
 const key = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`
-const WORK_FLOOR = new Set([
-  ...ZONES.map((z) => key(z.pos[0], z.pos[2])),
-  ...PROJECT_PADS.map((p) => key(p.pos[0], p.pos[2])),
-  key(FOUNDRY[0], FOUNDRY[2]),
-  key(DUME[0], DUME[2]),
-  // The drone docks (layout.ts OBSTACLES, drones.tsx DOCK_R, DOCK_DEG).
-  ...[-27, -16, -5, 5, 16, 27].map((d) => key(7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180))),
-])
+const WORK_FLOOR = new Set([key(FOUNDRY[0], FOUNDRY[2]), key(DUME[0], DUME[2])])
 const hiddenWhenClean = OBSTACLES.map((o) => WORK_FLOOR.has(key(o[0], o[1])))
 
-/** Can a body stand here? */
-export function canStand(x: number, z: number) {
-  if (!walkable(x, z, BODY)) return false
+/** The point of a solid's centre (its centre, or the nearest point of a capsule's spine) closest to (x, z), and its radius. */
+function nearest(o: Solid, x: number, z: number): [number, number, number] {
+  if (o.length === 3) return o
+  const [ax, az, bx, bz, r] = o
+  const dx = bx - ax
+  const dz = bz - az
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
+  return [ax + dx * t, az + dz * t, r]
+}
+
+/** The solid a body at (x, z) would be inside, if any: the way out of it (a unit vector) and how deep. */
+function inside(x: number, z: number): { nx: number; nz: number; depth: number } | null {
+  let best: { nx: number; nz: number; depth: number } | null = null
   for (const solids of SOLID_LISTS)
     for (let i = 0; i < solids.length; i++) {
       if (CLEAN_WALK.on && solids === OBSTACLES && hiddenWhenClean[i]) continue
-      const [ox, oz, r] = solids[i]
+      const [ox, oz, r] = nearest(solids[i], x, z)
       const m = r + BODY - 1e-3
-      if ((x - ox) * (x - ox) + (z - oz) * (z - oz) < m * m) return false
+      const d = Math.hypot(x - ox, z - oz)
+      if (d < m && (!best || m - d > best.depth)) best = { nx: d > 1e-9 ? (x - ox) / d : 1, nz: d > 1e-9 ? (z - oz) / d : 0, depth: m - d }
     }
-  return true
+  return best
+}
+
+/** Can a body stand here? */
+export function canStand(x: number, z: number) {
+  return walkable(x, z, BODY) && !inside(x, z)
 }
 
 /** The angles to try, in turn, when a step is blocked: the move turned away from the wall, shortened as it turns. */
@@ -67,6 +79,18 @@ export function stepWalker(p: { x: number; z: number }, dx: number, dz: number) 
       x += sx
       z += sz
       continue
+    }
+    // Slide along what was hit: the part of the step along its surface.
+    const hit = inside(x + sx, z + sz)
+    if (hit) {
+      const along = sx * -hit.nz + sz * hit.nx
+      const tx = -hit.nz * along
+      const tz = hit.nx * along
+      if (Math.hypot(tx, tz) > 1e-4 && canStand(x + tx, z + tz)) {
+        x += tx
+        z += tz
+        continue
+      }
     }
     for (const a of FEELERS) {
       const c = Math.cos(a)

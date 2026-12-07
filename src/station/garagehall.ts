@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ARCADE, BEAMS, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STORAGE, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS, WORKBAY } from './garage'
 import type { ZoneName } from './garagemats'
-import { GARAGE, hallToWorld } from './layout'
+import { GARAGE, hallToWorld, type Solid } from './layout'
 
 /**
  * The hall's fixed architecture as a handful of merged meshes, one per
@@ -538,23 +538,25 @@ export function floorGeometry() {
 
 /** What can't be walked through, as circles (x, z, r): the cases, the tool chest, the bench and island, the glass. */
 export function hallSolids() {
-  const out: [number, number, number][] = []
+  const out: Solid[] = []
   const at = (right: number, deep: number, r: number) => {
     const [x, z] = hallToWorld(right, deep)
     out.push([x, z, r])
   }
-  const line = (r0: number, d0: number, r1: number, d1: number, rad: number, step: number) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(r1 - r0, d1 - d0) / step))
-    for (let i = 0; i <= n; i++) at(r0 + ((r1 - r0) * i) / n, d0 + ((d1 - d0) * i) / n, rad)
+  // A run of things (cases, shelving) is one capsule, so its face is smooth to slide along.
+  const line = (r0: number, d0: number, r1: number, d1: number, rad: number) => {
+    const [x0, z0] = hallToWorld(r0, d0)
+    const [x1, z1] = hallToWorld(r1, d1)
+    out.push([x0, z0, x1, z1, rad])
   }
-  for (const c of CASES) line(c.right - 0.9, c.deep + 0.6, c.right + 0.9, c.deep + 0.6, 0.6, 0.6)
-  line(-HW + 0.4, TOOLS.deep - 1.1, -HW + 0.4, TOOLS.deep + 1.1, 0.45, 0.7)
-  line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5, 0.5)
-  line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42, 0.6)
+  for (const c of CASES) line(c.right - 0.9, c.deep + 0.6, c.right + 0.9, c.deep + 0.6, 0.6)
+  line(-HW + 0.4, TOOLS.deep - 1.1, -HW + 0.4, TOOLS.deep + 1.1, 0.45)
+  line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5)
+  line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42)
   at(ARCADE.right, ARCADE.deep + 0.1, 0.55)
   // The lift's posts; its lowered arms can be stepped over.
   for (const k of [-1, 1]) at(WORKBAY.lift[0] + k * 1.75, WORKBAY.lift[1], 0.4)
-  line(-(HW - 1.3), 7.8, -(HW - 0.5), 8.5, 0.45, 0.5)
+  line(-(HW - 1.3), 7.8, -(HW - 0.5), 8.5, 0.45)
   for (const [right, deep] of TYRE_STACKS) at(right, deep, 0.5)
   for (const [right, deep] of DRUMS) at(right, deep, 0.45)
   for (const [right, deep] of CRATES) at(right, deep, 0.7)

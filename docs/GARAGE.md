@@ -166,8 +166,10 @@ Superfast (`gt`, matte black) and Porsche 911 Turbo S (`coupe`, matte black, rai
 
 `F` for Walk, turn round (mouse), walk to the back wall and straight on
 through the opening. The hall's floor is the house floor's level. The cars,
-the bench and the cases are solid (`SOLIDS` in `layout.ts`, circles filled
-from the data file), the walls are not walkable through. Looking at a car
+the bench and the cases are solid (`SOLIDS` in `layout.ts`, filled from the
+data file: each car or bike one capsule down its length, just inside its
+footprint, and each run of cases or shelving one capsule, so you slide along
+their sides without catching), the walls are not walkable through. Looking at a car
 shows its label.
 
 ## Files

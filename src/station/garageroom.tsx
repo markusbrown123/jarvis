@@ -11,7 +11,7 @@ import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehal
 import { applyLevels, LIGHT, LV, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
 import { enableReflect, makePlanar } from './garagereflect'
 import { GRADE } from './cinegrade'
-import { GARAGE, hallToWorld, SOLIDS } from './layout'
+import { GARAGE, hallToWorld, SOLIDS, type Solid } from './layout'
 import { motion } from './shared'
 import { SKY_STATE } from './sky'
 import { useStation } from './stationStore'
@@ -598,15 +598,16 @@ const PART_MATERIAL = (zone: Zone, glows: Glows, kind: HallPart['kind']): THREE.
 
 const DEFAULT_SUITS = ['#b3202a', '#c9a227', '#1d4e89', '#3d3d46']
 
-function carSolids(cars: CarEntry[]) {
-  const out: [number, number, number][] = []
-  for (const c of cars) {
+/** Each car or bike as one capsule down its length, a little inside its footprint (which carries the LED outline's margin). */
+function carSolids(cars: CarEntry[]): Solid[] {
+  return cars.map((c) => {
     const [x, z] = hallToWorld(c.pos[0], c.pos[1])
     const a = (-c.rotation * Math.PI) / 180
-    const bike = c.model === 'supermoto' || c.model === 'naked'
-    for (const k of bike ? [-0.45, 0.45] : [-1.4, 0, 1.4]) out.push([x + Math.sin(a) * k * c.scale, z + Math.cos(a) * k * c.scale, (bike ? 0.65 : 1.0) * c.scale])
-  }
-  return out
+    const [across, along] = footprint(c)
+    const r = across / 2 - (c.model === 'supermoto' || c.model === 'naked' ? 0.15 : 0.12)
+    const k = Math.max(0, along / 2 - 0.12 - r)
+    return [x - Math.sin(a) * k, z - Math.cos(a) * k, x + Math.sin(a) * k, z + Math.cos(a) * k, r]
+  })
 }
 
 export function Garage({ graphics }: { graphics: Graphics }) {

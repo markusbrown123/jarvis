@@ -338,10 +338,15 @@ export const SCULPTURES = [245.4, 294.4].map((deg) => {
 /** A floor point's angle, the house's way (see HOUSE). */
 export const houseAngle = (x: number, z: number) => Math.atan2(-z, x)
 
+/** Something that stops you on foot: a circle [x, z, r] or a capsule [x0, z0, x1, z1, r] (walkphys.ts). */
+export type Solid = [number, number, number] | [number, number, number, number, number]
+
 /**
  * What a person walking the station can't walk through, as circles on the
- * floor (x, z, radius): the console, each pad and the build bay. The house's walls, glass,
- * pool and rail bound the rest (walkable).
+ * floor (x, z, radius): the console, the build bay, Dum-E and the furniture, each at its own
+ * footprint. Things that are only light or lie flat in the floor (the zones' holograms, the
+ * project pads, the drone docks, the rug) don't stop you. The house's walls, glass, pool and
+ * rail bound the rest (walkable).
  */
 export const OBSTACLES: [number, number, number][] = [
   [0, 0, CONSOLE_R],
@@ -352,21 +357,33 @@ export const OBSTACLES: [number, number, number][] = [
   // one's lower terrace with its glass railing (ESTATE.wings, glass_r and roof_r less its rail).
   [ESTATE.wings[0][0], ESTATE.wings[0][1], 9.1],
   [ESTATE.wings[1][0], ESTATE.wings[1][1], 11.0],
-  ...ZONES.map((z): [number, number, number] => [z.pos[0], z.pos[2], 1.35]),
-  ...PROJECT_PADS.map((p): [number, number, number] => [p.pos[0], p.pos[2], PROJECT_PAD + 0.05]),
   [FOUNDRY[0], FOUNDRY[2], FOUNDRY_R],
   [DUME[0], DUME[2], 0.42],
   [TABLE.x, TABLE.z, TABLE.r],
   [BONG.x, BONG.z, BONG.r],
-  ...SCULPTURES.map((p): [number, number, number] => [p.x, p.z, 0.5]),
-  // The gallery's gorilla couch and the two Bearbrick plinths beside it (decor.tsx).
-  ...[COUCH].map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 1.05] }),
-  ...PLINTHS.map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 0.32] }),
-  // The chrome duck's plinth on the east stretch of the back wall (decor.tsx).
-  ...[DUCK].map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 0.55] }),
-  // The six drone docks in the floor behind the build bay (drones.tsx DOCK_R, DOCK_DEG).
-  ...[-27, -16, -5, 5, 16, 27].map((d): [number, number, number] => [7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180), 0.45]),
+  // The companion sculptures' plinths (wallart.tsx, 0.42 m round).
+  ...SCULPTURES.map((p): [number, number, number] => [p.x, p.z, 0.44]),
+  // The chrome duck's plinth on the east stretch of the back wall (decor.tsx, 0.86 by 0.7 m).
+  ...[DUCK].map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 0.47] }),
 ]
+
+/**
+ * The gallery's seating as capsules (decor.tsx): the gorilla couch (2.1 m wide, 1.7 m deep at life size)
+ * across its width, and the two Bearbrick plinths beside it as one run from plinth to plinth, since the
+ * gaps between them and the couch are too narrow to walk through and would only catch you.
+ */
+export const OBSTACLE_RUNS: Solid[] = (() => {
+  const c = standAt(COUCH)
+  const len = Math.hypot(c.x, c.z)
+  // Across the couch: square to the line from the room's centre.
+  const ax = -c.z / len
+  const az = c.x / len
+  const [a, b] = PLINTHS.map(standAt)
+  return [
+    [c.x - ax * 0.2, c.z - az * 0.2, c.x + ax * 0.2, c.z + az * 0.2, 0.85],
+    [a.x, a.z, b.x, b.z, 0.3],
+  ]
+})()
 
 /**
  * The garage behind the house (garage.tsx, docs/GARAGE.md): a square hall
@@ -379,7 +396,7 @@ export const GARAGE = { half: 16, z0: 15.9, depth: 32, height: 8, wall: 0.5, por
 /** Hall-local [right, deep] → world [x, z]. */
 export const hallToWorld = (right: number, deep: number): [number, number] => [-right, GARAGE.z0 + deep]
 /** Solid things in the garage (cars, cases, the bench), as circles like OBSTACLES; filled by garage.tsx. */
-export const SOLIDS: [number, number, number][] = []
+export const SOLIDS: Solid[] = []
 
 /** Can someone stand here in the garage, or in the portal that leads to it? */
 function garageWalkable(x: number, z: number, body: number) {

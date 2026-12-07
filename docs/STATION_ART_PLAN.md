@@ -29,7 +29,7 @@ The gallery wall is hung salon-style: every piece is a different size, the gaps 
 | Money Soup (`money-soup.jpg`) | phone screenshot 6e769aca, cropped inside its frame | East wall, 342.7°, 0.7 m, high (a soft source, so small); ornate gold frame | REAL_ART `frame: 'ornate-gold'` |
 | Chrome duck with champagne bottles | il_1588xN.5845597223….webp, made 3D (Hunyuan3D, `public/station/hf/duck.glb`, 1.2 m) | On a walnut plinth centred on the back wall's east stretch, 325°, facing the room; mirror chrome over its own colours | `decor.tsx` DUCK |
 
-The couch, the plinths and the duck's plinth are walk obstacles (`layout.ts` OBSTACLES). The rug can be walked on.
+The couch and the run of plinths beside it are walk obstacles as capsules at their footprint (`layout.ts` OBSTACLE_RUNS), and the duck's plinth as a circle (OBSTACLES). The rug can be walked on.
 
 ## Not placed yet: needs a source asset
 
