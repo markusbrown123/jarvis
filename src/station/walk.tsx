@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { balconyUse } from './balconystate'
+import { HAND, itemE, itemHint, itemQ, flick } from './balconystate'
+import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
-import { CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, OBSTACLES, onIsland, PROJECT_PADS, SOLIDS, walkable, ZONES } from './layout'
+import { CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
+import { stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
 
 /**
@@ -16,16 +18,24 @@ import { SCREENS, useStation } from './stationStore'
  * straight ahead leads out onto the terrace, round the pool to the
  * balustrade. Talking to JARVIS works as everywhere else.
  *
+ * Items, anywhere on foot: E takes the whiskey and sips it, Q lights a
+ * cigarette and draws on it, R taps the ash, Tab opens the item wheel
+ * (balconystate.ts, itemwheel.ts): cigarette, whiskey, the Johnnie Walker
+ * bottle, the cart, the bong. What is in your hands is drawn with its two
+ * hands (balcony.tsx, fphands.ts). Facing the desk, a screen or a zone, E
+ * does that instead; Q and Tab never do.
+ *
  * While walking these keys belong to walking: they're taken before the
  * app's own shortcuts (D is diagnostics, E expands panels) see them.
  */
 
 const EYE = 1.65
+/** The view's field of view on foot (the scene's own is a narrow 38, and what is in your hands would sit below the frame). */
+const WALK_FOV = 66
 const WALK = 2.6
 const RUN = 5.2
-const BODY = 0.3
 const TURN = 0.0022
-const KEYS = new Set(['w', 'a', 's', 'd', 'e', 'q', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'])
+const KEYS = new Set(['w', 'a', 's', 'd', 'e', 'q', 'r', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'])
 /** How far off the desk and its monitors answer to what you look at. */
 const SCREEN_REACH = 5
 const DESK_REACH = 7
@@ -49,7 +59,6 @@ export function WalkControls() {
   const ground = useRef(0.16)
   const bob = useRef(0)
   const act = useRef<(() => void) | null>(null)
-  const actQ = useRef<(() => void) | null>(null)
 
   // Development: stand anywhere, facing any way (render tests and screenshots).
   useEffect(() => {
@@ -58,7 +67,26 @@ export function WalkControls() {
       pos.set(x, 0, z)
       look.current = { yaw, pitch }
     }
+    ;(window as unknown as { __hand?: unknown }).__hand = HAND
   }, [pos])
+
+  // On foot the view is wide, so what is in your hands is in frame; the scene's own field of view comes back after.
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera
+    const was = cam.fov
+    cam.fov = WALK_FOV
+    cam.updateProjectionMatrix()
+    return () => {
+      cam.fov = was
+      cam.updateProjectionMatrix()
+    }
+  }, [camera])
+
+  // A chat box still focused from Talk would swallow every key on foot.
+  useEffect(() => {
+    const el = document.activeElement as HTMLElement | null
+    if (el && el !== document.body && typingIn({ target: el } as unknown as Event)) el.blur()
+  }, [])
 
   // Clicking things in the room is for the other modes; here E does it.
   useEffect(() => {
@@ -70,19 +98,37 @@ export function WalkControls() {
     const down = (e: KeyboardEvent) => {
       if (typingIn(e) || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
+      if (wheelKey(e, true)) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
       if (!KEYS.has(k)) return
+      // R is the app's reset-the-view key; on foot it only belongs to a cigarette in hand.
+      if (k === 'r' && !HAND.smoke) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (k === 'e' || k === 'q') {
-        if (!e.repeat) (k === 'e' ? act : actQ).current?.()
+      if (k === 'e' || k === 'q' || k === 'r') {
+        if (e.repeat || wheelOpen()) return
+        if (k === 'q') itemQ()
+        else if (k === 'r') flick()
+        else if (act.current) act.current()
+        else itemE()
         return
       }
       keys.current.add(k)
     }
     const up = (e: KeyboardEvent) => {
+      if (wheelKey(e, false)) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+      }
       keys.current.delete(e.key.toLowerCase())
     }
-    const clear = () => keys.current.clear()
+    const clear = () => {
+      keys.current.clear()
+      closeWheel()
+    }
     window.addEventListener('keydown', down, true)
     window.addEventListener('keyup', up, true)
     window.addEventListener('blur', clear)
@@ -98,11 +144,16 @@ export function WalkControls() {
     const { setWalk } = useStation.getState()
     // The first click takes the mouse; with it taken, a click does what E does.
     const capture = () => {
-      if (document.pointerLockElement === el) act.current?.()
+      if (wheelOpen()) commitWheel()
+      else if (document.pointerLockElement === el) (act.current ?? itemE)()
       else void Promise.resolve(el.requestPointerLock()).catch(() => {})
     }
     const changed = () => setWalk({ locked: document.pointerLockElement === el })
     const move = (e: MouseEvent) => {
+      if (wheelOpen()) {
+        aimWheel(e.movementX, e.movementY, false)
+        return
+      }
       // Captured, or dragging on the room itself.
       if (document.pointerLockElement !== el && !((e.buttons & 1) && e.target === el)) return
       look.current.yaw -= e.movementX * TURN
@@ -116,6 +167,7 @@ export function WalkControls() {
       document.removeEventListener('pointerlockchange', changed)
       window.removeEventListener('mousemove', move)
       if (document.pointerLockElement === el) document.exitPointerLock()
+      closeWheel()
       setWalk({ hint: null, locked: false })
     }
   }, [gl])
@@ -146,35 +198,19 @@ export function WalkControls() {
     const fz = -Math.cos(yaw)
     const mx = fx * ahead + Math.cos(yaw) * side
     const mz = fz * ahead - Math.sin(yaw) * side
-    const len = Math.hypot(mx, mz)
+    const len = wheelOpen() ? 0 : Math.hypot(mx, mz)
     const running = k.has('shift')
-    const was = { x: pos.x, z: pos.z }
+    // Wading is slow; walls, glass, rail, pool edge, furniture and posts stop you, sliding along them (walkphys.ts).
+    const wade = wadeDepth(pos.x, pos.z)
     if (len > 0) {
-      const step = ((running ? RUN : WALK) * d) / len
-      pos.x += mx * step
-      pos.z += mz * step
-    }
-    // Slide round anything solid; walls, glass, pool and rail stop you,
-    // sliding along them where they can.
-    for (const solids of [OBSTACLES, SOLIDS])
-      for (const [ox, oz, r] of solids) {
-        const dx = pos.x - ox
-        const dz = pos.z - oz
-        const dist = Math.hypot(dx, dz)
-        const min = r + BODY
-        if (dist < min && dist > 1e-4) {
-          pos.x = ox + (dx / dist) * min
-          pos.z = oz + (dz / dist) * min
-        }
-      }
-    if (!walkable(pos.x, pos.z, BODY)) {
-      if (walkable(pos.x, was.z, BODY)) pos.z = was.z
-      else if (walkable(was.x, pos.z, BODY)) pos.x = was.x
-      else pos.set(was.x, 0, was.z)
+      const step = (((running ? RUN : WALK) * (1 - 0.5 * (wade / SHELF.max))) * d) / len
+      const to = stepWalker(pos, mx * step, mz * step)
+      pos.x = to.x
+      pos.z = to.z
     }
     const fromCentre = Math.hypot(pos.x, pos.z)
     // Step up onto the island's deck and down off it.
-    ground.current += ((onIsland(pos.x, pos.z) ? 0.16 : 0) - ground.current) * Math.min(1, d * 10)
+    ground.current += ((onIsland(pos.x, pos.z) ? 0.16 : -wadeDepth(pos.x, pos.z)) - ground.current) * Math.min(1, d * 10)
     const still = useHub.getState().prefs.reducedMotion
     bob.current += len > 0 && !still ? d * (running ? 11 : 7.5) : 0
     const sway = len > 0 && !still ? Math.sin(bob.current) * 0.022 : 0
@@ -187,13 +223,8 @@ export function WalkControls() {
     const st = useStation.getState()
     let hint: string | null = null
     act.current = null
-    actQ.current = null
     const looked = lookingAt()
-    const bar = balconyUse(pos.x, pos.z)
-    if (bar.hint) {
-      hint = bar.hint
-      act.current = bar.e
-    } else if (looked?.screen !== undefined) {
+    if (looked?.screen !== undefined) {
       const mon = looked.screen
       hint = `E  ·  use the ${(st.screenSlots[mon] ?? SCREENS[mon]).name} screen`
       act.current = () => st.enterScreen(mon)
@@ -230,11 +261,12 @@ export function WalkControls() {
         if (dist < (z.reach ?? 3) && dist < best && (dx * fx + dz * fz) / dist > 0.5) {
           best = dist
           hint = z.plain ? z.hint : `E  ·  ${z.hint}`
-          act.current = z.go
+          act.current = z.plain ? null : z.go
         }
       }
     }
-    st.setWalk({ hint })
+    // The items' keys go after what E does here, so they are always on show.
+    st.setWalk({ hint: wheelOpen() ? null : [hint, itemHint(act.current !== null)].filter(Boolean).join('     ') })
   })
   return null
 }

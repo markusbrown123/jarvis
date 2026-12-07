@@ -460,7 +460,7 @@ export function Composer({ onSend, onSendNow, offline }: { onSend: (t: string) =
       caretToEnd.current = true
       setText((t) => t + add)
     }
-    const free = (e: Event) => !e.defaultPrevented && !editable(e.target) && !document.pointerLockElement && !useStation.getState().screen
+    const free = (e: Event) => !e.defaultPrevented && !editable(e.target) && !document.pointerLockElement && !useStation.getState().screen && useStation.getState().mode !== 'walk'
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === ' ' || !free(e)) return
       e.preventDefault()

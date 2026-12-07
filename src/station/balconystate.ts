@@ -1,15 +1,16 @@
-import { HOUSE, TABLE } from './layout'
+import { TABLE } from './layout'
 
 /**
- * The terrace's small pleasures: a whiskey in the left hand, and a cigarette,
- * cigar or vape cart in the right. Everything is chosen from the item wheel
- * (itemwheel.ts: hold Q, or I); E sips, Q draws, R taps the ash or flicks the
- * butt. Pure state and its rules, with a few "beats" (a sip, a flame, a breath
- * out) that the sound and the particles listen for. balcony.tsx draws it,
- * walk.tsx offers it.
+ * The small pleasures on foot: a whiskey in the left hand, and a cigarette,
+ * vape cart or bong in the right. Chosen from the item wheel (itemwheel.ts,
+ * Tab) or taken with the keys, anywhere you walk: E takes the whiskey and
+ * sips, Q lights a cigarette and draws, R taps the ash. The bar table only
+ * refills the glass. Pure state and its rules, with a few "beats" (a sip, a
+ * flame, a breath out) that the sound and the particles listen for.
+ * balcony.tsx draws it, walk.tsx offers it.
  */
 
-export type Smoke = 'cigarette' | 'cigar' | 'vape'
+export type Smoke = 'cigarette' | 'cigar' | 'vape' | 'bong'
 export type ItemId = Smoke | 'whiskey' | 'bottle'
 export type Act = 'none' | 'sip' | 'drag' | 'flick' | 'toss' | 'pour' | 'light'
 export type Beat =
@@ -61,7 +62,10 @@ export const SMOKES: Record<Smoke, Spec> = {
   cigarette: { drag: 5, cost: 0.13, burn: 0.004, ash: 2.3, butt: 0.2, light: 1.5 },
   cigar: { drag: 6.6, cost: 0.075, burn: 0.0022, ash: 4.2, butt: 0.16, light: 2.5 },
   vape: { drag: 4.2, cost: 0, burn: 0, ash: 0, butt: 0, light: 0.6 },
+  bong: { drag: 5.6, cost: 0, burn: 0, ash: 0, butt: 0, light: 1.6 },
 }
+/** The cart and the bong never burn down. */
+const gadget = (s: Smoke | null) => s === 'vape' || s === 'bong'
 const SECONDS = { sip: 2.9, flick: 0.6, toss: 0.95, pour: 3.4 }
 /** Seconds for a sip, and for a draw on a cigarette (a cigar or vape: actSeconds). */
 export const SIP_S = SECONDS.sip
@@ -83,11 +87,9 @@ export const beat = (b: Beat, v?: number) => {
   for (const f of ears) f(b, v)
 }
 
-export const onTerrace = (x: number, z: number) => Math.hypot(x, z) > HOUSE.r + 0.6
 export const atTable = (x: number, z: number) => Math.hypot(x - TABLE.x, z - TABLE.z) < TABLE_REACH
 /** Where you last stood, for the keys. */
 const at = { x: 0, z: 0 }
-export const onBalcony = () => onTerrace(at.x, at.z) || atTable(at.x, at.z)
 
 export function handReset() {
   Object.assign(HAND, { glass: false, level: 1, shown: 1, smoke: null, len: 1, ash: 0, lit: false, released: false, act: 'none', t: 0, from: 1, toast: '', toastT: 0 })
@@ -126,7 +128,7 @@ function fire(a: Act, p0: number, p1: number, d: number) {
     if (cross(0.74)) beat('swallow', 0.6)
   } else if (a === 'drag') {
     if (cross(0.17)) beat('inhale', d * 0.2)
-    if (cross(0.37) && s && s !== 'vape') {
+    if (cross(0.37) && s && !gadget(s)) {
       HAND.len = Math.max(k.butt, HAND.len - k.cost)
       HAND.ash += k.cost * k.ash
       if (HAND.ash >= ASH_FALL) dropAsh()
@@ -161,21 +163,20 @@ function fire(a: Act, p0: number, p1: number, d: number) {
         HAND.lit = true
         beat('lit')
       }
-    } else if (cross(0.3)) {
-      HAND.lit = true
-      beat('lit')
+    } else {
+      if (s === 'bong' && cross(0.1)) beat('lighter')
+      if (cross(0.3)) {
+        HAND.lit = true
+        beat('lit')
+      }
     }
   }
 }
 
-/** Advance whatever is happening; indoors, away from the table, whatever is in hand is put down. */
+/** Advance whatever is happening. What is in hand stays there wherever you walk; walk.tsx putting it down is leaving walk mode (balcony.tsx HandProps). */
 export function handStep(dt: number, x: number, z: number) {
   at.x = x
   at.z = z
-  if (!onBalcony()) {
-    if (HAND.glass || HAND.smoke || HAND.act !== 'none') handReset()
-    return
-  }
   HAND.toastT = Math.max(0, HAND.toastT - dt)
   if (HAND.act !== 'none') {
     const d = actSeconds(HAND.act, HAND.smoke)
@@ -193,7 +194,7 @@ export function handStep(dt: number, x: number, z: number) {
   }
   // It burns by itself, slowly, and the ash grows and falls.
   const s = HAND.smoke
-  if (s && HAND.lit && s !== 'vape' && !HAND.released) {
+  if (s && HAND.lit && !gadget(s) && !HAND.released) {
     const k = SMOKES[s]
     if (HAND.len > k.butt) {
       const b = Math.min(k.burn * dt, HAND.len - k.butt)
@@ -215,7 +216,7 @@ export function sip(): boolean {
   if (HAND.act !== 'none') return false
   if (!HAND.glass) return pickItem('whiskey')
   if (HAND.level < 0.04) {
-    toast('The glass is empty. Q, then the bottle')
+    toast(atTable(at.x, at.z) ? 'The glass is empty. E refills it' : 'The glass is empty. Refill it at the bar table')
     return false
   }
   start('sip')
@@ -225,7 +226,7 @@ export function sip(): boolean {
 export function draw(): boolean {
   if (HAND.act !== 'none' || !HAND.smoke) return false
   if (!HAND.lit) return false
-  if (HAND.smoke !== 'vape' && HAND.len <= SMOKES[HAND.smoke].butt + 0.001) {
+  if (!gadget(HAND.smoke) && HAND.len <= SMOKES[HAND.smoke].butt + 0.001) {
     toast('Burnt down. R flicks the butt away')
     return false
   }
@@ -236,8 +237,8 @@ export function draw(): boolean {
 /** R: tap the ash off, or flick away what is left. */
 export function flick(): boolean {
   if (HAND.act !== 'none' || !HAND.smoke) return false
-  if (HAND.smoke === 'vape') {
-    toast('Nothing to flick on the cart')
+  if (gadget(HAND.smoke)) {
+    toast('Nothing to flick on that')
     return false
   }
   if (HAND.len <= SMOKES[HAND.smoke].butt + 0.001) {
@@ -257,7 +258,7 @@ export function pickItem(id: ItemId): boolean {
     toast('One thing at a time')
     return false
   }
-  if (id === 'cigarette' || id === 'cigar' || id === 'vape') {
+  if (id === 'cigarette' || id === 'cigar' || id === 'vape' || id === 'bong') {
     if (HAND.smoke === id) return draw()
     Object.assign(HAND, { smoke: id, len: 1, ash: 0, lit: false, released: false })
     start('light')
@@ -267,13 +268,18 @@ export function pickItem(id: ItemId): boolean {
     if (!HAND.glass) {
       HAND.glass = true
       beat('clink', 0.6)
-      if (HAND.level < 0.05) toast('The glass is empty. Q, then the bottle')
+      if (HAND.level < 0.05) toast('The glass is empty. Refill it at the bar table')
       return true
     }
     return sip()
   }
   if (HAND.level > 0.97) {
-    toast('The glass is full')
+    if (HAND.glass) toast('The glass is full')
+    else {
+      HAND.glass = true
+      beat('clink', 0.6)
+      toast('The glass is full. E sips it')
+    }
     return false
   }
   if (!HAND.glass) {
@@ -287,50 +293,52 @@ export function pickItem(id: ItemId): boolean {
 
 /** What each wheel slot says about itself right now. */
 export function itemStatus(id: ItemId): string {
-  if (id === 'whiskey') return HAND.glass ? (HAND.level < 0.04 ? 'Empty' : `In hand · ${Math.round(HAND.level * 100)}%`) : HAND.level < 0.04 ? 'Empty glass' : 'On the table'
+  if (id === 'whiskey') return HAND.glass ? (HAND.level < 0.04 ? 'Empty' : `In hand · ${Math.round(HAND.level * 100)}%`) : HAND.level < 0.04 ? 'Empty glass' : 'Take a glass'
   if (id === 'bottle') return HAND.level > 0.97 ? 'Glass is full' : 'Pour a measure'
-  if (HAND.smoke !== id) return id === 'vape' ? 'Take a hit' : 'Light one'
-  if (id === 'vape') return 'In hand'
+  if (HAND.smoke !== id) return id === 'vape' ? 'Take a hit' : id === 'bong' ? 'Pack a bowl' : 'Light one'
+  if (gadget(id)) return 'In hand'
   return HAND.len <= SMOKES[id].butt + 0.001 ? 'Burnt down' : `${Math.round(((HAND.len - SMOKES[id].butt) / (1 - SMOKES[id].butt)) * 100)}% left`
 }
 
-/** What E would do here, and the line of hints that says so. */
-export function balconyUse(x: number, z: number) {
-  at.x = x
-  at.z = z
-  const out = onTerrace(x, z)
-  const table = atTable(x, z)
-  if (!out && !table) return { hint: null as string | null, e: null as (() => void) | null }
-  const busy = HAND.act !== 'none'
-  let e: (() => void) | null = null
-  const parts: string[] = []
+const buttOf = (s: Smoke) => !gadget(s) && HAND.len <= SMOKES[s].butt + 0.001
+
+/** E: take the whiskey and sip it; at the bar table, refill an empty glass. Works anywhere on foot. */
+export function itemE(): boolean {
+  if (HAND.act !== 'none') return false
   if (!HAND.glass) {
-    if (table) {
-      parts.push('E  ·  take the whiskey')
-      e = () => void pickItem('whiskey')
-    }
-  } else if (!busy) {
-    if (HAND.level > 0.04) {
-      parts.push('E  ·  sip')
-      e = () => void sip()
-    } else parts.push('Glass empty  ·  Q, bottle')
+    pickItem('whiskey')
+    return HAND.level > 0.04 && sip()
   }
-  const s = HAND.smoke
-  if (s && !busy && HAND.lit) {
-    if (s === 'vape') parts.push('Q  ·  hit the cart')
-    else {
-      const butt = HAND.len <= SMOKES[s].butt + 0.001
-      parts.push(butt ? 'R  ·  flick the butt' : 'Q  ·  draw')
-      if (!butt && HAND.ash > 0.35) parts.push('R  ·  tap the ash')
-    }
-  }
-  if (table || HAND.glass || s) parts.push(s ? 'hold Q or I  ·  items' : 'Q  ·  items')
-  const hint = HAND.toastT > 0 ? HAND.toast : parts.join('     ')
-  return { hint: hint || null, e }
+  if (HAND.level < 0.04 && atTable(at.x, at.z)) return pickItem('bottle')
+  return sip()
 }
 
-/** Where the door sits for where you are: open for every view but walking, which opens it as you come near and shuts it behind you. */
-export function doorTarget(walking: boolean, x: number, z: number) {
-  if (!walking) return 1
-  return Math.hypot(x, z + HOUSE.r) < 5.6 ? 1 : 0
+/** Q: light a cigarette, then draw on whatever is lit (a burnt-down butt is flicked away). Works anywhere on foot. */
+export function itemQ(): boolean {
+  if (HAND.act !== 'none') return false
+  if (!HAND.smoke) return pickItem('cigarette')
+  if (!HAND.lit) return false
+  return buttOf(HAND.smoke) ? flick() : draw()
 }
+
+/** The line of hints for the keys that work right now. `eTaken`: E is doing something else here (a screen, the desk, a zone). */
+export function itemHint(eTaken: boolean): string {
+  if (HAND.toastT > 0) return HAND.toast
+  const parts: string[] = []
+  const s = HAND.smoke
+  const busy = HAND.act !== 'none'
+  if (!eTaken) {
+    if (!HAND.glass) parts.push('E  ·  take the whiskey')
+    else if (HAND.level > 0.04) parts.push(busy ? 'E  ·  …' : 'E  ·  sip')
+    else parts.push(atTable(at.x, at.z) ? 'E  ·  refill the glass' : 'Glass empty  ·  refill at the bar table')
+  }
+  if (!s) parts.push('Q  ·  light a cigarette')
+  else if (!HAND.lit || busy) parts.push('Q  ·  …')
+  else if (buttOf(s)) parts.push('Q  ·  flick the butt')
+  else parts.push(s === 'vape' ? 'Q  ·  hit the cart' : s === 'bong' ? 'Q  ·  hit the bong' : 'Q  ·  draw')
+  if (s && !gadget(s) && HAND.ash > 0.35 && !busy) parts.push('R  ·  tap the ash')
+  parts.push('Tab  ·  items')
+  return parts.join('     ')
+}
+
+export { doorTarget } from './door'

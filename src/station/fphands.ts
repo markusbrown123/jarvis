@@ -71,9 +71,9 @@ export function buildHand(side: 'right' | 'left', sleeve = '#1c212b'): Hand {
   const wrist = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.03, 0.033, 0.09, 16)), skinMat)
   wrist.position.set(0, -0.034, 0)
   wrist.scale.z = 0.8
-  const cuff = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.039, 0.05, 0.5, 18, 1, true)), cloth)
+  const cuff = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.039, 0.06, 1.6, 18, 1, true)), cloth)
   cuff.material.side = THREE.DoubleSide
-  cuff.position.set(0, -0.32, 0)
+  cuff.position.set(0, -0.87, 0)
   cuff.scale.z = 0.86
   const hem = new THREE.Mesh(keep(new THREE.TorusGeometry(0.039, 0.0075, 8, 20)), cloth)
   hem.rotation.x = Math.PI / 2

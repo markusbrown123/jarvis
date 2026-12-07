@@ -1,34 +1,36 @@
 import { create } from 'zustand'
-import { beat, flick, draw, HAND, onBalcony, pickItem, type ItemId } from './balconystate'
+import { beat, pickItem, type ItemId } from './balconystate'
 
 /**
- * The item wheel's behaviour (ItemWheel.tsx draws it). On the terrace, `I`
- * opens it (press again to close) and so does holding `Q`: let go on a slot to
- * take it. Five slots, picked by the mouse or the keys 1 to 5. While it is
- * open the world slows (balcony.tsx), you stop walking and the mouse steers
- * the wheel instead of the view. A tap of `Q` with something lit draws on it;
- * with empty hands it opens the wheel. `R` taps the ash or flicks the butt.
+ * The item wheel's behaviour (wheelhud.tsx draws it, a ring of segments like
+ * a game's weapon wheel). On foot, hold `Tab`, steer the mouse towards a
+ * segment and let go to take it; or tap `Tab` to leave it open and pick with
+ * a click or the keys 1 to 5. `Tab` again or `Esc` closes
+ * it. While it is open you stand still and the mouse steers the wheel, not
+ * the view (walk.tsx).
  */
 
-export const ITEMS: { id: ItemId; label: string; verb: string }[] = [
-  { id: 'cigarette', label: 'Cigarette', verb: 'Light one' },
-  { id: 'cigar', label: 'Cigar', verb: 'Cut and light' },
-  { id: 'whiskey', label: 'Whiskey', verb: 'Sip' },
-  { id: 'vape', label: 'Vape cart', verb: 'Take a hit' },
-  { id: 'bottle', label: 'Bottle', verb: 'Pour a measure' },
+export const ITEMS: { id: ItemId; label: string }[] = [
+  { id: 'cigarette', label: 'Cigarette' },
+  { id: 'whiskey', label: 'Whiskey' },
+  { id: 'bottle', label: 'Johnnie Walker' },
+  { id: 'vape', label: 'Cart' },
+  { id: 'bong', label: 'Bong' },
 ]
 
+/** The ring's geometry (px): the steering dot stays inside the hub, the slots are the segments round it. */
+export const WHEEL_HUB = 66
+export const WHEEL_OUTER = 168
 /** How far the steering dot can go, and how far from the middle counts as pointing at a slot (px). */
-export const WHEEL_REACH = 118
-const DEAD = 34
+export const WHEEL_REACH = 58
+const DEAD = 20
+/** Held at least this long, letting go of Tab takes the slot; a quicker tap leaves the wheel open. */
 const HOLD_MS = 220
 
 export const useWheel = create<{ open: boolean; hover: number; cx: number; cy: number }>(() => ({ open: false, hover: -1, cx: 0, cy: 0 }))
 export const wheelOpen = () => useWheel.getState().open
 
-let qDownAt = 0
-let qHeld = false
-let heldOpened = false
+let tabDownAt = 0
 
 export function openWheel() {
   if (useWheel.getState().open) return
@@ -63,52 +65,27 @@ export function aimWheel(dx: number, dy: number, absolute: boolean) {
   useWheel.setState({ cx: x, cy: y, hover })
 }
 
-/** Called every frame: holding Q long enough opens the wheel. */
-export function wheelTick(now: number) {
-  if (qHeld && !heldOpened && !wheelOpen() && now - qDownAt > HOLD_MS) {
-    heldOpened = true
-    openWheel()
-  }
-}
-
-/** The balcony's keys. True when the key was ours (the caller then keeps it from the app's own shortcuts). */
-export function balconyKey(k: string, down: boolean, repeat: boolean, now: number): boolean {
-  if (!onBalcony()) {
-    if (wheelOpen()) closeWheel()
-    qHeld = heldOpened = false
-    return false
-  }
-  if (k === 'q') {
+/** The wheel's keys. True when the key was ours (the caller then keeps it from the app's own shortcuts). */
+export function wheelKey(e: KeyboardEvent, down: boolean): boolean {
+  const k = e.key.toLowerCase()
+  if (k === 'tab') {
     if (down) {
-      if (!repeat) {
-        qDownAt = now
-        qHeld = true
-        heldOpened = false
+      if (e.repeat) return true
+      if (wheelOpen()) commitWheel()
+      else {
+        tabDownAt = e.timeStamp
+        openWheel()
       }
-    } else {
-      const wasHeld = qHeld
-      qHeld = false
-      if (!wasHeld) return true
-      if (heldOpened) {
-        heldOpened = false
-        commitWheel()
-      } else if (wheelOpen()) commitWheel()
-      else if (HAND.smoke) draw()
-      else openWheel()
-    }
+    } else if (wheelOpen() && e.timeStamp - tabDownAt > HOLD_MS) commitWheel()
     return true
   }
-  if (!down) return false
-  if (k === 'i') {
-    if (!repeat) (wheelOpen() ? closeWheel : openWheel)()
+  if (!down || !wheelOpen()) return false
+  if (k === 'escape') {
+    closeWheel()
     return true
   }
-  if (k === 'r') {
-    if (!repeat && !wheelOpen()) flick()
-    return true
-  }
-  if (wheelOpen() && k.length === 1 && k >= '1' && k <= String(ITEMS.length)) {
-    if (!repeat) commitWheel(Number(k) - 1)
+  if (k.length === 1 && k >= '1' && k <= String(ITEMS.length)) {
+    if (!e.repeat) commitWheel(Number(k) - 1)
     return true
   }
   return false

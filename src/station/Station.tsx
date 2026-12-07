@@ -27,6 +27,7 @@ import { MoneyRail } from './moneyrail'
 import { CleanTimer } from './cleantimer'
 import { MusicButton } from '../ui/BeatDock'
 import { WisprFlow } from './wispr'
+import { ItemWheel } from './wheelhud'
 import './station.css'
 import './clean.css'
 import './liquidglass.css'
@@ -569,9 +570,10 @@ function WalkHud() {
     <>
       <div className="st-cross" aria-hidden />
       {hint && <p className="st-walk-hint">{hint}</p>}
+      <ItemWheel />
       {!locked && <p className="st-walk-look">Click the room to look around with the mouse (Esc lets go)</p>}
       <p className="st-walk-keys">
-        <b>W A S D</b> move · <b>Shift</b> run · <b>mouse</b> look · <b>E</b> use · <b>Space</b> talk · <b>F</b> sit back down
+        <b>W A S D</b> move · <b>Shift</b> run · <b>mouse</b> look · <b>E</b> use · <b>Q</b> smoke · <b>Tab</b> items · <b>Space</b> talk · <b>F</b> sit back down
       </p>
     </>
   )
