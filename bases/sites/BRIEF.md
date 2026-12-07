@@ -55,7 +55,11 @@ Premium client websites that come with the selling built in: a bot that answers 
 
 ## Status
 
-2026-12-07 — Follow-up drafts now go to the client's owner by email on a private approve page (Markus's Needs list as fallback), built and tested, not deployed; going live needs the kit redeploy and a Resend key from Markus.
+2026-12-07 (tower explorer demo, free, nothing deployed): 1. Nothing walk-related was left uncommitted; the Aurelle Blender render scripts were the only loose tower files and are committed.
+2. The demo runs end to end at `?p=aurelle`: click a floor, hover card with price, cutaway with unit pins, room views, Walk this residence with arrow keys or WASD (Chrome pass at 1440 and 390, 115 kit tests).
+3. New: the walk's left panel now shows a residence card (price or status, size, view, exposure, elevation, price per area, amenities), compact on phone.
+4. The public walk now offers only the concept towers; the real-listing tours sit behind `?internal`, so no real listing shows on the demo.
+5. Next: swap the drawn placeholders for the free local Blender renders (`bases/realestate/blender/aurelle/render_all.sh`, about an hour, then `export_web.py`), then a premium-look pass on the walk's chrome to match the explorer's terracotta theme.
 
 ## From Markus
 - 2026-12-07: Markus (Dec 7): the premium websites and what shows when he presses them are not real or good looking. Needs constant research and full Spline plus 21st.dev style: living animated backgrounds, movie or video-game scroll effects, animation, strong photo layouts, skills, GitHub repos, Reddit, and per-business variation. Research job writes bases/sites/RESEARCH_PREMIUM.md; the generator must be rebuilt from it.
