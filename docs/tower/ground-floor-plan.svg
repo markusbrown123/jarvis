@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1169" height="1119" viewBox="0 0 1169 1119">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#3a342c" stroke-width="2"/></pattern></defs>
+<rect width="100%" height="100%" fill="#1b1916"/>
+<text x="24" y="34" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="26" font-weight="600" fill="#efe8dc" letter-spacing="0.5">AURELLE TOWER · GROUND FLOOR (LEVEL 1)</text>
+<text x="24" y="57" font-family="'IBM Plex Mono', Menlo, monospace" font-size="11" fill="#9a9081">Concept plan to scale. Fictional building, Meridian Quay. Podium 130 × 56 ft (39.6 × 17.1 m), 29 levels, 102 m to the roof.</text>
+<clipPath id="map"><rect x="0" y="72" width="819.0" height="1001.0"/></clipPath><g clip-path="url(#map)">
+<rect x="0.0" y="72.0" width="819.0" height="1001.0" fill="#211e1a" stroke="none" stroke-width="1" />
+<rect x="718.5" y="72.0" width="100.5" height="1001.0" fill="#13232c" stroke="none" stroke-width="1" />
+<line x1="751.0" y1="1021.0" x2="803.0" y2="1021.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="891.0" x2="803.0" y2="891.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="761.0" x2="803.0" y2="761.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="631.0" x2="803.0" y2="631.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="501.0" x2="803.0" y2="501.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="371.0" x2="803.0" y2="371.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="241.0" x2="803.0" y2="241.0" stroke="#24404e" stroke-width="1.2" />
+<line x1="751.0" y1="111.0" x2="803.0" y2="111.0" stroke="#24404e" stroke-width="1.2" />
+<text x="762.7" y="228.0" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" font-weight="600" fill="#5f8193" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 762.7 228.0)" letter-spacing="3">HARBOUR</text>
+<rect x="666.5" y="180.9" width="52.0" height="879.1" fill="#2d2a25" stroke="none" stroke-width="1" />
+<line x1="718.5" y1="1073.0" x2="718.5" y2="72.0" stroke="#cbb99d" stroke-width="1.6" />
+<text x="692.5" y="982.0" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10.5" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 692.5 982.0)" letter-spacing="1.5">QUAY PROMENADE</text>
+<rect x="13.0" y="89.9" width="705.5" height="91.0" fill="#262320" stroke="none" stroke-width="1" />
+<rect x="104.0" y="180.9" width="91.0" height="879.1" fill="#262320" stroke="none" stroke-width="1" />
+<rect x="104.0" y="89.9" width="91.0" height="91.0" fill="#262320" stroke="none" stroke-width="1" />
+<text x="351.0" y="135.4" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" letter-spacing="2">MERIDIAN QUAY ROAD</text>
+<text x="149.5" y="514.0" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="11.5" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 149.5 514.0)" letter-spacing="2">SERVICE LANE</text>
+<rect x="26.0" y="566.0" width="78.0" height="260.0" fill="url(#hatch)" stroke="#4a4339" stroke-width="1" />
+<text x="65.0" y="696.0" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 65.0 696.0)" >CAR PARK RAMP · DOWN</text>
+<rect x="442.9" y="336.9" width="223.6" height="567.1" fill="#2f2b26" stroke="none" stroke-width="1" />
+<rect x="520.9" y="180.9" width="104.0" height="195.0" fill="#2f2b26" stroke="none" stroke-width="1" />
+<circle cx="580.7" cy="620.4" r="98.8" fill="#2f2b26" stroke="none" stroke-width="1" />
+<circle cx="580.7" cy="620.4" r="75.4" fill="none" stroke="#4a443b" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="580.7" cy="620.4" r="33.8" fill="#2f3a2c" stroke="#4f6046" stroke-width="1" />
+<circle cx="580.7" cy="620.4" r="13.0" fill="none" stroke="#cbb99d" stroke-width="0.8" />
+<text x="580.7" y="703.6" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10.5" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" >MOTOR COURT</text>
+<rect x="442.9" y="362.9" width="59.8" height="515.1" fill="#3a352e" stroke="none" stroke-width="1" />
+<line x1="502.7" y1="904.0" x2="502.7" y2="336.9" stroke="#cbb99d" stroke-width="1.2" />
+<rect x="448.1" y="761.0" width="36.4" height="104.0" fill="#2f3a2c" stroke="#b9ab92" stroke-width="1" />
+<circle cx="466.3" cy="839.0" r="19.5" fill="none" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="485.8" y2="839.0" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="480.1" y2="825.2" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="466.3" y2="819.5" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="452.5" y2="825.2" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="446.8" y2="839.0" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="452.5" y2="852.8" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="466.3" y2="858.5" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="839.0" x2="480.1" y2="852.8" stroke="#5b7350" stroke-width="1" />
+<circle cx="466.3" cy="787.0" r="19.5" fill="none" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="485.8" y2="787.0" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="480.1" y2="773.2" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="466.3" y2="767.5" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="452.5" y2="773.2" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="446.8" y2="787.0" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="452.5" y2="800.8" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="466.3" y2="806.5" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="787.0" x2="480.1" y2="800.8" stroke="#5b7350" stroke-width="1" />
+<rect x="448.1" y="375.9" width="36.4" height="104.0" fill="#2f3a2c" stroke="#b9ab92" stroke-width="1" />
+<circle cx="466.3" cy="453.9" r="19.5" fill="none" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="485.8" y2="453.9" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="480.1" y2="440.1" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="466.3" y2="434.4" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="452.5" y2="440.1" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="446.8" y2="453.9" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="452.5" y2="467.7" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="466.3" y2="473.4" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="453.9" x2="480.1" y2="467.7" stroke="#5b7350" stroke-width="1" />
+<circle cx="466.3" cy="401.9" r="19.5" fill="none" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="485.8" y2="401.9" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="480.1" y2="388.1" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="466.3" y2="382.4" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="452.5" y2="388.1" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="446.8" y2="401.9" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="452.5" y2="415.7" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="466.3" y2="421.4" stroke="#5b7350" stroke-width="1" /><line x1="466.3" y1="401.9" x2="480.1" y2="415.7" stroke="#5b7350" stroke-width="1" />
+<circle cx="692.5" cy="800.0" r="19.5" fill="none" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="712.0" y2="800.0" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="706.3" y2="786.2" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="692.5" y2="780.5" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="678.7" y2="786.2" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="673.0" y2="800.0" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="678.7" y2="813.8" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="692.5" y2="819.5" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="800.0" x2="706.3" y2="813.8" stroke="#5b7350" stroke-width="1" />
+<circle cx="692.5" cy="440.9" r="19.5" fill="none" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="712.0" y2="440.9" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="706.3" y2="427.1" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="692.5" y2="421.4" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="678.7" y2="427.1" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="673.0" y2="440.9" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="678.7" y2="454.7" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="692.5" y2="460.4" stroke="#5b7350" stroke-width="1" /><line x1="692.5" y1="440.9" x2="706.3" y2="454.7" stroke="#5b7350" stroke-width="1" />
+<rect x="221.0" y="362.9" width="221.9" height="515.1" fill="#b9ab92" stroke="none" stroke-width="1" />
+<rect x="224.9" y="366.8" width="214.1" height="507.3" fill="#4d4436" stroke="none" stroke-width="1" />
+<rect x="244.4" y="800.0" width="70.2" height="74.1" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="740.2" width="70.2" height="59.8" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="688.2" width="70.2" height="52.0" fill="#5a4528" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="654.4" width="33.8" height="33.8" fill="#6b5230" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="620.6" width="33.8" height="33.8" fill="#6b5230" stroke="#1b1916" stroke-width="1.2" />
+<rect x="278.2" y="620.6" width="36.4" height="67.6" fill="#5a4528" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="586.8" width="33.8" height="33.8" fill="#6b5230" stroke="#1b1916" stroke-width="1.2" />
+<rect x="278.2" y="553.0" width="36.4" height="67.6" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="553.0" width="33.8" height="33.8" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="501.0" width="70.2" height="52.0" fill="#5a4528" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="441.2" width="70.2" height="59.8" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<rect x="244.4" y="366.8" width="70.2" height="74.4" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<rect x="224.9" y="366.8" width="19.5" height="507.3" fill="#2f3a42" stroke="#1b1916" stroke-width="1.2" />
+<line x1="254.8" y1="714.2" x2="304.2" y2="714.2" stroke="#9a9081" stroke-width="1" /><line x1="254.8" y1="736.3" x2="254.8" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="259.7" y1="736.3" x2="259.7" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="264.7" y1="736.3" x2="264.7" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="269.6" y1="736.3" x2="269.6" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="274.6" y1="736.3" x2="274.6" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="279.5" y1="736.3" x2="279.5" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="284.4" y1="736.3" x2="284.4" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="289.4" y1="736.3" x2="289.4" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="294.3" y1="736.3" x2="294.3" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="299.3" y1="736.3" x2="299.3" y2="692.1" stroke="#9a9081" stroke-width="0.6" /><line x1="304.2" y1="736.3" x2="304.2" y2="692.1" stroke="#9a9081" stroke-width="0.6" />
+<line x1="254.8" y1="527.0" x2="304.2" y2="527.0" stroke="#9a9081" stroke-width="1" /><line x1="254.8" y1="549.1" x2="254.8" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="259.7" y1="549.1" x2="259.7" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="264.7" y1="549.1" x2="264.7" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="269.6" y1="549.1" x2="269.6" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="274.6" y1="549.1" x2="274.6" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="279.5" y1="549.1" x2="279.5" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="284.4" y1="549.1" x2="284.4" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="289.4" y1="549.1" x2="289.4" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="294.3" y1="549.1" x2="294.3" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="299.3" y1="549.1" x2="299.3" y2="504.9" stroke="#9a9081" stroke-width="0.6" /><line x1="304.2" y1="549.1" x2="304.2" y2="504.9" stroke="#9a9081" stroke-width="0.6" />
+<line x1="248.3" y1="684.3" x2="274.3" y2="658.3" stroke="#2a2219" stroke-width="0.8" />
+<line x1="248.3" y1="658.3" x2="274.3" y2="684.3" stroke="#2a2219" stroke-width="0.8" />
+<line x1="248.3" y1="650.5" x2="274.3" y2="624.5" stroke="#2a2219" stroke-width="0.8" />
+<line x1="248.3" y1="624.5" x2="274.3" y2="650.5" stroke="#2a2219" stroke-width="0.8" />
+<line x1="248.3" y1="616.7" x2="274.3" y2="590.7" stroke="#2a2219" stroke-width="0.8" />
+<line x1="248.3" y1="590.7" x2="274.3" y2="616.7" stroke="#2a2219" stroke-width="0.8" />
+<rect x="312.7" y="366.8" width="5.2" height="507.3" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="312.0" y="625.8" width="6.5" height="57.2" fill="#5a4528" stroke="none" stroke-width="1" />
+<rect x="438.7" y="366.8" width="4.2" height="507.3" fill="#9fc4d8" stroke="none" stroke-width="0" opacity="0.85"/>
+<rect x="437.0" y="872.5" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="849.5" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="826.4" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="803.4" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="780.3" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="757.2" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="734.2" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="711.1" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="688.1" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="665.0" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="641.9" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="618.9" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="595.8" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="572.8" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="549.7" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="526.6" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="503.6" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="480.5" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="457.5" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="434.4" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="411.3" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="388.3" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="437.0" y="365.2" width="6.5" height="3.1" fill="#6e5434" stroke="none" stroke-width="1" />
+<rect x="436.4" y="717.9" width="7.8" height="5.2" fill="#b9ab92" stroke="none" stroke-width="1" />
+<rect x="436.4" y="517.7" width="7.8" height="5.2" fill="#b9ab92" stroke="none" stroke-width="1" />
+<rect x="437.7" y="581.4" width="6.5" height="78.0" fill="#1b1916" stroke="none" stroke-width="1" />
+<circle cx="440.3" cy="620.4" r="17.6" fill="none" stroke="#efe8dc" stroke-width="1.2" />
+<line x1="440.3" y1="638.0" x2="440.3" y2="602.9" stroke="#efe8dc" stroke-width="1" />
+<line x1="422.7" y1="620.4" x2="457.8" y2="620.4" stroke="#efe8dc" stroke-width="1" />
+<rect x="437.7" y="642.5" width="5.2" height="15.6" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="440.3" y1="658.1" x2="424.7" y2="658.1" stroke="#efe8dc" stroke-width="1" /><path d="M424.7,658.1 A15.6,15.6 0 0 1 440.3,642.5" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="437.7" y="582.7" width="5.2" height="15.6" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="440.3" y1="598.3" x2="424.7" y2="598.3" stroke="#efe8dc" stroke-width="1" /><path d="M424.7,598.3 A15.6,15.6 0 0 1 440.3,582.7" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="410.9" y="638.6" width="1.6" height="20.8" fill="#9fc4d8" stroke="none" stroke-width="1" />
+<rect x="410.9" y="581.4" width="1.6" height="20.8" fill="#9fc4d8" stroke="none" stroke-width="1" />
+<rect x="411.7" y="658.7" width="27.3" height="1.6" fill="#9fc4d8" stroke="none" stroke-width="1" />
+<rect x="411.7" y="580.7" width="27.3" height="1.6" fill="#9fc4d8" stroke="none" stroke-width="1" />
+<rect x="442.9" y="509.9" width="59.8" height="221.0" fill="none" stroke="#a9bccb" stroke-width="1.2" stroke-dasharray="7 4"/>
+<rect x="312.0" y="597.2" width="5.2" height="13.0" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="314.6" y1="610.2" x2="327.6" y2="610.2" stroke="#efe8dc" stroke-width="1" /><path d="M327.6,610.2 A13.0,13.0 0 0 0 314.6,597.2" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="312.0" y="712.9" width="5.2" height="14.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="314.6" y1="727.2" x2="328.9" y2="727.2" stroke="#efe8dc" stroke-width="1" /><path d="M328.9,727.2 A14.3,14.3 0 0 0 314.6,712.9" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="312.0" y="525.7" width="5.2" height="14.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="314.6" y1="540.0" x2="328.9" y2="540.0" stroke="#efe8dc" stroke-width="1" /><path d="M328.9,540.0 A14.3,14.3 0 0 0 314.6,525.7" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="312.0" y="464.6" width="5.2" height="15.6" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="314.6" y1="480.2" x2="330.2" y2="480.2" stroke="#efe8dc" stroke-width="1" /><path d="M330.2,480.2 A15.6,15.6 0 0 0 314.6,464.6" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="834.4" width="5.2" height="12.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="846.8" x2="256.8" y2="846.8" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,846.8 A12.3,12.3 0 0 0 244.4,834.4" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="766.9" width="5.2" height="12.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="779.2" x2="256.8" y2="779.2" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,779.2 A12.3,12.3 0 0 0 244.4,766.9" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="701.9" width="5.2" height="12.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="714.2" x2="256.8" y2="714.2" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,714.2 A12.3,12.3 0 0 0 244.4,701.9" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="566.6" width="5.2" height="12.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="579.0" x2="256.8" y2="579.0" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,579.0 A12.3,12.3 0 0 0 244.4,566.6" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="509.5" width="5.2" height="12.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="521.8" x2="256.8" y2="521.8" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,521.8 A12.3,12.3 0 0 0 244.4,509.5" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="460.1" width="5.2" height="12.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="472.4" x2="256.8" y2="472.4" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,472.4 A12.3,12.3 0 0 0 244.4,460.1" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="405.4" width="5.2" height="12.4" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="244.4" y1="417.8" x2="256.8" y2="417.8" stroke="#efe8dc" stroke-width="1" /><path d="M256.8,417.8 A12.3,12.3 0 0 0 244.4,405.4" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="241.8" y="594.6" width="5.2" height="18.2" fill="#1b1916" stroke="none" stroke-width="1" />
+<rect x="219.1" y="815.6" width="7.8" height="46.8" fill="#1b1916" stroke="none" stroke-width="1" />
+<line x1="222.9" y1="862.4" x2="222.9" y2="815.6" stroke="#d9a25b" stroke-width="1.2" stroke-dasharray="3 2"/>
+<rect x="220.3" y="459.4" width="5.2" height="15.6" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="222.9" y1="475.0" x2="207.3" y2="475.0" stroke="#efe8dc" stroke-width="1" /><path d="M207.3,475.0 A15.6,15.6 0 0 1 222.9,459.4" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="220.3" y="710.3" width="5.2" height="14.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="222.9" y1="724.6" x2="208.7" y2="724.6" stroke="#efe8dc" stroke-width="1" /><path d="M208.7,724.6 A14.3,14.3 0 0 1 222.9,710.3" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="220.3" y="520.5" width="5.2" height="14.3" fill="#1b1916" stroke="none" stroke-width="1" /><line x1="222.9" y1="534.8" x2="208.7" y2="534.8" stroke="#efe8dc" stroke-width="1" /><path d="M208.7,534.8 A14.3,14.3 0 0 1 222.9,520.5" fill="none" stroke="#9a9081" stroke-width="0.8" stroke-dasharray="2 2"/>
+<rect x="335.4" y="586.6" width="10.4" height="67.6" fill="#cbb99d" stroke="#0c0b0a" stroke-width="1" rx="3"/>
+<rect x="332.8" y="722.0" width="89.3" height="106.6" fill="#5c5040" stroke="#6b5e4e" stroke-width="1" rx="4"/>
+<rect x="340.6" y="732.4" width="13.0" height="85.8" fill="#8a7a63" stroke="none" stroke-width="0" rx="3"/>
+<rect x="396.1" y="732.4" width="13.0" height="85.8" fill="#8a7a63" stroke="none" stroke-width="0" rx="3"/>
+<circle cx="374.8" cy="775.3" r="14.3" fill="#2a2520" stroke="#cbb99d" stroke-width="0.8" />
+<rect x="332.8" y="412.6" width="89.3" height="106.6" fill="#5c5040" stroke="#6b5e4e" stroke-width="1" rx="4"/>
+<rect x="340.6" y="423.0" width="13.0" height="85.8" fill="#8a7a63" stroke="none" stroke-width="0" rx="3"/>
+<rect x="396.1" y="423.0" width="13.0" height="85.8" fill="#8a7a63" stroke="none" stroke-width="0" rx="3"/>
+<circle cx="374.8" cy="465.9" r="14.3" fill="#2a2520" stroke="#cbb99d" stroke-width="0.8" />
+<circle cx="424.7" cy="701.2" r="13.0" fill="#3b4a34" stroke="#5b7350" stroke-width="1" />
+<circle cx="424.7" cy="540.0" r="13.0" fill="#3b4a34" stroke="#5b7350" stroke-width="1" />
+<rect x="240.2" y="438.2" width="158.5" height="364.5" fill="none" stroke="#d9a25b" stroke-width="1.0" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="279.5" y="829.9" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >LOADING +</text>
+<text x="279.5" y="844.2" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >REFUSE</text>
+<text x="279.5" y="762.9" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >ELECTRICAL +</text>
+<text x="279.5" y="777.2" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >WATER</text>
+<text x="279.5" y="698.6" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >STAIR A</text>
+<text x="261.3" y="671.3" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >L1</text>
+<text x="261.3" y="637.5" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >L2</text>
+<text x="296.4" y="654.4" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9.5" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >LIFTS</text>
+<text x="261.3" y="603.7" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9.5" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >SVC</text>
+<text x="296.4" y="579.6" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="8" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >CONCIERGE</text>
+<text x="296.4" y="594.0" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="8" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >OFFICE</text>
+<text x="261.3" y="569.9" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="8.5" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >CHUTE</text>
+<text x="279.5" y="511.4" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >STAIR B</text>
+<text x="279.5" y="463.9" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >PARCELS +</text>
+<text x="279.5" y="478.2" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >MAIL</text>
+<text x="279.5" y="396.8" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >MANAGER +</text>
+<text x="279.5" y="411.1" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >STAFF</text>
+<text x="234.7" y="397.0" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="8.5" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 234.7 397.0)" >SERVICE CORRIDOR</text>
+<text x="366.6" y="550.2" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="16" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" letter-spacing="3">LOBBY</text>
+<text x="369.2" y="688.0" font-family="'IBM Plex Mono', Menlo, monospace" font-size="8.5" font-weight="400" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" >centre bay 9.2 m high</text>
+<text x="323.7" y="620.4" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 323.7 620.4)" >CONCIERGE</text>
+<text x="377.0" y="775.3" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10.5" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >LOUNGE</text>
+<text x="377.0" y="465.9" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="10.5" font-weight="600" fill="#efe8dc" text-anchor="middle" dominant-baseline="middle" >LOUNGE</text>
+<text x="472.8" y="529.4" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#a9bccb" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 472.8 529.4)" >CANOPY ABOVE</text>
+<text x="466.3" y="702.5" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="9" font-weight="600" fill="#9a9081" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 466.3 702.5)" >DROP-OFF</text>
+<text x="325.0" y="429.1" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="8.5" font-weight="500" fill="#d9a25b" text-anchor="start" dominant-baseline="middle" >TOWER ABOVE (LEVELS 3–14)</text>
+<polyline points="546.9,193.9 546.9,534.6 550.8,568.7 542.9,574.1 536.0,580.7 530.3,588.3 525.8,596.8 522.7,605.8 521.1,615.2" fill="none" stroke="#a9bccb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="521.1,625.7 522.4,633.7 524.7,641.5 528.1,649.0 532.5,655.9 537.8,662.1 543.9,667.6 550.6,672.1 558.0,675.8 565.7,678.3 573.8,679.8 581.9,680.2 590.0,679.5 598.0,677.7 605.7,674.8 612.8,670.9 619.4,666.0 625.3,660.3 630.3,653.9 634.4,646.8 637.5,639.3 639.5,631.3 640.4,623.2 640.3,615.1 639.0,607.0 636.6,599.2 633.2,591.8 628.8,584.9 623.5,578.7 617.4,573.2 610.6,568.7 598.9,534.6 598.9,193.9" fill="none" stroke="#a9bccb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="684.7,202.0 684.7,607.4 458.5,612.6" fill="none" stroke="#d9a25b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="406.5,620.4 361.4,616.5" fill="none" stroke="#d9a25b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="1 5"/>
+<polyline points="361.4,641.2 358.8,651.8 322.4,654.4" fill="none" stroke="#d9a25b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="1 5"/>
+<polyline points="149.5,206.9 149.5,839.0 208.0,839.0" fill="none" stroke="#d0705c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="234.0,815.6 234.0,610.2 241.8,605.0" fill="none" stroke="#d0705c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="1 5"/>
+<polyline points="234.0,493.2 234.0,467.2 241.8,467.2" fill="none" stroke="#d0705c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="1 5"/>
+<polyline points="71.5,206.9 65.0,559.5 65.0,800.0" fill="none" stroke="#a9bccb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="301.6,714.2 208.0,716.8" fill="none" stroke="#8fb996" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="4 3"/>
+<polyline points="301.6,527.0 208.0,527.0" fill="none" stroke="#8fb996" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="4 3"/>
+<polyline points="424.7,651.6 489.7,672.4" fill="none" stroke="#8fb996" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)" stroke-dasharray="4 3"/>
+</g>
+<g transform="translate(39.0,124.0)"><circle r="16" fill="#1b1916" stroke="#9a9081"/><path d="M0,-13 L6,8 L0,3 L-6,8 z" fill="#efe8dc"/><text y="-21" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12" font-weight="600" fill="#efe8dc" text-anchor="middle">N</text></g>
+<g transform="translate(24,1089.0)">
+<rect x="0.0" y="0" width="65.0" height="5" fill="#efe8dc" stroke="#efe8dc" stroke-width="0.8"/>
+<rect x="65.0" y="0" width="65.0" height="5" fill="#1b1916" stroke="#efe8dc" stroke-width="0.8"/>
+<rect x="130.0" y="0" width="65.0" height="5" fill="#efe8dc" stroke="#efe8dc" stroke-width="0.8"/>
+<rect x="195.0" y="0" width="65.0" height="5" fill="#1b1916" stroke="#efe8dc" stroke-width="0.8"/>
+<text x="0.0" y="17" font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" fill="#9a9081" text-anchor="middle">0</text>
+<text x="65.0" y="17" font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" fill="#9a9081" text-anchor="middle">5</text>
+<text x="130.0" y="17" font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" fill="#9a9081" text-anchor="middle">10</text>
+<text x="195.0" y="17" font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" fill="#9a9081" text-anchor="middle">15</text>
+<text x="260.0" y="17" font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" fill="#9a9081" text-anchor="middle">20</text>
+<text x="274.0" y="6" font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" fill="#9a9081">m</text></g>
+<line x1="829.0" y1="72" x2="829.0" y2="1073.0" stroke="#3a342c"/>
+<text x="841.0" y="90" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="15" font-weight="600" fill="#efe8dc" letter-spacing="1">ZONES</text>
+<rect x="841.0" y="102" width="22" height="13" fill="#4d4436" stroke="#1b1916"/>
+<text x="873.0" y="109" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Lobby and lounges (travertine floor)</text>
+<rect x="841.0" y="123" width="22" height="13" fill="#5a4528" stroke="#1b1916"/>
+<text x="873.0" y="130" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Circulation: lift lobby, two stairs</text>
+<rect x="841.0" y="144" width="22" height="13" fill="#6b5230" stroke="#1b1916"/>
+<text x="873.0" y="151" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Lifts: 2 residents', 1 service</text>
+<rect x="841.0" y="165" width="22" height="13" fill="#2f3a42" stroke="#1b1916"/>
+<text x="873.0" y="172" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Service and back of house</text>
+<rect x="841.0" y="186" width="22" height="13" fill="#b9ab92" stroke="#1b1916"/>
+<text x="873.0" y="193" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Travertine podium walls</text>
+<rect x="841.0" y="207" width="22" height="13" fill="#6e5434" stroke="#1b1916"/>
+<text x="873.0" y="214" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Bronze mullions, walnut back wall</text>
+<line x1="841.0" y1="235" x2="863.0" y2="235" stroke="#d9a25b" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="7 4"/>
+<text x="873.0" y="235" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Tower above (levels 3–14)</text>
+<text x="841.0" y="271" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="15" font-weight="600" fill="#efe8dc" letter-spacing="1">ROUTES</text>
+<line x1="841.0" y1="290" x2="863.0" y2="290" stroke="#a9bccb" stroke-width="2.6" stroke-linecap="round" />
+<text x="873.0" y="290" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Cars: forecourt loop, car park</text>
+<line x1="841.0" y1="311" x2="863.0" y2="311" stroke="#d9a25b" stroke-width="2.6" stroke-linecap="round" />
+<text x="873.0" y="311" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">On foot: quay promenade to the door</text>
+<line x1="841.0" y1="332" x2="863.0" y2="332" stroke="#d9a25b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/>
+<text x="873.0" y="332" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">… door → concierge → lifts</text>
+<line x1="841.0" y1="353" x2="863.0" y2="353" stroke="#d0705c" stroke-width="2.6" stroke-linecap="round" />
+<text x="873.0" y="353" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Deliveries, parcels, refuse</text>
+<line x1="841.0" y1="374" x2="863.0" y2="374" stroke="#d0705c" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/>
+<text x="873.0" y="374" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">… inside, along the service corridor</text>
+<line x1="841.0" y1="395" x2="863.0" y2="395" stroke="#8fb996" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="4 3"/>
+<text x="873.0" y="395" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Fire exits</text>
+<line x1="841.0" y1="416" x2="863.0" y2="416" stroke="#a9bccb" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="7 4"/>
+<text x="873.0" y="416" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="13" fill="#efe8dc" dominant-baseline="middle">Canopy overhead</text>
+<text x="841.0" y="452" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="15" font-weight="600" fill="#efe8dc" letter-spacing="1">HOW IT WORKS</text>
+<text x="841.0" y="470" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">Arrival is on the quay side, the side in the</text>
+<text x="841.0" y="487" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">hero picture: round the motor court, under</text>
+<text x="841.0" y="504" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">the travertine canopy, through the revolving</text>
+<text x="841.0" y="521" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">door in the tall centre bay. Level, no steps.</text>
+<text x="841.0" y="538" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">The concierge desk faces the door; the lifts</text>
+<text x="841.0" y="555" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">open just behind it, off the walnut wall.</text>
+<text x="841.0" y="572" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">Lounges either side look out at the harbour.</text>
+<text x="841.0" y="589" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">Service never crosses the lobby: van in the</text>
+<text x="841.0" y="606" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">lane → dock → corridor → service lift. Parcels</text>
+<text x="841.0" y="623" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">come in at the back, residents collect them</text>
+<text x="841.0" y="640" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">from the lobby side. Stairs exit to the lane.</text>
+<text x="841.0" y="657" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">Each lift opens into one residence's own</text>
+<text x="841.0" y="674" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">lift lobby on levels 3–28 (plan A: 46–58 ft</text>
+<text x="841.0" y="691" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">along, 24–40 ft back), so the core sits at</text>
+<text x="841.0" y="708" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="12.5" fill="#9a9081" dominant-baseline="middle">the back, centre, on every floor.</text>
+<text x="841.0" y="741" font-family="Barlow Condensed, 'Arial Narrow', sans-serif" font-size="15" font-weight="600" fill="#efe8dc" letter-spacing="1">KEY SIZES</text>
+<text x="841.0" y="759" font-family="'IBM Plex Mono', Menlo, monospace" font-size="10.5" fill="#9a9081" dominant-baseline="middle">Podium 130 × 56 ft; tower glass 3.4 m behind it</text>
+<text x="841.0" y="775" font-family="'IBM Plex Mono', Menlo, monospace" font-size="10.5" fill="#9a9081" dominant-baseline="middle">L1 5.0 m, centre bay through L2 to 9.2 m</text>
+<text x="841.0" y="791" font-family="'IBM Plex Mono', Menlo, monospace" font-size="10.5" fill="#9a9081" dominant-baseline="middle">Levels 3–28 at 3.4 m; L29 sky terrace 4.4 m</text>
+<text x="841.0" y="807" font-family="'IBM Plex Mono', Menlo, monospace" font-size="10.5" fill="#9a9081" dominant-baseline="middle">Plates: A 92×40, B 104×42, P 118×46 ft</text>
+<text x="841.0" y="823" font-family="'IBM Plex Mono', Menlo, monospace" font-size="10.5" fill="#9a9081" dominant-baseline="middle">Roof 102 m above the quay</text>
+</svg>
