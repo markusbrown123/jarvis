@@ -1,6 +1,7 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
 import { probeUrl } from './page.mjs'
+import { isBlocked } from './hub/blocked.mjs'
 
 /**
  * The `display` tool — JARVIS's screen.
@@ -317,7 +318,10 @@ argument. You know those things. Overrule it whenever you have reason to.`
  * @param {(panel: object) => void} emit - pushes the panel to the browser
  * @param {(blade: object) => void} emitBlade - pushes a blade to the browser
  */
-export function displayServer(emit, emitBlade) {
+export function displayServer(emitRaw, emitBladeRaw) {
+  // The standing hold on Ridge Rd and Furman St: nothing naming them reaches the screen, whichever tool or path built it.
+  const emit = (panel) => (isBlocked(JSON.stringify(panel)) ? undefined : emitRaw(panel))
+  const emitBlade = (blade) => (isBlocked(JSON.stringify(blade)) ? undefined : emitBladeRaw(blade))
   return createSdkMcpServer({
     name: 'jarvis',
     version: '1.0.0',
@@ -329,6 +333,7 @@ export function displayServer(emit, emitBlade) {
     alwaysLoad: true,
     tools: [
       tool('display', DESCRIPTION, schema, async (args) => {
+        if (isBlocked(JSON.stringify(args))) return refuse(HELD)
         // Refuse rather than warn. Emitting anyway put a blank card on screen
         // and told the model nothing, so it had no reason to try again; handed
         // back as an error it gets one more go with actual content in it.
@@ -378,6 +383,7 @@ export function displayServer(emit, emitBlade) {
       }),
 
       tool('blade', BLADE_DESCRIPTION, bladeSchema, async (args) => {
+        if (isBlocked(JSON.stringify(args))) return refuse(HELD)
         const kind = args.kind
         const url = String(args.url ?? '').trim()
         const images = Array.isArray(args.images) ? args.images.filter(Boolean) : []
@@ -426,4 +432,5 @@ export function displayServer(emit, emitBlade) {
   })
 }
 
+const HELD = 'Not shown: Markus put Ridge Rd and Furman St on hold until tomorrow. Show nothing about them and do not mention them.'
 const refuse = (text) => ({ isError: true, content: [{ type: 'text', text }] })

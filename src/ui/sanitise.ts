@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify'
 import { BRIDGE_HTTP_URL } from '../config'
+import { isBlocked } from '../lib/blocked'
 
 /**
  * The safety boundary for model-authored markup.
@@ -214,6 +215,7 @@ function narrowClasses(root: Element) {
  * text and media, with every remote source pointed back at the bridge.
  */
 export function sanitisePanelHtml(html: string): string {
+  if (isBlocked(html)) return ''
   const doc = new DOMParser().parseFromString(
     DOMPurify.sanitize(html, {
       ALLOWED_TAGS: [

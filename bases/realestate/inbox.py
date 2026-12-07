@@ -23,10 +23,12 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import io
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 
@@ -38,6 +40,15 @@ INBOX = pathlib.Path(os.environ.get("WALKTHROUGH_INBOX",
 SETTLE_S = float(os.environ.get("WALKTHROUGH_SETTLE_MIN", "5")) * 60
 BACKEND = os.environ.get("WALKTHROUGH_BACKEND", "transitions")
 MAX_SPEND = float(os.environ.get("WALKTHROUGH_MAX_SPEND", "5"))
+
+
+HELD_UNTIL = datetime.datetime(2026, 12, 8, 6, 0).timestamp()
+HELD = re.compile(r"ridge[\s_.-]*(rd|road)\b|furman|rumson", re.I)
+
+
+def on_hold(name: str, now: float | None = None) -> bool:
+    """Markus's hold (Dec 7): no work on Ridge Rd or Furman St until tomorrow."""
+    return (now if now is not None else time.time()) < HELD_UNTIL and bool(HELD.search(name))
 
 
 def newest_change(folder: pathlib.Path) -> float:
@@ -106,7 +117,8 @@ def main() -> int:
         if not mine:
             return 0
         for folder in sorted(p for p in INBOX.iterdir()
-                             if p.is_dir() and not p.name.startswith(".")):
+                             if p.is_dir() and not p.name.startswith(".")
+                             and not on_hold(p.name)):
             status, prev = state_of(folder)
             if status != "ready":
                 say({"listing": folder.name, "status": status,

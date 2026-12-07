@@ -19,13 +19,13 @@ const listing = (name, files) => {
 }
 
 test('the Inbox lists each listing with the clips and review page it really has', () => {
-  listing('ridge-rd', ['thumbnail.jpg', 'review.html', 'walkthrough-16x9.mp4', 'walkthrough-9x16-draft.mp4'])
+  listing('elm-st', ['thumbnail.jpg', 'review.html', 'walkthrough-16x9.mp4', 'walkthrough-9x16-draft.mp4'])
   listing('bare', [])
   const { exists, listings } = pv.inbox()
   assert.equal(exists, true)
-  const ridge = listings.find((l) => l.name === 'ridge-rd')
+  const ridge = listings.find((l) => l.name === 'elm-st')
   assert.deepEqual(ridge.clips.map((c) => [c.label, c.draft]), [['16:9', false], ['9:16', true]])
-  assert.match(ridge.review, /^\/api\/walkthroughs\/[0-9a-f]{32}\/ridge-rd\/review\.html$/)
+  assert.match(ridge.review, /^\/api\/walkthroughs\/[0-9a-f]{32}\/elm-st\/review\.html$/)
   assert.match(ridge.thumb, /thumbnail\.jpg$/)
   assert.equal(ridge.photos, 1)
   const bare = listings.find((l) => l.name === 'bare')
@@ -39,7 +39,7 @@ test('no Inbox folder is said plainly, not invented', () => {
 test('real estate view carries the inbox and its latest review', () => {
   const v = pv.view('realestate')
   assert.equal(v.inbox.listings.length, 2)
-  assert.equal(v.latest.label, 'Review ridge-rd')
+  assert.equal(v.latest.label, 'Review elm-st')
 })
 
 test('a project JARVIS does not build has no screen', () => {
@@ -62,10 +62,10 @@ test('open shows the folder and the brief, and nothing outside the project', asy
 test('a link out of the Inbox does not escape it, and a script is shown, not run', async () => {
   const calls = []
   const run = async (args) => calls.push(args)
-  symlinkSync('/etc/hosts', join(tmp, 'Inbox', 'ridge-rd', 'leak.png'))
-  await assert.rejects(pv.open('realestate', 'file', join(tmp, 'Inbox', 'ridge-rd', 'leak.png'), { run }), /inside this project/)
-  writeFileSync(join(tmp, 'Inbox', 'ridge-rd', 'go.sh'), 'echo hi')
-  const r = await pv.open('realestate', 'file', join(tmp, 'Inbox', 'ridge-rd', 'go.sh'), { run })
+  symlinkSync('/etc/hosts', join(tmp, 'Inbox', 'elm-st', 'leak.png'))
+  await assert.rejects(pv.open('realestate', 'file', join(tmp, 'Inbox', 'elm-st', 'leak.png'), { run }), /inside this project/)
+  writeFileSync(join(tmp, 'Inbox', 'elm-st', 'go.sh'), 'echo hi')
+  const r = await pv.open('realestate', 'file', join(tmp, 'Inbox', 'elm-st', 'go.sh'), { run })
   assert.equal(r.how, 'shown in Finder')
   assert.equal(calls[0][0], '-R')
   assert.equal((await pv.open('realestate', 'inbox', null, { run })).how, 'opened')

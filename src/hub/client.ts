@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { BRIDGE_HTTP_URL } from '../config'
 import type { HubState, TermLine } from './types'
+import { isBlocked } from '../lib/blocked'
 
 /**
  * The live connection to the command center.
@@ -441,4 +442,4 @@ export const markPresent = () => {
 if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __hub?: typeof useHub }).__hub = useHub
 
 /** A bridge-served file (renders on disk) as an <img> URL. */
-export const fileUrl = (path: string) => `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(path)}`
+export const fileUrl = (path: string) => (isBlocked(path) ? '' : `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(path)}`)

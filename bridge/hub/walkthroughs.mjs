@@ -19,6 +19,7 @@ import { homedir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import * as hub from './store.mjs'
 import { baseDir } from './streams.mjs'
+import { isBlocked } from './blocked.mjs'
 
 export const INBOX = resolve((process.env.WALKTHROUGH_INBOX ?? '~/RealEstate/Inbox').replace(/^~(?=$|\/)/, homedir()))
 const EVERY = 5 * 60000
@@ -67,6 +68,7 @@ function runInbox() {
 /** What a run of inbox.py did, onto Needs. Only what it rendered or failed this time. */
 export function take(lines, startedAt) {
   for (const { listing, status, result } of lines) {
+    if (isBlocked(listing)) continue // on hold until tomorrow: no Needs item, no activity line
     if (!result || (status !== 'rendered' && status !== 'failed')) continue
     if (status === 'failed' && (result.finished_at ?? 0) * 1000 < startedAt) continue // an old failure, already reported
     const id = `realestate:walkthrough:${slug(listing)}`
@@ -134,7 +136,7 @@ export function serve(req, res, path) {
     listing = ''
   }
   const want = Buffer.from(sign(listing))
-  const ok = listing && !listing.startsWith('.') && !/[/\\]/.test(listing) && FILES.test(file) && timingSafeEqual(Buffer.from(sig), want)
+  const ok = listing && !isBlocked(listing) && !listing.startsWith('.') && !/[/\\]/.test(listing) && FILES.test(file) && timingSafeEqual(Buffer.from(sig), want)
   const full = ok ? join(INBOX, listing, 'walkthrough', file) : ''
   if (!ok || !full.startsWith(INBOX + sep) || !existsSync(full)) {
     res.writeHead(404, { 'content-type': 'text/plain' })

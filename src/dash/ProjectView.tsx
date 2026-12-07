@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { isBlocked } from '../lib/blocked'
 import { bridgeLink } from '../config'
 import { fileUrl, hubActions, useHub, type ProjectView as View } from '../hub/client'
 import { ago, elapsed } from '../hub/format'
@@ -71,7 +72,7 @@ function Outputs({ view, open }: { view: View; open: (path: string) => void }) {
 }
 
 function Clips({ view }: { view: View }) {
-  const ib = view.inbox
+  const ib = view.inbox && { ...view.inbox, listings: view.inbox.listings.filter((l) => !isBlocked(l.name)) }
   if (!ib) return null
   return (
     <section className="pv-sec">

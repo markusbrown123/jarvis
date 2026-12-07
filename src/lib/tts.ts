@@ -10,6 +10,7 @@ import * as kokoro from './kokoro'
 import { caps } from './capabilities'
 import { onVoiceVolume, voiceGain } from './voicevolume'
 import { audioStart } from './audiolog'
+import { isBlocked } from './blocked'
 
 /**
  * Speech output.
@@ -404,7 +405,7 @@ export function createSpeaker(): Speaker {
   }
 
   const enqueue = (sentence: string, priority = false) => {
-    if (cancelled) return
+    if (cancelled || isBlocked(sentence)) return
     // Shape once here so both engines get the same text — stripped markdown,
     // and the comma before "sir" that buys the beat.
     const text = shape(sentence)

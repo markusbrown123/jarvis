@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore } from '../store'
 import { BRIDGE_HTTP_URL } from '../config'
+import { isBlocked } from '../lib/blocked'
 import { ago } from '../hub/format'
 import { useHub } from '../hub/client'
 import type { HubState, Item, Job, TermLine } from '../hub/types'
@@ -335,7 +336,7 @@ function openBatch(s: HubState | null): Batch | null {
 }
 
 const IMG = /[\w~@%+./-]+\.(?:png|jpe?g|webp)\b/gi
-const fileUrl = (p: string) => `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(p)}`
+const fileUrl = (p: string) => (isBlocked(p) ? '' : `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(p)}`)
 function resolvePath(p: string, cwd: string | undefined) {
   let q = p
   if (q.startsWith('~/')) {

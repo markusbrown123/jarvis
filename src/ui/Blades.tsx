@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, type Blade } from '../store'
 import { BRIDGE_HTTP_URL } from '../config'
 import { sanitisePanelHtml } from './sanitise'
+import { isBlocked } from '../lib/blocked'
 import { frameSpan, palmScroll, peaceScroll, pinchCount } from '../lib/hands'
 import * as camera from '../lib/camera'
 
@@ -49,7 +50,7 @@ const DISK_PATH =
  *  actually fetch it — and the only one the page CSP will load from. */
 function viaBridge(raw: string, route: 'img' | 'media'): string {
   const src = String(raw ?? '').trim()
-  if (!src) return ''
+  if (!src || isBlocked(src)) return ''
   const path = src.replace(/^file:\/\//, '')
   if (DISK_PATH.test(path)) {
     return `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(path)}`

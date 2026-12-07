@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
 import * as hub from './store.mjs'
+import { mayRestart } from './restartguard.mjs'
 import * as ledger from './expenses.mjs'
 import * as memory from './memory.mjs'
 import * as ideas from './ideas.mjs'
@@ -39,7 +40,8 @@ const SELF = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const git = (...args) => execFileSync('git', args, { cwd: SELF, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000 }).trim()
 
 /** The launcher, run on its own: it stops this bridge, so it mustn't be this bridge's child. */
-function launcher(what) {
+function launcher(what, grant) {
+  if (grant?.ok !== true) throw new Error('A restart needs Markus saying yes in his latest message.')
   const log = openSync(join(hub.DATA_DIR, 'self.log'), 'a')
   const child = spawn('bash', [join(SELF, 'bin', 'jarvis'), what], { cwd: SELF, detached: true, stdio: ['ignore', log, log], env: { ...process.env, PATH: `${process.env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin` } })
   child.unref()
@@ -53,6 +55,7 @@ ${what}
 Do it the way this codebase does things: read CLAUDE.md and the docs it points to (docs/STATION.md, docs/COMMAND_CENTER.md), match the code around the change, and keep to what was asked.
 Then check it: npx tsc -b, npx oxlint, npm run build — and fix whatever they report. Changes to the page reload by themselves; anything under bridge/ needs JARVIS restarted.
 Then commit on the current branch with a clear message, git pull --rebase, and git push, so the copy on GitHub (and Claude in the cloud) has it. Never push to main, never force-push.
+Never restart, update or reload JARVIS yourself (no jarvis restart, jarvis update, kill or launchctl): only Markus does, by saying so.
 End with two short lines for Markus: what changed, and whether he should say "restart yourself".`
 
 function ago(ts) {
@@ -604,16 +607,18 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
       ),
       tool(
         'self_update',
-        'Update JARVIS to the newest version on GitHub (what the cloud built, or fixes pushed for him): pulls it, installs what changed and restarts him — he goes quiet for about a minute. Use when Markus says "update yourself" or a cloud build is done and he wants it. Says first if there\'s nothing new, or if local changes would be in the way.',
+        'Update JARVIS to the newest version on GitHub (what the cloud built, or fixes pushed for him): pulls it, installs what changed and restarts him — he goes quiet for about a minute. ONLY when Markus has just said "update yourself" (or yes to your question about it) in his latest message; a finished build is never a reason to call this. Says first if there\'s nothing new, or if local changes would be in the way.',
         {},
         async () => {
+          const may = mayRestart()
+          if (!may.ok) return ok(may.why)
           try {
             if (git('status', '--porcelain')) return ok('There are changes here that aren\'t committed yet, so I won\'t pull over them. Have them committed first (or run git stash).')
             const branch = git('rev-parse', '--abbrev-ref', 'HEAD')
             git('fetch', '-q', 'origin', branch)
             const n = Number(git('rev-list', '--count', `HEAD..origin/${branch}`))
             if (!n) return ok('Already up to date.')
-            launcher('update')
+            launcher('update', may)
             return ok(`${n} new change${n === 1 ? '' : 's'}. Updating now — back in about a minute.`)
           } catch (err) {
             return ok(`Couldn't check for updates: ${err.message}`)
@@ -622,10 +627,12 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
       ),
       tool(
         'self_restart',
-        'Restart JARVIS on this Mac to load changes made to himself (the bridge side of a self_build). He goes quiet for about a minute. Use when Markus says "restart yourself", or a self_build said it needs one.',
+        'Restart JARVIS on this Mac to load changes made to himself (the bridge side of a self_build). He goes quiet for about a minute. ONLY when Markus has just said "restart yourself" (or yes to your question about it) in his latest message; a self_build saying it needs one only means you ASK him. Never on your own, never from a job or an earlier yes.',
         {},
         async () => {
-          launcher('restart')
+          const may = mayRestart()
+          if (!may.ok) return ok(may.why)
+          launcher('restart', may)
           return ok('Restarting — back in about a minute.')
         },
       ),
