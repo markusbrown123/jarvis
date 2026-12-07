@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useHub } from "../hub/client";
 import {
   actSeconds,
@@ -189,6 +190,68 @@ export function SlidingDoor({ glass }: { glass: THREE.Material }) {
   );
 }
 
+// ---------------------------------------------------------------- the scanned props
+
+/**
+ * Markus's three props as 3D scans (public/station/hf/hand: the Blue Label bottle, the Cohiba and the
+ * rocks glass, Hunyuan3D from his photos, textures as JPEG). Each builder below makes its own stand-in at
+ * once and swaps in the scan when it has loaded; until then, or if it fails, the stand-in stays. The parts
+ * that move (the whiskey's level, the ice, the ember and the ash) stay the builder's own.
+ */
+const SCANS = { bottle: "/station/hf/hand/bottle.glb", cigar: "/station/hf/hand/cigar.glb", tumbler: "/station/hf/hand/tumbler.glb" };
+/** Which end of the cigar's scan (lying along x as made) is the cap with the band, the end held in the mouth. */
+const SCAN_CIGAR_CAP_AT_PLUS_X = true;
+const scans = new Map<string, Promise<THREE.Group>>();
+function loadScan(url: string) {
+  let p = scans.get(url);
+  if (!p) {
+    p = new GLTFLoader().loadAsync(url).then((g) => g.scene);
+    scans.set(url, p);
+  }
+  return p;
+}
+
+/**
+ * Loads `url`, clones it with its own materials, lets `fit` size and place it, adds it to `parent` and hides
+ * the stand-in's `replaced` parts. `order` is the render order in the hand's pass (null outside it).
+ */
+function wearScan(
+  url: string,
+  parent: THREE.Object3D,
+  replaced: THREE.Object3D[],
+  order: number | null,
+  fit: (model: THREE.Object3D, size: THREE.Vector3, box: THREE.Box3) => void,
+  material?: (m: THREE.MeshStandardMaterial) => void,
+) {
+  let gone = false;
+  const mats: THREE.Material[] = [];
+  loadScan(url)
+    .then((src) => {
+      if (gone) return;
+      const model = src.clone(true);
+      model.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const m = (mesh.material as THREE.MeshStandardMaterial).clone();
+        // In the hand's pass (after its depth clear) everything is drawn as transparent, so it sorts against the fingers.
+        if (order !== null) m.transparent = true;
+        material?.(m);
+        mesh.material = m;
+        mats.push(m);
+        if (order !== null) mesh.renderOrder = order;
+      });
+      const box = new THREE.Box3().setFromObject(model);
+      fit(model, box.getSize(new THREE.Vector3()), box);
+      parent.add(model);
+      replaced.forEach((o) => (o.visible = false));
+    })
+    .catch(() => {});
+  return () => {
+    gone = true;
+    mats.forEach((m) => m.dispose());
+  };
+}
+
 // ---------------------------------------------------------------- the tumbler
 
 export type Tumbler = {
@@ -259,6 +322,25 @@ export function buildTumbler(hand: boolean): Tumbler {
   const order = [back, base, liquid, cube, wall, rim];
   order.forEach((m, i) => (m.renderOrder = (hand ? 1000 : 1) + i));
   group.add(...order);
+  // The scanned glass in place of the drawn walls, base and rim: tinted, and see-through so the whiskey and ice show.
+  const dropScan = wearScan(
+    SCANS.tumbler,
+    group,
+    [back, wall, base, rim],
+    hand ? 1004 : 5,
+    (m, size, box) => {
+      const k = 0.1 / size.y;
+      m.scale.setScalar(k);
+      m.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k);
+    },
+    (m) => {
+      m.transparent = true;
+      m.opacity = 0.42;
+      m.depthWrite = false;
+      m.roughness = 0.08;
+      m.envMapIntensity = 2;
+    },
+  );
   return {
     group,
     update(level, shake, time) {
@@ -274,6 +356,7 @@ export function buildTumbler(hand: boolean): Tumbler {
       );
     },
     dispose() {
+      dropScan();
       geos.forEach((g) => g.dispose());
       [shell, inside, thick, whiskey, ice].forEach((m) => m.dispose());
     },
@@ -393,9 +476,16 @@ export function buildBottle(hand: boolean): Bottle {
   const meshes = [fill, tag, tagBack, band, collar, stopper, body, shoulder, neck];
   if (hand) meshes.forEach((m, i) => (m.renderOrder = 1000 + i));
   group.add(...meshes);
+  // The scanned bottle in place of the whole drawn one, at the same 0.29 m, standing on the same base.
+  const dropScan = wearScan(SCANS.bottle, group, meshes, hand ? 1004 : null, (m, size, box) => {
+    const k = 0.29 / size.y;
+    m.scale.setScalar(k);
+    m.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k);
+  });
   return {
     group,
     dispose() {
+      dropScan();
       geos.forEach((g) => g.dispose());
       [glass, whisky, cap, gold, label].forEach((m) => m.dispose());
       tex?.dispose();
@@ -618,6 +708,31 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
   const EMBER = cigar ? 0.006 : 0.004;
   const ASH_MAX = cigar ? 0.03 : 0.014;
   group.add(tilt);
+  // The cigar's scan in place of the drawn leaf, cap and band: stood up along y with its band end (the cap)
+  // at the mouth, slimmed to the drawn cigar's 19 mm and full length, and burnt down by a clipping plane at
+  // the burn line (update), so the ember and the ash, still the builder's own, sit on its end.
+  const burn = new THREE.Plane();
+  const CAP_AT_PLUS_X = SCAN_CIGAR_CAP_AT_PLUS_X;
+  const dropScan = cigar
+    ? wearScan(
+        SCANS.cigar,
+        tilt,
+        [tube, tail, cap],
+        1003,
+        (m, size) => {
+          m.scale.set((SHORT + LONG) / size.x, (2 * R) / size.y, (2 * R) / size.z);
+          m.rotation.z = CAP_AT_PLUS_X ? -Math.PI / 2 : Math.PI / 2;
+          m.updateMatrixWorld(true);
+          const b = new THREE.Box3().setFromObject(m);
+          m.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+        },
+        (mat) => {
+          mat.clippingPlanes = [burn];
+        },
+      )
+    : () => {};
+  const yAxis = new THREE.Vector3();
+  const burnAt = new THREE.Vector3();
   return {
     group,
     tilt,
@@ -626,6 +741,11 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
     update(len, g, a = 0, isLit = false) {
       const l = SHORT + LONG * len;
       tube.scale.y = l;
+      if (cigar) {
+        tilt.updateWorldMatrix(true, false);
+        yAxis.setFromMatrixColumn(tilt.matrixWorld, 1).normalize().negate();
+        burn.setFromNormalAndCoplanarPoint(yAxis, tilt.localToWorld(burnAt.set(0, l, 0)));
+      }
       // The burn line: a thin charred ring, the ember band glowing at the leaf's end, the ash column beyond it.
       cinder.visible = cherry.visible = sprite.visible = isLit;
       cinder.scale.y = 0.5;
@@ -644,6 +764,7 @@ export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
       glow.opacity = clamp(0.35 + g * 0.65, 0, 1);
     },
     dispose() {
+      dropScan();
       geos.forEach((g) => g.dispose());
       [paper, filter, ash, columnM, ember, glow].forEach((m) => m.dispose());
     },
@@ -901,6 +1022,10 @@ function mount(wrap: THREE.Object3D, m: Mount) {
 /** What is in your hands, drawn over the view, and the smoke it makes in the room. */
 export function HandProps() {
   const gl = useThree((s) => s.gl);
+  // The cigar's scan burns down by a clipping plane (buildCigarette).
+  useEffect(() => {
+    gl.localClippingEnabled = true;
+  }, [gl]);
   const size = useThree((s) => s.size);
   const rig = useRef<THREE.Group>(null);
   const parts = useMemo(() => {
