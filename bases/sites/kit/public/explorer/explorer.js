@@ -436,7 +436,7 @@ async function boot() {
     return el.getBoundingClientRect?.() ?? null
   }
   const flip = (a, b) =>
-    `translate(${(a.left + a.width / 2 - (b.left + b.width / 2)).toFixed(1)}px, ${(a.top + a.height / 2 - (b.top + b.height / 2)).toFixed(1)}px) scale(${(a.width / b.width).toFixed(4)}, ${(Math.max(a.height, a.width * 0.08) / b.height).toFixed(4)})`
+    `translate(${(a.left + a.width / 2 - (b.left + b.width / 2)).toFixed(1)}px, ${(a.top + a.height / 2 - (b.top + b.height / 2)).toFixed(1)}px) scale(${(a.width / b.width).toFixed(4)})`
   const chrome = () => $$('.vbar, .panel, .levels', planEl)
   function zoomIn(rect) {
     const cv = $('.canvas', planEl)
@@ -453,6 +453,7 @@ async function boot() {
       const cy = rect.top + rect.height / 2 - sr.top
       stage.style.transformOrigin = `${cx}px ${cy}px`
       heroZoom?.cancel()
+      stage.classList.add('zoomed')
       heroZoom = stage.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(${sr.width / 2 - cx}px, ${sr.height / 2 - cy}px) scale(2.4)`, filter: 'brightness(.55) blur(3px)' }], { duration: DUR, easing: EASE, fill: 'forwards' })
     }
     planEl.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: DUR * 0.55, delay: tower ? DUR * 0.2 : 0, easing: 'ease-out', fill: 'backwards' })
@@ -479,7 +480,10 @@ async function boot() {
       heroZoom.reverse()
       const h = heroZoom
       heroZoom = null
-      h.finished.then(() => h.cancel(), () => {})
+      h.finished.then(() => {
+        h.cancel()
+        stage.classList.remove('zoomed')
+      }, () => {})
     }
     const to = cv.getBoundingClientRect()
     const a = cv.animate(
