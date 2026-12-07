@@ -16,7 +16,7 @@ import {
 import { sfx } from "./balconysound";
 import { glowDot } from "./coastland";
 import { buildHand, GRIP, PINCH } from "./fphands";
-import { HOUSE, SLIDER, TABLE } from "./layout";
+import { airAt, EARS, HOUSE, SLIDER, TABLE } from "./layout";
 import { SKY } from "./sky";
 import { useStation } from "./stationStore";
 
@@ -164,6 +164,7 @@ export function SlidingDoor({ glass }: { glass: THREE.Material }) {
       ? want
       : t.current + clamp(want - t.current, -d * 0.55, d * 0.55);
     SLIDER.open = t.current * t.current * (3 - 2 * t.current);
+    EARS.air = airAt(camera.position.x, camera.position.y, camera.position.z);
     if (group.current) group.current.rotation.y = SLIDER.open * STEP;
   });
 

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { audioProbe } from './audiolog'
 import { ambientBus, setAmbientBus } from './ambientbus'
 import { loopNoise } from './noisebuf'
+import { EARS } from '../station/layout'
 import { SKY, WEATHER } from '../station/sky'
 import { useStore } from '../store'
 import { useMusicSync } from './musicsync'
@@ -25,13 +26,19 @@ import { masterMuted, onVoiceVolume } from './voicevolume'
  * in Clean view because nothing here looks at the view.
  *
  * Level and mute are kept in this browser only. The level is the gain itself:
- * 2.5 percent by default (halved Dec 7).
+ * 2.5 percent by default (halved Dec 7). It is meant to be heard only for the
+ * rain and the water, outdoors: the air and wind sit far under them, and the
+ * whole bed follows EARS.air, a faint trace indoors with the glass shut.
  */
 
 const KEY = 'jarvis.ambient.v1'
 const DEFAULT_LEVEL = 0.025
-/** Whole bed trimmed down (0.55 cut by a further 30%, Dec 7); the slider still sets the level. */
-const MASTER_TRIM = 0.385
+/** Whole bed trimmed down (0.55 cut by 30%, then about half again, Dec 7); the slider still sets the level. */
+const MASTER_TRIM = 0.2
+/** Air, wind and gusts sit this far under the rain (Markus, Dec 6: wind stays low; Dec 7: much quieter). */
+const WIND_MIX = 0.25
+/** Rain stays clear when it plays. */
+const RAIN_MIX = 1.3
 /** How far it drops while he speaks. */
 const DUCK = 0.35
 /** Seconds the bed takes to fade out before it is stopped for music (Markus, Dec 7: hiss under the music). */
@@ -105,6 +112,8 @@ type Rig = {
   ctx: AudioContext
   master: GainNode
   duck: GainNode
+  /** How much of the outdoors reaches the listener (EARS.air). */
+  room: GainNode
   pink: AudioBuffer
   white: AudioBuffer
   gusts: Gust[]
@@ -174,10 +183,11 @@ function panner(ctx: AudioContext, pan: number): StereoPannerNode {
 function build(ctx: AudioContext): Rig {
   const master = ambientBus(ctx, MASTER_TRIM)
   const duck = gain(ctx, 1)
-  duck.connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master)
+  const room = gain(ctx, EARS.air)
+  duck.connect(room).connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master)
   const pink = loopNoise(ctx, 'pink', 6)
   const white = loopNoise(ctx, 'white', 4, 0.3)
-  const r = { ctx, master, duck, pink, white, dropCount: 0 } as Rig
+  const r = { ctx, master, duck, room, pink, white, dropCount: 0 } as Rig
 
   // Thin mountain air: a wide, soft hush that breathes slowly.
   r.airGain = gain(ctx, 0.0001)
@@ -214,7 +224,7 @@ function gust(g: Gust, at: number) {
   const strength = clamp(0.6 + WEATHER.wind / 14, 0.6, 1.4)
   const rise = rand(2.5, 5)
   const fall = rand(3.5, 7)
-  const peak = rand(0.6, 1) * strength * 1.8
+  const peak = rand(0.6, 1) * strength * 1.8 * WIND_MIX
   g.gain.gain.setTargetAtTime(peak, at, rise / 3)
   g.gain.gain.setTargetAtTime(0.0001, at + rise, fall / 3)
   g.tone.frequency.setTargetAtTime(rand(600, 950), at, rise / 3)
@@ -261,7 +271,7 @@ function glassDrops(r: Rig, rain: number) {
     v.band.frequency.setValueAtTime(heavy ? rand(350, 700) : rand(700, 2100), at)
     v.soft.frequency.setValueAtTime(heavy ? 1600 : 3000, at)
     v.pan.pan.setValueAtTime(rand(-0.9, 0.9), at)
-    const peak = (heavy ? rand(0.2, 0.4) : rand(0.06, 0.2)) * (0.5 + rain)
+    const peak = (heavy ? rand(0.2, 0.4) : rand(0.06, 0.2)) * (0.5 + rain) * RAIN_MIX
     const attack = heavy ? 0.014 : 0.008
     const len = heavy ? rand(0.05, 0.1) : rand(0.02, 0.045)
     const g = v.gain.gain
@@ -279,11 +289,24 @@ function tick() {
   const t = r.ctx.currentTime
   for (const g of r.gusts) if (g.next < t + 1.5) gust(g, Math.max(g.next, t))
   const wind = clamp(0.4 + WEATHER.wind / 12, 0.4, 1.3)
-  r.airGain.gain.setTargetAtTime(0.32 + 0.1 * wind, t, 3)
-  r.windGain.gain.setTargetAtTime(1.1 * wind, t, 3)
+  r.airGain.gain.setTargetAtTime((0.32 + 0.1 * wind) * WIND_MIX, t, 3)
+  r.windGain.gain.setTargetAtTime(1.1 * wind * WIND_MIX, t, 3)
   const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
-  r.rainGain.gain.setTargetAtTime(rain * 1.0, t, 4)
+  r.rainGain.gain.setTargetAtTime(rain * RAIN_MIX, t, 4)
   if (rain > 0) glassDrops(r, rain)
+}
+
+/** Follow where the listener is: out on the terrace it is all heard, indoors with the glass shut next to nothing. */
+function listen() {
+  const r = rig
+  if (r && r.ctx.state === 'running') r.room.gain.setTargetAtTime(EARS.air, r.ctx.currentTime, 0.5)
+}
+
+let beat = 0
+/** A quarter-second pulse: the room follows the listener at once, the weather and gusts once a second. */
+function step() {
+  listen()
+  if (beat++ % 4 === 0) tick()
 }
 
 /** Put every ambient bus (this bed's, the pool's, the terrace's) and the ducking where the setting and the voice want them. */
@@ -315,7 +338,7 @@ function open() {
     rig = build(ctx)
     void ctx.resume().catch(() => {})
     apply()
-    tickTimer = setInterval(tick, 1000)
+    tickTimer = setInterval(step, 250)
     tick()
   } catch {
     /* no Web Audio here: the room stays quiet */
@@ -344,7 +367,7 @@ function settle() {
     // Music came back to nothing mid-fade: keep the bed that is still there.
     clearTimeout(fading)
     fading = undefined
-    tickTimer = setInterval(tick, 1000)
+    tickTimer = setInterval(step, 250)
     apply()
   } else if (!rig) open()
 }

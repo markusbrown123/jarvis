@@ -2,7 +2,7 @@ import { ambientLevel, ambientMuted } from '../lib/ambient'
 import { ambientBus } from '../lib/ambientbus'
 import { audioProbe } from '../lib/audiolog'
 import { loopNoise } from '../lib/noisebuf'
-import { HOUSE, SLIDER } from './layout'
+import { EARS, HOUSE } from './layout'
 
 /**
  * The pool's own sound, made here in Web Audio (nothing to download or pay
@@ -17,6 +17,8 @@ import { HOUSE, SLIDER } from './layout'
 
 /** The bus is the slider's level times this: what the water's own gains used to be multiplied by. */
 const BUS_TRIM = 1.5
+/** The water's own level, under the bus (Markus, Dec 7: the ambient much quieter, the water only clear when outside). */
+const POOL_MIX = 0.55
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a))
@@ -190,15 +192,14 @@ export function poolSoundStep(x: number, z: number, wade: number, nowMs: number)
   const { c } = rig
   if (c.state === 'suspended') void c.resume()
   const dist = poolDistance(x, z)
-  const inside = Math.hypot(x, z) < HOUSE.r - 0.3
-  // Near the water it is clear; across the terrace it thins; indoors it is a murmur through the glass, more with the door open.
+  // Near the water it is clear; across the terrace it thins; indoors it is a faint trace through the glass, a little more with the door open (EARS.air).
   const near = 1 - smooth(0.5, 17, dist)
-  const room = inside ? 0.06 + 0.34 * SLIDER.open : 1
+  const room = EARS.air
   const gain = near * near * room
   const wading = 1 + wade * 2.2
   const t = c.currentTime
   const to = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.3)
-  to(rig.out.gain, 1)
+  to(rig.out.gain, POOL_MIX)
   to(rig.lap.gain, 0.9 * gain * wading)
   to(rig.slosh.gain, 0.7 * gain * wading)
   // The spill over the far edge carries further and stays steady; it's heard where the far edge is near.
@@ -206,7 +207,7 @@ export function poolSoundStep(x: number, z: number, wade: number, nowMs: number)
   const far = Math.max(0, Math.hypot(x, z) - p.r1)
   const spill = 1 - smooth(0, 14, Math.hypot(far, poolDistance(x, z) * 0.5))
   to(rig.edge.gain, 0.18 * spill * room * (1 - 0.6 * wade))
-  to(rig.tone.frequency, inside ? 700 + 2500 * SLIDER.open : 5200)
+  to(rig.tone.frequency, 700 + 4500 * room)
 }
 
 audioProbe('terrace:water', () => (rig && rig.c.state === 'running' && rig.out.gain.value > 0.001 ? 'pool water' : null))

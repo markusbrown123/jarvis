@@ -208,6 +208,19 @@ export function wadeDepth(x: number, z: number) {
 /** The middle glass bay is a sliding door on a track (balcony.tsx drives it): 0 shut, 1 fully open. It can only be walked through once open. */
 export const SLIDER = { open: 1 }
 
+/** How much of the outdoors reaches the listener, 0..1 (balcony.tsx sets it every frame): the ambient bed, the rain and the pool's water scale by it. */
+export const EARS = { air: 0 }
+
+/** Out on the terrace and beyond it 1; indoors or in the garage a faint trace, a little more with the glass door open. */
+export function airAt(x: number, y: number, z: number) {
+  const r = Math.hypot(x, z)
+  let out = Math.min(1, Math.max(0, (r - (HOUSE.r - 0.3)) / 3))
+  out = out * out * (3 - 2 * out)
+  if (inGarageFootprint(x, z) && y < HOUSE.ceiling) out = 0
+  else if (y > HOUSE.ceiling + 0.5) out = 1
+  return out + (1 - out) * (0.02 + 0.1 * SLIDER.open)
+}
+
 /** The terrace's bar table, at the balustrade's far side of the pool (balcony.tsx stands the whiskey and cigarettes on it). */
 export const TABLE = (() => {
   const a = (146 * Math.PI) / 180
