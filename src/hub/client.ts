@@ -210,7 +210,43 @@ function watchStream() {
   window.addEventListener('online', now)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (useHub.getState().link !== 'live' || Date.now() - lastEvent > STREAM_STALE_MS / 2)) now()
+    if (document.visibilityState === 'visible' && pendingFrame !== null) {
+      clearTimeout(applyTimer)
+      applyTimer = 0
+      applyState(pendingFrame)
+    }
   })
+}
+
+/**
+ * The bridge pushes the whole state; parsing it and redrawing every page on
+ * each push is the page's biggest steady cost while jobs run. Frames that land
+ * close together are folded into the newest (about five a second at most; one
+ * every few seconds while the tab is hidden), and a frame that is replaced
+ * before it is applied is never parsed.
+ */
+let pendingFrame: string | null = null
+let applyTimer = 0
+let lastApply = 0
+function applyState(frame: string) {
+  pendingFrame = frame
+  if (applyTimer) return
+  const gap = document.visibilityState === 'hidden' ? 3000 : 200
+  applyTimer = window.setTimeout(
+    () => {
+      applyTimer = 0
+      const raw = pendingFrame
+      pendingFrame = null
+      lastApply = Date.now()
+      if (raw === null) return
+      try {
+        useHub.setState({ state: JSON.parse(raw), link: 'live', lastUpdate: lastApply })
+      } catch {
+        /* a malformed frame is skipped; the next one replaces it */
+      }
+    },
+    Math.max(0, lastApply + gap - Date.now()),
+  )
 }
 
 function openStream() {
@@ -226,13 +262,7 @@ function openStream() {
       if (name === 'beat') beating = true
     })
   }
-  source.addEventListener('state', (e) => {
-    try {
-      useHub.setState({ state: JSON.parse((e as MessageEvent).data), link: 'live', lastUpdate: Date.now() })
-    } catch {
-      /* a malformed frame is skipped; the next one replaces it */
-    }
-  })
+  source.addEventListener('state', (e) => applyState((e as MessageEvent).data))
   // Terminal lines arrive on their own: a backlog on connect, then one at a
   // time. Ids make the reconnect backlog merge instead of repeat.
   source.addEventListener('term', (e) => {

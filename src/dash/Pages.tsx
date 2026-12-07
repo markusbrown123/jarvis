@@ -12,6 +12,7 @@ import { useTick } from './state'
 import { UsagePanel } from './Usage'
 import { PhonePanel } from './Phone'
 import { MemoryPanel } from './Memory'
+import { HealthPanel } from './Health'
 import { UpdateModeButton } from '../ui/UpdateMode'
 
 export function Needs() {
@@ -320,6 +321,8 @@ export function Settings() {
         <MusicSyncPanel />
 
         <UsagePanel usage={s?.usage} />
+
+        <HealthPanel />
 
         <section className="card">
           <header className="card-head">

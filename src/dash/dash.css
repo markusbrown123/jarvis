@@ -752,6 +752,12 @@ body.dash-mode::after {
 .usage-name {
   color: var(--muted);
 }
+.health-need {
+  color: var(--amber);
+}
+.health-fail {
+  color: var(--red);
+}
 .usage-meter {
   grid-column: 2;
   height: 8px;

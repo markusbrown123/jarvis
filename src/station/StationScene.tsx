@@ -34,6 +34,7 @@ import { Estate, Grounds } from './estate'
 import { Garage } from './garageroom'
 import { WallArt } from './wallart'
 import { useStation } from './stationStore'
+import { renderStats, useRenderCap } from './renderbudget'
 
 /**
  * The station: a glass house on a sea cliff (lair.tsx), under the real sky
@@ -194,6 +195,64 @@ function BlankGuard({ graphics }: { graphics: Graphics }) {
   return null
 }
 
+/** Counts the frames the room really draws (the Settings health readout), and draws them at `cap` a second when asked to, keeping the animation clock running through the change. */
+function RenderGovernor({ cap, paused }: { cap: number; paused: boolean }) {
+  const advance = useThree((s) => s.advance)
+  const get = useThree((s) => s.get)
+  const elapsed = useRef(0)
+  const resume = useRef(false)
+  useFrame((state) => {
+    renderStats.frames++
+    if (resume.current) {
+      resume.current = false
+      state.clock.elapsedTime = elapsed.current
+    }
+    elapsed.current = state.clock.elapsedTime
+  })
+  useEffect(() => {
+    let last = performance.now()
+    let frames = 0
+    const t = setInterval(() => {
+      const now = performance.now()
+      renderStats.fps = Math.round(((renderStats.frames - frames) * 1000) / (now - last))
+      frames = renderStats.frames
+      last = now
+    }, 1000)
+    renderStats.drawing = !paused
+    return () => {
+      clearInterval(t)
+      renderStats.drawing = false
+      renderStats.fps = 0
+    }
+  }, [paused])
+  useEffect(() => {
+    renderStats.cap = paused ? 0 : cap
+    if (!cap || paused) return
+    const from = elapsed.current
+    const began = performance.now()
+    let raf = 0
+    let prev = 0
+    let first = true
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop)
+      if (t - prev < 1000 / cap - 4) return
+      prev = t
+      const at = from + (t - began) / 1000
+      // Switching the frame loop resets the animation clock; put it back so nothing jumps.
+      if (first) get().clock.elapsedTime = at - 1 / cap
+      first = false
+      advance(at)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      cancelAnimationFrame(raf)
+      renderStats.cap = 0
+      resume.current = true
+    }
+  }, [cap, paused, advance, get])
+  return null
+}
+
 /** Development only: lets the render test see that frames are being drawn, and what each one costs. */
 function FrameProbe() {
   const gl = useThree((s) => s.gl)
@@ -285,6 +344,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
     return () => clearTimeout(t)
   }, [focusing])
   const paused = screenUp || focusSettled
+  const cap = useRenderCap()
   if (asleep) return null
   return (
     // Keyed on quality: shadow-map type and multisampling are fixed when
@@ -294,8 +354,8 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       className="station-canvas"
       // PCF by name: the "soft" default is deprecated and three.js falls back to it anyway.
       shadows={q.shadows ? 'percentage' : false}
-      frameloop={paused ? 'never' : 'always'}
-      dpr={dpr}
+      frameloop={paused || cap ? 'never' : 'always'}
+      dpr={cap ? Math.min(dpr, 1) : dpr}
       gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
       camera={{ position: [0, 9.6, 15.2], fov: 38, near: 0.12, far: 4000 }}
       onPointerMissed={() => useStation.getState().select(null, false)}
@@ -322,6 +382,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       <SkyDriver />
       {/* What metal, stone and glass reflect: the room, and the sky through the glass. */}
       <HouseEnvironment size={q.env} />
+      <RenderGovernor cap={cap} paused={paused} />
       {import.meta.env.DEV && <FrameProbe />}
       <BlankGuard graphics={graphics} />
       <KeyLight q={q} />

@@ -56,6 +56,8 @@ before(async () => {
   att = await vite.ssrLoadModule('/src/hub/attention.ts')
   store = (await vite.ssrLoadModule('/src/store.ts')).useStore
   sfx.soundAllowed() // creates the (fake) audio context
+  // The chime ships off (client.ts DEFAULT_PREFS); these tests are about what it does when it is on.
+  hub.useHub.getState().setPrefs({ attentionChime: true })
   push([item('old')], [job('old-job', 'completed')])
   stop = att.startAttention({ speaking: () => talking, now: () => clock, every: 10 })
 })
