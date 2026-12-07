@@ -652,7 +652,8 @@ function carSolids(cars: CarEntry[]) {
   for (const c of cars) {
     const [x, z] = hallToWorld(c.pos[0], c.pos[1])
     const a = (-c.rotation * Math.PI) / 180
-    for (const k of [-1.4, 0, 1.4]) out.push([x + Math.sin(a) * k * c.scale, z + Math.cos(a) * k * c.scale, 1.0 * c.scale])
+    const bike = c.model === 'supermoto' || c.model === 'naked'
+    for (const k of bike ? [-0.45, 0.45] : [-1.4, 0, 1.4]) out.push([x + Math.sin(a) * k * c.scale, z + Math.cos(a) * k * c.scale, (bike ? 0.65 : 1.0) * c.scale])
   }
   return out
 }

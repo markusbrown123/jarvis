@@ -141,11 +141,17 @@ changes when you swap a car.
 }
 ```
 
-- `model`: `coupe`, `supercar`, `suv` or `tumbler` (the armoured car on the hero turntable), **or** a URL such as
+- `model`: a built-in: cars `coupe`, `supercar`, `sedan`, `gt`, `hyper`, `suv`, `pickup`, the armoured `tumbler` on the hero turntable, and bikes `supermoto` and `naked`, **or** a URL such as
   `/garage/models/my-car.glb` (put the file in `public/garage/models/`). A
   glb that can't load falls back to the coupe. Optional `scale` and `lift`
   (metres) for a glb.
-- `colour`: paint colour of a placeholder.
+- `colour`: paint colour of a placeholder. `finish`: `gloss` (default), `satin` or `matte`. `rim`: the wheels' colour as `#rrggbb` (silver when left out).
+
+The current eight, left to right as you walk in: BMW M5 CS (`sedan`, grey), Koenigsegg CC850 (`hyper`), Ferrari 812
+Superfast (`gt`, matte black), Range Rover Sport (`suv`, matte black), Dodge Ram TRX (`pickup`, blue, black rims),
+Porsche 911 Turbo S (`coupe`, matte black), a custom 450 supermoto and a BMW M1000R (`naked`) on the display-wall
+side, and the Tumbler on the turntable. These are stand-in shapes in the hall's own builder, not scans: the
+silhouettes are close, the details are not. Swap any for a real `.glb` by pointing its `model` at the file.
 - `pos`: `[right, deep]` in hall-local metres (see above). `rotation`:
   degrees; 0 = nose towards the roll-up door, 180 = nose towards the house.
 - `label`: shown as a hint when you look at the car walking.
