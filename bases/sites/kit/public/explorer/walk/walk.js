@@ -33,7 +33,8 @@ const url = (p) => new URL(p, base).href
 
 async function boot() {
   const data = await (await fetch(url('tours.json'))).json()
-  state.tours = data.tours
+  const showInternal = new URLSearchParams(location.search).has('internal')
+  state.tours = data.tours.filter((t) => showInternal || !t.internal)
   state.booking = data.booking ?? null
   for (const t of state.tours) {
     if (!t.layout) continue

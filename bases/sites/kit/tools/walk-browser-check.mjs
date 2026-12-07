@@ -18,7 +18,7 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? join(homedir()
 
 const PORT = 8800 + Math.floor(Math.random() * 90)
 const server = spawn('node', ['dev.mjs'], { cwd: KIT, env: { ...process.env, PORT: String(PORT), KIT_FAKE_MODEL: '1', BOOKING_URL_WALKTHROUGHS: 'https://cal.com/example/walkthrough-demo', BOOKING_URL_CALDER: 'https://cal.com/example/private-tour' }, stdio: 'ignore' })
-const B = `http://localhost:${PORT}/explorer/walk/`
+const B = `http://localhost:${PORT}/explorer/walk/?internal`
 for (let i = 0; i < 40; i++) {
   if (await fetch(B).then((r) => r.ok, () => false)) break
   await new Promise((r) => setTimeout(r, 150))
@@ -122,8 +122,15 @@ ok(broken.length === 0, 'Furman: no broken images on the page' + (broken.length 
 await page.goto(B + '#/furman-st/gym'); await page.waitForSelector('.room:not(:empty)'); await page.waitForTimeout(900)
 ok((await room()) === 'Fitness center', 'a Furman deep link opens its room')
 
+// the public walk shows only the concept towers: the real-listing tours stay behind ?internal
+await page.goto(B.replace('?internal', '') + '#/ridge-rd/entry'); await page.waitForSelector('.room:not(:empty)'); await page.waitForTimeout(900)
+const pubTabs = (await page.locator('.tabs button').allTextContents()).join('|')
+ok(!/ridge|furman/i.test(pubTabs + (await page.textContent('body'))), 'the public walk shows no real-listing tabs or names, even from an old deep link')
+await page.goto(B.replace('?internal', '')); await page.waitForSelector('.room:not(:empty)'); await page.waitForTimeout(900)
+ok((await page.locator('.tabs button').count()) === 2, 'the public walk opens on the concept towers only')
+
 // the tower: floor, residence, room, then walk, and back
-const ROOT = B.replace('walk/', '')
+const ROOT = B.replace('walk/?internal', '')
 await page.goto(ROOT + '#/u/21A'); await page.waitForSelector('#plan:not([hidden]) [data-walk]')
 ok((await page.textContent('#plan [data-walk]')).includes('Walk this residence'), 'the floor plan of unit 21A offers Walk this residence')
 await page.screenshot({ path: join(OUT, '07-explorer-plan.png') })

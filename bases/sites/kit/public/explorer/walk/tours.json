@@ -222,7 +222,8 @@
         "fireplace>sitting": "media/ridge-rd/t-09.mp4",
         "sitting>billiard": "media/ridge-rd/t-10.mp4"
       },
-      "layout": "rooms/ridge-rd.rooms.json"
+      "layout": "rooms/ridge-rd.rooms.json",
+      "internal": true
     },
     {
       "id": "furman-st",
@@ -517,7 +518,8 @@
         "gym>gym-2": "media/furman-st/t-12.mp4",
         "gym-2>playroom": "media/furman-st/t-13.mp4"
       },
-      "layout": "rooms/furman-st.rooms.json"
+      "layout": "rooms/furman-st.rooms.json",
+      "internal": true
     }
   ]
 }
