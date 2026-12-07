@@ -178,6 +178,10 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
   .lv { display: flex; gap: 6px; overflow-x: auto; }
   .lvl { min-width: 150px; padding: 8px 10px; }
   .lvl small { display: none; }
+  .levels { top: 130px; }
+  .card { padding: 8px 10px; gap: 2px; }
+  .card .price { font-size: 22px; }
+  .card dl div:nth-child(n+2), .card ul.amen, .card .eyebrow:last-of-type:not(:first-child) { display: none; }
   .hud { bottom: 54px; flex-direction: column; align-items: stretch; gap: 10px; }
   .pad { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); align-self: flex-end; }
   .room { font-size: 30px; margin: 4px 0; }
@@ -191,3 +195,15 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
   .badge { top: 180px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
+
+/* residence card (tower tours): price, view, exposure, amenities */
+.card { display: grid; gap: 6px; padding: 12px 12px 10px; border: 1px solid var(--accent); background: rgba(201, 166, 107, .10); }
+.card[hidden], .lv[hidden] { display: none; }
+.card .price { font-size: 30px; line-height: 1.05; margin: 0; color: var(--ink); }
+.card .csize { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: .02em; }
+.card dl { display: grid; gap: 5px; margin: 4px 0 2px; }
+.card dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; border-top: 1px solid var(--line); padding-top: 5px; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; text-align: right; color: var(--ink); }
+.card .amen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.card .amen li { font-size: 11px; padding: 3px 7px; border: 1px solid var(--line); color: var(--muted); }

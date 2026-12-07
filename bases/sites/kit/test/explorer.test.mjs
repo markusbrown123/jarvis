@@ -275,6 +275,16 @@ test('a full-floor residence walks: its rooms in plan order, images beside the p
   assert.ok(ix.units.size >= 20 && [...ix.units.keys()].every((id) => unitTour(ix, id)))
 })
 
+test('a walked residence carries its price, view, exposure and amenities for the walk panel', () => {
+  const ix = indexProperty(loadFF())
+  const open = [...ix.units.values()].find((u) => u.status === 'available' && u.price)
+  const c = unitTour(ix, open.id).card
+  assert.match(c.price, /^\$[\d,]+$/)
+  assert.ok(c.view && c.exposure && c.amenities.length >= 1)
+  const sold = [...ix.units.values()].find((u) => u.status === 'sold')
+  assert.equal(unitTour(ix, sold.id).card.price, '')
+})
+
 test('the full-floor demo draws its own look: placeholders, a stepped crown, and the CLI check passes strictly', () => {
   const p = loadFF()
   const dir = mkdtempSync(join(tmpdir(), 'explorer-ff-'))

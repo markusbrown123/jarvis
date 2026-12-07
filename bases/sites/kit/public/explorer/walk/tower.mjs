@@ -1,6 +1,6 @@
 // A tower's residence as a walk tour: the rooms that have a view, in plan order, linked by which way the plan turns.
 // Pure functions over the explorer's resolved property (model.mjs), so the page, the tool and the tests share them.
-import { imageryLabel, fill } from '../model.mjs'
+import { imageryLabel, fill, makeFormat } from '../model.mjs'
 
 const KIND = { living: 'living', bed: 'bedroom', bath: 'bath', laundry: 'other', other: 'other' }
 
@@ -81,8 +81,20 @@ export function unitTour(ix, unitId, { backHref = '../index.html', assetBase = '
   const clips = {}
   for (const [key, path] of Object.entries(ix.p.walk?.clips?.[u.typeKey] ?? {})) clips[key] = `${assetBase}/${path}`
   const facts = `${u.beds === 0 ? 'Studio' : `${u.beds} bed`}, ${u.baths} bath, ${u.area.toLocaleString('en-US')} sq ft. ${ix.p.disclosure?.note ?? ''}`.trim()
+  const fmt = makeFormat(ix.p, P.units === 'm' ? 'm' : 'ft')
+  const card = {
+    status: fmt.status(u.status),
+    price: u.price != null ? fmt.price(u.price) : '',
+    size: [u.beds === 0 ? 'Studio' : fmt.beds(u.beds), fmt.baths(u.baths), fmt.area(u.area)].join(' · '),
+    view: u.view ?? '',
+    exposure: (u.exposure ?? []).join(' · '),
+    elevation: u.elevation != null ? fmt.elev(u.elevation) : '',
+    ppsf: u.ppsf != null ? `${fmt.ppsf(u.ppsf)} / ${P.units === 'm' ? 'm²' : 'sq ft'}` : '',
+    amenities: (ix.p.amenities ?? []).slice(0, 5).map((a) => a.name),
+  }
   return {
     id: `${P.id}-${u.id}`,
+    card,
     towerId: P.id,
     unitId: u.id,
     name: P.name,

@@ -65,7 +65,7 @@ async function boot() {
     <div class="missing" hidden></div>
     <div class="badge" hidden>Placeholder drawing</div>
   </main>
-  <nav class="levels" aria-label="Floors"><p class="eyebrow lv-h">Floors</p><div class="lv"></div><p class="eyebrow rooms-h">Rooms</p><ul class="rooms"></ul></nav>
+  <nav class="levels" aria-label="Floors"><div class="card" hidden></div><p class="eyebrow lv-h">Floors</p><div class="lv"></div><p class="eyebrow rooms-h">Rooms</p><ul class="rooms"></ul></nav>
   <aside class="plan" role="dialog" aria-label="Floor plan" hidden><div class="plan-head"><b class="plan-title"></b><button type="button" class="mini" data-act="plan-close">Close</button></div><div class="plan-body"></div><ul class="plan-legend"></ul><p class="plan-note"></p></aside>
   <section class="hud" aria-label="Where you are">
     <div class="here"><p class="eyebrow tourline"></p><h1 class="display room"></h1><p class="chips"></p><p class="blurb"></p><div class="info" hidden><p class="facing"></p><div class="conn" hidden><p class="eyebrow">Connects to</p><ul></ul></div></div></div>
@@ -222,8 +222,22 @@ async function openTour(id, nodeId) {
   el.vtog.disabled = !hasClips
   if (!hasClips && state.video) toggleVideo()
   el.levels.innerHTML = [...state.tour.levels].reverse().map((l) => `<button type="button" class="lvl" data-level="${esc(l.id)}"><b>${esc(l.name)}</b><small>${esc(l.blurb ?? '')}</small></button>`).join('')
+  drawCard()
   drawMap()
   await arrive(state.graph.byId.has(nodeId) ? nodeId : state.tour.start, null)
+}
+
+function drawCard() {
+  const c = state.tour.card
+  const card = root.querySelector('.card')
+  card.hidden = !c
+  root.querySelector('.lv-h').hidden = !!c
+  el.levels.hidden = !!c
+  if (!c) return
+  const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '')
+  card.innerHTML = `<p class="eyebrow">${esc(c.status)}</p>${c.price ? `<p class="display price">${esc(c.price)}</p>` : ''}<p class="csize">${esc(c.size)}</p>` +
+    `<dl>${row('View', c.view)}${row('Exposure', c.exposure)}${row('Elevation', c.elevation)}${row('Per area', c.ppsf)}</dl>` +
+    (c.amenities.length ? `<p class="eyebrow">Amenities</p><ul class="amen">${c.amenities.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')
 }
 
 const goTo = (id) => {
