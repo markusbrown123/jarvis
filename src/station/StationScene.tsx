@@ -24,6 +24,7 @@ import { setSkyTime, SKY, SKY_STATE, updateSky, WEATHER } from './sky'
 import { easeWeather, startWeather, tryWeather } from './weather'
 import { Rain } from './rain'
 import { BarTable, HandProps } from './balcony'
+import { BongSpot } from './bongspot'
 import { Terrace } from './terrace'
 import { WalkControls } from './walk'
 import { TimeScale } from './timescale'
@@ -449,6 +450,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
       <Rain count={q.rain} />
       <BarTable />
+      <BongSpot />
       <Terrace />
       <ConsoleGuard what="wall art">
         <WallArt graphics={graphics} />

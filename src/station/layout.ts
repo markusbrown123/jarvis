@@ -215,6 +215,13 @@ export const TABLE = (() => {
   return { x: r * Math.cos(a), z: -r * Math.sin(a), r: 0.45 }
 })()
 
+/** The bong's side table, just inside the glass to the right of the sliding door (bongspot.tsx): walk up to it and press E. */
+export const BONG = (() => {
+  const a = (65 * Math.PI) / 180
+  const r = 13.6
+  return { x: +(r * Math.cos(a)).toFixed(3), z: +(-r * Math.sin(a)).toFixed(3), r: 0.36 }
+})()
+
 /**
  * The rest of the estate round the house (tools/blender/estate.py builds
  * it; these mirror its plan): the disc-roofed wings as circles on the
@@ -265,6 +272,7 @@ export const OBSTACLES: [number, number, number][] = [
   [FOUNDRY[0], FOUNDRY[2], FOUNDRY_R],
   [DUME[0], DUME[2], 0.42],
   [TABLE.x, TABLE.z, TABLE.r],
+  [BONG.x, BONG.z, BONG.r],
   ...SCULPTURES.map((p): [number, number, number] => [p.x, p.z, 0.5]),
   // The six drone docks in the floor behind the build bay (drones.tsx DOCK_R, DOCK_DEG).
   ...[-27, -16, -5, 5, 16, 27].map((d): [number, number, number] => [7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180), 0.45]),

@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { activate, HAND, itemE, itemQ } from './balconystate'
+import { activate, equip, HAND, itemE, itemQ } from './balconystate'
+import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
-import { CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
+import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
 import { stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
 
@@ -223,7 +224,17 @@ export function WalkControls() {
     let hint: string | null = null
     act.current = null
     const looked = lookingAt()
-    if (looked?.screen !== undefined) {
+    const bdx = BONG.x - pos.x
+    const bdz = BONG.z - pos.z
+    const bd = Math.hypot(bdx, bdz)
+    if (bd < BONG_REACH && (bdx * fx + bdz * fz) / bd > 0.6) {
+      // The bong on its side table: no words on screen, E or a click takes a hit (bongspot.tsx).
+      act.current = () => {
+        if (HAND.act !== 'none') return
+        if (HAND.equipped !== 'bong') equip('bong')
+        activate()
+      }
+    } else if (looked?.screen !== undefined) {
       const mon = looked.screen
       hint = `E  ·  use the ${(st.screenSlots[mon] ?? SCREENS[mon]).name} screen`
       act.current = () => st.enterScreen(mon)

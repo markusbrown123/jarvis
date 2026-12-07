@@ -116,15 +116,17 @@ test('Tab opens the wheel; held and let go it equips the slot under the mouse, t
   w.wheelKey(key('Tab', false, 2000), true)
   w.wheelKey(key('Tab', false, 2050), false)
   assert.equal(w.wheelOpen(), true)
-  assert.equal(w.wheelKey(key('5'), true), true)
+  assert.equal(w.wheelKey(key('5'), true), false)
+  assert.equal(w.wheelOpen(), true)
+  assert.equal(w.wheelKey(key('1'), true), true)
   assert.equal(w.wheelOpen(), false)
-  assert.equal(b.HAND.equipped, 'bong')
-  assert.equal(b.HAND.smoke, 'bong')
+  assert.equal(b.HAND.equipped, 'cigarette')
+  assert.equal(b.HAND.smoke, 'cigarette')
   assert.equal(b.HAND.act, 'none')
   assert.equal(b.HAND.lit, false)
   assert.equal(b.activate(), true)
   assert.equal(b.HAND.act, 'light')
-  b.handStep(b.actSeconds('light', 'bong') + 0.1, ...HERE)
+  b.handStep(b.actSeconds('light', 'cigarette') + 0.1, ...HERE)
   assert.equal(b.HAND.lit, true)
   assert.equal(b.activate(), true)
   assert.equal(b.HAND.act, 'drag')
@@ -152,7 +154,7 @@ test('the wheel slows time and the world while it is open, and the same slot aga
 test('choosing a slot never uses the item; another slot replaces it', () => {
   const heard = []
   const off = b.onBeat((x) => heard.push(x))
-  for (const i of [0, 2, 3, 4, 1, 0]) {
+  for (const i of [0, 2, 3, 1, 0]) {
     w.openWheel()
     aimAt(i)
     w.commitWheel()
@@ -169,10 +171,10 @@ test('choosing a slot never uses the item; another slot replaces it', () => {
   assert.equal(b.HAND.lit, false)
 })
 
-test('the wheel offers the cigarette, whiskey, Johnnie Walker, cart and bong', () => {
+test('the wheel offers the cigarette, whiskey, Johnnie Walker and cart; the bong has its own table in the house', () => {
   assert.deepEqual(
     w.ITEMS.map((i) => i.id),
-    ['cigarette', 'whiskey', 'bottle', 'vape', 'bong'],
+    ['cigarette', 'whiskey', 'bottle', 'vape'],
   )
 })
 
@@ -214,10 +216,8 @@ for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
     assert.equal(b.activate(), false)
   })
 
-  test(`${name}: the bong is lit, drawn on and put out of mind like any smoke, and a cigarette in the other slot replaces it`, () => {
-    w.openWheel()
-    aimAt(4)
-    w.commitWheel()
+  test(`${name}: the bong is lit, drawn on and put out of mind like any smoke, and a cigarette from the wheel replaces it`, () => {
+    b.equip('bong')
     assert.equal(b.HAND.smoke, 'bong')
     assert.equal(b.HAND.act, 'none')
     assert.equal(b.activate(), true)
