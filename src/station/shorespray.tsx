@@ -51,17 +51,19 @@ void main() {
   float a = texture2D(uPuff, gl_PointCoord).a * vA;
   if (a < 0.01) discard;
   // The sea's own foam colour (outside.tsx foamCol), then into the haze like the rocks (coastHaze).
-  vec3 col = skyLut(vec3(0.0, 1.0, 0.0)) * 1.6 + uSunColor * 0.5 * max(uSun.y, 0.0) + uMoonColor * 0.05;
+  vec3 col = skyLut(vec3(0.0, 1.0, 0.0)) * 1.6 + uSunColor * 0.35 * max(uSun.y, 0.0) + uMoonColor * 0.05;
   vec3 d = vDir / vDist;
   vec3 haze = skyLut(normalize(vec3(d.x, 0.03, d.z)));
   float k = (1.0 - exp(-vDist / mix(1300.0, 300.0, uFog))) * mix(0.85, 1.0, uFog);
-  gl_FragColor = vec4(mix(col, haze, k), a * (1.0 - 0.5 * k));
+  // Far off a burst is a few pixels that would only blink: it fades out by 250 m (the sea's soft white carries it there).
+  float far = 1.0 - smoothstep(120.0, 250.0, vDist);
+  gl_FragColor = vec4(mix(col, haze, k), a * (1.0 - 0.5 * k) * far);
 }`
 
 export function ShoreSpray() {
   const size = useThree((s) => s.size)
   const rig = useMemo(() => {
-    const spots = shorePoints().map((p) => ({ ...p, off: breakOffset(p.x, p.z), set: Number.NaN }))
+    const spots = shorePoints(260).map((p) => ({ ...p, off: breakOffset(p.x, p.z), set: Number.NaN }))
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(POOL * 3).fill(-1e4), 3).setUsage(THREE.DynamicDrawUsage))
     geo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(POOL), 1).setUsage(THREE.DynamicDrawUsage))
@@ -146,7 +148,7 @@ export function ShoreSpray() {
       let y = pos.getY(i) + p.vel[i * 3 + 1] * dt
       if (y < SEA_Y) y = SEA_Y
       pos.setXYZ(i, pos.getX(i) + p.vel[i * 3] * dt, y, pos.getZ(i) + p.vel[i * 3 + 2] * dt)
-      alpha.setX(i, p.a0[i] * Math.min(1, u * 8) * Math.pow(1 - u, 1.4))
+      alpha.setX(i, p.a0[i] * Math.min(1, u * 3) * Math.pow(1 - u, 1.4))
       sz.setX(i, p.s0[i] + (p.s1[i] - p.s0[i]) * Math.sqrt(u))
     }
     pos.needsUpdate = true

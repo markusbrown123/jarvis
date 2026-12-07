@@ -227,11 +227,13 @@ void main() {
     float S = breakStrength(nset, wp);
     // The incoming wave steepens and whitens over the last stretch before it hits.
     float crestAt = (1.0 - u) * BREAK_P * BREAK_V;
-    float incoming = exp(-pow((d - crestAt) / (0.7 + 0.12 * crestAt), 2.0)) * (1.0 - smoothstep(3.0, 16.0, crestAt)) * S;
+    // Thin lines a pixel can't hold shimmer and flash at a distance: there they fade into the soft patch below.
+    float thin = 1.0 - smoothstep(0.6, 2.5, fp);
+    float incoming = exp(-pow((d - crestAt) / (0.7 + 0.12 * crestAt), 2.0)) * (1.0 - smoothstep(3.0, 16.0, crestAt)) * S * thin;
     s += toShore * incoming * 0.22 * smoothstep(0.0, 3.0, d);
     // Impact: a burst of white against the rock, then a thin wash that spreads
     // out along the edge, drains back and fades before the next set.
-    float splash = exp(-since * 1.6) * exp(-max(d, 0.0) / 3.0) * S;
+    float splash = exp(-since * 1.6) * exp(-max(d, 0.0) / 3.0) * S * mix(0.5, 1.0, thin);
     float reach = (3.0 + 12.0 * S) * sin(3.14159 * clamp(since / 7.0, 0.0, 1.0));
     float lace = vnoise(wp * 0.9 + vec2(since * 0.3, 0.0)) * 0.6 + vnoise(wp * 2.7 - since * 0.2) * 0.4;
     // Far off the lace can't be resolved: there it is just a soft patch.
@@ -309,7 +311,7 @@ void main() {
   }
   vec3 foamCol = skyUp * 1.6 + uSunColor * 0.5 * max(uSun.y, 0.0) * shade + uMoonColor * 0.05 + vec3(0.012, 0.016, 0.022) * uNight;
   // Breaking white water is brighter than the sea's thin foam: it faces the whole sky and the sun.
-  c = mix(c, foamCol * mix(1.0, 1.8, clamp(surf, 0.0, 1.0)), clamp(foam, 0.0, 1.0) * 0.88);
+  c = mix(c, foamCol * mix(1.0, 1.25, clamp(surf, 0.0, 1.0)), clamp(foam, 0.0, 1.0) * 0.88);
   c = mix(c, foamCol, smoothstep(0.0, 1.0, crestFoam) * 0.4);
   // Into the haze at the horizon.
   vec3 haze = skyLut(normalize(vec3(-V.x, 0.01, -V.z)));
