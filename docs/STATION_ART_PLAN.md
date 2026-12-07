@@ -1,6 +1,6 @@
 # Station art plan
 
-Each art reference Markus supplied, and where it is placed. Only his own images are used as artwork textures, at their own proportions. The east side of the back wall (house angles 306.7–343.4°) stays blank.
+Each art reference Markus supplied, and where it is placed. Only his own images are used as artwork textures, at their own proportions. The east side of the back wall (house angles 306.7–343.4°) has no wall art until Markus supplies more; the chrome duck stands in front of it.
 
 House angles are measured from +X towards −Z. The glass runs 0–180°, the back wall 180–360°, and the garage portal is at 270°.
 
@@ -21,14 +21,14 @@ The gallery wall is hung salon-style: every piece is a different size, the gaps 
 | "KEEP OFF" rug (`rug-keepoff.jpg`) | il_1588xN.6457907482….webp | In front of the gorilla couch, square to it and centred on it. The texture is the photo unwarped flat from the rug's four fitted edges, with the two corners outside the photo filled with the rug's own pile | `decor.tsx` RUG |
 | Bearbricks | images (21).jpeg | On two walnut plinths beside the couch: a 72 cm and a 30 cm figure on each, wearing his own pictures (money pop, monogram, ghost, Comfort) | `decor.tsx` PLINTHS |
 | Beaker | s-l1200 (1).jpg | The bong at the side table by the sliding door | `beaker.ts` |
+| Chrome duck with champagne bottles | il_1588xN.5845597223….webp, made 3D (Hunyuan3D, `public/station/hf/duck.glb`, 1.2 m) | On a walnut plinth centred on the back wall's east stretch, 325°, facing the room; mirror chrome over its own colours | `decor.tsx` DUCK |
 
-The couch and the plinths are walk obstacles (`layout.ts` OBSTACLES). The rug can be walked on.
+The couch, the plinths and the duck's plinth are walk obstacles (`layout.ts` OBSTACLES). The rug can be walked on.
 
 ## Not placed yet: needs a source asset
 
 | Piece | Source | Planned spot | What is missing |
 |---|---|---|---|
-| Chrome duck with champagne bottles (statement sculpture) | il_1588xN.5845597223….webp | On a plinth by the garage portal, about 262° | A 3D model: a paid image-to-3D generation, which needs approval first |
 | Cross-pattern wall mural | images (20).jpeg | Garage side wall | A flat, high-resolution source (the photo is 202×360 px and taken at an angle) |
 
 ## Garage

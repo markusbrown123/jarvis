@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { COUCH, PLINTHS, RUG, standAt } from './artplan'
+import { COUCH, DUCK, PLINTHS, RUG, standAt } from './artplan'
 import { useStation } from './stationStore'
 import { LAMP } from '../lib/roomlight'
 
@@ -159,6 +159,55 @@ function Plinth({ at, skins, mats }: { at: { deg: number; r: number }; skins: TH
   )
 }
 
+/** The chrome duck (Markus's photo made 3D, public/station/hf/duck.glb, 1.2 m tall) on a larger walnut plinth: mirror chrome over its own colours, the room's reflections doing the rest. */
+const DUCK_GLB = '/station/hf/duck.glb'
+const DUCK_PLINTH = { w: 0.86, h: 0.72, d: 0.7 }
+
+function ChromeDuck({ mats }: { mats: Mats }) {
+  const p = standAt(DUCK)
+  const { scene } = useGLTF(DUCK_GLB, false)
+  const { model, chrome } = useMemo(() => {
+    const m = scene.clone(true)
+    const box = new THREE.Box3().setFromObject(m)
+    m.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2)
+    const chrome: THREE.MeshStandardMaterial[] = []
+    m.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone()
+      mat.metalness = 1
+      mat.roughness = 0.12
+      mat.roughnessMap = null
+      mat.metalnessMap = null
+      mat.envMapIntensity = 1.6
+      // A little of its own colour lit by the room's light, so it stays a sculpture at night.
+      mat.emissiveMap = mat.map
+      mat.emissive.set('#ffffff')
+      mesh.material = mat
+      chrome.push(mat)
+    })
+    return { model: m, chrome }
+  }, [scene])
+  useEffect(() => () => chrome.forEach((x) => x.dispose()), [chrome])
+  useFrame(() => {
+    for (const x of chrome) x.emissiveIntensity = 0.22 * LAMP.ceiling
+  })
+  const { w, h, d } = DUCK_PLINTH
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={facing(p.x, p.z)}>
+      <mesh position={[0, h / 2, 0]} material={mats.walnut}>
+        <boxGeometry args={[w, h, d]} />
+      </mesh>
+      <mesh position={[0, h + 0.006, 0]} material={mats.brass}>
+        <boxGeometry args={[w + 0.02, 0.012, d + 0.02]} />
+      </mesh>
+      <group position-y={h + 0.012}>
+        <primitive object={model} />
+      </group>
+    </group>
+  )
+}
+
 const FILES = [RUG.file, ...SKINS]
 
 function Pieces() {
@@ -180,6 +229,7 @@ function Pieces() {
       {PLINTHS.map((at, i) => (
         <Plinth key={i} at={at} skins={skins.slice(i * 2, i * 2 + 2)} mats={mats} />
       ))}
+      <ChromeDuck mats={mats} />
     </group>
   )
 }

@@ -33,6 +33,8 @@ export const PLINTHS = [
   { deg: 223.8, r: 11.3 },
   { deg: 239.2, r: 11.3 },
 ]
+/** The chrome duck with champagne bottles (public/station/hf/duck.glb, from Markus's photo) on a walnut plinth, centred on the back wall's east stretch, which is otherwise left blank. */
+export const DUCK = { deg: 325, r: 13.2 }
 export const standAt = (p: { deg: number; r: number }) => {
   const a = (p.deg * Math.PI) / 180
   return { x: p.r * Math.cos(a), z: -p.r * Math.sin(a) }

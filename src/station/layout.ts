@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { LinkModel } from './model'
-import { COUCH, PLINTHS, standAt } from './artplan'
+import { COUCH, DUCK, PLINTHS, standAt } from './artplan'
 
 /**
  * Where everything in the station lives. Positions are fixed so the room is
@@ -362,6 +362,8 @@ export const OBSTACLES: [number, number, number][] = [
   // The gallery's gorilla couch and the two Bearbrick plinths beside it (decor.tsx).
   ...[COUCH].map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 1.05] }),
   ...PLINTHS.map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 0.32] }),
+  // The chrome duck's plinth on the east stretch of the back wall (decor.tsx).
+  ...[DUCK].map((c): [number, number, number] => { const p = standAt(c); return [p.x, p.z, 0.55] }),
   // The six drone docks in the floor behind the build bay (drones.tsx DOCK_R, DOCK_DEG).
   ...[-27, -16, -5, 5, 16, 27].map((d): [number, number, number] => [7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180), 0.45]),
 ]
