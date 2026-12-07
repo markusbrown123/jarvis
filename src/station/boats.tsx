@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useHub } from '../hub/client'
 import { HOUSE } from './layout'
 import { SKY } from './sky'
-import { WAKES } from './wakes'
+import { seaRough, swellAt, WAKES } from './wakes'
 
 /**
  * Life on the water below the house: a motor yacht and two sailboats
@@ -17,6 +17,8 @@ import { WAKES } from './wakes'
  * longer and wider the faster it goes. After dark they show navigation
  * lights — red to port, green to starboard, white on the mast — and the
  * yacht's cabins glow; the sea carries those lights' reflections too.
+ * Every hull rides the sea's swell (wakes.ts): it heaves, pitches and rolls
+ * with the waves under it, the small boats most.
  */
 
 type Kind = 'yacht' | 'sail' | 'speed' | 'jetski' | 'ship'
@@ -210,14 +212,30 @@ export function Boats() {
     m.glass.emissiveIntensity = dusk * 1.6
     lightMat.opacity = dusk
     const pos = lightGeo.attributes.position as THREE.BufferAttribute
+    const rough = seaRough(SKY.uWind.value.length(), SKY.uRain.value)
     let li = 0
     boats.forEach((b, i) => {
       const g = groups.current[i]
       const p = where(b.r, t, tmp.p)
       const D = DIMS[b.r.kind]
       if (g) {
-        g.position.set(p.x, HOUSE.sea + Math.sin(t * 0.9 + i) * 0.12 * (b.r.kind === 'ship' ? 0.3 : 1), p.z)
-        g.rotation.set(Math.sin(t * 0.7 + i * 2) * (b.r.kind === 'sail' ? 0.02 : 0.03) + (b.r.kind === 'sail' ? 0.14 : 0), -p.heading, Math.sin(t * 0.8 + i) * 0.02 + (b.r.kind === 'jetski' || b.r.kind === 'speed' ? 0.05 : 0), 'YXZ')
+        // Ride the swell: height under the hull, and its slope fore and aft and side to side.
+        const fx = Math.cos(p.heading)
+        const fz = Math.sin(p.heading)
+        const big = b.r.kind === 'ship' ? 0.3 : b.r.kind === 'yacht' ? 0.6 : 1
+        const draft = D.f * 0.35
+        const h = (u: number, v: number) => swellAt(p.x + fx * u - fz * v, p.z + fz * u + fx * v, t, rough)
+        const heave = Math.max(-draft * 0.6, Math.min(draft * 0.45, h(0, 0) * 0.3 * big))
+        const pitch = Math.atan2(h(D.L / 2, 0) - h(-D.L / 2, 0), D.L) * (1.4 + big)
+        const roll = Math.atan2(h(0, -D.B / 2) - h(0, D.B / 2), D.B) * (1.4 + big)
+        const chop = b.r.kind === 'ship' ? 0.3 : 1
+        g.position.set(p.x, HOUSE.sea + heave + Math.sin(t * 1.3 + i) * 0.09 * chop, p.z)
+        g.rotation.set(
+          roll + Math.sin(t * 0.8 + i * 2) * 0.035 * chop + (b.r.kind === 'sail' ? 0.14 : 0),
+          -p.heading,
+          pitch + Math.sin(t * 0.95 + i) * 0.025 * chop + (b.r.kind === 'jetski' || b.r.kind === 'speed' ? 0.05 : 0),
+          'YXZ',
+        )
         g.updateMatrixWorld()
         for (const l of b.lights) {
           tmp.v.set(...l.at).applyMatrix4(g.matrixWorld)

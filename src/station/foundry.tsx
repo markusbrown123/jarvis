@@ -32,7 +32,7 @@ import type { JobNode, StationModel } from './model'
 
 const TABLE_H = 0.85
 const TOP = TABLE_H + 0.02
-const FLOOR = 0.13
+const FLOOR = 0.05
 const W = 0.3
 const SPACING = 0.52
 // Nine plots, the middle first, then the sides, then the corners.
@@ -48,7 +48,7 @@ const PLOTS: [number, number][] = [
   [1, -1],
 ].map(([x, z]) => [x * SPACING, z * SPACING])
 const MAST: [number, number] = [0.9, -0.58]
-const MAST_H = 2.2
+const MAST_H = 0.8
 
 type Role = 'running' | 'waiting' | 'queued' | 'done' | 'failed'
 type Plot = { j: JobNode; role: Role; x: number; z: number }
@@ -234,8 +234,8 @@ function Crane({ target }: { target: { x: number; z: number; y: number } | null 
     const L = 1.95
     seg([-0.6, 0, -0.03], [L, 0, -0.03])
     seg([-0.6, 0, 0.03], [L, 0, 0.03])
-    seg([-0.1, 0.25, 0], [L, 0.03, 0])
-    seg([-0.1, 0.25, 0], [-0.6, 0.02, 0])
+    seg([-0.1, 0.12, 0], [L, 0.03, 0])
+    seg([-0.1, 0.12, 0], [-0.6, 0.02, 0])
     for (let x = -0.6; x < L; x += 0.15) seg([x, 0, -0.03], [x + 0.15, 0, 0.03])
     return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
   }, [])
@@ -249,7 +249,7 @@ function Crane({ target }: { target: { x: number; z: number; y: number } | null 
     const k = Math.min(1, dt * 1.2)
     // Point the jib at the build (or rest, swinging gently).
     const goal = target
-      ? { yaw: Math.atan2(-(target.z - MAST[1]), target.x - MAST[0]), reach: Math.hypot(target.x - MAST[0], target.z - MAST[1]), drop: MAST_H - target.y - 0.15 }
+      ? { yaw: Math.atan2(-(target.z - MAST[1]), target.x - MAST[0]), reach: Math.hypot(target.x - MAST[0], target.z - MAST[1]), drop: MAST_H - (target.y - TOP) - 0.15 }
       : { yaw: 2.4 + Math.sin(t * 0.15) * 0.3, reach: 0.9, drop: 0.6 }
     let dy = goal.yaw - s.yaw
     dy = Math.atan2(Math.sin(dy), Math.cos(dy))

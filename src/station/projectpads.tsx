@@ -41,8 +41,9 @@ function openProject(id: ProjectPadId) {
 }
 
 const TOP = 0.18
-const MAX_H = 1.7
-const STEP = 0.22
+const MAX_H = 0.6
+const STEP = 0.14
+const BEAM = 0.4
 const amber = new THREE.Color(STATUS.warn)
 
 /** A line drawing for each project, for the emblem over its build. */
@@ -169,7 +170,7 @@ function Wing({ pad }: { pad: ProjectPad }) {
     }
     if (beamRef.current) beamRef.current.visible = Boolean(live) && !finished
     if (iconRef.current) {
-      iconRef.current.position.y = TOP + 0.05 + n * step + 0.38 + Math.sin(t * 1.3) * 0.04
+      iconRef.current.position.y = TOP + 0.05 + n * step + 0.22 + Math.sin(t * 1.3) * 0.04
       mats.icon.opacity = finished ? 1 : done > 0 ? 0.85 : 0.4
     }
   })
@@ -211,11 +212,11 @@ function Wing({ pad }: { pad: ProjectPad }) {
       <mesh ref={scanRef} rotation-x={Math.PI / 2} material={mats.scan} visible={false}>
         <torusGeometry args={[1, 0.012, 6, 48]} />
       </mesh>
-      {/* While he's on it, a beam comes down from the ceiling onto the level being built. */}
-      <mesh ref={beamRef} position-y={(top + 4.4) / 2} material={mats.scan} visible={false}>
-        <cylinderGeometry args={[0.018, 0.018, 4.4 - top, 6, 1, true]} />
+      {/* While he's on it, a short beam comes down onto the level being built (kept low so it stays out of the view through the glass). */}
+      <mesh ref={beamRef} position-y={top + BEAM / 2} material={mats.scan} visible={false}>
+        <cylinderGeometry args={[0.018, 0.018, BEAM, 6, 1, true]} />
       </mesh>
-      <sprite ref={iconRef} material={mats.icon} scale={[0.42, 0.42, 1]} />
+      <sprite ref={iconRef} material={mats.icon} scale={[0.3, 0.3, 1]} />
     </group>
   )
 }
