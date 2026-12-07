@@ -227,3 +227,34 @@ test('stage copies Kling clips over drafts and rewrites the disclosure note', ()
   const after = JSON.parse(readF(join(d, 'tours.json'), 'utf8')).tours[0]
   assert.match(after.disclosure.note, new RegExp(`1 of ${clips.length} video transitions are Kling`))
 })
+
+import { chainPlan, draftNote } from '../tools/walk-lib.mjs'
+
+test('chainPlan chains each room\'s forward link, cuts between chains, and names clips by the start still\'s position', () => {
+  const n = (id, forward, extra = {}) => ({ id, name: id.toUpperCase(), image: `media/x/${id}.jpg`, links: forward ? { forward, left: 'z' } : { left: 'z' }, ...extra })
+  const tour = { id: 'x', nodes: [n('a', 'b'), n('b', 'c'), n('c'), n('d', 'e'), n('e'), n('z')] }
+  const { shots, clips } = chainPlan(tour)
+  assert.deepEqual(shots.map((s) => s.file), ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg'])
+  assert.deepEqual(shots.map((s) => !!s.cut_before), [false, false, false, true, false])
+  assert.deepEqual(clips, { 'a>b': 'media/x/t-01.mp4', 'b>c': 'media/x/t-02.mp4', 'd>e': 'media/x/t-04.mp4' })
+})
+
+test('chainPlan ends a chain at a room another chain already reached, and ignores lone rooms', () => {
+  const n = (id, forward) => ({ id, name: id, image: `media/x/${id}.jpg`, links: forward ? { forward } : {} })
+  const { shots, clips } = chainPlan({ id: 'x', nodes: [n('a', 'c'), n('b', 'c'), n('c'), n('lone')] })
+  assert.deepEqual(shots.map((s) => s.file), ['a.jpg', 'c.jpg', 'b.jpg', 'c.jpg'])
+  assert.deepEqual(Object.keys(clips), ['a>c', 'b>c'])
+})
+
+test('draftNote swaps "no transition clips" for the draft sentence only when drafts exist', () => {
+  const note = 'Built from photos. No transition clips yet, so rooms change with a plain cut.'
+  assert.match(draftNote(note, 10), /free draft crossfades, not Kling clips/)
+  assert.equal(draftNote(note, 0), note)
+  assert.equal(draftNote('Something else.', 5), 'Something else.')
+})
+
+test('clipSource uses the free crossfade control when there is no Kling clip and no inbox draft', () => {
+  const has = (l) => (p) => l.includes(p)
+  assert.deepEqual(clipSource('01', { kling: '/k', control: '/c', work: '/w' }, has(['/c/t-01.mp4'])), { from: '/c/t-01.mp4', kind: 'draft' })
+  assert.equal(clipSource('01', { kling: '/k', control: '/c', work: '/w' }, has(['/k/t-01.mp4', '/c/t-01.mp4'])).kind, 'kling')
+})

@@ -1,0 +1,17 @@
+{
+  "id": "pl_example_realty",
+  "name": "Harborline Realty",
+  "trade": "other",
+  "noun": "real estate agency",
+  "telephone": "+12015550142",
+  "url": "https://harborline-realty.example",
+  "email": "hello@harborline-realty.example",
+  "areaServed": ["Hoboken", "Jersey City"],
+  "address": { "addressLocality": "Hoboken", "addressRegion": "NJ" },
+  "about": "Fictional agency for testing the ship tool: new-build and resale homes on the Hudson waterfront.",
+  "services": [
+    { "name": "Buying a home", "description": "Guided tours of new-build and resale homes." },
+    { "name": "Selling a home", "description": "Photography, a walkthrough tour and a private-viewing page." }
+  ],
+  "hoursText": ["Monday: 9:00 AM – 6:00 PM", "Sunday: Closed"]
+}

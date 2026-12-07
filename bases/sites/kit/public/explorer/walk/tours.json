@@ -18,7 +18,7 @@
       },
       "disclosure": {
         "label": "Internal practice sample",
-        "note": "Built from the listing's own photos to test the walk. The photos belong to the listing's agent and photographer, so this is not published and not for outreach. The route follows the photo order; there was no floor plan, so it is indicative, not the real layout. The video transitions are free draft crossfades, not Kling clips."
+        "note": "Built from the listing's own photos to test the walk. The photos belong to the listing's agent and photographer, so this is not published and not for outreach. The route follows the photo order; there was no floor plan, so it is indicative, not the real layout. The video transitions are Kling start/end-frame clips (Higgsfield)."
       },
       "levels": [
         {
@@ -221,7 +221,7 @@
       },
       "disclosure": {
         "label": "Internal practice sample",
-        "note": "Built from the listing's own 17 photos to test the walk. The photos belong to the listing agent (Douglas Elliman marks are visible) and the photographer, so this is not published and not for outreach. Levels follow the listing's floor plan; the links between rooms are indicative, not the real route. No transition clips yet, so rooms change with a plain cut."
+        "note": "Built from the listing's own 17 photos to test the walk. The photos belong to the listing agent (Douglas Elliman marks are visible) and the photographer, so this is not published and not for outreach. Levels follow the listing's floor plan; the links between rooms are indicative, not the real route. The video transitions are free draft crossfades, not Kling clips."
       },
       "levels": [
         {
@@ -491,7 +491,18 @@
           "links": {}
         }
       ],
-      "clips": {}
+      "clips": {
+        "exterior>dining": "media/furman-st/t-01.mp4",
+        "dining>kitchen": "media/furman-st/t-02.mp4",
+        "kitchen>kitchen-living": "media/furman-st/t-03.mp4",
+        "kitchen-living>terrace": "media/furman-st/t-04.mp4",
+        "living>primary": "media/furman-st/t-06.mp4",
+        "primary>primary-bath": "media/furman-st/t-07.mp4",
+        "primary-bath>tub": "media/furman-st/t-08.mp4",
+        "bedroom>bath": "media/furman-st/t-10.mp4",
+        "gym>gym-2": "media/furman-st/t-12.mp4",
+        "gym-2>playroom": "media/furman-st/t-13.mp4"
+      }
     }
   ]
 }

@@ -4,6 +4,7 @@
 //   node tools/walk.mjs check [--data public/explorer/walk/tours.json]   validate every tour and report which images and clips are on disk
 //   node tools/walk.mjs stage [--inbox ~/RealEstate/Inbox]               copy each tour's photos and transition clips into walk/media/ (Kling clips win over the free drafts)
 //   node tools/walk.mjs status                                           free: photos and Kling clips on disk per tour, and the exact paid command (never run)
+//   node tools/walk.mjs plan <tour id> [--inbox ...]                     free: write the Kling pair list for a tour (each room's forward link, chained), set the tour's clip keys, print the free quote and the paid command
 //   node tools/walk.mjs scaffold <tour id> [--inbox ...]                 rebuild a placeholder tour from the photos that arrived in its inbox folder (rooms still to be named)
 //
 // The photos and clips of a real listing stay out of git: walk/media/ is ignored, so a clone shows a "photos not on this machine" card.
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { validateTour } from '../public/explorer/walk/nav.mjs'
 import { indexProperty } from '../public/explorer/model.mjs'
 import { unitTour, walkable } from '../public/explorer/walk/tower.mjs'
-import { clipSource, klingNote, scaffoldTour } from './walk-lib.mjs'
+import { chainPlan, clipSource, draftNote, klingNote, scaffoldTour } from './walk-lib.mjs'
 
 const KIT = fileURLToPath(new URL('..', import.meta.url))
 const argv = process.argv.slice(2)
@@ -78,7 +79,8 @@ function stage() {
     const used = { kling: 0, draft: 0 }
     for (const rel of Object.values(t.clips ?? {})) {
       const num = rel.match(/t-(\d+)\.mp4$/)?.[1]
-      const c = clipSource(num, { kling, work }, existsSync)
+      const control = join(REALESTATE, 'out', t.source.listing ?? t.id, 'transitions/crossfade-control')
+      const c = clipSource(num, { kling, work, control }, existsSync)
       if (!c) console.log(`  no clip for ${rel}`)
       else {
         copy(c.from, rel)
@@ -88,6 +90,13 @@ function stage() {
     const total = Object.keys(t.clips ?? {}).length
     if (t.disclosure && used.kling) {
       const note = klingNote(t.disclosure.note ?? '', used.kling, total)
+      if (note !== t.disclosure.note) {
+        t.disclosure.note = note
+        changed = true
+      }
+    }
+    if (t.disclosure && !used.kling) {
+      const note = draftNote(t.disclosure.note ?? '', used.draft)
       if (note !== t.disclosure.note) {
         t.disclosure.note = note
         changed = true
@@ -130,11 +139,31 @@ function scaffold() {
   console.log(`${id}: ${next.nodes.length} rooms from ${src}. Now: node tools/walk.mjs stage, then look at each photo and fill in each room's name, alt text and blurb (the check warns until needsNaming is removed).`)
 }
 
+// Free: pairs for transitions.py from the tour's own forward links, so the clip names match the tour's clip keys.
+function plan() {
+  const id = argv.filter((a) => !a.startsWith('--'))[1]
+  const t = tours.find((x) => x.id === id)
+  if (!t) return console.log(`no tour "${id}" in ${dataPath}`) || process.exit(2)
+  const src = join(inbox, t.source?.inbox ?? id)
+  if (!existsSync(src)) return console.log(`${id}: no folder at ${src}`) || process.exit(2)
+  const { shots, clips } = chainPlan(t)
+  const listing = join(src, 'walkthrough/kling-listing.json')
+  mkdirSync(dirname(listing), { recursive: true })
+  writeFileSync(listing, JSON.stringify({ listing_id: t.source?.listing ?? t.id, address_line: t.id, target_duration_s: 5 * Object.keys(clips).length, shots }, null, 2) + '\n')
+  t.clips = clips
+  writeFileSync(dataPath, JSON.stringify(file, null, 2) + '\n')
+  console.log(`${id}: ${shots.length} stills, ${Object.keys(clips).length} transitions -> ${listing}`)
+  console.log(`  free quote:   cd ${REALESTATE} && python3 transitions.py plan --listing ${listing} --photos ${src}`)
+  console.log(`  free drafts:  cd ${REALESTATE} && python3 transitions.py control --listing ${listing} --photos ${src}   (then: node tools/walk.mjs stage)`)
+  console.log(`  paid, needs Markus's yes and a cap (never run from here): cd ${REALESTATE} && python3 transitions.py run --listing ${listing} --photos ${src} --max-credits <cap> --go`)
+}
+
 if (cmd === 'check') check()
+else if (cmd === 'plan') plan()
 else if (cmd === 'scaffold') scaffold()
 else if (cmd === 'stage') stage()
 else if (cmd === 'status') status()
 else {
-  console.log('usage: node tools/walk.mjs check|stage|status|scaffold <tour id>')
+  console.log('usage: node tools/walk.mjs check|stage|status|plan|scaffold <tour id>')
   process.exit(2)
 }

@@ -153,8 +153,9 @@ Rights: the Ridge Rd photos belong to the listing's agent and photographer, so t
 labels itself an internal practice sample, and it is not deployed. A fresh clone shows a "photos not on this machine" card until `stage` is run.
 
 What is honest and what is not: the Ridge Rd route follows the photo order and there was no floor plan, so it is indicative, not the
-real layout. The video transitions are the free crossfade drafts from `bases/realestate` (the paid Kling start/end-frame clips do not
-exist yet); when they do, they are dropped in at the same `clips` paths and nothing else changes. No paid call is made by anything here.
+real layout. The Ridge Rd video transitions are now the real Kling start/end-frame clips (8 of 8, staged 2026-12-06; the run was Markus's, capped
+at $4, $2.45 billed for the 8), and the Furman St ones are free crossfade drafts until its Kling run is approved. No paid call is made
+by anything in this kit.
 
 **The tower leads into the walk (floor, residence, room, then walk).** In the Calder explorer, the floor plan's panel has
 Walk this residence, and each room view has one too (it opens the walk standing in that very room). The walk page builds the
@@ -173,6 +174,16 @@ Video transitions for a residence go in `property.json` as `"walk": {"clips": {"
   (free) shows, per tour, the photos and Kling clips on disk and prints the exact paid command. Ridge Rd: the listing json is
   `~/RealEstate/Inbox/ridge-rd/walkthrough/listing.json`, listing id `ridge-rd` so clips land where `stage` looks; `transitions.py plan`
   quotes 10 transitions, 62.5 credits, about $3.06 (inside his $4 cap), though the tour only uses 8 of them (no t-06, t-07).
+  All 8 the tour uses (t-01 to t-05, t-08 to t-10) came back from the run Markus approved and are staged; the disclosure note now says
+  "The video transitions are Kling start/end-frame clips (Higgsfield)". Frames looked at: continuous camera moves (porch to door to
+  hall; hall past the stair into the next room), not zooms. Their QC flags some clips as ending off-photo (SSIM 0.7 to 0.9), which is
+  the model's own drift at the end frame; judged by eye, they land on the right room.
+- Furman St clips: its tour is a graph of rooms, not a photo sequence, so `node tools/walk.mjs plan furman-st` chains each room's
+  `forward` link (the continuous walk; left, right and up stay cuts) into a clean `kling-listing.json` beside the photos, sets the
+  tour's `clips` to the exact `t-NN.mp4` names `transitions.py` will write, and prints three commands: the free quote, the free
+  crossfade drafts and the paid run. Quote (free, from the Higgsfield CLI): 10 transitions, 62.5 credits, about $3.06. The free
+  crossfade drafts are made (`transitions.py control`, into `out/furman-st/transitions/crossfade-control/`), staged, and the note now
+  says so; the paid run needs Markus's yes and a cap (it is the same price as Ridge Rd's).
 - Furman St photos: put them in `~/RealEstate/Inbox/furman-st/`, run `node tools/walk.mjs scaffold furman-st` (one room per photo,
   in file order, replaces the drawn placeholders) then `stage`; look at each photo and write its name, alt text and blurb; the
   check warns until the `needsNaming` flags are gone. The folder is empty today, and Zillow blocks the download, so this needs his

@@ -84,7 +84,13 @@ await page.click('[data-tour="furman-st"]'); await page.waitForTimeout(1500)
 ok((await room()) === 'Building entrance', 'the Furman tab opens at the building entrance')
 ok(!(await page.isVisible('.badge')), 'real Furman photos carry no placeholder badge')
 await page.screenshot({ path: join(OUT, '05-furman.png') })
-const fur = [['w', 'Dining area and stair'], ['w', 'Kitchen'], ['w', 'Kitchen and living area'], ['w', 'Terrace'], ['s', 'Kitchen and living area'], ['s', 'Kitchen'], ['s', 'Dining area and stair'], ['a', 'Living room'], ['w', 'Primary bedroom'], ['w', 'Primary bathroom'], ['w', 'Soaking tub and shower'], ['s', 'Primary bathroom'], ['s', 'Primary bedroom'], ['s', 'Living room'], ['d', 'Sitting room'], ['a', 'Living room'], ['a', 'Bedroom'], ['w', 'Bathroom']]
+await page.keyboard.press('v'); await page.keyboard.press('w'); await page.waitForTimeout(700)
+const fclip = await page.evaluate(() => ({ show: document.querySelector('.clip').classList.contains('show'), t: document.querySelector('.clip').currentTime, src: document.querySelector('.clip').currentSrc }))
+ok(fclip.show && fclip.t > 0.3 && fclip.src.includes('furman-st/t-01.mp4'), 'Furman: the entrance-to-dining transition clip plays')
+await page.waitForTimeout(5200)
+await page.keyboard.press('v'); await settle()
+ok((await room()) === 'Dining area and stair', 'Furman: the clip lands on the dining area')
+const fur = [['w', 'Kitchen'], ['w', 'Kitchen and living area'], ['w', 'Terrace'], ['s', 'Kitchen and living area'], ['s', 'Kitchen'], ['s', 'Dining area and stair'], ['a', 'Living room'], ['w', 'Primary bedroom'], ['w', 'Primary bathroom'], ['w', 'Soaking tub and shower'], ['s', 'Primary bathroom'], ['s', 'Primary bedroom'], ['s', 'Living room'], ['d', 'Sitting room'], ['a', 'Living room'], ['a', 'Bedroom'], ['w', 'Bathroom']]
 for (const [k, want] of fur) {
   await page.keyboard.press(k); await settle()
   ok((await room()) === want, `Furman: ${k} -> ${want}`)

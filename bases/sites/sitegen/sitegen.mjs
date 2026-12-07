@@ -182,7 +182,9 @@ ${schema(m)}
 </head>`
 }
 
-const links = (path) => NAV.map(([href, label]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')
+// The property tour (a built site's /tour/ folder) is one more link when the site has one.
+const navFor = (m) => (m.tour ? [...NAV.slice(0, -1), [m.tour.href, m.tour.label], NAV.at(-1)] : NAV)
+const links = (m, path) => navFor(m).map(([href, label]) => `<li><a href="${esc(href)}"${href === path ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('')
 
 const darkHeader = (m) => ['field', 'poster'].includes(m.look.hero)
 
@@ -195,8 +197,8 @@ ${m.preview ? `<div class="preview-bar" role="note">Preview made by Automaton fo
   <div class="wrap top-in">
     <a class="brand" href="/"><span class="mark" aria-hidden="true">${mark}</span><span class="brand-name">${esc(m.name)}</span></a>
     <nav aria-label="Main">
-      <ul class="nav-wide">${links(path)}</ul>
-      <details class="menu"><summary>Menu</summary><ul>${links(path)}</ul></details>
+      <ul class="nav-wide">${links(m, path)}</ul>
+      <details class="menu"><summary>Menu</summary><ul>${links(m, path)}</ul></details>
     </nav>
     <a class="btn btn-call top-call" href="tel:${esc(m.tel)}">Call ${esc(m.phone)}</a>
   </div>
@@ -214,7 +216,7 @@ function footer(m) {
       <a href="tel:${esc(m.tel)}">${esc(m.phone)}</a>${m.email ? `<br><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}${m.license ? `<br>${esc(m.license)}` : ''}
     </address>
     <ul class="foot-links">
-      ${NAV.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}
+      ${navFor(m).map(([href, label]) => `<li><a href="${esc(href)}">${esc(label)}</a></li>`).join('')}
       <li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/accessibility/">Accessibility</a></li>
     </ul>
   </div>
@@ -390,12 +392,22 @@ ${footer(m)}`
 
 // ---------------------------------------------------------------- files
 
+const SECURITY = `  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin`
+// The pages the generator writes, so a tour folder can have its own policy (Netlify combines every matching rule,
+// and two policies would both apply, so the strict one is listed per path instead of as /*).
+const SITE_PATHS = ['/', '/index.html', '/services/*', '/about/*', '/contact/*', '/privacy/*', '/terms/*', '/accessibility/*', '/404.html', '/assets/*', '/favicon.svg', '/robots.txt', '/sitemap.xml']
+
 function headers(m, kit) {
   const kitOrigin = kit && !m.preview ? new URL(kit.url).origin : ''
-  const csp = [
+  const csp = (style) => [
     "default-src 'self'",
     "img-src 'self' data:",
-    "style-src 'self'",
+    `style-src ${style}`,
     `script-src 'self'${kitOrigin && kit.features?.assistant ? ' ' + kitOrigin : ''}`,
     `connect-src 'self'${kitOrigin ? ' ' + kitOrigin : ''}`,
     "form-action 'self'",
@@ -404,15 +416,22 @@ function headers(m, kit) {
     "object-src 'none'",
     'upgrade-insecure-requests',
   ].join('; ')
-  return `/*
-  Content-Security-Policy: ${csp}
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  Cross-Origin-Opener-Policy: same-origin
-${m.preview ? '  X-Robots-Tag: noindex, nofollow\n' : ''}
+  const robots = m.preview ? '  X-Robots-Tag: noindex, nofollow\n' : ''
+  if (!m.tour)
+    return `/*
+  Content-Security-Policy: ${csp("'self'")}
+${SECURITY}
+${robots}
+/assets/*
+  Cache-Control: public, max-age=604800
+`
+  // The tour's pages set a few positions with inline style attributes, so that folder alone allows them (styles only: no scripts, no other origins).
+  const strict = `  Content-Security-Policy: ${csp("'self'")}\n${SECURITY}\n${robots}`
+  return `${SITE_PATHS.map((p) => `${p}\n${strict}`).join('\n')}
+${m.tour.href}*
+  Content-Security-Policy: ${csp("'self' 'unsafe-inline'")}
+${SECURITY}
+${robots}
 /assets/*
   Cache-Control: public, max-age=604800
 `
@@ -596,7 +615,7 @@ export function kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl, 
   return { build: kit, admin }
 }
 
-export function build(business, { mode = 'preview', outDir, kit: kitIn = null, now = new Date() } = {}) {
+export function build(business, { mode = 'preview', outDir, kit: kitIn = null, tour = null, now = new Date() } = {}) {
   if (!outDir) throw new Error('outDir is required')
   const kit = kitOption(kitIn)
   if (mode === 'live') {
@@ -604,7 +623,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, n
     if (missing.length) throw new Error(`not ready to build live; still needed: ${missing.join(', ')}`)
     if (!kit?.url || !kit?.site) throw new Error('a live site needs its kit (url and site id) for the form')
   }
-  const m = { ...model(business, mode, now), kit: mode === 'live' ? kit : null }
+  const m = { ...model(business, mode, now), kit: mode === 'live' ? kit : null, tour: tour ? { href: tour.href ?? '/tour/', label: tour.label ?? 'Tour' } : null }
   const files = {
     'index.html': home(m),
     'services/index.html': servicesPage(m),
@@ -621,7 +640,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, n
     'robots.txt': m.preview ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`,
   }
   if (!m.preview) {
-    const pages = ['', 'services/', 'about/', 'contact/', 'privacy/', 'terms/', 'accessibility/']
+    const pages = ['', 'services/', 'about/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
     files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${esc(m.base + p)}</loc><lastmod>${m.date}</lastmod></url>`).join('\n')}\n</urlset>\n`
   }
   for (const [rel, body] of Object.entries(files)) {
