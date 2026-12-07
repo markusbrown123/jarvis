@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { useHub } from '../hub/client'
 import { HOUSE } from './layout'
 import { SKY } from './sky'
-import { seaRough, swellAt, WAKES } from './wakes'
+import { coastMaterial } from './coastland'
+import { seaRough, swellAt, TRAIL, TRAIL_AGES, WAKES } from './wakes'
 
 /**
  * Life on the water below the house: a motor yacht and two sailboats
@@ -27,14 +28,17 @@ import { seaRough, swellAt, WAKES } from './wakes'
 type Kind = 'yacht' | 'sail' | 'speed' | 'jetski' | 'ship'
 type Route = { kind: Kind; cx: number; cz: number; rx: number; rz: number; speed: number; phase: number; weave?: number; color?: string; dayOnly?: boolean }
 
+// Most of the traffic is well offshore, past the bay's mouth (coastland.ts
+// BAY), where it reads small against the far headland; only the jet skis and
+// one speedboat come in close. Every route stays clear of the shore.
 const ROUTES: Route[] = [
-  { kind: 'yacht', cx: -40, cz: -720, rx: 470, rz: 170, speed: 7, phase: 0.6 },
-  { kind: 'sail', cx: 260, cz: -460, rx: 270, rz: 120, speed: 3.4, phase: 2.2 },
-  { kind: 'sail', cx: -300, cz: -1050, rx: 300, rz: 150, speed: 4, phase: 4.1 },
-  { kind: 'speed', cx: 60, cz: -330, rx: 330, rz: 95, speed: 14, phase: 1.3, color: '#1d3b6e' },
+  { kind: 'yacht', cx: -60, cz: -1240, rx: 560, rz: 160, speed: 6, phase: 0.6 },
+  { kind: 'sail', cx: 300, cz: -1020, rx: 300, rz: 110, speed: 3.2, phase: 2.2 },
+  { kind: 'sail', cx: -380, cz: -1480, rx: 340, rz: 140, speed: 3.8, phase: 4.1 },
+  { kind: 'speed', cx: 40, cz: -560, rx: 300, rz: 110, speed: 13, phase: 1.3, color: '#1d3b6e' },
   { kind: 'jetski', cx: -50, cz: -175, rx: 140, rz: 55, speed: 13, phase: 0.2, weave: 12, color: '#f2c230', dayOnly: true },
   { kind: 'jetski', cx: 95, cz: -240, rx: 115, rz: 70, speed: 15.5, phase: 3.0, weave: 9, color: '#2e7fd8', dayOnly: true },
-  { kind: 'ship', cx: 0, cz: -1950, rx: 1500, rz: 40, speed: 8, phase: 2.5 },
+  { kind: 'ship', cx: 0, cz: -2020, rx: 1500, rz: 40, speed: 7, phase: 2.5 },
 ]
 
 const DIMS: Record<Kind, { L: number; B: number; f: number }> = {
@@ -78,14 +82,15 @@ type Light = { at: [number, number, number]; color: string }
 function useMats() {
   return useMemo(
     () => ({
-      white: new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.32, metalness: 0.05 }),
-      glass: new THREE.MeshStandardMaterial({ color: '#0b1118', roughness: 0.08, metalness: 0.6, emissive: new THREE.Color('#ffb466'), emissiveIntensity: 0 }),
-      dark: new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.6 }),
-      teak: new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 0.7 }),
-      sailcloth: new THREE.MeshStandardMaterial({ color: '#f4f2ea', roughness: 0.75, side: THREE.DoubleSide }),
-      mast: new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.3, metalness: 0.8 }),
-      rust: new THREE.MeshStandardMaterial({ color: '#4a1e18', roughness: 0.7 }),
-      boxes: ['#9c2f25', '#1f4f7a', '#2f6b3f', '#b8862b', '#5b5f66'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })),
+      // Hazed with distance exactly like the far rocks (coastland.ts coastMaterial), and a little muted.
+      white: coastMaterial(new THREE.MeshStandardMaterial({ color: '#d9dcdf', roughness: 0.38, metalness: 0.05 })),
+      glass: coastMaterial(new THREE.MeshStandardMaterial({ color: '#0b1118', roughness: 0.08, metalness: 0.6, emissive: new THREE.Color('#ffb466'), emissiveIntensity: 0 })),
+      dark: coastMaterial(new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.6 })),
+      teak: coastMaterial(new THREE.MeshStandardMaterial({ color: '#7a5f44', roughness: 0.7 })),
+      sailcloth: coastMaterial(new THREE.MeshStandardMaterial({ color: '#e4e2da', roughness: 0.8, side: THREE.DoubleSide })),
+      mast: coastMaterial(new THREE.MeshStandardMaterial({ color: '#b9bec6', roughness: 0.35, metalness: 0.7 })),
+      rust: coastMaterial(new THREE.MeshStandardMaterial({ color: '#43221c', roughness: 0.75 })),
+      boxes: ['#843129', '#25496b', '#335e3e', '#9c7a35', '#585c62'].map((c) => coastMaterial(new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }))),
     }),
     [],
   )
@@ -93,7 +98,7 @@ function useMats() {
 
 function build(r: Route, m: ReturnType<typeof useMats>): { parts: Part[]; lights: Light[] } {
   const { L, B, f } = DIMS[r.kind]
-  const tint = r.color ? new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.35 }) : m.white
+  const tint = r.color ? coastMaterial(new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.35 })) : m.white
   switch (r.kind) {
     case 'yacht':
       return {
@@ -201,11 +206,11 @@ export function Boats() {
     const n = boats.reduce((a, b) => a + b.lights.length, 0)
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3))
-    g.setAttribute('color', new THREE.Float32BufferAttribute(boats.flatMap((b) => b.lights.flatMap((l) => new THREE.Color(l.color).multiplyScalar(2.2).toArray())), 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(boats.flatMap((b) => b.lights.flatMap((l) => new THREE.Color(l.color).multiplyScalar(1.1).toArray())), 3))
     return g
   }, [boats])
-  const lightMat = useMemo(() => new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }), [])
-  const tmp = useMemo(() => ({ p: { x: 0, z: 0, heading: 0 }, v: new THREE.Vector3() }), [])
+  const lightMat = useMemo(() => new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, opacity: 0 }), [])
+  const tmp = useMemo(() => ({ p: { x: 0, z: 0, heading: 0 }, v: new THREE.Vector3(), q: [0, 0] as [number, number] }), [])
 
   useFrame((st) => {
     const still = useHub.getState().prefs.reducedMotion
@@ -254,6 +259,28 @@ export function Boats() {
       }
       WAKES.uBoats.value[i].set(p.x, p.z, p.heading, still ? 0 : b.r.speed)
       WAKES.uBoatDim.value[i].set(D.L, D.B, b.r.kind === 'jetski' ? 1 : 0, away ? 0 : 1)
+      // The wake: where this hull actually was over the last seconds (its route is a function of time),
+      // so the water it churned stays put in the world and a turn leaves the old curve behind.
+      let behind = 0
+      let px = p.x
+      let pz = p.z
+      let cx = 0
+      let cz = 0
+      for (let j = 0; j < TRAIL; j++) {
+        const [x, z] = j === 0 ? [p.x, p.z] : at(b.r, t - TRAIL_AGES[j])
+        behind += Math.hypot(x - px, z - pz)
+        px = x
+        pz = z
+        cx += x / TRAIL
+        cz += z / TRAIL
+        WAKES.uTrail.value[i * TRAIL + j].set(x, z, behind, TRAIL_AGES[j])
+      }
+      let rad = 0
+      for (let j = 0; j < TRAIL; j++) {
+        const v = WAKES.uTrail.value[i * TRAIL + j]
+        rad = Math.max(rad, Math.hypot(v.x - cx, v.y - cz) + v.z * 0.354)
+      }
+      WAKES.uTrailBox.value[i].set(cx, cz, rad + D.B * 2 + 6, still || away ? 0 : 1)
     })
     pos.needsUpdate = true
   })
