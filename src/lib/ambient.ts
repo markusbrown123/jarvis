@@ -311,6 +311,29 @@ function horn(r: Rig) {
   }
 }
 
+/** Drops landing on the glass: short bright ticks, scheduled a second ahead, more of them in heavier rain. */
+function glassDrops(r: Rig, rain: number) {
+  const count = Math.round(6 + rain * 34)
+  const t0 = r.ctx.currentTime
+  for (let i = 0; i < count; i++) {
+    const at = t0 + Math.random() * 1.0
+    const o = r.ctx.createOscillator()
+    o.type = 'triangle'
+    o.frequency.value = rand(1800, 5200)
+    const g = gain(r.ctx, 0.0001)
+    const p = panner(r.ctx, rand(-0.9, 0.9))
+    const f = filter(r.ctx, 'highpass', 1400)
+    o.connect(f).connect(g).connect(p).connect(r.duck)
+    const peak = rand(0.04, 0.16) * (0.5 + rain)
+    const len = rand(0.012, 0.035)
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.linearRampToValueAtTime(peak, at + 0.002)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len)
+    o.start(at)
+    o.stop(at + len + 0.02)
+  }
+}
+
 /** The night view's lights, as the coast and the aircraft decide them. */
 function night(): number {
   return clamp((SKY.uExposure.value - 1.5) / 4)
@@ -327,6 +350,7 @@ function tick() {
   r.humGain.gain.setTargetAtTime(0.35 + 0.35 * dusk, t, 3)
   const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
   r.rainGain.gain.setTargetAtTime(rain * 1.0, t, 4) // rain louder (Markus, Dec 7)
+  if (rain > 0) glassDrops(r, rain) // rain against the glass (Markus, Dec 7)
   if (nextHorn === 0) nextHorn = t + rand(30, 90)
   if (t > nextHorn) {
     horn(r)
