@@ -10,6 +10,7 @@ import { Blob } from './floor'
 import { beatPulse } from './beatdrive'
 import { DeskScreens } from './monitors'
 import { cycleSeconds, getDeskRgb } from '../lib/deskrgb'
+import { LAMP } from '../lib/roomlight'
 
 /**
  * The centre console: a raised round platform with a wide C-shaped command
@@ -181,13 +182,14 @@ export function Console({ graphics }: { graphics: Graphics }) {
     }
     deskCol.copy(col)
     if (v.rgb > 0.001) deskCol.lerp(rgbTarget, v.rgb)
-    strip.color.copy(deskCol).multiplyScalar(1.5 + lift + v.hot * 1.2 + beat * 4)
+    // Markus's room light scales the desk's own level; the beat is added on top of it.
+    strip.color.copy(deskCol).multiplyScalar((1.5 + lift + v.hot * 1.2) * LAMP.desk + beat * 4)
     ring.color.copy(col).multiplyScalar(1.9 + lift + v.hot * 1.6 + beat * 6)
     glass.emissive.copy(deskCol)
     glass.emissiveIntensity = 0.04 + v.level * 0.1
     if (light.current) {
       light.current.color.copy(deskCol).lerp(BEAT_TINT, beat * 0.25)
-      light.current.intensity = DESK_BASE + v.level * 18 + (st.busy ? 4 : 0) + beat * 30
+      light.current.intensity = (DESK_BASE + v.level * 18 + (st.busy ? 4 : 0)) * LAMP.desk + beat * 30
     }
     // Needs input: the desk's two holo pads go amber and pulse.
     const model = useStation.getState().model

@@ -29,6 +29,7 @@ import { CleanTimer } from './cleantimer'
 import { useChatSize } from './chatsize'
 import { MusicButton } from '../ui/BeatDock'
 import { DeskRgbButton } from '../ui/DeskRgb'
+import { RoomLightButton } from '../ui/RoomLight'
 import { WisprFlow } from './wispr'
 import { ItemWheel } from './wheelhud'
 import './station.css'
@@ -201,6 +202,7 @@ function ModeControls({ children }: { children: ReactNode }) {
         </button>
         <MusicButton />
         <DeskRgbButton />
+        <RoomLightButton />
         {(
           [
             ['walk', 'Walk', 'Get up and walk the station, first person (Shift+F)'],

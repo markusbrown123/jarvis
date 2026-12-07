@@ -76,6 +76,7 @@ float houseLight(vec3 p, vec3 L) {
 }
 #ifdef ROOM_LIGHTMAP
 uniform vec3 roomWarm;
+uniform vec3 roomLamp;
 uniform vec3 roomJarvis;
 uniform vec3 roomSky;
 #endif
@@ -100,7 +101,7 @@ export function patchHouseLight() {
   C.lights_fragment_maps = C.lights_fragment_maps.replace(
     lm,
     `#ifdef ROOM_LIGHTMAP
-		vec3 lightMapIrradiance = ( lightMapTexel.r * roomWarm + lightMapTexel.g * roomJarvis + lightMapTexel.b * roomSky ) * lightMapIntensity;
+		vec3 lightMapIrradiance = ( lightMapTexel.r * roomWarm * roomLamp + lightMapTexel.g * roomJarvis + lightMapTexel.b * roomSky ) * lightMapIntensity;
 	#else
 		${lm}
 	#endif`,
@@ -110,6 +111,8 @@ export function patchHouseLight() {
 /** The colours the house's three kinds of baked light are shown in now. */
 export const ROOM = {
   roomWarm: { value: new THREE.Color(1, 0.74, 0.5) },
+  /** Markus's room light: the warm lights' level and temperature (lib/roomlight.ts). */
+  roomLamp: { value: new THREE.Color(1, 1, 1) },
   roomJarvis: { value: new THREE.Color('#7c8bff') },
   roomSky: { value: new THREE.Color(0.3, 0.4, 0.6) },
 }

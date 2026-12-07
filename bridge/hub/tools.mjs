@@ -401,6 +401,24 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         },
       ),
       tool(
+        'room_lights',
+        'The room\'s lights: the house\'s ceiling lights and the desk\'s light, like a Hue app. Use when Markus says "dim the lights to thirty percent" (level 30), "lights up" / "full brightness" (level 100), "lights off" (on false) / "lights on" (on true), "warmer" / "cooler" or "make it cosy" (warmth 0-100, 0 warmest, 100 coolest), "dimmer" / "brighter" with no number (adjust), "desk light to 50" (zone desk, level 50) or a scene: Bright, Relax, Evening, Night, Cinema ("movie mode" is Cinema). This is the room\'s light level only; the desk\'s colour is desk_rgb. Remembered across reloads.',
+        {
+          level: z.number().min(0).max(100).optional(),
+          on: z.boolean().optional(),
+          warmth: z.number().min(0).max(100).optional(),
+          scene: z.enum(['Bright', 'Relax', 'Evening', 'Night', 'Cinema']).optional(),
+          zone: z.enum(['ceiling', 'desk']).optional(),
+          adjust: z.enum(['dimmer', 'brighter', 'warmer', 'cooler']).optional(),
+        },
+        async ({ level, on, warmth, scene, zone, adjust }) => {
+          emit('roomlight', { level, on, warmth, scene, zone, adjust })
+          return ok(
+            scene ? `The room lights are on the ${scene} scene.` : on === false ? 'The room lights are off.' : level !== undefined ? `The ${zone ?? 'room'} lights are at ${Math.round(level)} percent.` : 'The room lights are adjusted.',
+          )
+        },
+      ),
+      tool(
         'job_list',
         'List background and project jobs with their state, stage and last update.',
         { include_finished: z.boolean().optional() },

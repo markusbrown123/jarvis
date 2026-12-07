@@ -8,9 +8,12 @@ import { reactorState } from './shared'
 import { useStation } from './stationStore'
 import { HOUSE } from './layout'
 import { ROOM, roomify } from './houselight'
+import { LAMP } from '../lib/roomlight'
 
 // The terrace's downlights, softer on its pale stone than indoors.
 const TERRACE_WARM = { value: new THREE.Color() }
+const ROOM_TINT = new THREE.Color()
+const LED_WARM = new THREE.Color('#ffc890')
 import { OUTDOOR } from './environment'
 import { landMaterial } from './coastland'
 import { sector, splitByPlace } from './split'
@@ -353,7 +356,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       cliff: Object.assign(landMaterial(), { side: THREE.DoubleSide }),
       frames: new THREE.MeshStandardMaterial({ color: '#0a0a0c', metalness: 0.85, roughness: 0.3 }),
       rail: outdoor(new THREE.MeshStandardMaterial({ color: '#c4c8cf', metalness: 1, roughness: 0.18 })),
-      led: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc890').multiplyScalar(2.4), toneMapped: false }),
+      led: new THREE.MeshBasicMaterial({ color: LED_WARM.clone().multiplyScalar(2.4), toneMapped: false }),
       halo: new THREE.MeshBasicMaterial({ color: '#7c8bff', toneMapped: false }),
       edge: new THREE.MeshBasicMaterial({ color: '#7c8bff', toneMapped: false }),
       glass: new THREE.ShaderMaterial({
@@ -380,6 +383,9 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
   useFrame(() => {
     const st = reactorState()
     TERRACE_WARM.value.copy(ROOM.roomWarm.value).multiplyScalar(0.15)
+    // Markus's room light: the house's warm lights and the warm LEDs, scaled and tinted; JARVIS's and the sky's stay as they are.
+    ROOM.roomLamp.value.setRGB(LAMP.ceiling * LAMP.r, LAMP.ceiling * LAMP.g, LAMP.ceiling * LAMP.b)
+    mats.led.color.copy(LED_WARM).multiplyScalar(2.4 * LAMP.ceiling).multiply(ROOM_TINT.setRGB(LAMP.r, LAMP.g, LAMP.b))
     // JARVIS's own light: the coffer's halo, the line round the stage, and
     // the light they throw on the room (the lightmaps' green).
     ROOM.roomJarvis.value.copy(st.color).multiplyScalar(0.55 + st.level * 0.9)

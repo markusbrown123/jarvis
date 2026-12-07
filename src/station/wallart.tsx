@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { Blob } from './floor'
@@ -6,6 +7,7 @@ import { HOUSE, SCULPTURES } from './layout'
 import { paintToyFace, PIECES as DRAWN, type FrameName, type Piece } from './artwork'
 import { REPLACED } from './artplan'
 import { useStation } from './stationStore'
+import { LAMP } from '../lib/roomlight'
 
 /**
  * Art on the back wall: eight framed pieces hung between the wall's uplights, and two companion
@@ -256,10 +258,14 @@ function SculptureLight({ on }: { on: boolean }) {
     o.position.set(0, 1.1, 0)
     return o
   }, [])
+  const light = useRef<THREE.SpotLight>(null)
+  useFrame(() => {
+    if (light.current) light.current.intensity = on ? 26 * LAMP.ceiling : 0
+  })
   return (
     <>
       <primitive object={target} />
-      <spotLight position={[0.1, 3.8, 1.8]} target={target} angle={0.4} penumbra={0.9} intensity={on ? 26 : 0} distance={7} decay={2} color="#ffe3c4" />
+      <spotLight ref={light} position={[0.1, 3.8, 1.8]} target={target} angle={0.4} penumbra={0.9} intensity={on ? 26 : 0} distance={7} decay={2} color="#ffe3c4" />
     </>
   )
 }

@@ -46,6 +46,7 @@ import { hasStarted, keepAwake } from './lib/keepalive'
 import { env } from './config'
 import { setUpdateMode } from './lib/updatemode'
 import { applyDeskRgbCommand } from './lib/deskrgb'
+import { applyRoomLightCommand } from './lib/roomlight'
 
 /**
  * The conversation.
@@ -1026,6 +1027,9 @@ export default function App() {
           break
         case 'deskrgb':
           applyDeskRgbCommand(a)
+          break
+        case 'roomlight':
+          applyRoomLightCommand(a)
           break
         default:
           console.warn('[jarvis] unknown ui op:', op, args)
