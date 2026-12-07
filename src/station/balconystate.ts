@@ -157,7 +157,6 @@ function dropAsh() {
 function fire(a: Act, p0: number, p1: number, d: number) {
   const cross = (m: number) => p0 < m && p1 >= m
   const s = HAND.smoke
-  const k = SMOKES[s ?? 'cigarette']
   if (a === 'sip') {
     if (cross(0.12)) beat('clink', 0.35)
     if (cross(0.3)) beat('ice')
