@@ -256,6 +256,53 @@ In the tower explorer itself the room view now has **Book a Call** beside Privat
 
 `node tools/walk.mjs rooms [tour id]` (free) prints each tour's graph and sorts every planned clip into a reframe (same room, reads as a pan), a move through an opening (through an unphotographed indoor room counts; the weakest evidence on the way is named) or a cut (the rooms do not touch, so the model dissolves through a wall) and prices the cuts: **Ridge Rd's 8 clips reproduce the eyes-on audit** (the sitting room to billiard room clip crosses a wall); **Furman St's planned 10 include 3 across a wall** (living room to primary bedroom, bedroom to bath, gym to playroom): 18.75 credits, about $0.92, better as hard cuts before anything is paid for. `check` validates every graph (every photo in exactly one room, one best view each, connections between real rooms, pins inside their crop). `stage` also copies each level's plan image (`p12.jpg`) from the inbox into `walk/media/` (ignored, like the photos).
 
+## The tower website (the sellable page around the explorer)
+
+`kit/public/explorer/tower/` (open `http://localhost:8888/explorer/tower/`, `?p=<tower>` for another property file) is the Signature-tier landing
+page: one long cinematic page that sells a tower and hands every click to the explorer and the walk. Same one `property.json`, plus a `site` block.
+
+| What | Where |
+|---|---|
+| Page, no build step | `tower/index.html`, `tower.css`, `tower.mjs` (browser), `landing.mjs` (model, markup, checks; pure, runs in Node too) |
+| Data | the tower's `property.json`: `theme` (palette, type, shape, case), `copy` (voice), and `site` (below) |
+| Tools | `node tools/tower-site.mjs check [--data …]` (data checks plus the `site` block), `node tools/tower-site.mjs build [--data …] [--out dir]` (a complete static `index.html` for search engines and no-script visitors; the script adopts it) |
+| Checks | `test/tower.test.mjs` (12), `node tools/tower-browser-check.mjs` (Chrome at 1440, 768 and 390; screenshots to `/tmp/towerqa`) |
+
+What the visitor gets, in order: hero (name, line, Climb the tower, Private Tour) → facts band computed from the file (residences, levels, priced
+from, size range) → **the climb**: the page pins a tower render and scrolls from the lobby to the crown, a level and elevation readout rises and one
+chapter card per band of floors fades in; at the top it settles and **hovering a floor** (tap on a phone) shows that floor's residence card with beds,
+baths, size, view and price or status, and clicking goes to that floor's cutaway in the explorer (`../?p=aurelle#/u/15`) → the three plans as cards
+with their cutaway → a floor-by-floor availability ledger with plan filter → room views by plan (each opens the explorer's room view) → Walk this
+residence (W A S D) → amenities → Private Tour and Book a Call → the concept note. The header's ft/m toggle re-renders every size; Private Tour and Book
+a Call use the kit exactly as the explorer does.
+
+The `site` block (all optional; `validateSite` reports mistakes):
+
+```
+site.sections   order and choice of: hero facts tower residences ledger rooms walk amenities visit   (a client can drop or reorder them)
+site.facts      which numbers open the page: residences floors available from area beds top
+site.chapters   [{levels:[3,14], eyebrow, title, body}] one per band of floors; {plan.A.name} {plan.A.area} {plan.A.beds} {plan.A.view} {from} {top} are
+                filled from the same file, so copy and data cannot disagree; check warns when floors have no chapter
+site.copy       the page's own words (heroCta, towerTitle, ledgerTitle, roomsTitle, walkTitle, visitEyebrow...); everything else uses `copy` and defaults
+site.walk       {level} which residence the walk band opens
+site.seo        title and description; site.heroPosition: CSS object-position for the hero picture
+```
+
+**Different per client by data:** type, palette, shape and case come from `theme` (`?theme=slate` and `?theme=linen` preview two other looks and two other
+voices without touching the page); section order, chapters and wording from `site`. The hero and the tower are night scenes whatever the theme (they keep a
+dark scope so text over the picture always reads); everything below them follows the theme.
+
+**Reveal-safe:** nothing is hidden until the script has run; blocks in or above the view show at once, the rest as they arrive, a scroll sweep backs up
+the observer, print and reduced motion show everything, and reduced motion drops the pinned climb for a plain tower you can still hover. The browser
+check scrolls the whole page at all three widths and fails on any block left hidden, any blank viewport, sideways scroll, broken image or console error.
+
+**Making one for a client:** copy the Aurelle folder, replace `property.json` (types, floors, theme, copy, `site`), run `tools/explorer.mjs placeholders --data …`
+so they see a working site at no render cost, `tools/tower-site.mjs check`, then replace the placeholder images with approved renders (see Image slots). Set
+`disclosure` honestly; `tower-site.mjs build` omits `noindex` and adds `ApartmentComplex` data only when `disclosure.concept` is false.
+
+Not done: a cutaway's Close and Back to tower go to the explorer's own hero, not back to this page; no real renders yet (every image is a drawn placeholder,
+labelled Illustrative on the page); Chrome only; the prerendered page is not deployed anywhere.
+
 ## What is not done, or not verified
 
 - Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call

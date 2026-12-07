@@ -791,5 +791,59 @@
       "level": 29,
       "blurb": "A terrace and lounge at the crown, above every residence."
     }
-  ]
+  ],
+  "site": {
+    "sections": ["hero", "facts", "tower", "residences", "ledger", "rooms", "walk", "amenities", "visit"],
+    "facts": ["residences", "floors", "from", "area"],
+    "heroPosition": "50% 62%",
+    "walk": { "level": 12 },
+    "seo": {
+      "title": "Aurelle Tower: concept demo of the Automaton tower website",
+      "description": "Climb a fictional 29-level tower, hover a floor for its residence and price, step into the cutaway, the rooms and a walk-through. A concept demo made by Automaton."
+    },
+    "copy": {
+      "heroCta": "Climb the tower",
+      "navTower": "The tower",
+      "towerTitle": "{floors} levels above the quay",
+      "towerLede": "Scroll to climb from the lobby to the crown. At the top, hover or tap any floor to meet its residence.",
+      "residencesEyebrow": "Three plans, one to a floor",
+      "ledgerTitle": "Every floor, its view and its price",
+      "roomsTitle": "Step into a room",
+      "walkTitle": "Walk the residence, room to room",
+      "amenitiesEyebrow": "Beyond the front door",
+      "visitEyebrow": "By appointment"
+    },
+    "chapters": [
+      {
+        "levels": [1, 2],
+        "eyebrow": "Arrival",
+        "title": "A lobby, a motor court, a club",
+        "body": "A double-height lobby with a concierge desk and a private motor court. Level 2 is the Residents’ Club: a lounge, a fitness studio and a private dining room."
+      },
+      {
+        "levels": [3, 14],
+        "eyebrow": "The Quay homes",
+        "title": "{plan.A.name}",
+        "body": "Each floor is the whole residence: {plan.A.beds} bedrooms, {plan.A.baths} baths and {plan.A.area}. Faces {plan.A.view}."
+      },
+      {
+        "levels": [15, 26],
+        "eyebrow": "The Meridian homes",
+        "title": "{plan.B.name}",
+        "body": "A wider great room, a separate kitchen and dining room, {plan.B.beds} bedrooms and {plan.B.area} on one floor. Faces {plan.B.view}."
+      },
+      {
+        "levels": [27, 28],
+        "eyebrow": "The Crown",
+        "title": "{plan.P.name}",
+        "body": "A library, a great room with a double-height ceiling and a terrace on three sides: {plan.P.beds} bedrooms, {plan.P.baths} baths, {plan.P.area}."
+      },
+      {
+        "levels": [29],
+        "eyebrow": "Sky Terrace",
+        "title": "Above every residence",
+        "body": "A terrace and lounge at the crown, for residents."
+      }
+    ]
+  }
 }
