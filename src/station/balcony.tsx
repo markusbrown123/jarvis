@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { useHub } from "../hub/client";
 import {
   actSeconds,
@@ -15,7 +16,8 @@ import {
 } from "./balconystate";
 import { sfx } from "./balconysound";
 import { glowDot } from "./coastland";
-import { buildHand, GRIP, PINCH } from "./fphands";
+import { buildBeaker } from "./beaker";
+import { buildHand, CIGAR, GLASS, GRIP, PINCH } from "./fphands";
 import { airAt, EARS, HOUSE, SLIDER, TABLE } from "./layout";
 import { SKY } from "./sky";
 import { useStation } from "./stationStore";
@@ -194,164 +196,184 @@ export type Tumbler = {
   dispose: () => void;
 };
 
-/** A rocks glass with whiskey and two ice cubes. `hand` draws it over everything, like a game's held item. */
+/**
+ * A heavy rocks glass (the Blue Label reference's tumbler): walls a few millimetres thick with an inner
+ * skin so the thickness shows at the rim and edges, a polished rim, a thick base, whiskey inside and one
+ * large clear cube. Origin at the base, 0.1 m tall. `hand` draws it in the hand's pass (after its depth
+ * clear), so the fingers wrapped round it sort correctly against the glass.
+ */
 export function buildTumbler(hand: boolean): Tumbler {
-  const flags = hand ? { depthTest: false, depthWrite: false } : {};
-  const shell = new THREE.MeshPhysicalMaterial({
-    color: "#e3eef2",
+  const flags = hand ? { transparent: true } : {};
+  const glassProps = {
+    color: "#e8f1f4",
     transparent: true,
-    opacity: 0.24,
     roughness: 0.03,
     metalness: 0,
-    envMapIntensity: 1.8,
+    envMapIntensity: 2,
     clearcoat: 1,
-    side: THREE.DoubleSide,
     depthWrite: false,
     ...flags,
-  });
+  };
+  const shell = new THREE.MeshPhysicalMaterial({ ...glassProps, opacity: 0.22, side: THREE.FrontSide });
+  const inside = new THREE.MeshPhysicalMaterial({ ...glassProps, opacity: 0.14, side: THREE.BackSide });
+  const thick = new THREE.MeshPhysicalMaterial({ ...glassProps, opacity: 0.38 });
   const whiskey = new THREE.MeshStandardMaterial({
     color: "#c8741a",
     emissive: "#6a2c00",
-    emissiveIntensity: 0.55,
-    roughness: 0.15,
+    emissiveIntensity: 0.5,
+    roughness: 0.12,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.86,
     ...flags,
   });
   const ice = new THREE.MeshPhysicalMaterial({
-    color: "#f1f8ff",
+    color: "#f3f9ff",
     transparent: true,
-    opacity: 0.55,
-    roughness: 0.08,
+    opacity: 0.5,
+    roughness: 0.06,
     clearcoat: 1,
-    envMapIntensity: 1.6,
+    envMapIntensity: 1.8,
+    depthWrite: false,
     ...flags,
   });
+  const R = 0.041;
+  const r = 0.0365;
   const geos = [
-    new THREE.CylinderGeometry(0.04, 0.034, 0.09, 28, 1, true).translate(
-      0,
-      0.057,
-      0,
-    ),
-    new THREE.CylinderGeometry(0.034, 0.034, 0.014, 28).translate(0, 0.016, 0),
-    new THREE.CylinderGeometry(0.0365, 0.0335, 0.062, 28).translate(
-      0,
-      0.031,
-      0,
-    ),
-    new THREE.BoxGeometry(0.026, 0.026, 0.026),
+    new THREE.CylinderGeometry(R, R - 0.004, 0.1, 40, 1, true).translate(0, 0.05, 0),
+    new THREE.CylinderGeometry(r, r - 0.0035, 0.082, 40, 1, true).translate(0, 0.059, 0),
+    new THREE.CylinderGeometry(R - 0.0045, R - 0.004, 0.018, 40).translate(0, 0.009, 0),
+    new THREE.TorusGeometry((R + r) / 2, (R - r) / 2, 8, 40).rotateX(Math.PI / 2).translate(0, 0.1, 0),
+    new THREE.CylinderGeometry(r - 0.0005, r - 0.0035, 0.062, 40).translate(0, 0.031, 0),
+    new RoundedBoxGeometry(0.036, 0.036, 0.036, 3, 0.005),
   ];
   const group = new THREE.Group();
-  const liquid = new THREE.Mesh(geos[2], whiskey);
+  const liquid = new THREE.Mesh(geos[4], whiskey);
   liquid.position.y = 0.018;
-  const cubes = [new THREE.Mesh(geos[3], ice), new THREE.Mesh(geos[3], ice)];
-  cubes[0].rotation.set(0.5, 0.4, 0.2);
-  cubes[1].rotation.set(0.2, 1.0, 0.6);
+  const cube = new THREE.Mesh(geos[5], ice);
+  const back = new THREE.Mesh(geos[1], inside);
   const wall = new THREE.Mesh(geos[0], shell);
-  const base = new THREE.Mesh(geos[1], shell);
-  liquid.renderOrder = hand ? 1000 : 0;
-  cubes.forEach((c) => (c.renderOrder = hand ? 1001 : 0));
-  wall.renderOrder = base.renderOrder = hand ? 1002 : 0;
-  group.add(liquid, ...cubes, base, wall);
+  const base = new THREE.Mesh(geos[2], thick);
+  const rim = new THREE.Mesh(geos[3], thick);
+  // Back wall, base, whiskey, ice, then the near wall and the rim over them.
+  const order = [back, base, liquid, cube, wall, rim];
+  order.forEach((m, i) => (m.renderOrder = (hand ? 1000 : 1) + i));
+  group.add(...order);
   return {
     group,
     update(level, shake, time) {
       liquid.scale.y = Math.max(0.001, level);
       liquid.visible = level > 0.02;
       const top = 0.018 + 0.062 * level;
-      cubes.forEach((c, i) => {
-        c.visible = level > 0.12;
-        c.position.set(
-          (i ? 0.011 : -0.012) + Math.sin(time * 38 + i * 2) * shake,
-          top -
-            0.014 +
-            Math.sin(time * 1.3 + i) * 0.0012 +
-            Math.abs(Math.sin(time * 31 + i)) * shake * 0.8,
-          (i ? -0.008 : 0.006) + Math.cos(time * 33 + i) * shake,
-        );
-      });
+      cube.visible = level > 0.1;
+      cube.rotation.set(0.12 + Math.sin(time * 1.1) * 0.04, 0.6, 0.08);
+      cube.position.set(
+        0.002 + Math.sin(time * 38) * shake,
+        Math.max(0.038, top - 0.012) + Math.sin(time * 1.3) * 0.0012 + Math.abs(Math.sin(time * 31)) * shake * 0.8,
+        Math.cos(time * 33) * shake,
+      );
     },
     dispose() {
       geos.forEach((g) => g.dispose());
-      shell.dispose();
-      whiskey.dispose();
-      ice.dispose();
+      [shell, inside, thick, whiskey, ice].forEach((m) => m.dispose());
     },
   };
 }
 
-// ---------------------------------------------------------------- the Johnnie Walker bottle
+// ---------------------------------------------------------------- the Johnnie Walker Blue Label bottle
 
 export type Bottle = { group: THREE.Group; dispose: () => void };
 
-/** A square-shouldered Johnnie Walker Black Label: dark glass, whisky inside, the slanted black label with gold, a black cap. Origin at the base, 0.284 m tall. `hand` draws it over everything. */
+/**
+ * A Johnnie Walker Blue Label (the reference sheet's ScreenShot2021): a square, round-cornered bottle of
+ * blue-tinted glass with the amber whisky showing through, the slanted royal-blue label edged in gold,
+ * a gold band at the neck and a gold-and-black stopper. Origin at the base, 0.29 m tall. The same builder
+ * stands on the bar table, sits in the hand and pours. `hand` draws it in the hand's pass.
+ */
 export function buildBottle(hand: boolean): Bottle {
-  const flags = hand ? { depthTest: false, depthWrite: false, transparent: true } : {};
+  const flags = hand ? { transparent: true } : {};
   const glass = new THREE.MeshPhysicalMaterial({
-    color: "#3a2108",
+    color: "#2f6fb8",
     transparent: true,
-    opacity: 0.55,
-    roughness: 0.05,
+    opacity: 0.42,
+    roughness: 0.04,
     clearcoat: 1,
-    envMapIntensity: 1.6,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 2,
     depthWrite: false,
     ...flags,
   });
   const whisky = new THREE.MeshStandardMaterial({
-    color: "#b3641a",
-    emissive: "#5a2600",
-    emissiveIntensity: 0.5,
-    roughness: 0.2,
+    color: "#c07a22",
+    emissive: "#5a2e00",
+    emissiveIntensity: 0.45,
+    roughness: 0.15,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.85,
+    ...flags,
+  });
+  const gold = new THREE.MeshStandardMaterial({
+    color: "#c9a24a",
+    roughness: 0.3,
+    metalness: 0.95,
     ...flags,
   });
   const cap = new THREE.MeshStandardMaterial({
     color: "#0c0c0e",
-    roughness: 0.45,
-    metalness: 0.4,
+    roughness: 0.4,
+    metalness: 0.3,
     ...flags,
   });
   let tex: THREE.CanvasTexture | null = null;
   if (typeof document !== "undefined") {
     const c = document.createElement("canvas");
     c.width = 256;
-    c.height = 256;
+    c.height = 320;
     const g = c.getContext("2d");
     if (g) {
-      g.fillStyle = "#0b0b0d";
-      g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = "#c9a24a";
-      g.lineWidth = 6;
-      g.strokeRect(10, 10, 236, 236);
-      g.fillStyle = "#d8b25a";
+      const grad = g.createLinearGradient(0, 0, 0, 320);
+      grad.addColorStop(0, "#1d3f96");
+      grad.addColorStop(1, "#142c6e");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 320);
+      g.strokeStyle = "#d4ad55";
+      g.lineWidth = 7;
+      g.strokeRect(9, 9, 238, 302);
+      g.lineWidth = 2;
+      g.strokeRect(20, 20, 216, 280);
+      g.fillStyle = "#e7c56a";
       g.textAlign = "center";
-      g.font = "italic 700 40px Georgia, serif";
-      g.fillText("Johnnie", 128, 100);
-      g.fillText("Walker", 128, 146);
-      g.fillStyle = "#f2ead8";
-      g.font = "700 22px Georgia, serif";
-      g.fillText("BLACK LABEL", 128, 196);
+      g.font = "700 20px Georgia, serif";
+      g.fillText("JOHNNIE WALKER", 128, 74);
+      g.font = "italic 700 50px Georgia, serif";
+      g.fillText("Blue", 128, 146);
+      g.fillText("Label", 128, 198);
+      g.font = "600 15px Georgia, serif";
+      g.fillStyle = "#efe4c4";
+      g.fillText("BLENDED SCOTCH WHISKY", 128, 250);
+      g.fillText("AGED IN OAK", 128, 274);
       tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
     }
   }
   const label = new THREE.MeshStandardMaterial({
-    color: tex ? "#ffffff" : "#0b0b0d",
+    color: tex ? "#ffffff" : "#1d3f96",
     map: tex,
-    roughness: 0.55,
+    roughness: 0.5,
     transparent: true,
     ...flags,
   });
   const geos = [
-    new THREE.BoxGeometry(0.074, 0.17, 0.074).translate(0, 0.085, 0),
-    new THREE.CylinderGeometry(0.0196, 0.0525, 0.034, 4, 1)
+    new RoundedBoxGeometry(0.074, 0.176, 0.074, 3, 0.011).translate(0, 0.088, 0),
+    new THREE.CylinderGeometry(0.0196, 0.0505, 0.034, 4, 1)
       .rotateY(Math.PI / 4)
-      .translate(0, 0.187, 0),
-    new THREE.CylinderGeometry(0.0145, 0.0165, 0.05, 20).translate(0, 0.229, 0),
-    new THREE.CylinderGeometry(0.0172, 0.0172, 0.03, 20).translate(0, 0.269, 0),
-    new THREE.BoxGeometry(0.068, 0.138, 0.068).translate(0, 0.07, 0),
-    new THREE.PlaneGeometry(0.048, 0.064),
+      .translate(0, 0.193, 0),
+    new THREE.CylinderGeometry(0.0145, 0.0165, 0.05, 24).translate(0, 0.235, 0),
+    new THREE.CylinderGeometry(0.0175, 0.0175, 0.026, 24).translate(0, 0.276, 0),
+    new RoundedBoxGeometry(0.066, 0.142, 0.066, 2, 0.008).translate(0, 0.075, 0),
+    new THREE.PlaneGeometry(0.05, 0.0625),
+    new THREE.CylinderGeometry(0.0168, 0.0168, 0.012, 24, 1, true).translate(0, 0.222, 0),
+    new THREE.CylinderGeometry(0.0179, 0.0179, 0.006, 24).translate(0, 0.262, 0),
   ];
   const group = new THREE.Group();
   const fill = new THREE.Mesh(geos[4], whisky);
@@ -359,20 +381,22 @@ export function buildBottle(hand: boolean): Bottle {
   const shoulder = new THREE.Mesh(geos[1], glass);
   const neck = new THREE.Mesh(geos[2], glass);
   const stopper = new THREE.Mesh(geos[3], cap);
+  const band = new THREE.Mesh(geos[6], gold);
+  const collar = new THREE.Mesh(geos[7], gold);
   const tag = new THREE.Mesh(geos[5], label);
-  tag.position.set(0, 0.075, 0.0375);
-  tag.rotation.z = 0.5;
+  tag.position.set(0, 0.082, 0.0378);
+  tag.rotation.z = 0.42;
   const tagBack = tag.clone();
-  tagBack.position.z = -0.0375;
+  tagBack.position.z = -0.0378;
   tagBack.rotation.y = Math.PI;
-  const meshes = [fill, body, shoulder, neck, stopper, tag, tagBack];
+  const meshes = [fill, tag, tagBack, band, collar, stopper, body, shoulder, neck];
   if (hand) meshes.forEach((m, i) => (m.renderOrder = 1000 + i));
   group.add(...meshes);
   return {
     group,
     dispose() {
       geos.forEach((g) => g.dispose());
-      [glass, whisky, cap, label].forEach((m) => m.dispose());
+      [glass, whisky, cap, gold, label].forEach((m) => m.dispose());
       tex?.dispose();
     },
   };
@@ -483,17 +507,24 @@ export type Cig = {
   dispose: () => void;
 };
 
-export function buildCigarette(): Cig {
-  // Transparent so they draw in the pass after the room's own transparent surfaces (fphands clears depth there) and nothing paints over them.
-  const flags = { depthTest: false, depthWrite: false, transparent: true };
+/**
+ * A cigarette (white paper, a cork filter) or, with `kind` 'cigar', the Cohiba-style cigar of the reference
+ * sheet: twice as thick, longer, a brown leaf wrapper with a gold-and-red band near the cap. Origin at the
+ * end held in the mouth; the ember is at the other end and moves down as it burns.
+ */
+export function buildCigarette(kind: "cigarette" | "cigar" = "cigarette"): Cig {
+  const cigar = kind === "cigar";
+  // Transparent so they draw in the pass after the hand's depth clear (fphands.ts): they sort against the fingers, never the room.
+  const flags = { transparent: true };
   const paper = new THREE.MeshStandardMaterial({
-    color: "#f1ede4",
-    roughness: 0.7,
+    color: cigar ? "#6e4426" : "#f1ede4",
+    roughness: cigar ? 0.82 : 0.7,
     ...flags,
   });
   const filter = new THREE.MeshStandardMaterial({
-    color: "#c58b4a",
-    roughness: 0.8,
+    color: cigar ? "#c9a24a" : "#c58b4a",
+    roughness: cigar ? 0.35 : 0.8,
+    metalness: cigar ? 0.6 : 0,
     ...flags,
   });
   const ash = new THREE.MeshStandardMaterial({
@@ -511,17 +542,22 @@ export function buildCigarette(): Cig {
     color: "#ff7a30",
     blending: THREE.AdditiveBlending,
     toneMapped: false,
+    depthWrite: false,
     ...flags,
   });
+  const R = cigar ? 0.0095 : 0.0042;
   const geos = [
-    new THREE.CylinderGeometry(0.0042, 0.0042, 1, 10).translate(0, 0.5, 0),
-    new THREE.CylinderGeometry(0.0044, 0.0044, 0.028, 10).translate(
-      0,
-      -0.014,
-      0,
-    ),
-    new THREE.CylinderGeometry(0.0043, 0.0043, 0.005, 10),
+    new THREE.CylinderGeometry(R, R, 1, cigar ? 18 : 10).translate(0, 0.5, 0),
+    cigar
+      ? // The band, just above the rounded cap at the mouth end.
+        new THREE.CylinderGeometry(R + 0.0006, R + 0.0006, 0.014, 18, 1, true).translate(0, 0.016, 0)
+      : new THREE.CylinderGeometry(0.0044, 0.0044, 0.028, 10).translate(0, -0.014, 0),
+    new THREE.CylinderGeometry(R + 0.0001, R + 0.0001, cigar ? 0.008 : 0.005, cigar ? 18 : 10),
+    new THREE.SphereGeometry(R, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
   ];
+  /** Unburnt length at len 1, and the shortest it gets. */
+  const LONG = cigar ? 0.118 : 0.052;
+  const SHORT = cigar ? 0.03 : 0.012;
   const group = new THREE.Group();
   const tilt = new THREE.Group();
   const tube = new THREE.Mesh(geos[0], paper);
@@ -529,22 +565,24 @@ export function buildCigarette(): Cig {
   const cherry = new THREE.Mesh(geos[2], ember);
   const cinder = new THREE.Mesh(geos[2], ash);
   const sprite = new THREE.Sprite(glow);
-  [tube, tail, cherry, cinder].forEach((o) => (o.renderOrder = 1003));
+  const cap = new THREE.Mesh(geos[3], paper);
+  cap.visible = cigar;
+  [tube, tail, cherry, cinder, cap].forEach((o) => (o.renderOrder = 1003));
   sprite.renderOrder = 1004;
-  tilt.add(tube, tail, cinder, cherry, sprite);
+  tilt.add(tube, tail, cinder, cherry, sprite, cap);
   group.add(tilt);
   return {
     group,
     tilt,
     tip: cherry,
     update(len, g) {
-      const l = 0.012 + 0.052 * len;
+      const l = SHORT + LONG * len;
       tube.scale.y = l;
-      cinder.position.y = l + 0.0025;
-      cherry.position.y = l + 0.0075;
-      sprite.position.y = l + 0.008;
+      cinder.position.y = l + (cigar ? 0.004 : 0.0025);
+      cherry.position.y = l + (cigar ? 0.0115 : 0.0075);
+      sprite.position.y = l + (cigar ? 0.012 : 0.008);
       ember.color.set("#ff5a1c").multiplyScalar(1 + g * 1.6);
-      sprite.scale.setScalar(0.014 + 0.03 * g);
+      sprite.scale.setScalar((cigar ? 0.022 : 0.014) + 0.03 * g);
       glow.opacity = clamp(0.35 + g * 0.65, 0, 1);
     },
     dispose() {
@@ -558,70 +596,54 @@ export type Gadgets = {
   cart: THREE.Group;
   bong: THREE.Group;
   lighter: THREE.Group;
+  /** The bong's bowl, in its own frame: where the lighter's flame goes. */
+  bowl: THREE.Vector3;
   update: (glow: number, bubbles: number, flame: number, time: number) => void;
   dispose: () => void;
 };
 
-/** A vape cart (a short pen with a lit tip), a beaker bong with water that bubbles on a pull, and the lighter that lights things, drawn over the view like the cigarette. */
+/**
+ * The slim cartridge vape (the reference's thin silver pen: a battery with a clear oil tank and a black
+ * mouthpiece, a soft LED at the base), the beaker (beaker.ts, the same model that stands on its side
+ * table) and the lighter. Held, they draw after the hand's depth clear and sort against the fingers.
+ * The cart's origin is its base; its mouthpiece is at y 0.132.
+ */
 export function buildGadgets(): Gadgets {
-  // Transparent so they draw in the pass after the room's own transparent surfaces (fphands clears depth there) and nothing paints over them.
-  const flags = { depthTest: false, depthWrite: false, transparent: true };
-  const steel = new THREE.MeshStandardMaterial({
-    color: "#2a2d33",
-    metalness: 0.9,
-    roughness: 0.3,
+  const flags = { transparent: true };
+  const steel = new THREE.MeshPhysicalMaterial({
+    color: "#b9bec6",
+    metalness: 1,
+    roughness: 0.22,
+    clearcoat: 0.4,
+    envMapIntensity: 1.4,
+    ...flags,
+  });
+  const black = new THREE.MeshStandardMaterial({
+    color: "#121316",
+    roughness: 0.35,
+    metalness: 0.2,
     ...flags,
   });
   const tip = new THREE.MeshBasicMaterial({
-    color: new THREE.Color("#7affc8").multiplyScalar(1.8),
+    color: new THREE.Color("#7ac8ff").multiplyScalar(1.6),
     toneMapped: false,
     ...flags,
   });
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: "#d6eef2",
-    opacity: 0.5,
-    roughness: 0.04,
+  const tank = new THREE.MeshPhysicalMaterial({
+    color: "#f2f7f8",
+    opacity: 0.32,
+    roughness: 0.03,
     clearcoat: 1,
-    side: THREE.DoubleSide,
+    envMapIntensity: 2,
+    depthWrite: false,
     ...flags,
   });
-  const water = new THREE.MeshStandardMaterial({
-    color: "#5aa6c4",
-    opacity: 0.55,
+  const oil = new THREE.MeshStandardMaterial({
+    color: "#c9861c",
+    emissive: "#5a3200",
+    emissiveIntensity: 0.35,
     roughness: 0.1,
-    ...flags,
-  });
-  const geos = [
-    new THREE.CylinderGeometry(0.0075, 0.0075, 0.06, 14).translate(0, 0.03, 0),
-    new THREE.CylinderGeometry(0.0045, 0.0045, 0.014, 12).translate(
-      0,
-      0.067,
-      0,
-    ),
-    new THREE.CylinderGeometry(0.0034, 0.0034, 0.004, 10).translate(
-      0,
-      0.0015,
-      0,
-    ),
-    new THREE.CylinderGeometry(0.02, 0.034, 0.11, 24, 1, true).translate(
-      0,
-      0.055,
-      0,
-    ),
-    new THREE.CylinderGeometry(0.018, 0.031, 0.04, 24).translate(0, 0.022, 0),
-    new THREE.CylinderGeometry(0.012, 0.016, 0.1, 18, 1, true).translate(
-      0,
-      0.16,
-      0,
-    ),
-    new THREE.CylinderGeometry(0.0035, 0.0035, 0.06, 10).translate(0, 0.03, 0),
-    new THREE.CylinderGeometry(0.011, 0.006, 0.016, 14).translate(0, 0.008, 0),
-    new THREE.SphereGeometry(0.004, 8, 6),
-    new THREE.BoxGeometry(0.014, 0.034, 0.008).translate(0, 0.017, 0),
-  ];
-  const bubbleM = new THREE.MeshBasicMaterial({
-    color: "#d8f2ff",
-    opacity: 0.7,
+    opacity: 0.9,
     ...flags,
   });
   const flameM = new THREE.SpriteMaterial({
@@ -629,75 +651,66 @@ export function buildGadgets(): Gadgets {
     color: "#ffb347",
     blending: THREE.AdditiveBlending,
     toneMapped: false,
+    depthWrite: false,
     ...flags,
   });
+  const geos = [
+    // battery, ring, LED, tank, oil, mouthpiece, lighter body, lighter hood
+    new THREE.CylinderGeometry(0.0046, 0.0046, 0.088, 20).translate(0, 0.044, 0),
+    new THREE.CylinderGeometry(0.0049, 0.0049, 0.004, 20).translate(0, 0.09, 0),
+    new THREE.CylinderGeometry(0.0034, 0.0034, 0.0015, 14).translate(0, 0.0004, 0),
+    new THREE.CylinderGeometry(0.0047, 0.0047, 0.03, 20, 1, true).translate(0, 0.107, 0),
+    new THREE.CylinderGeometry(0.0038, 0.0038, 0.022, 16).translate(0, 0.103, 0),
+    new THREE.CylinderGeometry(0.0028, 0.0045, 0.012, 16).translate(0, 0.128, 0),
+    new THREE.BoxGeometry(0.014, 0.034, 0.008).translate(0, 0.017, 0),
+    new THREE.BoxGeometry(0.0135, 0.006, 0.0075).translate(0, 0.037, 0),
+  ];
   const cart = new THREE.Group();
   const lamp = new THREE.Mesh(geos[2], tip);
-  lamp.position.y = 0.075;
+  const tankMesh = new THREE.Mesh(geos[3], tank);
   const parts = [
     new THREE.Mesh(geos[0], steel),
-    new THREE.Mesh(geos[1], steel),
+    new THREE.Mesh(geos[1], black),
     lamp,
+    new THREE.Mesh(geos[4], oil),
+    new THREE.Mesh(geos[5], black),
   ];
   parts.forEach((o) => (o.renderOrder = 1003));
-  cart.add(...parts);
-  const bong = new THREE.Group();
-  const stem = new THREE.Mesh(geos[6], glass);
-  stem.position.set(0.026, 0.055, 0);
-  stem.rotation.z = -0.5;
-  const bowl = new THREE.Mesh(geos[7], steel);
-  bowl.position.set(0.05, 0.088, 0);
-  const body = [
-    new THREE.Mesh(geos[3], glass),
-    new THREE.Mesh(geos[4], water),
-    new THREE.Mesh(geos[5], glass),
-    stem,
-    bowl,
-  ];
-  body.forEach((o) => (o.renderOrder = 1003));
-  const bubbles = [0, 1, 2, 3].map((i) => {
-    const m = new THREE.Mesh(geos[8], bubbleM);
-    m.renderOrder = 1004;
-    m.userData.i = i;
-    return m;
-  });
-  bong.add(...body, ...bubbles);
+  tankMesh.renderOrder = 1004;
+  cart.add(...parts, tankMesh);
+
+  const beaker = buildBeaker(true);
+
   const lighter = new THREE.Group();
-  const shell = new THREE.Mesh(geos[9], steel);
+  const shell = new THREE.Mesh(geos[6], black);
+  const hood = new THREE.Mesh(geos[7], steel);
   const flame = new THREE.Sprite(flameM);
-  shell.renderOrder = 1003;
-  flame.renderOrder = 1005;
-  flame.position.y = 0.04;
-  lighter.add(shell, flame);
+  shell.renderOrder = hood.renderOrder = 1003;
+  flame.renderOrder = 1010;
+  flame.position.y = 0.05;
+  lighter.add(shell, hood, flame);
   return {
     cart,
-    bong,
+    bong: beaker.group,
     lighter,
+    bowl: beaker.bowl,
     update(glow, bub, fl, time) {
-      tip.color.set("#7affc8").multiplyScalar(0.6 + glow * 2.2);
-      lamp.scale.setScalar(1 + glow * 0.8);
-      bubbles.forEach((b) => {
-        const u = (bub * 3.2 + b.userData.i * 0.27) % 1;
-        b.visible = bub > 0.01 && bub < 0.99;
-        b.position.set(
-          Math.sin(time * 9 + b.userData.i * 2) * 0.007,
-          0.012 + u * 0.06,
-          Math.cos(time * 7 + b.userData.i) * 0.006,
-        );
-        b.scale.setScalar(0.6 + 0.8 * ((b.userData.i * 0.37) % 1));
-      });
+      tip.color.set("#7ac8ff").multiplyScalar(0.5 + glow * 2.4);
+      lamp.scale.setScalar(1 + glow * 0.4);
+      beaker.update(bub, time);
       lighter.visible = fl > 0.01;
       flame.scale
         .set(
-          0.018 + 0.006 * Math.sin(time * 41),
-          0.03 + 0.01 * Math.sin(time * 33 + 1),
+          0.016 + 0.005 * Math.sin(time * 41),
+          0.028 + 0.009 * Math.sin(time * 33 + 1),
           1,
         )
         .multiplyScalar(Math.min(1, fl * 3));
     },
     dispose() {
       geos.forEach((g) => g.dispose());
-      [steel, tip, glass, water, bubbleM, flameM].forEach((m) => m.dispose());
+      [steel, black, tip, tank, oil, flameM].forEach((m) => m.dispose());
+      beaker.dispose();
     },
   };
 }
@@ -724,7 +737,7 @@ const smokeFrag = /* glsl */ `
   }
 `;
 
-type Held = "glass" | "cig" | "cart" | "bong" | "bottle";
+type Held = "glass" | "cig" | "cigar" | "cart" | "bong" | "bottle";
 type Mount = {
   /** Where the hand takes hold, in the held item's own frame (y up its length). */
   at: [number, number, number];
@@ -738,7 +751,8 @@ type Mount = {
 /** Where each hand takes hold of what it holds (tuned by eye in a test render; a plain object so it can be nudged). */
 const MOUNT: Record<Held, Mount> = {
   glass: {
-    at: [0, 0.045, 0],
+    // Round the lower half of the glass: the thumb, folded across, stays under the rim.
+    at: [0, 0.036, 0],
     thumb: [0, -1, 0],
     palm: [1, 0, 0],
     grip: [0, 0.055, 0.05],
@@ -751,6 +765,14 @@ const MOUNT: Record<Held, Mount> = {
     palm: [-1, 0, 0],
     grip: [0, 0.055, 0.045],
     turn: [0.2, 0.7, 0],
+  },
+  cigar: {
+    // Thicker: held further out between the first two fingers, the thumb under it.
+    at: [0, 0.03, 0],
+    thumb: [0, -1, 0],
+    palm: [-1, 0, -0.35],
+    grip: [0.022, 0.108, 0.07],
+    turn: [0, 0, 0],
   },
   cig: {
     at: [0, 0.02, 0],
@@ -767,10 +789,11 @@ const MOUNT: Record<Held, Mount> = {
     turn: [0, 0, 0],
   },
   bong: {
-    at: [0, 0.16, 0],
+    // Round the neck just under the label band, the fingers wrapping the glass.
+    at: [0, 0.24, 0],
     thumb: [0, 1, 0],
     palm: [-1, 0, 0],
-    grip: [0, 0.055, 0.03],
+    grip: [0, 0.05, 0.04],
     turn: [0.2, 0.7, 0],
   },
 };
@@ -805,6 +828,7 @@ export function HandProps() {
   const parts = useMemo(() => {
     const tumbler = buildTumbler(true);
     const cig = buildCigarette();
+    const cigar = buildCigarette("cigar");
     const gear = buildGadgets();
     const bottle = buildBottle(true);
     const left = buildHand("left");
@@ -821,7 +845,7 @@ export function HandProps() {
       bottle: new THREE.Group(),
     };
     hold.glass.add(tumbler.group, wrapL);
-    hold.cig.add(cig.group);
+    hold.cig.add(cig.group, cigar.group);
     hold.cart.add(gear.cart);
     hold.bong.add(gear.bong);
     hold.bottle.add(bottle.group);
@@ -882,6 +906,7 @@ export function HandProps() {
     return {
       tumbler,
       cig,
+      cigar,
       gear,
       bottle,
       left,
@@ -906,6 +931,7 @@ export function HandProps() {
       handReset();
       parts.tumbler.dispose();
       parts.cig.dispose();
+      parts.cigar.dispose();
       parts.gear.dispose();
       parts.bottle.dispose();
       parts.left.dispose();
@@ -930,7 +956,8 @@ export function HandProps() {
 
     const {
       tumbler: glass,
-      cig,
+      cig: cigarette,
+      cigar,
       gear,
       hold,
       p,
@@ -974,7 +1001,7 @@ export function HandProps() {
         time,
       );
       mount(wrapL, MOUNT.glass);
-      left.pose(GRIP);
+      left.pose(GLASS);
     }
 
     // The right hand holds the smoke, or the bottle while it pours.
@@ -989,6 +1016,9 @@ export function HandProps() {
     const light = smooth(0, 0.2, lp) * (1 - smooth(0.7, 0.92, lp)) * 0.55;
     const lift = dragging ? smooth(0, 0.15, dp) - smooth(0.55, 0.7, dp) : light;
     const pull = smooth(0.17, 0.25, dp) * (1 - smooth(0.38, 0.45, dp));
+    const cig = smoke === "cigar" ? cigar : cigarette;
+    cigarette.group.visible = smoke !== "cigar";
+    cigar.group.visible = smoke === "cigar";
     if (hold.cig.visible) {
       glow += pull * 0.9;
       hold.cig.position.set(
@@ -1020,12 +1050,13 @@ export function HandProps() {
         0.35 * (1 - lift),
         0.1 * (1 - lift),
       );
+      // The real 0.45 m beaker: low in the view at rest, its mouthpiece brought up to the lips and tipped towards you for a pull.
       hold.bong.position.set(
-        0.19 - 0.15 * lift,
-        -0.26 + 0.12 * lift,
-        -0.5 + 0.1 * lift,
+        0.2 - 0.15 * lift,
+        -0.47 - 0.01 * lift,
+        -0.62 + 0.16 * lift,
       );
-      hold.bong.rotation.set(-0.12 + 0.75 * lift, 0.25 * (1 - lift), 0);
+      hold.bong.rotation.set(-0.04 + 0.42 * lift, 0.5 * (1 - lift), 0);
     }
     // The lighter, at the tip while it is being lit.
     const flameAt =
@@ -1045,11 +1076,11 @@ export function HandProps() {
     if (flame > 0 && hold.cig.visible) {
       cig.tilt.add(lit);
       lit.rotation.set(0, 0, Math.PI / 2);
-      lit.position.set(0.04, 0.012 + 0.052 * HAND.len + 0.0075, 0.004);
+      lit.position.set(smoke === "cigar" ? 0.05 : 0.04, cig.tip.position.y, 0.004);
     } else if (flame > 0 && hold.bong.visible) {
       hold.bong.add(lit);
       lit.rotation.set(0, 0, 0);
-      lit.position.set(0.05, 0.062, 0.012);
+      lit.position.copy(gear.bowl).add(tmp.set(0.012, -0.05, 0.012));
     }
     gear.update(
       HAND.lit ? 0.3 + pull : 0,
@@ -1073,8 +1104,8 @@ export function HandProps() {
       const tx = -0.2;
       const ty = -0.07;
       const tz = -0.42;
-      const bx = tx + Math.sin(th) * 0.284;
-      const by = ty - Math.cos(th) * 0.284;
+      const bx = tx + Math.sin(th) * 0.289;
+      const by = ty - Math.cos(th) * 0.289;
       const x0 = bottleOut ? 0.25 : 0.3;
       const y0 = bottleOut ? -0.3 : -0.5;
       const z0 = bottleOut ? -0.46 : -0.4;
@@ -1098,7 +1129,7 @@ export function HandProps() {
       pouring || bottleOut
         ? { key: "bottle", at: bottle.group, pose: GRIP }
         : hold.cig.visible
-          ? { key: "cig", at: cig.tilt, pose: PINCH }
+          ? { key: smoke === "cigar" ? "cigar" : "cig", at: cig.tilt, pose: smoke === "cigar" ? CIGAR : PINCH }
           : hold.cart.visible
             ? { key: "cart", at: hold.cart, pose: PINCH }
             : hold.bong.visible

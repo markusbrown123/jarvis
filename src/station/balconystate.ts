@@ -214,7 +214,11 @@ function holster() {
 export function equip(id: ItemId) {
   holster()
   HAND.equipped = id
-  if (isSmoke(id)) HAND.smoke = id
+  if (isSmoke(id)) {
+    HAND.smoke = id
+    // A cart has no flame: it is ready to draw on as soon as it is in hand.
+    if (id === 'vape') HAND.lit = true
+  }
   else if (id === 'whiskey') {
     HAND.glass = true
     beat('clink', 0.6)

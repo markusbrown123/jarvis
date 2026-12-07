@@ -45,6 +45,13 @@ function Icon({ id }: { id: ItemId }) {
           <path d="M4.2 13 C5 10 7 9.5 8 7.5" opacity={0.45} />
         </>
       )}
+      {id === 'cigar' && (
+        <>
+          <path d="M3.5 17.5 L17 8" strokeWidth={3.6} />
+          <path d="M6.2 15.7 L7.6 14.7" stroke="#d4ad55" strokeWidth={3.8} />
+          <path d="M17 8 L19.2 6.5" stroke="#ff9a52" strokeWidth={3.4} />
+        </>
+      )}
       {id === 'whiskey' && (
         <>
           <path d="M6 5 L7.5 20 H16.5 L18 5 Z" />
@@ -54,15 +61,16 @@ function Icon({ id }: { id: ItemId }) {
       )}
       {id === 'bottle' && (
         <>
-          <path d="M10 2.5 H14 V6 L17 9 V21 H7 V9 L10 6 Z" />
-          <rect x="8.6" y="12" width="6.8" height="5.2" rx="0.6" />
+          <path d="M10 2.5 H14 V6 L17 9 V21 H7 V9 L10 6 Z" stroke="#7fb0ff" />
+          <path d="M10 5 H14" stroke="#d4ad55" />
+          <rect x="8.6" y="12" width="6.8" height="5.2" rx="0.6" stroke="#d4ad55" />
         </>
       )}
       {id === 'vape' && (
         <>
-          <rect x="10" y="9" width="4" height="12" rx="1" />
-          <path d="M11.2 9 V6 H12.8 V9" />
-          <circle cx="12" cy="3.4" r="1" stroke="#8fe9c4" />
+          <rect x="10.8" y="9" width="2.4" height="13" rx="1" />
+          <rect x="10.8" y="4.5" width="2.4" height="4.5" rx="0.6" stroke="#e0a64a" />
+          <path d="M11.4 4.5 V2.3 H12.6 V4.5" />
         </>
       )}
       {id === 'bong' && (

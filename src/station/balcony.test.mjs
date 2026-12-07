@@ -116,7 +116,7 @@ test('Tab opens the wheel; held and let go it equips the slot under the mouse, t
   w.wheelKey(key('Tab', false, 2000), true)
   w.wheelKey(key('Tab', false, 2050), false)
   assert.equal(w.wheelOpen(), true)
-  assert.equal(w.wheelKey(key('5'), true), false)
+  assert.equal(w.wheelKey(key('6'), true), false)
   assert.equal(w.wheelOpen(), true)
   assert.equal(w.wheelKey(key('1'), true), true)
   assert.equal(w.wheelOpen(), false)
@@ -171,10 +171,10 @@ test('choosing a slot never uses the item; another slot replaces it', () => {
   assert.equal(b.HAND.lit, false)
 })
 
-test('the wheel offers the cigarette, whiskey, Johnnie Walker and cart; the bong has its own table in the house', () => {
+test('the wheel offers the cigarette, whiskey, Johnnie Walker, cart and cigar; the bong has its own table in the house', () => {
   assert.deepEqual(
     w.ITEMS.map((i) => i.id),
-    ['cigarette', 'whiskey', 'bottle', 'vape'],
+    ['cigarette', 'whiskey', 'bottle', 'vape', 'cigar'],
   )
 })
 
@@ -239,4 +239,26 @@ for (const [name, p] of [['indoors', HERE], ['on the terrace', TERRACE]]) {
 test('using with nothing equipped does nothing', () => {
   assert.equal(b.activate(), false)
   assert.equal(b.HAND.act, 'none')
+})
+
+test('the cart is ready to draw on as soon as it is taken: no lighting step, the first use is a pull', () => {
+  b.handReset()
+  b.equip('vape')
+  assert.equal(b.HAND.lit, true)
+  assert.equal(b.activate(), true)
+  assert.equal(b.HAND.act, 'drag')
+  b.handStep(b.actSeconds('drag', 'vape') + 0.1, ...HERE)
+  assert.equal(b.HAND.act, 'none')
+  assert.equal(b.HAND.equipped, 'vape')
+})
+
+test('the cigar is its own slot: lit, then drawn on, and it burns slower than a cigarette', () => {
+  b.handReset()
+  b.equip('cigar')
+  assert.equal(b.HAND.smoke, 'cigar')
+  assert.equal(b.activate(), true)
+  assert.equal(b.HAND.act, 'light')
+  b.handStep(b.actSeconds('light', 'cigar') + 0.1, ...HERE)
+  assert.equal(b.HAND.lit, true)
+  assert.ok(b.SMOKES.cigar.cost < b.SMOKES.cigarette.cost)
 })

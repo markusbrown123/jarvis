@@ -61,6 +61,8 @@ export function WalkControls() {
   const ground = useRef(0.16)
   const bob = useRef(0)
   const act = useRef<(() => void) | null>(null)
+  /** The thing in front takes E and the click even with something in hand (the beaker's table). */
+  const actWins = useRef(false)
 
   // Development: stand anywhere, facing any way (render tests and screenshots).
   useEffect(() => {
@@ -110,8 +112,9 @@ export function WalkControls() {
       e.stopImmediatePropagation()
       if (k === 'e' || k === 'q') {
         if (e.repeat || wheelOpen()) return
+        // E uses what is in hand, like a click; with empty hands, or at the beaker's table, it does what is in front.
         if (k === 'q') itemQ()
-        else if (act.current) act.current()
+        else if (act.current && (actWins.current || !HAND.equipped)) act.current()
         else itemE()
         return
       }
@@ -145,6 +148,7 @@ export function WalkControls() {
     const capture = () => {
       if (wheelOpen()) commitWheel()
       else if (document.pointerLockElement !== el) void Promise.resolve(el.requestPointerLock()).catch(() => {})
+      else if (act.current && actWins.current) act.current()
       else if (HAND.equipped) activate()
       else act.current?.()
     }
@@ -223,12 +227,14 @@ export function WalkControls() {
     const st = useStation.getState()
     let hint: string | null = null
     act.current = null
+    actWins.current = false
     const looked = lookingAt()
     const bdx = BONG.x - pos.x
     const bdz = BONG.z - pos.z
     const bd = Math.hypot(bdx, bdz)
     if (bd < BONG_REACH && (bdx * fx + bdz * fz) / bd > 0.6) {
-      // The bong on its side table: no words on screen, E or a click takes a hit (bongspot.tsx).
+      // The bong on its side table: no words on screen, E or a click takes a hit (bongspot.tsx), whatever is in hand.
+      actWins.current = true
       act.current = () => {
         if (HAND.act !== 'none') return
         if (HAND.equipped !== 'bong') equip('bong')

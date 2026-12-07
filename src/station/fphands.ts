@@ -25,6 +25,10 @@ export type Pose = {
 export const GRIP: Pose = { curl: [0.62, 0.68, 0.74, 0.8], thumb: 0.25, spread: 0.1 }
 /** A cigarette or a cart between the first two fingers and the thumb, the rest loosely curled. */
 export const PINCH: Pose = { curl: [0.5, 0.52, 0.86, 0.92], thumb: 0.62, spread: 0.02 }
+/** Round a rocks glass's lower half: fingers wrapped under it, the thumb folded across the side, below the rim. */
+export const GLASS: Pose = { curl: [0.58, 0.62, 0.68, 0.74], thumb: 0.62, spread: 0.05 }
+/** A cigar between the first two fingers, spread wider than for a cigarette for its thickness. */
+export const CIGAR: Pose = { curl: [0.46, 0.5, 0.84, 0.9], thumb: 0.58, spread: 0.14 }
 /** Hanging loose. */
 export const RELAX: Pose = { curl: [0.3, 0.36, 0.44, 0.52], thumb: 0.15, spread: 0.08 }
 
