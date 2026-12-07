@@ -149,6 +149,34 @@
 .ms-panel.s-needs {
   border-color: rgba(255, 176, 64, 0.55);
 }
+.ms-explorer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: calc(100vh - 230px);
+  max-height: none;
+  overflow: hidden;
+}
+.ms-explorer .ms-head {
+  align-items: center;
+  gap: 10px;
+}
+.ms-explorer .ms-head > div {
+  flex: 1;
+}
+.ms-explorer .ms-close {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.ms-explorer-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 1px solid rgba(140, 220, 255, 0.3);
+  border-radius: 8px;
+  background: #05070d;
+}
 .ms-head {
   display: flex;
   justify-content: space-between;

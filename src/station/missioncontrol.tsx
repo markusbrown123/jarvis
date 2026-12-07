@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { ProjectBody } from '../dash/ProjectView'
 import { useTick } from '../dash/state'
 import { useHub } from '../hub/client'
 import { ago, elapsed } from '../hub/format'
 import { useStreams } from '../hub/streams'
+import { EXPLORER } from './explorer.config'
 import type { Tile } from './feed'
 import { STATE_WORD } from './feed'
 import { buildMission, type DoneRow, type NeedRow, type Progress, type TileView } from './mission'
@@ -120,6 +121,29 @@ function Finished({ rows, close }: { rows: DoneRow[]; close: () => void }) {
   )
 }
 
+/** The tower explorer, framed. Focus goes into it so the arrow keys and WASD walk straight away. */
+function ExplorerPanel({ t }: { t: TileView }) {
+  const set = useMission((s) => s.set)
+  const frame = useRef<HTMLIFrameElement>(null)
+  return (
+    <section className="ms-panel ms-explorer" aria-label={t.name}>
+      <header className="ms-head">
+        <div>
+          <h2>{EXPLORER.title}</h2>
+          <p>Click a floor, step into a room, walk with the arrow keys or WASD</p>
+        </div>
+        <a className="ms-close" href={EXPLORER.url} target="_blank" rel="noreferrer" aria-label="Open in its own tab" title="Open in its own tab">
+          ↗
+        </a>
+        <button type="button" className="ms-close" onClick={() => set(null)} aria-label="Close">
+          ✕
+        </button>
+      </header>
+      <iframe ref={frame} className="ms-explorer-frame" src={EXPLORER.url} title={EXPLORER.title} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" onLoad={() => frame.current?.focus()} />
+    </section>
+  )
+}
+
 function Panel({ t }: { t: TileView }) {
   const set = useMission((s) => s.set)
   const close = () => set(null)
@@ -217,7 +241,7 @@ export function Mission() {
       {shown && (
         <>
           <div className="ms-scrim" onClick={() => set(null)} aria-hidden />
-          <Panel t={shown} />
+          {EXPLORER.tiles.includes(shown.id) ? <ExplorerPanel t={shown} /> : <Panel t={shown} />}
         </>
       )}
     </>
