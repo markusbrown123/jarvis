@@ -36,6 +36,12 @@ export interface BeatFrame {
   phase: number
   /** Nothing has been playing for a second or more. */
   silent: boolean
+  /** A kick caught on its rising edge this frame (locked, on the beat grid, a good way after the last one): 0.4..1, else 0. */
+  kick: number
+  /** When that kick sounded, on the clock of `push`: the frame it was seen in less the analysis lag. */
+  kickAt: number
+  /** A beat on the clock's grid (the clock follows the kicks), for placing the next one: `anchor + n * 60 / bpm`. */
+  anchor: number
 }
 
 const BAND_HZ: [number, number][] = [
@@ -80,6 +86,14 @@ const REFINE_SPAN = 0.04
 const REFINE_STEP = 0.1
 const LOCK_CONF = 0.2
 const UNLOCK_CONF = 0.08
+/** Two pulses are at least this share of a beat apart: a snare, a hat or a bass tail after the kick never makes a second. */
+export const MIN_PULSE_GAP = 0.6
+/** And never closer than this many seconds, whatever the tempo: at most 4 pulses a second, so a fast or mistaken tempo cannot strobe. */
+export const MIN_PULSE_SECONDS = 0.25
+/** A kick counts as the beat when it lands within this share of a beat (but at least 50 ms, at most 120 ms) of the clock's grid. */
+const KICK_WINDOW = 0.2
+/** How much of the gap between a kick and the clock's grid is taken out of the clock at each kick. */
+const PLL_GAIN = 0.25
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const wrap = (x: number, period: number) => x - period * Math.round(x / period)
@@ -130,6 +144,9 @@ export class BeatTracker {
   /** The last time a frame was ignored because a key was down. */
   private keyAt = -10
   private musical = true
+  /** The last kick taken as the beat (its time), and when the clock was last pulled by one. */
+  private lastKick = -10
+  private pllAt = -10
   /** Slow averages of the raw level in the three bands: what the room's spectrum looks like. */
   private slow = [0, 0, 0]
   /** How far behind a hit its spot in the onset history falls: a quarter of the analyser's window, found by measuring click tracks in Chrome. */
@@ -176,6 +193,7 @@ export class BeatTracker {
     this.quiet = 0
     this.hits.length = 0
     this.keyAt = -10
+    this.lastKick = this.pllAt = -10
     this.slow.fill(0)
     for (const b of this.bands) {
       b.mean = 0.02
@@ -217,6 +235,8 @@ export class BeatTracker {
     const onset: Bands = { bass: 0, mid: 0, high: 0 }
     const level: Bands = { bass: 0, mid: 0, high: 0 }
     let loudest = 0
+    let kick = 0
+    let kickAt = 0
     if (ignore) this.keyAt = now
 
     const raw = this.bands.map((b) => {
@@ -281,6 +301,19 @@ export class BeatTracker {
         if (k === 0) b.pend = { t: b.t1, strength, pre: b.lv2, peak: Math.max(b.lv1, lv), led: raw[0] >= raw[1] - BASS_UNDER }
         else if (this.locked && musical) onset[KEYS[k]] = strength
       }
+      // The beat itself: a kick caught on its rising edge, without waiting to see how long it lasts. Only a locked clock takes one, only near its grid (a hat, a bass tail or an off-beat hit is left), never closer than MIN_PULSE_GAP of a beat to the last, and it pulls the clock's phase towards it.
+      if (k === 0 && settled && this.locked && musical && this.bpm > 0 && flux > thr && b.f1 <= thr && raw[0] >= raw[1] - BASS_UNDER) {
+        const period = 60 / this.bpm
+        const at = now - 0.5 * dt - this.lag
+        const e = wrap(at - this.anchor, period)
+        if (Math.abs(e) <= Math.min(0.12, Math.max(0.05, KICK_WINDOW * period)) && at - this.lastKick >= MIN_PULSE_GAP * period) {
+          kick = clamp01(0.4 + (0.6 * (flux - thr)) / thr)
+          kickAt = at
+          this.lastKick = at
+          this.anchor += e * PLL_GAIN
+          this.pllAt = now
+        }
+      }
       b.f2 = b.f1
       b.f1 = flux
       b.t1 = now
@@ -317,7 +350,7 @@ export class BeatTracker {
       }
       phase = (((now - this.anchor) / period) % 1 + 1) % 1
     }
-    return { level, onset, bpm: this.locked ? this.bpm : 0, locked: this.locked, ticks, beat, phase, silent: this.quiet > 1 }
+    return { level, onset, bpm: this.locked ? this.bpm : 0, locked: this.locked, ticks, beat, phase, silent: this.quiet > 1, kick, kickAt, anchor: this.anchor }
   }
 
   /** A kick that held for MIN_HIT: it feeds the tempo search and nudges the clock. */
@@ -357,6 +390,8 @@ export class BeatTracker {
   private lock(t: number, strength: number) {
     if (!this.locked || strength < 0.6 || this.bpm <= 0) return
     const period = 60 / this.bpm
+    // The rising-edge kicks are already steering the clock; a second, later hand on it would only fight them.
+    if (this.last - this.pllAt < period * 2.5) return
     const e = wrap(t - this.anchor, period)
     if (Math.abs(e) < period * 0.15) this.anchor += e * 0.1
   }
@@ -444,8 +479,8 @@ export class BeatTracker {
       this.tick = Math.floor((now - this.anchor) / q)
       this.locked = true
     } else {
-      const shift = wrap(found - this.anchor, period) * 0.3
-      this.anchor += shift
+      // While the kicks are steering the clock, the search does not pull the phase back.
+      if (now - this.pllAt >= period * 2.5) this.anchor += wrap(found - this.anchor, period) * 0.3
       // Keep the anchor on the latest beat, so a small change of tempo moves the phase by next to nothing; the tick count moves by the same whole beats.
       const whole = Math.floor((now - this.anchor) / period) - 1
       if (whole > 0) {
@@ -506,5 +541,74 @@ export class BeatTracker {
   private weaken() {
     this.conf = 0
     if (++this.weak >= 3) this.locked = false
+  }
+}
+
+/** A pulse to fire: the beat's time on the clock of `push`, and whether a kick set it (else the clock's grid filled a beat that had none). */
+export interface Pulse {
+  at: number
+  kick: boolean
+}
+
+/**
+ * Turns the tracker's frames into pulses. Each beat's time is the kick that was
+ * heard for it, or, when none has been heard by then, the clock's grid, which the
+ * kicks steer and which therefore stands in for a missed one. A pulse fires when
+ * that time plus `shift` comes round: a positive shift (the speakers are slower
+ * than the screen) waits for the kick; a negative one is earlier than a kick can
+ * be known, so the grid sets it and the kick that follows only steers the grid.
+ * Two pulses are never closer than MIN_PULSE_GAP of a beat.
+ */
+export class BeatPulser {
+  private lastAt = -10
+  private due: Pulse | null = null
+  private period = 0
+
+  reset() {
+    this.lastAt = -10
+    this.due = null
+  }
+
+  /** `shift`: seconds the pulse sits after its beat (negative: before). Returns the pulse that fires in this frame, if any. */
+  push(f: BeatFrame, now: number, dt: number, shift: number): Pulse | null {
+    if (!f.locked || f.bpm <= 0) {
+      this.reset()
+      return null
+    }
+    const period = 60 / f.bpm
+    const gap = Math.max(MIN_PULSE_GAP * period, MIN_PULSE_SECONDS)
+    this.period = period
+    if (f.kick > 0 && f.kickAt - this.lastAt >= gap) {
+      this.due = { at: f.kickAt, kick: true }
+    } else if (!this.due || !this.due.kick) {
+      const from = Math.max(this.lastAt + gap, now - shift - 0.02)
+      this.due = { at: f.anchor + Math.ceil((from - f.anchor) / period) * period, kick: false }
+    }
+    const due = this.due
+    const when = due.at + shift
+    if (now - when > 0.3 * period) {
+      this.lastAt = due.at
+      this.due = null
+      return null
+    }
+    if (now + 0.5 * dt < when) return null
+    this.lastAt = due.at
+    this.due = null
+    return due
+  }
+
+  /** A beat was placed by hand (a tap): count it as the last one fired. */
+  mark(at: number) {
+    this.lastAt = at
+    this.due = null
+  }
+
+  /** Which beat a moment belongs to: 0 the one last fired, 1 the one still to come, -1 neither. */
+  beatOf(time: number): number {
+    const lim = 0.4 * this.period
+    const last = Math.abs(time - this.lastAt)
+    const next = this.due ? Math.abs(time - this.due.at) : Infinity
+    if (last <= next) return last <= lim ? 0 : -1
+    return next <= lim ? 1 : -1
   }
 }

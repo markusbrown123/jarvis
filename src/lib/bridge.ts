@@ -47,6 +47,9 @@ type Frame = {
   /** `sysaudio`: the Mac's sound as a byte spectrum (base64) and its level; `sysaudio_state`: how the helper is doing. */
   n?: number
   db?: number
+  /** When the bridge sent it (epoch ms) and how long its newest sample had been there (ms). */
+  sent?: number
+  age?: number
   s?: string
   state?: string
 }
@@ -130,10 +133,10 @@ export function watchBlades(fn: (blade: Blade) => void) {
  * every connection, since the bridge forgets a page when its socket closes.
  */
 export type SysAudioState = { state: 'stopped' | 'starting' | 'running' | 'denied' | 'unavailable'; message?: string; reason?: string }
-let onSysFrame: ((spectrum: Uint8Array, db: number) => void) | null = null
+let onSysFrame: ((spectrum: Uint8Array, db: number, lag?: number) => void) | null = null
 let onSysState: ((s: SysAudioState) => void) | null = null
 let sysWanted = false
-export function watchSysAudio(frame: (spectrum: Uint8Array, db: number) => void, state: (s: SysAudioState) => void) {
+export function watchSysAudio(frame: (spectrum: Uint8Array, db: number, lag?: number) => void, state: (s: SysAudioState) => void) {
   onSysFrame = frame
   onSysState = state
 }
@@ -345,7 +348,9 @@ function dispatch(ws: WebSocket, first: boolean) {
         const bytes = atob(msg.s)
         const spectrum = new Uint8Array(bytes.length)
         for (let i = 0; i < bytes.length; i++) spectrum[i] = bytes.charCodeAt(i)
-        onSysFrame(spectrum, msg.db ?? -120)
+        // How old the newest sample is on arrival (seconds), when the bridge's clock and this page's agree; a page on another machine may not, and then it is left out.
+        const lag = typeof msg.sent === 'number' && typeof msg.age === 'number' ? (Date.now() - msg.sent + msg.age) / 1000 : -1
+        onSysFrame(spectrum, msg.db ?? -120, lag >= 0 && lag < 0.3 ? lag : undefined)
       }
       return
     }

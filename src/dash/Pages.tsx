@@ -5,7 +5,7 @@ import { useStore, type TalkMode } from '../store'
 import { micLevel, micName } from '../lib/audio'
 import { setWindowHours, windowHours } from '../lib/chatmemory'
 import { AFK_CHOICES, afkLabel, afkSeconds, setAfkSeconds } from '../lib/afk'
-import { shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
+import { BEAT_OFFSET_MAX, beatOffsetMs, setBeatOffsetMs, shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
 import { timingSummary, type Stat } from '../lib/metrics'
 import { Empty } from './shared'
 import { NeedsFeed } from './NeedsFeed'
@@ -148,6 +148,7 @@ const MUSIC_STATUS: Record<MusicStatus, string> = {
 
 function MusicSyncPanel() {
   const { on, hidden, mic, status, bpm, note, setOn, setHidden, setMic } = useMusicSync()
+  const [offset, setOffset] = useState(beatOffsetMs)
   return (
     <section className="card">
       <header className="card-head">
@@ -171,6 +172,32 @@ function MusicSyncPanel() {
             </button>
           )}
         </div>
+      )}
+      {on && (
+        <label className="field">
+          <span>
+            Beat offset · {offset > 0 ? '+' : ''}
+            {offset} ms
+          </span>
+          <input
+            type="range"
+            min={-BEAT_OFFSET_MAX}
+            max={BEAT_OFFSET_MAX}
+            step={5}
+            value={offset}
+            onChange={(e) => {
+              setBeatOffsetMs(Number(e.target.value))
+              setOffset(beatOffsetMs())
+            }}
+            onDoubleClick={() => {
+              setBeatOffsetMs(0)
+              setOffset(0)
+            }}
+          />
+          <span className="fine">
+            The sync already allows for the sound's delay to the speakers and the screen's to your eye; this trims what is left. If the lights flash after the kick, move it down (earlier); if before, up (later). 0 is the measured alignment; double-click resets it.
+          </span>
+        </label>
       )}
       <p className="fine">
         {note || MUSIC_STATUS[status]}

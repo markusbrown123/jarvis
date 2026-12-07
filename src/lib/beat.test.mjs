@@ -247,3 +247,103 @@ test('the kick is its own onset: two thumps closer than 250 ms are one', () => {
   }
   assert.ok(bass <= 21, `bass hits ${bass} in 10 s at 2 beats a second`)
 })
+
+// ---- pulses: each one fires on the kick that was heard, not on a free-running grid
+
+// A drum loop whose kicks fall at the given times (so the tempo can drift or a kick can be missing); snare on every other kick, hats between.
+function loopAt(t, kicks, beat, rand, { snare = true } = {}) {
+  const out = new Uint8Array(BINS)
+  for (let i = 0; i < BINS; i++) out[i] = 55 + rand() * 14
+  for (const at of kicks) {
+    const k = t - at
+    if (k >= 0 && k < 0.3) for (let i = 1; i < 5; i++) out[i] = Math.max(out[i], 235 * Math.exp(-k / 0.09))
+    const sn = t - (at + beat)
+    if (snare && sn >= 0 && sn < 0.1 && kicks.indexOf(at) % 2 === 0) for (let i = 6; i < 40; i++) out[i] = Math.max(out[i], 200 * Math.exp(-sn / 0.04))
+    const hat = t - (at + beat / 2)
+    if (hat >= 0 && hat < 0.04) for (let i = 60; i < 200; i++) out[i] = Math.max(out[i], 170 * Math.exp(-hat / 0.02))
+  }
+  return out
+}
+
+// Frames at 60 per second (a little jitter, as a browser has), the way musicsync drives the tracker and the pulser.
+function pulses(kicks, beat, seconds, { shift = 0, seed = 17 } = {}) {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const pulser = new g.BeatPulser()
+  const rand = rng(seed)
+  const fired = []
+  let last = 100
+  for (let t = 100; t < 100 + seconds; ) {
+    const f = tracker.push(loopAt(t, kicks, beat, rand), t)
+    const p = pulser.push(f, t, t - last, shift)
+    if (p) fired.push({ at: t, p })
+    last = t
+    t += 1 / 60 + (rand() - 0.5) * 0.004
+  }
+  return fired
+}
+
+const offsetFrom = (fired, kicks, from) =>
+  fired
+    .filter((x) => x.at > from)
+    .map((x) => {
+      const near = kicks.reduce((a, k) => (Math.abs(x.at - k) < Math.abs(x.at - a) ? k : a), kicks[0])
+      return x.at - near
+    })
+
+for (const bpm of [90, 120, 140]) {
+  test(`${bpm} BPM: the pulse lands on the kick, within 40 ms, once per beat`, () => {
+    const beat = 60 / bpm
+    const kicks = Array.from({ length: 80 }, (_, i) => 100 + i * beat)
+    const fired = pulses(kicks, beat, 30)
+    const off = offsetFrom(fired, kicks, 112)
+    const mean = off.reduce((a, b) => a + b, 0) / off.length
+    const worst = Math.max(...off.map(Math.abs))
+    console.log(`  ${bpm} BPM: ${off.length} pulses, offset from the kick mean ${(mean * 1000).toFixed(1)} ms, worst ${(worst * 1000).toFixed(1)} ms`)
+    assert.ok(off.length >= Math.floor((30 - 12) / beat) - 1, `${off.length} pulses`)
+    assert.ok(Math.abs(mean) < 0.04, `mean offset ${mean}`)
+    assert.ok(worst < 0.04, `worst offset ${worst}`)
+    const late = fired.filter((x) => x.at > 112)
+    for (let i = 1; i < late.length; i++) assert.ok(late[i].p.at - late[i - 1].p.at >= 0.6 * beat - 1e-9, 'no two pulses closer than 60% of a beat')
+    assert.ok(late.length <= Math.ceil((30 - 12) / beat) + 1, 'snares and hats add no pulses')
+  })
+
+  test(`${bpm} BPM: the Beat offset moves the pulse by what is asked, early (−60 ms) or late (+80 ms)`, () => {
+    const beat = 60 / bpm
+    const kicks = Array.from({ length: 80 }, (_, i) => 100 + i * beat)
+    for (const shift of [-0.06, 0.08]) {
+      const off = offsetFrom(pulses(kicks, beat, 30, { shift }), kicks, 112)
+      const mean = off.reduce((a, b) => a + b, 0) / off.length
+      console.log(`  ${bpm} BPM, offset ${shift * 1000} ms: pulse ${(mean * 1000).toFixed(1)} ms from the kick`)
+      assert.ok(Math.abs(mean - shift) < 0.03, `${shift}: got ${mean}`)
+    }
+  })
+}
+
+test('a kick that is missing is filled on the beat, and the clock follows a drifting tempo', () => {
+  const beat = 0.5
+  const kicks = Array.from({ length: 60 }, (_, i) => 100 + i * beat).filter((_, i) => i !== 30 && i !== 31)
+  const fired = pulses(kicks, beat, 28)
+  const grid = Array.from({ length: 60 }, (_, i) => 100 + i * beat)
+  const off = offsetFrom(fired, grid, 112)
+  assert.ok(off.length >= 30, `${off.length} pulses`)
+  assert.ok(Math.max(...off.map(Math.abs)) < 0.04, `worst ${Math.max(...off.map(Math.abs))}`)
+  assert.ok(fired.some((x) => !x.p.kick), 'the missing kicks were filled')
+
+  // 120 BPM sliding to 126 over 40 s.
+  const drift = []
+  for (let at = 100, b = 0.5; at < 150; b = 0.5 - (0.5 - 60 / 126) * Math.min(1, (at - 100) / 40)) {
+    drift.push(at)
+    at += b
+  }
+  const fd = pulses(drift, 0.49, 40)
+  const od = offsetFrom(fd, drift, 115)
+  console.log(`  drifting 120 to 126 BPM: ${od.length} pulses, worst ${(Math.max(...od.map(Math.abs)) * 1000).toFixed(1)} ms`)
+  assert.ok(Math.max(...od.map(Math.abs)) < 0.04, 'the pulses stay on the kicks')
+})
+
+test('hats and snares alone, with the kick gone for good, give no new kick-set pulse', () => {
+  const beat = 0.5
+  const kicks = Array.from({ length: 24 }, (_, i) => 100 + i * beat)
+  const fired = pulses(kicks, beat, 30)
+  assert.ok(!fired.some((x) => x.p.kick && x.at > 114), 'nothing counted as a kick after the kicks stopped')
+})

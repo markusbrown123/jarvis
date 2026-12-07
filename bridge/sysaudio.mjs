@@ -126,6 +126,7 @@ export function createSysAudio({ room, hub, log = () => {}, helper = { binary: B
   const ring = new Float32Array(FFT * 4)
   let have = 0
   let lastFrame = 0
+  let lastFeedAt = 0
   let sinceFrame = 0
   let tick = 0
   let n = 0
@@ -136,6 +137,7 @@ export function createSysAudio({ room, hub, log = () => {}, helper = { binary: B
   }
 
   const feed = (samples) => {
+    lastFeedAt = performance.now()
     sinceFrame += samples.length
     if (samples.length >= ring.length) {
       ring.set(samples.subarray(samples.length - ring.length))
@@ -157,7 +159,8 @@ export function createSysAudio({ room, hub, log = () => {}, helper = { binary: B
     if (have < FFT) return
     const { bins, db } = spectrumOf(ring.subarray(ring.length - FFT))
     n++
-    const msg = JSON.stringify({ type: 'sysaudio', n, db: Math.round(db * 10) / 10, s: Buffer.from(bins).toString('base64') })
+    // `sent` (epoch ms) and `age` (ms since the newest sample reached the bridge) let the page work out how late this spectrum is, to place the beat against what is heard.
+    const msg = JSON.stringify({ type: 'sysaudio', n, db: Math.round(db * 10) / 10, sent: Date.now(), age: Math.round(now - lastFeedAt), s: Buffer.from(bins).toString('base64') })
     for (const c of listeners) if (c.socket.readyState === 1 && c.socket.bufferedAmount < 1_000_000) c.socket.send(msg)
   }
 

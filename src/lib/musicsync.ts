@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { closeMusicMic, openMusicMic, peekMic, peekMusicMic } from './audio'
 import { audioProbe, logActiveSources } from './audiolog'
-import { BeatTracker } from './beat'
+import { BeatPulser, BeatTracker } from './beat'
 import { useStore } from '../store'
 import { wantSysAudio, watchSysAudio, type SysAudioState } from './bridge'
 
@@ -102,6 +102,34 @@ function persist(s: Saved) {
   }
 }
 
+const OFFSET_KEY = 'jarvis.musicSync.offsetMs'
+/** Settings → Beat offset runs from -this to +this (milliseconds). */
+export const BEAT_OFFSET_MAX = 200
+
+/** Beat offset, ms: a trim on top of the latency the sync measures for itself. Positive puts the pulse later, negative earlier. 0 is the measured alignment. */
+let offsetMs = (() => {
+  try {
+    const v = Number(localStorage.getItem(OFFSET_KEY))
+    if (localStorage.getItem(OFFSET_KEY) !== null && Number.isFinite(v)) return clamp(Math.round(v), -BEAT_OFFSET_MAX, BEAT_OFFSET_MAX)
+  } catch {
+    /* unreadable or blocked: no trim */
+  }
+  return 0
+})()
+
+export function beatOffsetMs(): number {
+  return offsetMs
+}
+
+export function setBeatOffsetMs(ms: number): void {
+  offsetMs = clamp(Math.round(Number.isFinite(ms) ? ms : 0), -BEAT_OFFSET_MAX, BEAT_OFFSET_MAX)
+  try {
+    localStorage.setItem(OFFSET_KEY, String(offsetMs))
+  } catch {
+    /* per-browser preference only */
+  }
+}
+
 /** Until when the voice microphone stands in for a music one that would not open (seconds, performance.now()/1000). */
 let micFailedUntil = 0
 /** Not before when the music microphone may be asked for again. */
@@ -177,15 +205,19 @@ let shared: MediaStream | null = null
 
 /** The Mac's sound, newest frame: the bridge sends the first 256 bins of a 1024-point spectrum at 48 kHz, as the page's own analyser would give. */
 const SYS_RATE = 48000
-const sys = { spec: new Uint8Array(512), db: -120, at: -10, running: false }
+/** `lag`: how old the newest sample of that spectrum is when it reaches the page (seconds): what the bridge reports plus SYS_CHUNK. */
+const sys = { spec: new Uint8Array(512), db: -120, at: -10, running: false, lag: 0.03 }
+/** ScreenCaptureKit hands the helper its audio in chunks of about this long before the bridge can see it. An assumption, not measured on this Mac: Beat offset trims it. */
+const SYS_CHUNK = 0.02
 let sysTracker: BeatTracker | null = null
 let boundSys = false
 
 watchSysAudio(
-  (spectrum, db) => {
+  (spectrum, db, lag) => {
     sys.spec.set(spectrum.subarray(0, 512))
     sys.db = db
     sys.at = performance.now() / 1000
+    if (lag !== undefined) sys.lag += (lag + SYS_CHUNK - sys.lag) * 0.1
   },
   (s) => {
     sys.running = s.state === 'running'
@@ -347,9 +379,14 @@ let lastSources = 0
 let reopening = false
 /** How strongly each count of the bar lands, from the one. */
 const ACCENT = [1, 0.45, 0.6, 0.45]
-/** The pulse leaves this much of itself by the next beat (e^-DECAY) and takes this long to rise (seconds). */
+/** The pulse leaves this much of itself by the next beat (e^-DECAY) and takes this long to rise (seconds): never a jump. */
 const DECAY = 3.5
 const ATTACK = 0.025
+/** A confirmed kick (beat.ts) reaches the tracker about this long after it sounded: which beat it belongs to is found by looking back this far. */
+const ONSET_LATE = 0.085
+/** The beats this frame is shown against: a smoothed frame time (seconds), the screen's share of the delay. */
+let frameEma = 1 / 60
+const pulser = new BeatPulser()
 /** The beat count, and how hard the kicks have landed on each of the four counts lately: the heaviest is the one. */
 let beatNo = 0
 let downSlot = 0
@@ -431,11 +468,24 @@ function listen(t: number): { stream: MediaStream | null; status: MusicStatus; s
   return { stream, status: 'listening', system }
 }
 
+/**
+ * Seconds the pulse sits after its beat so it is drawn as the beat is heard. The beat's time is when the
+ * kick reached the analyser; the kick is heard `out` later (the speakers: the output device's own latency,
+ * which Web Audio reports; none when the microphone hears the room), it is drawn a frame and a bit after
+ * the pulse fires, and the Mac's own sound reaches the page `sys.lag` late. Beat offset is added on top.
+ */
+function latencyShift(system: boolean, acoustic: boolean): number {
+  const out = acoustic ? 0 : ctx && ctx.outputLatency > 0 ? ctx.outputLatency + ctx.baseLatency : 0.03
+  const screen = frameEma + 0.008
+  return clamp(out - screen - (system ? sys.lag : 0), -0.3, 0.4) + offsetMs / 1000
+}
+
 function step(now: number) {
   raf = requestAnimationFrame(step)
   const t = now / 1000
   const dt = Math.min(0.1, Math.max(0.001, t - lastT))
   lastT = t
+  if (dt < 0.05) frameEma += (dt - frameEma) * 0.05
   const st = useMusicSync.getState()
   const { stream, status: heard, system } = listen(t)
   // The audio engine can be closed from under us (a device change, a sleep): build it again.
@@ -526,39 +576,44 @@ function step(now: number) {
         beatNo = downSlot = 0
         slotScore.fill(0)
       }
-      if (f.beat) {
+      peak *= Math.exp((-dt * DECAY) / period)
+      // Each pulse is placed on the kick that was heard (or the kick-steered grid when none was) and moved by the measured latency and Beat offset.
+      const shot = pulser.push(f, t, dt, latencyShift(system, stream !== null && stream !== liveShare()))
+      if (shot) {
         beatNo++
         for (let i = 0; i < 4; i++) slotScore[i] *= 0.96
-        beatLog.push({ beat: t - f.phase * period, fired: t })
+        beatLog.push({ beat: shot.at, fired: t })
         if (beatLog.length > LOG) beatLog.shift()
         floorBeat.beats++
       }
       // A kick belongs to the beat it is nearest; the count it lands on hardest is the one.
       if (f.onset.bass > 0) {
-        slotScore[(beatNo + (f.phase > 0.5 ? 1 : 0)) & 3] += f.onset.bass
-        let best = 0
-        for (let i = 1; i < 4; i++) if (slotScore[i] > slotScore[best]) best = i
-        if (slotScore[best] > slotScore[downSlot] * 1.25 + 0.3) downSlot = best
+        const w = pulser.beatOf(t - ONSET_LATE)
+        if (w >= 0) {
+          slotScore[(beatNo + w) & 3] += f.onset.bass
+          let best = 0
+          for (let i = 1; i < 4; i++) if (slotScore[i] > slotScore[best]) best = i
+          if (slotScore[best] > slotScore[downSlot] * 1.25 + 0.3) downSlot = best
+        }
       }
-      if (f.beat) {
-        peak = ACCENT[(beatNo - downSlot) & 3]
-      }
-      peak *= Math.exp((-dt * DECAY) / period)
+      if (shot) peak = ACCENT[(beatNo - downSlot) & 3]
     } else {
       // No tempo yet, or none to find: a lone hit is not music, so nothing moves.
       barLocked = false
+      pulser.reset()
       peak *= Math.exp(-dt * 6)
     }
     if (!hearing && t > graceUntil) status = 'quiet'
   } else {
     barLocked = false
+    pulser.reset()
     peak *= Math.exp(-dt * 6)
     floorBeat.level *= Math.exp(-dt * 4)
   }
 
-  // Up in a few frames, down as smoothly as the beat's own fall: never a jump, never a flicker.
+  // Up in a few frames, down as smoothly as the beat's own fall: never a jump, never a flicker; at most 1, added on top of the room's own light.
   env = peak > env ? env + (peak - env) * (1 - Math.exp(-dt / ATTACK)) : peak
-  floorBeat.pulse = env
+  floorBeat.pulse = Math.min(1, env)
   floorBeat.live = env > 0.004
 
   // Sound from a shared tab is the music itself (the bed is not in it; the Mac's whole output is not that clean, so it needs a locked tempo like the microphone), so hearing it is enough; from the microphone only a locked tempo counts, since the room's own sound would otherwise be heard back.
@@ -591,6 +646,7 @@ export function tapBeat(bpm: number): boolean {
   barLocked = true
   beatNo = downSlot = 0
   slotScore.fill(0)
+  pulser.mark(performance.now() / 1000)
   peak = ACCENT[0]
   return true
 }
