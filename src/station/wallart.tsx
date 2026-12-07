@@ -8,6 +8,7 @@ import { paintToyFace, PIECES as DRAWN, type FrameName, type Piece } from './art
 import { REPLACED } from './artplan'
 import { useStation } from './stationStore'
 import { LAMP } from '../lib/roomlight'
+import { Decor } from './decor'
 
 /**
  * Art on the back wall: eight framed pieces hung between the wall's uplights, and two companion
@@ -331,6 +332,7 @@ export function WallArt({ graphics }: { graphics: Graphics }) {
         ))}
       </group>
       <Sculptures inside={inside} />
+      <Decor />
     </group>
   )
 }

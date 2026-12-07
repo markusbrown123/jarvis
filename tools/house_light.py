@@ -38,8 +38,8 @@ What this does, per map size, on the roof's own UV layout (lair.glb):
   cove), and at 6π that ringing is a cloudy mottle.
 
 Run from the repo root (numpy and Pillow): python3 tools/house_light.py
-It reads the originals from git (HEAD:public/station/...), so it can be run
-again and gives the same result. The real fix is upstream in lair.py (keep
+It reads the bake's originals from git (commit ORIGINAL below), so it can
+be run again and gives the same result. The real fix is upstream in lair.py (keep
 the cans out of the bake); until the house is baked again, this is it.
 """
 
@@ -227,7 +227,8 @@ def clean(size_name, roof, spots, original):
     for ch in range(3):
         out[cap, ch] = ring_profile(r[cap], out[cap, ch], 0.0, COFFER_R + 0.05, 0.05)
         out[cwall, ch] = ring_profile(y[cwall], out[cwall, ch], H - 0.02, CAP_Y + 0.02, 0.03)
-    out[cap] *= (0.78 + 0.22 * np.clip(r[cap] / COFFER_R, 0, 1) ** 2)[:, None]
+    # Deeper still for the starlight headliner (starlight.tsx): dark in the middle, so the stars read.
+    out[cap] *= (0.14 + 0.86 * np.clip(r[cap] / COFFER_R, 0, 1) ** 3)[:, None]
 
     touched = ceil_in | ceil_out | cap | cwall
     res = img.copy()
@@ -320,8 +321,12 @@ def clean_wall(name, size_name, mesh, original):
     return np.clip(np.round(res), 0, 255).astype(np.uint8)
 
 
+# The last commit with the bake's own maps (before this tool's output replaced the detail maps).
+ORIGINAL = 'bf66418'
+
+
 def from_git(path):
-    raw = subprocess.run(['git', 'show', f'HEAD:{path}'], capture_output=True, check=True).stdout
+    raw = subprocess.run(['git', 'show', f'{ORIGINAL}:{path}'], capture_output=True, check=True).stdout
     return np.asarray(Image.open(io.BytesIO(raw)).convert('RGB'))
 
 

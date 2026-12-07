@@ -27,6 +27,7 @@ import { BarTable, HandProps } from './balcony'
 import { BongSpot } from './bongspot'
 import { Terrace } from './terrace'
 import { ContactShadows } from './contactshade'
+import { Starlight } from './starlight'
 import { WalkControls } from './walk'
 import { TimeScale } from './timescale'
 import { Links } from './links'
@@ -464,6 +465,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       <BongSpot />
       <Terrace />
       <ContactShadows />
+      <Starlight />
       <ConsoleGuard what="wall art">
         <WallArt graphics={graphics} />
       </ConsoleGuard>

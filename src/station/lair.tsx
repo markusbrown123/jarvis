@@ -19,6 +19,7 @@ import { landMaterial } from './coastland'
 import { sector, splitByPlace } from './split'
 import { SKY, SKY_COMMON } from './sky'
 import { cutPortal } from './garage'
+import { darkCoffer } from './starlight'
 
 /**
  * The house: a round glass pavilion on a sea cliff. Polished travertine
@@ -350,7 +351,8 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       // The back wall: the garage's portal is cut through it (garage.ts).
       wall_front: cutPortal(baked('wall_front', { roughness: 0.86, envMapIntensity: 0.25 })),
       wall_right: baked('wall_right', { roughness: 0.86, envMapIntensity: 0.25 }),
-      roof: baked('roof', { roughness: 0.9, envMapIntensity: 0.2 }),
+      // Dark up in the coffer for the starlight headliner (starlight.tsx).
+      roof: roomify(darkCoffer(new THREE.MeshStandardMaterial({ map: maps.roof.detail, lightMap: maps.roof.light, lightMapIntensity: LIGHT_SCALE, roughness: 0.9, envMapIntensity: 0.2 }))),
       pillars: baked('pillars', { roughness: 0.32, metalness: 0.7, envMapIntensity: 1.2 }),
       terrain: landMaterial(),
       // lair.glb's cliff faces point into the island: drawn both sides, so
