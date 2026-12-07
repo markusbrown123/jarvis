@@ -6,6 +6,9 @@
   --bg: #01060c;
   font-family: 'Barlow', system-ui, sans-serif;
   color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 * {

@@ -174,6 +174,13 @@ function ViewBar() {
   const showRoblox = useHub((s) => s.prefs.showRoblox)
   const presets: Focus[] = (['overview', 'roblox', 'automaton', 'finance', 'jobs', 'needs', 'core'] as Focus[]).filter((v) => showRoblox || v !== 'roblox')
   return (
+    <div className="st-bar">
+      <button className={`st-talkbtn${mode === 'talk' ? ' on' : ''}`} onClick={() => setMode('talk')} aria-pressed={mode === 'talk'} title="Back to the Talk conversation (J)">
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7.2L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" />
+        </svg>
+        Talk
+      </button>
     <div className="st-viewbar" role="toolbar" aria-label="Station camera">
       {mode === 'command' &&
         presets.map((v) => (
@@ -200,7 +207,6 @@ function ViewBar() {
       <span className="st-mode" role="group" aria-label="Mode">
         {(
           [
-            ['talk', 'Talk', 'Sit at the desk and talk to JARVIS (J)'],
             ['walk', 'Walk', 'Get up and walk the station, first person (F)'],
             ['command', 'Command', 'Panels and details, for working (C)'],
             ['cinematic', 'Cinematic', 'The whole station, live, camera drifting (C)'],
@@ -211,6 +217,7 @@ function ViewBar() {
           </button>
         ))}
       </span>
+    </div>
     </div>
   )
 }

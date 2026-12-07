@@ -137,23 +137,28 @@ function StartJob() {
 export function Jobs() {
   useTick(5000)
   const s = useHub((x) => x.state)
-  const [all, setAll] = useState(false)
+  const [range, setRange] = useState<'running' | 'recent' | 'all'>('running')
   const jobs = Object.values(s?.jobs ?? {}).sort((a, b) => (b.heartbeatAt ?? b.updatedAt) - (a.heartbeatAt ?? a.updatedAt))
-  const shown = jobs.filter((j) => all || !DONE.has(j.state) || Date.now() - j.updatedAt < 3600000)
+  const shown = jobs.filter((j) => range === 'all' || !DONE.has(j.state) || (range === 'recent' && Date.now() - j.updatedAt < 3600000))
   return (
     <div className="view">
       <header className="view-head">
         <div>
           <h1>Jobs</h1>
-          <p className="muted">Everything running, waiting or recently finished, from every worker.</p>
+          <p className="muted">Everything running or waiting, from every worker. Finished jobs are hidden unless you ask.</p>
         </div>
         <div className="tabs">
-          <button className={`tab ${!all ? 'on' : ''}`} onClick={() => setAll(false)}>
-            Active + last hour
-          </button>
-          <button className={`tab ${all ? 'on' : ''}`} onClick={() => setAll(true)}>
-            All
-          </button>
+          {(
+            [
+              ['running', 'Running'],
+              ['recent', 'Active + last hour'],
+              ['all', 'All'],
+            ] as const
+          ).map(([r, label]) => (
+            <button key={r} className={`tab ${range === r ? 'on' : ''}`} onClick={() => setRange(r)}>
+              {label}
+            </button>
+          ))}
         </div>
       </header>
       <StartJob />
