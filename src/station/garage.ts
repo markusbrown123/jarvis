@@ -38,6 +38,12 @@ export const FOOTPRINT: Record<string, [number, number]> = {
   pickup: [2.8, 6.4],
   supermoto: [1.1, 2.5],
   naked: [1.1, 2.5],
+  '/garage/hf/m5cs.glb': [2.4, 5.2],
+  '/garage/hf/cc850.glb': [2.3, 4.7],
+  '/garage/hf/ferrari812.glb': [2.3, 4.8],
+  '/garage/hf/porsche911.glb': [2.2, 4.7],
+  '/garage/hf/rangerover.glb': [2.4, 5.1],
+  '/garage/hf/hennessey_trx.glb': [2.9, 6.0],
 }
 export const footprint = (c: Pick<CarEntry, 'model' | 'scale'>): [number, number] => {
   const f = FOOTPRINT[c.model] ?? [2.5, 5.4]
@@ -148,6 +154,8 @@ export type SwitchKind = (typeof SWITCHES)[number]['kind']
 
 /** What is on: `led` and `main` ease towards `ledTo` and `mainTo` (garageroom.tsx), the switches set the targets. */
 export const LIGHTS = { main: 1, led: 1, mainTo: 1, ledTo: 1 }
+/** What the garage shows: the switches' levels times Markus's room light (the general lights' master level; the garage LEDs' own level). Filled by garageroom.tsx. */
+export const GLOW = { main: 1, led: 1, gain: 1 }
 export function toggleLights(kind: SwitchKind) {
   if (kind === 'main') LIGHTS.mainTo = LIGHTS.mainTo > 0.5 ? 0 : 1
   else LIGHTS.ledTo = LIGHTS.ledTo > 0.5 ? 0 : 1

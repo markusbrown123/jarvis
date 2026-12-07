@@ -1,8 +1,9 @@
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BUILT_IN, isGlb, noSun, type CarEntry, type Finish } from './garage'
+import { BUILT_IN, GLOW, isGlb, noSun, type CarEntry, type Finish } from './garage'
 import type { Glows, Zone } from './garagemats'
 import { hallToWorld } from './layout'
 
@@ -655,27 +656,44 @@ function PlaceholderCar({ kind, colour, finish, rim, zone, glows, detail }: { ki
   )
 }
 
-/** A model from a file (glTF faces +z, like the placeholders), standing on the floor and lit by the hall's probe. */
-function GlbCar({ url, probe }: { url: string; probe: THREE.Texture }) {
-  const { scene } = useGLTF(url)
-  const model = useMemo(() => {
+/** A model from a file (glTF faces +z, like the placeholders), standing on the floor and lit by the hall's probe. Matte cars keep their baked finish; the glossy ones get a clear coat. Its reflections follow the main lights like the placeholders'. */
+function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; finish: Finish }) {
+  const { scene } = useGLTF(url, false)
+  const { model, mats } = useMemo(() => {
     const c = scene.clone(true)
+    const mats: { m: THREE.MeshStandardMaterial; base: number }[] = []
+    const gloss = finish === 'gloss'
+    const lit = (m: THREE.Material) => {
+      if (!(m instanceof THREE.MeshStandardMaterial)) return m
+      let n: THREE.MeshStandardMaterial = m.clone()
+      if (gloss) {
+        const p = new THREE.MeshPhysicalMaterial()
+        p.copy(n as THREE.MeshPhysicalMaterial)
+        p.clearcoat = 0.3
+        p.clearcoatRoughness = 0.1
+        n = p
+      }
+      noSun(n)
+      n.envMap = probe
+      if (!gloss) n.color.multiplyScalar(0.6)
+      n.envMapIntensity = gloss ? 1.6 : 0.9
+      for (const t of [n.map, n.normalMap, n.roughnessMap, n.metalnessMap]) if (t) t.anisotropy = 8
+      mats.push({ m: n, base: n.envMapIntensity })
+      return n
+    }
     c.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
-      const lit = (m: THREE.Material) => {
-        if (!(m instanceof THREE.MeshStandardMaterial)) return m
-        const n = noSun(m.clone())
-        n.envMap = probe
-        n.envMapIntensity = 1.4
-        return n
-      }
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(lit) : lit(mesh.material)
     })
     const box = new THREE.Box3().setFromObject(c)
     c.position.y -= box.min.y
-    return c
-  }, [scene, probe])
+    return { model: c, mats }
+  }, [scene, probe, finish])
+  useFrame(() => {
+    const k = (0.2 + 0.8 * GLOW.main) * GLOW.gain
+    for (const { m, base } of mats) m.envMapIntensity = base * k
+  })
   return <primitive object={model} />
 }
 
@@ -695,10 +713,10 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={isGlb(entry.model) ? entry.scale : 1}>
-      {isGlb(entry.model) ? (
+      {isGlb(entry.model) && detail > 0 ? (
         <FileGuard fallback={placeholder}>
           <Suspense fallback={placeholder}>
-            <GlbCar url={entry.model} probe={probe} />
+            <GlbCar url={entry.model} probe={probe} finish={entry.finish} />
           </Suspense>
         </FileGuard>
       ) : (

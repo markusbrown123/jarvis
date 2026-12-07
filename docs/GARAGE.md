@@ -89,6 +89,10 @@ for each one, in the house too). It is lit the way a game bakes it:
    walk in: look at one and press `E` (hint: "LEDs off", "main lights on"). The
    levels ease over about half a second and are kept until the page reloads.
    The hologram and arc reactor are devices, not lights, and stay on.
+   Markus's room lights (`lib/roomlight.ts`) sit on top of the switches: the
+   main lights also follow the room's master level (so 0% is dark) and the
+   LEDs, floor outlines and neon their own RGB level, which blackout leaves on
+   (`GLOW` in `garage.ts` is what is shown; `LIGHTS` stays the switches).
 6. **No sun.** The hall's materials ignore the sun and moon (the house's
    shader patch is switched off for them); only the exterior shell takes them.
 7. **Bloom and tone mapping** are the scene's own (`StationScene.tsx`).
@@ -149,8 +153,7 @@ changes when you swap a car.
 - `colour`: paint colour of a placeholder. `finish`: `gloss` (default), `satin` or `matte`. `rim`: the wheels' colour as `#rrggbb` (silver when left out).
 
 The current eight, nose to nose across the aisle (`rotation` 90 on the left, −90 on the right, so every nose points at the aisle): on the left, as you walk in, BMW M5 CS (`sedan`, grey), Koenigsegg CC850 (`hyper`, raised on a lift), Ferrari 812
-Superfast (`gt`, matte black) and Porsche 911 Turbo S (`coupe`, matte black, raised); on the right Range Rover Sport (`suv`, matte black), Dodge Ram TRX (`pickup`, blue, black rims), BMW M1000R (`naked`) and the custom 450 supermoto; and the Tumbler on the turntable. The bikes' bays stop short of the workbench's glass (right 5.2), the cars' tails of the shelving (right 10.1). These are stand-in shapes in the hall's own builder, not scans: the
-silhouettes are close, the details are not. Swap any for a real `.glb` by pointing its `model` at the file.
+Superfast (`gt`, matte black) and Porsche 911 Turbo S (`coupe`, matte black, raised); on the right Range Rover Sport (`suv`, matte black), Dodge Ram TRX (`pickup`, blue, black rims), BMW M1000R (`naked`) and the custom 450 supermoto; and the Tumbler on the turntable. The bikes' bays stop short of the workbench's glass (right 5.2), the cars' tails of the shelving (right 10.1). The six cars are scans (`/garage/hf/*.glb`, Higgsfield Hunyuan3D from Markus's photos; Low graphics draws the stand-in shapes instead); the two bikes are still stand-in shapes in the hall's own builder. Swap any for a real `.glb` by pointing its `model` at the file, and add its floor footprint to `FOOTPRINT` in `garage.ts` (else 2.5 x 5.4 m).
 - `lift` (metres, optional): raises a car off the floor and puts a two-post lift under it (not for bikes).
 - `pos`: `[right, deep]` in hall-local metres (see above). `rotation`:
   degrees; 0 = nose towards the roll-up door, 180 = nose towards the house.
