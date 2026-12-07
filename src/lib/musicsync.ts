@@ -26,13 +26,27 @@ import { wantSysAudio, watchSysAudio, type SysAudioState } from './bridge'
  * recording, nothing sent anywhere.
  *
  * The tempo (60 to 200) and the beat's phase are found from the kick and
- * bass (40 to 150 Hz) and followed as the music drifts; nothing counts as a
- * beat until those kicks have repeated at a steady tempo for several seconds
- * (beat.ts), so typing, a knock or a voice does not start it. The pulse rides
- * the quarter-beat clock; which beat is the one is the one the kicks land on
- * hardest, counted bar by bar. It stands down while he talks to JARVIS, while JARVIS answers
- * (his own voice is not music), while the mic is muted and while Option is
- * held, and ignores the instant of every key press; the pulses fade out.
+ * bass (40 to 150 Hz) and followed as the music drifts. It flashes at once:
+ * the first kick that holds starts the clock on a provisional tempo (the last
+ * good one, or 120), the first kicks snap its phase and their gaps set its
+ * tempo, and the steady-tempo search takes over without a jump (beat.ts); a
+ * click, a knock or a voice is never a kick, so they start nothing. When the
+ * kicks are lost mid-song the clock coasts at the last tempo and keeps
+ * listening; only silence stops it. Which beat is the one is the one the kicks
+ * land on hardest, counted bar by bar.
+ *
+ * A record on the station's turntable is a known source. It plays in a
+ * YouTube embed, which no page can tap (another origin), so when it starts —
+ * or the music switch is turned on while it plays — and nothing better is
+ * heard (a shared tab, the Mac's own sound), this tab's own sound is asked for
+ * with this tab preselected. Until there is something to hear, and between
+ * tracks, the pulse runs on a free clock at the last tempo (or 120), so the
+ * room is never dark while the record plays.
+ *
+ * It stands down while he talks to JARVIS, while JARVIS answers (his own
+ * voice is not music), while the mic is muted (unless a record is playing:
+ * that is not the mic) and while Option is held, and ignores the instant of
+ * every key press; the pulses fade out.
  */
 
 export type MusicStatus = 'off' | 'muted' | 'opening' | 'denied' | 'blocked' | 'paused' | 'listening' | 'quiet'
@@ -160,7 +174,7 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
       micDenied = false
       prime()
       start()
-      if (!liveShare()) void shareAudio()
+      if (!liveShare()) void shareAudio(recordOn)
     } else stop()
   },
   setHidden: (hidden) => {
@@ -289,11 +303,12 @@ function dropShare() {
 }
 
 /**
- * Ask the browser for a tab's audio (the Chrome Tab choice is preselected).
+ * Ask the browser for a tab's audio (the Chrome Tab choice is preselected;
+ * `self`, while a record plays: this tab, whose sound has the record in it).
  * Must be called from a click. The picture is not wanted and is stopped at
  * once; the sound goes to the analyser and nowhere else, never to the speakers.
  */
-export async function shareAudio(): Promise<void> {
+export async function shareAudio(self = recordOn): Promise<void> {
   const set = useMusicSync.setState
   if (!navigator.mediaDevices?.getDisplayMedia) {
     set({ share: 'unsupported', guide: true, note: "This browser cannot share a tab's sound. Use Chrome, or the microphone." })
@@ -306,7 +321,8 @@ export async function shareAudio(): Promise<void> {
     navigator.mediaDevices.getDisplayMedia({
       video,
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
-      selfBrowserSurface: 'exclude',
+      selfBrowserSurface: self ? 'include' : 'exclude',
+      preferCurrentTab: self,
       systemAudio: 'include',
     } as DisplayMediaStreamOptions)
   try {
@@ -395,14 +411,21 @@ let barLocked = false
 let peak = 0
 let env = 0
 const SENSITIVITY = 0.5
-/** Nothing is shown until the tempo has held this long (seconds), then it eases in; a brief loss is ridden out before it eases away. No flash while the BPM is being found. */
-const GATE_AFTER = 1.5
-const GATE_HOLD = 1
-const GATE_IN = 1.2
-const GATE_OUT = 0.5
-let lockedAt = -1
-let lostAt = -10
+/** How fast the pulse comes up when the clock starts (no waiting for a lock: it flashes at once) and fades when it stands down (seconds). */
+const GATE_IN = 0.08
+const GATE_OUT = 0.6
 let gate = 0
+/** A record is playing on the station's turntable (musicPlaying). */
+let recordOn = false
+/** The last tempo the clock ran at: where the free clock runs. */
+let lastBpm = 0
+/** The free clock: while a record plays and nothing can be heard of it yet (blind), or the beat has gone between tracks (idle). */
+const freePulser = new BeatPulser()
+let freeAnchor = -1
+let lastShot = -10
+const FREE_BPM = 120
+const BLIND = 0.6
+const IDLE = 0.25
 /** How long nothing may be heard before it is called out, and how long a stream may be digital silence before it is opened afresh. */
 const TYPING_HOLD = 0.25
 const QUIET_AFTER = 3
@@ -574,12 +597,13 @@ function step(now: number) {
     const f = trk.push(spec, t, !system && t - typedAt < TYPING_HOLD)
     if (level > 0.08 && !f.silent) heardAt = t
     hearing = t - heardAt < 1.5
-    locked = f.locked && hearing
+    // The clock runs from the first kick (provisional, then locked) and coasts through a lost stretch; the tracker stops it on silence.
+    locked = f.running
     bpm = f.bpm
 
     if (locked) {
-      if (lockedAt < 0) lockedAt = t
-      lostAt = -10
+      lastBpm = bpm
+      freeAnchor = -1
       const period = 60 / bpm
       if (!barLocked) {
         barLocked = true
@@ -595,6 +619,7 @@ function step(now: number) {
         beatLog.push({ beat: shot.at, fired: t })
         if (beatLog.length > LOG) beatLog.shift()
         floorBeat.beats++
+        lastShot = shot.at
       }
       // A kick belongs to the beat it is nearest; the count it lands on hardest is the one.
       if (f.onset.bass > 0) {
@@ -608,14 +633,10 @@ function step(now: number) {
       }
       if (shot) peak = ACCENT[(beatNo - downSlot) & 3]
     } else {
-      // No tempo yet, or none to find: a lone hit is not music, so nothing moves.
+      // No kick yet, or the music has stopped: a lone hit is not music, so nothing moves (but see the free clock below).
       barLocked = false
       pulser.reset()
       peak *= Math.exp(-dt * 6)
-      if (lockedAt >= 0) {
-        lockedAt = -1
-        lostAt = t
-      }
     }
     if (!hearing && t > graceUntil) status = 'quiet'
   } else {
@@ -623,16 +644,32 @@ function step(now: number) {
     pulser.reset()
     peak *= Math.exp(-dt * 6)
     floorBeat.level *= Math.exp(-dt * 4)
-    if (lockedAt >= 0) {
-      lockedAt = -1
-      lostAt = t
-    }
   }
 
-  // Held at nothing until the tempo is steady, then eased in; a short dropout keeps what is shown, a long one eases it away.
-  const open = lockedAt >= 0 && t - lockedAt > GATE_AFTER
-  const holding = lockedAt < 0 && t - lostAt < GATE_HOLD
-  if (!holding) gate += ((open ? 1 : 0) - gate) * (1 - Math.exp(-dt / (open ? GATE_IN : GATE_OUT)))
+  // A record is playing but no beat is coming from it (nothing to hear yet, or between tracks): the free clock keeps the room moving at the last tempo, carrying on from the last pulse. Never while he or JARVIS is talking or Option is held.
+  const phase = useStore.getState().phase
+  const standDown = altDown || phase === 'listening' || phase === 'waking' || phase === 'speaking' || heard === 'paused'
+  const free = recordOn && st.on && !locked && !standDown
+  if (free) {
+    const fb = lastBpm || FREE_BPM
+    if (freeAnchor < 0) freeAnchor = t - lastShot < 2 ? lastShot : t
+    const blind = !spec
+    const shot = freePulser.push({ running: true, locked: false, bpm: fb, anchor: freeAnchor, kick: 0, kickAt: 0, ticks: 0, beat: false, phase: 0, silent: false, level: { bass: 0, mid: 0, high: 0 }, onset: { bass: 0, mid: 0, high: 0 } }, t, dt, 0)
+    peak *= Math.exp((-dt * DECAY * fb) / 60)
+    if (shot) {
+      beatNo++
+      lastShot = shot.at
+      floorBeat.beats++
+      peak = ACCENT[beatNo & 3] * (blind ? BLIND : IDLE)
+    }
+  } else {
+    freePulser.reset()
+    if (!locked) freeAnchor = -1
+  }
+
+  // Up at once when the clock starts, eased away when it stands down.
+  const open = (locked && !standDown) || free
+  gate += ((open ? 1 : 0) - gate) * (1 - Math.exp(-dt / (open ? GATE_IN : GATE_OUT)))
 
   // Up in a few frames, down as smoothly as the beat's own fall: never a jump, never a flicker; at most 1, added on top of the room's own light.
   env = peak > env ? env + (peak - env) * (1 - Math.exp(-dt / ATTACK)) : peak
@@ -662,12 +699,22 @@ function step(now: number) {
   }
 }
 
-/** A record starts or stops on the turntable. The sync is already on unless he switched it off (that stays his choice); starting the record wakes the audio engine and has the source picked again now, and stopping it needs nothing: with no music the pulse eases out by itself. */
+/**
+ * A record starts or stops on the turntable. The sync is already on unless he switched it off (that stays his
+ * choice). Starting the record wakes the audio engine, starts the free clock at once, and, when nothing better is
+ * heard (a shared tab, the Mac's own sound) and this runs inside his click or key press, asks for this tab's sound,
+ * which has the record in it. Stopping it ends the free clock; the pulse eases out by itself.
+ */
 export function musicPlaying(playing: boolean): void {
+  recordOn = playing
   if (!playing || !useMusicSync.getState().on) return
   micFailedUntil = micRetryAt = 0
   prime()
   start()
+  const now = performance.now() / 1000
+  const system = sys.running && now - sys.at < 1.5
+  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation
+  if (!liveShare() && !system && activation?.isActive) void shareAudio(true)
 }
 
 /** A tap on the one count (the Music popover): the clock takes `bpm` (0 keeps the tempo found) and counts this moment as the one. False when nothing is listening yet. */
@@ -721,8 +768,8 @@ function stop() {
   boundSys = false
   altDown = false
   peak = env = gate = 0
-  lockedAt = -1
-  lostAt = -10
+  freeAnchor = -1
+  freePulser.reset()
   barLocked = false
   floorBeat.pulse = floorBeat.level = 0
   floorBeat.live = false

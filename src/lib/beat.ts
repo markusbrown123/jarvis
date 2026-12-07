@@ -8,6 +8,12 @@
  * A beat clock locked to the kicks ticks every quarter of a beat; the mid and
  * high hits are only reported while that clock runs.
  *
+ * Before that lock, the clock already runs on a provisional tempo: the first
+ * kick that holds starts it (at the last good tempo, or 120), the first kicks
+ * snap its phase, and their gaps set its tempo within a few seconds; the lock
+ * then takes over without a jump. When the search loses the music mid-song
+ * the clock coasts at the last tempo and keeps listening; only silence stops it.
+ *
  * Nothing here touches the browser: it takes magnitudes and a time, so it can
  * be tested with made-up spectra. Audio never leaves the page and is never
  * kept — only the numbers below are.
@@ -26,8 +32,10 @@ export interface BeatFrame {
   onset: Bands
   /** 0 until the tempo has been found. */
   bpm: number
-  /** The clock is running, locked to the music. */
+  /** The clock is running, locked to the music (the tempo search has confirmed it). */
   locked: boolean
+  /** The clock is running at all: locked, or on a provisional tempo (taken from the first kicks, the last good tempo or 120) that the kicks are pulling into place, or coasting at the last tempo through a stretch the search lost. */
+  running: boolean
   /** Quarter-beat ticks that fell due since the last frame. */
   ticks: number
   /** One of those ticks was the beat itself. */
@@ -94,6 +102,16 @@ export const MIN_PULSE_SECONDS = 0.25
 const KICK_WINDOW = 0.2
 /** How much of the gap between a kick and the clock's grid is taken out of the clock at each kick. */
 const PLL_GAIN = 0.25
+/** Before the thresholds have settled, a kick is a rise of the bass band's flux past about this (of full scale; higher at low sensitivity): only a real thump. */
+const EARLY_FLUX = 0.1
+/** The provisional clock's first tempo when there is no better one. */
+const START_BPM = 120
+/** The quick tempo from the gaps between kicks: how far back, how many kicks, and the share of gaps that must fit it. */
+const QUICK_SPAN = 6
+const QUICK_HITS = 4
+const QUICK_FIT = 0.75
+/** Silence this long (seconds) and the clock stops. */
+const STOP_QUIET = 3
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const wrap = (x: number, period: number) => x - period * Math.round(x / period)
@@ -139,6 +157,14 @@ export class BeatTracker {
   private anchor = 0
   private tick = 0
   private quiet = 0
+  /** The provisional clock is running (see the header), at this tempo; the kicks that have snapped its phase so far. */
+  private prov = false
+  private pbpm = 0
+  private snaps = 0
+  /** The last tempo the search confirmed: where a new provisional clock starts. Kept through reset(). */
+  private goodBpm = 0
+  /** A kick that snapped the provisional clock, for the pulser to fire on now. */
+  private snapKick: { at: number; strength: number } | null = null
   /** Confirmed kicks, newest last (seconds, on the clock of `push`). */
   private hits: number[] = []
   /** The last time a frame was ignored because a key was down. */
@@ -190,6 +216,10 @@ export class BeatTracker {
     this.candidateRuns = 0
     this.bpm = 0
     this.locked = false
+    this.prov = false
+    this.pbpm = 0
+    this.snaps = 0
+    this.snapKick = null
     this.quiet = 0
     this.hits.length = 0
     this.keyAt = -10
@@ -213,6 +243,7 @@ export class BeatTracker {
     if (bpm > 0) this.bpm = bpm
     if (this.bpm <= 0) return false
     this.locked = true
+    this.prov = false
     this.candidateRuns = 0
     this.anchor = now
     this.tick = 0
@@ -295,15 +326,15 @@ export class BeatTracker {
       // A hit is a peak of flux over its threshold, found a frame late so
       // the strength is the top of it, and stamped with the peak's own time.
       const thr = b.mean + (5.2 - 3 * s) * b.dev + (0.05 - 0.035 * s)
-      if (settled && b.f1 > thr && b.f1 >= b.f2 && b.f1 >= flux && b.t1 - b.lastHit > REFRACTORY[k]) {
+      if ((settled ? b.f1 > thr : k === 0 && b.f1 > EARLY_FLUX * (1.4 - 0.8 * s)) && b.f1 >= b.f2 && b.f1 >= flux && b.t1 - b.lastHit > REFRACTORY[k]) {
         const strength = clamp01(0.4 + (0.6 * (b.f1 - thr)) / thr)
         b.lastHit = b.t1
         if (k === 0) b.pend = { t: b.t1, strength, pre: b.lv2, peak: Math.max(b.lv1, lv), led: raw[0] >= raw[1] - BASS_UNDER }
         else if (this.locked && musical) onset[KEYS[k]] = strength
       }
       // The beat itself: a kick caught on its rising edge, without waiting to see how long it lasts. Only a locked clock takes one, only near its grid (a hat, a bass tail or an off-beat hit is left), never closer than MIN_PULSE_GAP of a beat to the last, and it pulls the clock's phase towards it.
-      if (k === 0 && settled && this.locked && musical && this.bpm > 0 && flux > thr && b.f1 <= thr && raw[0] >= raw[1] - BASS_UNDER) {
-        const period = 60 / this.bpm
+      if (k === 0 && settled && (this.locked || this.prov) && musical && this.clockBpm() > 0 && flux > thr && b.f1 <= thr && raw[0] >= raw[1] - BASS_UNDER) {
+        const period = 60 / this.clockBpm()
         const at = now - 0.5 * dt - this.lag
         const e = wrap(at - this.anchor, period)
         if (Math.abs(e) <= Math.min(0.12, Math.max(0.05, KICK_WINDOW * period)) && at - this.lastKick >= MIN_PULSE_GAP * period) {
@@ -330,14 +361,26 @@ export class BeatTracker {
       this.nextEstimate = now + ESTIMATE_EVERY
       this.estimate(now)
     }
-    if (this.quiet > 2) this.locked = false
+    if (this.quiet > STOP_QUIET) this.locked = this.prov = false
+    // Room noise is not silence, but nothing in it is a hit: no kick, snare or hat for that long and the music has stopped.
+    if (now - Math.max(this.bands[0].lastHit, this.bands[1].lastHit, this.bands[2].lastHit) > STOP_QUIET) this.locked = this.prov = false
     this.musical = musical
+    // A provisional kick snapped the clock: fire on it now, unless the rising edge already did.
+    if (this.snapKick) {
+      if (!kick && this.snapKick.at - this.lastKick > 0.2) {
+        kick = this.snapKick.strength
+        kickAt = this.snapKick.at
+        this.lastKick = kickAt
+      }
+      this.snapKick = null
+    }
+    const running = this.locked || this.prov
 
     let ticks = 0
     let beat = false
     let phase = 0
-    if (this.locked && this.bpm > 0) {
-      const period = 60 / this.bpm
+    if (running && this.clockBpm() > 0) {
+      const period = 60 / this.clockBpm()
       const q = period / 4
       const n = Math.floor((now - this.anchor) / q)
       if (n > this.tick) {
@@ -345,12 +388,17 @@ export class BeatTracker {
         if (ticks > 8) ticks = 1
         for (let i = this.tick + 1; i <= n; i++) if (((i % 4) + 4) % 4 === 0) beat = true
         this.tick = n
+        // The ticks are the locked clock's; a provisional one counts its beats but does not report them.
+        if (!this.locked) {
+          ticks = 0
+          beat = false
+        }
       } else if (n < this.tick) {
         this.tick = n
       }
       phase = (((now - this.anchor) / period) % 1 + 1) % 1
     }
-    return { level, onset, bpm: this.locked ? this.bpm : 0, locked: this.locked, ticks, beat, phase, silent: this.quiet > 1, kick, kickAt, anchor: this.anchor }
+    return { level, onset, bpm: running ? this.clockBpm() : 0, locked: this.locked, running, ticks, beat, phase, silent: this.quiet > 1, kick, kickAt, anchor: this.anchor }
   }
 
   /** A kick that held for MIN_HIT: it feeds the tempo search and nudges the clock. */
@@ -362,6 +410,81 @@ export class BeatTracker {
     this.stamp(i, strength)
     this.stamp(i + 1, 0.5 * strength)
     this.lock(t - this.lag, strength)
+    if (!this.locked && this.musical) this.provisional(t - this.lag, strength)
+  }
+
+  /** The tempo the clock runs at: the confirmed one, else the provisional one. */
+  private clockBpm() {
+    return this.locked ? this.bpm : this.prov ? this.pbpm : 0
+  }
+
+  /** A kick heard while the tempo is not confirmed: start the provisional clock on it, snap its phase to the first kicks (and to any far off its grid), nudge it on the rest, and take its tempo from the gaps between them. */
+  private provisional(at: number, strength: number) {
+    if (!this.prov) {
+      this.prov = true
+      this.pbpm = this.goodBpm || this.bpm || START_BPM
+      this.anchor = at
+      this.snaps = 1
+      this.snapKick = { at, strength }
+      return
+    }
+    const quick = this.quickTempo(at)
+    if (quick) {
+      // A new tempo is taken at the latest beat, so the phase does not move with it.
+      const period = 60 / this.pbpm
+      this.anchor += Math.floor((at - this.anchor) / period) * period
+      this.pbpm = Math.abs(quick - this.pbpm) / this.pbpm > 0.03 ? quick : this.pbpm + (quick - this.pbpm) * 0.5
+    }
+    const period = 60 / this.pbpm
+    const e = wrap(at - this.anchor, period)
+    if (this.snaps < 3 || Math.abs(e) > 0.2 * period) {
+      this.anchor = at
+      this.snaps++
+      if (Math.abs(e) > 0.1 * period) this.snapKick = { at, strength }
+    } else this.anchor += e * 0.5
+  }
+
+  /** The beat that the gaps between the last few kicks fit, 70 to 180 BPM, or 0 when they fit none well enough. */
+  private quickTempo(now: number) {
+    const hs = this.hits.filter((h) => now - h < QUICK_SPAN)
+    if (hs.length < QUICK_HITS) return 0
+    const gaps: number[] = []
+    for (let i = 1; i < hs.length; i++) gaps.push(hs[i] - hs[i - 1])
+    let best = 0
+    let bestFit = 0
+    for (const g of gaps) {
+      let p = g
+      while (p < 60 / 180) p *= 2
+      while (p > 60 / 70) p /= 2
+      let fit = 0
+      let sum = 0
+      let cnt = 0
+      for (const x of gaps) {
+        const m = Math.round(x / p)
+        if (m >= 1 && m <= 8 && Math.abs(x - m * p) <= Math.max(0.03, 0.08 * p)) {
+          fit++
+          sum += x
+          cnt += m
+        }
+      }
+      // Ties go to the tempo nearer 120.
+      const score = fit - Math.abs(Math.log2(p / 0.5)) * 0.01
+      if (score > bestFit) {
+        bestFit = score
+        best = cnt ? sum / cnt : p
+      }
+    }
+    return bestFit >= QUICK_FIT * gaps.length - 0.02 && best > 0 ? 60 / best : 0
+  }
+
+  /** The search has lost the music, or found a new tempo: keep the clock running at the tempo it has (unless it is silent) while it finds it again. */
+  private drop() {
+    if (this.locked && this.bpm > 0 && this.quiet < 1) {
+      this.prov = true
+      this.pbpm = this.bpm
+      this.snaps = 3
+    }
+    this.locked = false
   }
 
   /** Add to the onset history at bin `i`, if that bin is still in it. */
@@ -464,7 +587,7 @@ export class BeatTracker {
       if (this.candidateRuns >= 3) {
         this.bpm = bpm
         this.candidateRuns = 0
-        this.locked = false
+        this.drop()
       }
     }
 
@@ -474,8 +597,14 @@ export class BeatTracker {
     const at = this.phaseAt(x, n, period / HOP)
     const found = this.t0 + (lastBin - at + 0.5) * HOP - this.lag
     const q = period / 4
+    this.goodBpm = this.bpm
     if (!this.locked) {
-      this.anchor = found
+      if (this.prov) {
+        // The provisional clock hands over without a jump: from its latest beat, halfway to where the search puts the beat; the kicks do the rest.
+        this.anchor += Math.floor((now - this.anchor) / (60 / this.pbpm)) * (60 / this.pbpm)
+        this.anchor += wrap(found - this.anchor, period) * 0.5
+        this.prov = false
+      } else this.anchor = found
       this.tick = Math.floor((now - this.anchor) / q)
       this.locked = true
     } else {
@@ -540,7 +669,7 @@ export class BeatTracker {
 
   private weaken() {
     this.conf = 0
-    if (++this.weak >= 3) this.locked = false
+    if (++this.weak >= 3) this.drop()
   }
 }
 
@@ -571,7 +700,7 @@ export class BeatPulser {
 
   /** `shift`: seconds the pulse sits after its beat (negative: before). Returns the pulse that fires in this frame, if any. */
   push(f: BeatFrame, now: number, dt: number, shift: number): Pulse | null {
-    if (!f.locked || f.bpm <= 0) {
+    if (!f.running || f.bpm <= 0) {
       this.reset()
       return null
     }

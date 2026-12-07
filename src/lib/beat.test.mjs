@@ -347,3 +347,118 @@ test('hats and snares alone, with the kick gone for good, give no new kick-set p
   const fired = pulses(kicks, beat, 30)
   assert.ok(!fired.some((x) => x.p.kick && x.at > 114), 'nothing counted as a kick after the kicks stopped')
 })
+
+// ---- flashing at once: a provisional clock from the first kick, on the beat within a few seconds, never dark mid-song
+
+// A track that starts at `start` (room noise before it): kick on every beat, snare on 2 and 4, hats on the eighths.
+// `noKick` is a stretch with the kick gone and the rest still playing (a breakdown); `gap` a stretch of nothing but room noise.
+function track(t, { bpm, start, noKick = [0, 0], gap = [0, 0] }, rand) {
+  const beat = 60 / bpm
+  const out = new Uint8Array(BINS)
+  for (let i = 0; i < BINS; i++) out[i] = 55 + rand() * 14
+  if (t < start || (t >= gap[0] && t < gap[1])) return out
+  const since = (every, offset = 0) => (((t - start - offset) % every) + every) % every
+  const k = since(beat)
+  const kickAt = t - k
+  if (k < 0.3 && !(kickAt >= noKick[0] && kickAt < noKick[1])) for (let i = 1; i < 5; i++) out[i] = Math.max(out[i], 235 * Math.exp(-k / 0.09))
+  const sn = since(beat * 2, beat)
+  if (sn < 0.1) for (let i = 6; i < 40; i++) out[i] = Math.max(out[i], 200 * Math.exp(-sn / 0.04))
+  const hat = since(beat / 2, beat / 4)
+  if (hat < 0.04) for (let i = 60; i < 200; i++) out[i] = Math.max(out[i], 170 * Math.exp(-hat / 0.02))
+  return out
+}
+
+/** Drive tracker and pulser at about 60 frames a second, as musicsync does. */
+function play(spec, seconds, seed = 31) {
+  const tracker = new g.BeatTracker(SR, BINS)
+  const pulser = new g.BeatPulser()
+  const rand = rng(seed)
+  const fired = []
+  let last = 100
+  for (let t = 100; t < 100 + seconds; ) {
+    const f = tracker.push(track(t, spec, rand), t)
+    if (pulser.push(f, t, t - last, 0)) fired.push(t)
+    last = t
+    t += 1 / 60 + (rand() - 0.5) * 0.004
+  }
+  return fired
+}
+
+/** First pulse, when it is on the beat for good (every kick from then on has a pulse within 40 ms, and every pulse is on a beat), the phase error after that, and the longest wait between pulses once they start. */
+function measure(spec, fired, end) {
+  const beat = 60 / spec.bpm
+  const beats = []
+  for (let b = spec.start; b < end + beat; b += beat) beats.push(b)
+  const near = (x, list) => list.reduce((a, k) => (Math.abs(x - k) < Math.abs(x - a) ? k : a), list[0])
+  const ok = (p) => Math.abs(p - near(p, beats)) < 0.04
+  let lockAt = Infinity
+  for (let i = beats.length - 1; i >= 0; i--) {
+    const b = beats[i]
+    if (b > end - beat) continue
+    const hit = fired.some((p) => Math.abs(p - b) < 0.04)
+    const clean = fired.filter((p) => p >= b - 0.04 && p < (beats[i + 1] ?? end) - 0.04).every(ok)
+    if (!hit || !clean) break
+    lockAt = b
+  }
+  const err = fired.filter((p) => p >= lockAt - 0.04).map((p) => p - near(p, beats))
+  let longest = 0
+  for (let i = 1; i < fired.length; i++) longest = Math.max(longest, fired[i] - fired[i - 1])
+  return {
+    first: fired[0] - spec.start,
+    lock: lockAt - spec.start,
+    mean: err.reduce((a, b) => a + b, 0) / err.length,
+    worst: Math.max(...err.map(Math.abs)),
+    longest: longest / beat,
+  }
+}
+
+const ms = (x) => `${(x * 1000).toFixed(0)} ms`
+
+for (const bpm of [90, 100, 120, 128, 140]) {
+  test(`${bpm} BPM: flashing within a second of the music starting, on the beat within 4 s, never a gap`, () => {
+    // The music starts 2 s after the source is bound (a record put on), and, separately, is already playing when it is (the music button pressed mid-song).
+    for (const [name, start] of [
+      ['record starts', 102],
+      ['button mid-song', 100 - 37.3],
+    ]) {
+      const spec = { bpm, start }
+      const fired = play(spec, 24)
+      const m = measure(spec, fired.filter((p) => p >= 100), 124)
+      const from = Math.max(start, 100)
+      const first = fired[0] - from
+      const lock = start < 100 ? measure({ bpm, start }, fired, 124).lock - (from - start) : m.lock
+      console.log(`  ${bpm} BPM, ${name}: first pulse ${ms(first)}, on the beat by ${ms(lock)}, phase error mean ${ms(m.mean)} worst ${ms(m.worst)}, longest gap ${m.longest.toFixed(2)} beats`)
+      assert.ok(first < 1, `${name}: first pulse ${first}`)
+      assert.ok(lock < 4, `${name}: on the beat after ${lock}`)
+      assert.ok(Math.abs(m.mean) < 0.02 && m.worst < 0.04, `${name}: phase mean ${m.mean} worst ${m.worst}`)
+      assert.ok(m.longest < 1.6, `${name}: a gap of ${m.longest} beats`)
+    }
+  })
+}
+
+test('a drop-out mid-track: through 6 s without the kick and 2 s of nothing, the pulse keeps the beat and never stops', () => {
+  const bpm = 124
+  const spec = { bpm, start: 102, noKick: [112, 118], gap: [122, 124] }
+  const fired = play(spec, 34)
+  const beat = 60 / bpm
+  let longest = 0
+  for (let i = 1; i < fired.length; i++) longest = Math.max(longest, fired[i] - fired[i - 1])
+  const beats = []
+  for (let b = spec.start; b < 134; b += beat) beats.push(b)
+  const off = (p) => Math.min(...beats.map((b) => Math.abs(p - b)))
+  const inBreak = fired.filter((p) => p > 112 && p < 118)
+  const inGap = fired.filter((p) => p > 122 && p < 124)
+  const after = fired.filter((p) => p > 127)
+  console.log(`  drop-out: ${inBreak.length} pulses through the breakdown (worst ${ms(Math.max(...inBreak.map(off)))}), ${inGap.length} through the gap, longest wait ${(longest / beat).toFixed(2)} beats, back on the beat after it worst ${ms(Math.max(...after.map(off)))}`)
+  assert.ok(longest < 1.6 * beat, `longest wait ${longest}`)
+  assert.ok(inBreak.length >= Math.floor(6 / beat) - 1, `${inBreak.length} pulses in the breakdown`)
+  assert.ok(Math.max(...inBreak.map(off)) < 0.05, 'the breakdown keeps the beat')
+  assert.ok(inGap.length >= 3, 'pulses carry on through a short gap')
+  assert.ok(Math.max(...after.map(off)) < 0.04, 'on the kicks again after it')
+})
+
+test('once the music really stops, the clock stops', () => {
+  const spec = { bpm: 120, start: 100, gap: [112, 200] }
+  const fired = play(spec, 24)
+  assert.ok(!fired.some((p) => p > 112 + 4), `pulses after silence: ${fired.filter((p) => p > 116).length}`)
+})
