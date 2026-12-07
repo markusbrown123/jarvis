@@ -1,0 +1,211 @@
+{
+ "_about": "Claude's issue list per transition for the fictional demo house, taken from the frame-by-frame audit (out/demo-property/TRANSITION_AUDIT.md). Example input for review_loop.py; synthetic:true lets contact sheets go to Codex.",
+ "listing": "demo-property",
+ "synthetic": true,
+ "transitions": {
+  "4": {
+   "pair": "living room -> living room toward dining and kitchen",
+   "move": "forward",
+   "prompt": "Eye-level steadicam glide at walking pace, one continuous move. The camera moves forward past the end of the sofa and curves gently left, travelling through the living room until the open-plan dining area and the kitchen come into view ahead. The sofa arm and the coffee table slide past the lens with clear parallax against the far kitchen; walls and window frames stay straight and rigid. Fixed focal length, no cut, no dissolve.",
+   "tries": 1,
+   "duration": 5,
+   "mode": "pro",
+   "verdict": "minor",
+   "score": 6,
+   "template": "B",
+   "slots": {
+    "space": "living room",
+    "near_left": "long sofa",
+    "near_left_art": "armchairs",
+    "falling_away": "fireplace wall",
+    "end_feature": "arch doorway to the open plan"
+   },
+   "issues": [
+    {
+     "id": "c1",
+     "kind": "layout_jump",
+     "t": [
+      3.2,
+      3.8
+     ],
+     "severity": "high",
+     "what": "The fireplace wall shrinks from a third of the frame to a distant element in 0.6 s, like the camera teleporting back.",
+     "objects": [
+      "fireplace wall"
+     ]
+    },
+    {
+     "id": "c2",
+     "kind": "spawn",
+     "t": [
+      3.2,
+      3.8
+     ],
+     "severity": "medium",
+     "what": "Three gold pendants, a linear fixture and a dining table appear under them.",
+     "objects": [
+      "gold pendants",
+      "linear light fixture",
+      "dining table"
+     ]
+    }
+   ]
+  },
+  "5": {
+   "pair": "living room toward dining and kitchen -> kitchen",
+   "move": "forward",
+   "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward past the end of the dining table and travels toward the kitchen island until the full island, the cooking wall and the walnut cabinetry fill the frame. The dining chairs slide past the lens edge with clear parallax against the far cabinetry; counters and cabinet lines stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve.",
+   "tries": 1,
+   "duration": 5,
+   "mode": "pro",
+   "verdict": "fail",
+   "score": 5,
+   "issues": [
+    {
+     "id": "c1",
+     "kind": "spawn",
+     "t": [
+      1.4,
+      1.6
+     ],
+     "severity": "high",
+     "what": "A tall dark doorway appears from nothing at the right of the cabinet stack, grows, and is gone by 3.0 s.",
+     "objects": [
+      "dark doorway"
+     ]
+    },
+    {
+     "id": "c2",
+     "kind": "smear",
+     "t": [
+      2.0,
+      2.8
+     ],
+     "severity": "high",
+     "what": "The whole frame smears; the pendant count changes from three to two.",
+     "objects": [
+      "dining chairs",
+      "window wall",
+      "pendants"
+     ]
+    },
+    {
+     "id": "c3",
+     "kind": "morph",
+     "t": [
+      2.0,
+      2.8
+     ],
+     "severity": "medium",
+     "what": "Pendant count changes from three to two.",
+     "objects": [
+      "pendants"
+     ]
+    }
+   ]
+  },
+  "6": {
+   "pair": "kitchen -> dining area and patio doors",
+   "move": "turn",
+   "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward along the edge of the kitchen island and swings gently right, travelling past the island end and the dining table until the wall of open glass doors fills the view ahead. The island corner and the dining chairs slide past the lens with clear parallax against the far glass doors; walls and door frames stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve.",
+   "tries": 1,
+   "duration": 5,
+   "mode": "pro",
+   "verdict": "fail",
+   "score": 5,
+   "issues": [
+    {
+     "id": "c1",
+     "kind": "morph",
+     "t": [
+      2.5,
+      3.4
+     ],
+     "severity": "high",
+     "what": "The island stretches from four stools to about seven; the window panes at right disappear and the cabinet wall grows.",
+     "objects": [
+      "kitchen island",
+      "stools",
+      "window panes"
+     ]
+    },
+    {
+     "id": "c2",
+     "kind": "spawn",
+     "t": [
+      2.5,
+      3.4
+     ],
+     "severity": "medium",
+     "what": "A linear pendant appears at the top left.",
+     "objects": [
+      "linear pendant"
+     ]
+    }
+   ]
+  },
+  "8": {
+   "pair": "covered patio -> pool terrace and lawn",
+   "move": "forward",
+   "prompt": "Eye-level steadicam walk at walking pace. The camera moves forward off the patio, down the stone steps and onto the pool terrace, travelling along the pool edge until the full lawn and the trees open ahead. The patio post slides past the lens edge with clear parallax between the near post and the far trees; the pool coping stays straight and rigid. One continuous move, fixed focal length, no cut, no dissolve.",
+   "tries": 1,
+   "duration": 5,
+   "mode": "pro",
+   "verdict": "fail",
+   "score": 3,
+   "pair_status": "incompatible",
+   "pair_gate": {
+    "status": "incompatible",
+    "reasons": [
+     "the two stills disagree about the property: far pool vs near pool, stucco wing vs white-brick wing"
+    ]
+   },
+   "issues": [
+    {
+     "id": "c1",
+     "kind": "morph",
+     "t": [
+      2.5,
+      2.9
+     ],
+     "severity": "high",
+     "what": "The far pool is replaced by a larger, nearer pool of a different shape; the wing at left changes from stucco with tall panes to white brick.",
+     "objects": [
+      "pool",
+      "house wing",
+      "windows"
+     ]
+    },
+    {
+     "id": "c2",
+     "kind": "spawn",
+     "t": [
+      2.6,
+      3.5
+     ],
+     "severity": "high",
+     "what": "Lounge chairs, hydrangeas and a new cedar ceiling with recessed lights appear.",
+     "objects": [
+      "lounge chairs",
+      "hydrangeas",
+      "cedar ceiling"
+     ]
+    },
+    {
+     "id": "c3",
+     "kind": "vanish",
+     "t": [
+      3.0,
+      3.5
+     ],
+     "severity": "high",
+     "what": "The dining table and bench are replaced by empty tile.",
+     "objects": [
+      "dining table",
+      "bench"
+     ]
+    }
+   ]
+  }
+ }
+}

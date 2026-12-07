@@ -1,0 +1,97 @@
+{
+  "_about": "Reusable Higgsfield clip prompts (WALKTHROUGH_METHOD.md section 5) with named slots, plus one fix sentence per continuity-issue kind. review_loop.py rewrite fills a template from the transition's slots and appends the fix sentences for what the two reviewers found. Never use the words zoom, push-in or ken burns here: transitions.prompt_problems rejects them.",
+  "templates": {
+    "A": {
+      "name": "Room to room through a doorway",
+      "slots": [
+        "opening",
+        "room",
+        "far_features",
+        "near_edge",
+        "far_object"
+      ],
+      "text": "Eye-level steadicam walk at walking pace. The camera moves forward toward the {opening}, passes through it without stopping and keeps travelling until the {room} opens ahead with {far_features}. The opening's edge slides past the lens with clear parallax between the near {near_edge} and the far {far_object}; walls and door frames stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    "B": {
+      "name": "Glide down a hallway or along a room",
+      "slots": [
+        "space",
+        "near_left",
+        "near_left_art",
+        "falling_away",
+        "end_feature"
+      ],
+      "text": "Eye-level steadicam glide at walking pace, moving forward along the {space} past the {near_left} and the {near_left_art} on the left while the {falling_away} falls away on the right, until the {end_feature} at the far end is level with the camera. The wall on the left slides across the frame much faster than the far rooms. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    "C": {
+      "name": "Reveal of the view, lateral slide (never a push-in)",
+      "slots": [
+        "direction",
+        "foreground",
+        "background"
+      ],
+      "text": "The camera glides slowly to the {direction} at eye level, about two metres, past the {foreground} in the foreground; the foreground moves across the frame faster than the {background} behind, so the depth of the room is clear. Steady gimbal, fixed focal length, no cut, no dissolve."
+    },
+    "D": {
+      "name": "Exterior approach into the house (8 s, one clip)",
+      "slots": [
+        "drive",
+        "house",
+        "steps",
+        "porch",
+        "hall",
+        "hall_features"
+      ],
+      "text": "Eye-level steadicam walk, about 1.5 metres high, one continuous forward move at walking pace. The camera advances along the {drive} toward the {house}, walks up the {steps}, passes between the {porch}, goes through the open front door and keeps travelling into the {hall} until the {hall_features} fill the sides of the frame. The door frame and porch slide past the lens edges with clear parallax; walls, columns and stairs stay straight and rigid. Fixed focal length, no cut, no dissolve."
+    },
+    "E": {
+      "name": "Corner turn into a side room (turn under 60 degrees)",
+      "slots": [
+        "direction",
+        "door",
+        "room",
+        "far_features"
+      ],
+      "text": "Eye-level steadicam walk at walking pace. The camera walks forward and turns gently {direction} through the {door} into the {room}, passing the door frame, until the {far_features} are ahead. The door frame slides past the lens with clear parallax; walls stay straight and rigid. One continuous move, fixed focal length, no cut, no dissolve."
+    },
+    "F": {
+      "name": "Same-room second angle (avoid; use only if it scores 7)",
+      "slots": [
+        "direction",
+        "subject",
+        "keep_in_view"
+      ],
+      "text": "The camera glides {direction} at chest height around the {subject}, keeping the {keep_in_view} in view, so the near edge of the {subject} crosses the frame faster than the far wall. One continuous move, fixed focal length, no cut, no dissolve."
+    }
+  },
+  "fixes": {
+    "spawn": {
+      "with": "Nothing new appears out of nowhere (nothing like {objects} is added); new content only enters from the frame edge or through the opening as the camera moves.",
+      "plain": "Nothing new appears out of nowhere; new content only enters from the frame edge or through the opening as the camera moves."
+    },
+    "vanish": {
+      "with": "Nothing disappears: every object stays in the frame, in the same place and shape, until the camera moves past it (especially {objects}).",
+      "plain": "Nothing disappears: every object stays in the frame, in the same place and shape, until the camera moves past it."
+    },
+    "morph": {
+      "with": "Every object keeps its exact shape, material, count and position for the whole move (especially {objects}); walls, columns and door frames stay straight and rigid.",
+      "plain": "Every object keeps its exact shape, material, count and position for the whole move; walls, columns and door frames stay straight and rigid."
+    },
+    "layout_jump": {
+      "with": "The room layout stays fixed and the camera speed stays constant; nothing changes size or distance except as the camera walks toward or past it (especially {objects}).",
+      "plain": "The room layout stays fixed and the camera speed stays constant; no jump, no teleport, no change of distance to the far wall except by walking."
+    },
+    "smear": {
+      "with": "Steady walking pace, slow and even; every edge stays sharp, with no ghosting or blur (especially {objects}).",
+      "plain": "Steady walking pace, slow and even; every edge stays sharp, with no ghosting or blur."
+    },
+    "zoom_read": {
+      "with": "The camera body physically travels through the space: near objects slide across the frame much faster than far ones, and the field of view stays fixed (especially {objects}).",
+      "plain": "The camera body physically travels through the space: near objects slide across the frame much faster than far ones, and the field of view stays fixed."
+    },
+    "light_drift": {
+      "with": "Light, exposure and colour temperature stay exactly constant from the first frame to the last (especially {objects}).",
+      "plain": "Light, exposure and colour temperature stay exactly constant from the first frame to the last."
+    }
+  }
+}
