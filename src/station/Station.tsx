@@ -27,6 +27,7 @@ import { MoneyRail } from './moneyrail'
 import { CleanTimer } from './cleantimer'
 import { useChatSize } from './chatsize'
 import { MusicButton } from '../ui/BeatDock'
+import { DeskRgbButton } from '../ui/DeskRgb'
 import { WisprFlow } from './wispr'
 import { ItemWheel } from './wheelhud'
 import './station.css'
@@ -198,6 +199,7 @@ function ModeControls({ children }: { children: ReactNode }) {
           Clean
         </button>
         <MusicButton />
+        <DeskRgbButton />
         {(
           [
             ['walk', 'Walk', 'Get up and walk the station, first person (Shift+F)'],

@@ -1,0 +1,117 @@
+.station.station .st-mode .m-rgbwrap {
+  display: inline-flex;
+  align-items: center;
+}
+.station.station .st-mode .m-rgb {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.station.station .st-mode .m-rgb i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(#ff3b3b, #ffd13b, #3bff6e, #3bd9ff, #6b3bff, #ff3bd9, #ff3b3b);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  opacity: 0.75;
+}
+.station.station .st-mode .m-rgb.on i {
+  opacity: 1;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 8px var(--rgb, #7c8bff);
+}
+.station.station .st-mode .m-rgb.on:not(.cycle) i {
+  background: var(--rgb, #7c8bff);
+}
+.station.station .st-mode .m-rgb.on.cycle i {
+  animation: rgb-spin 4s linear infinite;
+}
+@keyframes rgb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rgb-pop {
+  position: fixed;
+  z-index: 60;
+  width: 240px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--lg-edge, rgba(255, 255, 255, 0.18));
+  border-radius: 16px;
+  background: rgba(24, 28, 44, 0.78);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: var(--text, #fff);
+  font-size: 12px;
+  pointer-events: auto;
+}
+.rgb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rgb-row input[type='color'] {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.rgb-row input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.rgb-row input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.rgb-dot {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.rgb-dot.on {
+  border-color: #fff;
+}
+.rgb-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.rgb-seg button {
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rgb-seg button.on {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+.rgb-speed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rgb-speed input {
+  flex: 1;
+  min-width: 0;
+}
+.station.station.station.is-clean .m-rgbwrap,
+.station.station.station.is-clean .rgb-pop {
+  display: none;
+}

@@ -392,6 +392,15 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         },
       ),
       tool(
+        'desk_rgb',
+        'The desk\'s RGB lighting in the room: the light strips, keyboard glow and the light over the desk. Use when Markus says "make the desk purple", "desk lights cyan", "rainbow desk" / "cycle the desk lights" (mode cycle, optionally a speed 1-100) or "desk lights off" / "back to normal" (mode off). color is a name (cyan, purple, red, green, warm white, white, blue, pink, orange, yellow, teal) or #rrggbb. Remembered across reloads.',
+        { color: z.string().optional(), mode: z.enum(['solid', 'cycle', 'off']).optional(), speed: z.number().min(1).max(100).optional() },
+        async ({ color, mode, speed }) => {
+          emit('deskrgb', { color, mode, speed })
+          return ok(mode === 'off' ? 'The desk lights are back to JARVIS\'s own colours.' : mode === 'cycle' ? 'The desk lights are cycling through the rainbow.' : `The desk lights are ${color ?? 'on'}.`)
+        },
+      ),
+      tool(
         'job_list',
         'List background and project jobs with their state, stage and last update.',
         { include_finished: z.boolean().optional() },

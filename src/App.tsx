@@ -45,6 +45,7 @@ import { watchOption } from './lib/optionmute'
 import { hasStarted, keepAwake } from './lib/keepalive'
 import { env } from './config'
 import { setUpdateMode } from './lib/updatemode'
+import { applyDeskRgbCommand } from './lib/deskrgb'
 
 /**
  * The conversation.
@@ -1022,6 +1023,9 @@ export default function App() {
           break
         case 'focusmode':
           useStation.getState().setFocus(Boolean(a.enabled))
+          break
+        case 'deskrgb':
+          applyDeskRgbCommand(a)
           break
         default:
           console.warn('[jarvis] unknown ui op:', op, args)

@@ -9,6 +9,7 @@ import { BASE, CONSOLE_R, DECK_TOP } from './layout'
 import { Blob } from './floor'
 import { beatPulse } from './beatdrive'
 import { DeskScreens } from './monitors'
+import { cycleSeconds, getDeskRgb } from '../lib/deskrgb'
 
 /**
  * The centre console: a raised round platform with a wide C-shaped command
@@ -32,6 +33,7 @@ import { DeskScreens } from './monitors'
 
 const MODEL = '/station/console.glb'
 const BEAT_TINT = new THREE.Color('#ffffff')
+const KEYS_DEFAULT = new THREE.Color('#7cc8ff')
 const BAKED = ['desk', 'dais', 'chair'] as const
 
 /** One baked texture set — colour, ORM, normal — at the quality's size. */
@@ -101,7 +103,10 @@ export function Console({ graphics }: { graphics: Graphics }) {
   const light = useRef<THREE.PointLight>(null)
   const wave = useRef<THREE.Mesh>(null)
   const col = useMemo(() => new THREE.Color('#7c8bff'), [])
-  const s = useRef({ level: 0, t: 0, typed: 0, hot: 0 })
+  // The desk's own colour: JARVIS's, unless Markus has set the desk's RGB.
+  const deskCol = useMemo(() => new THREE.Color('#7c8bff'), [])
+  const rgbTarget = useMemo(() => new THREE.Color(), [])
+  const s = useRef({ level: 0, t: 0, typed: 0, hot: 0, hue: 0, rgb: 0 })
   const away = () => {
     const m = useStation.getState().mode
     return m === 'command' || m === 'cinematic'
@@ -163,18 +168,29 @@ export function Console({ graphics }: { graphics: Graphics }) {
     v.hot += ((useStation.getState().deskHover ? 1 : 0) - v.hot) * Math.min(1, dt * 8)
     // With music on, the desk's light lines and the light over it pulse on the beat, with a gentle tint towards white.
     const beat = beatPulse()
-    strip.color.copy(col).multiplyScalar(1.5 + lift + v.hot * 1.2 + beat * 4)
+    // Markus's desk RGB takes over the desk's strips, keys and light; the platform ring stays JARVIS's.
+    const rgb = getDeskRgb()
+    v.rgb += ((rgb.on ? 1 : 0) - v.rgb) * k
+    if (rgb.on) {
+      if (rgb.mode === 'cycle') {
+        v.hue = (v.hue + (dt * motion()) / cycleSeconds(rgb.speed)) % 1
+        rgbTarget.setHSL(v.hue, 1, 0.5)
+      } else rgbTarget.set(rgb.color)
+    }
+    deskCol.copy(col)
+    if (v.rgb > 0.001) deskCol.lerp(rgbTarget, v.rgb)
+    strip.color.copy(deskCol).multiplyScalar(1.5 + lift + v.hot * 1.2 + beat * 4)
     ring.color.copy(col).multiplyScalar(1.9 + lift + v.hot * 1.6 + beat * 6)
-    glass.emissive.copy(col)
+    glass.emissive.copy(deskCol)
     glass.emissiveIntensity = 0.04 + v.level * 0.1
     if (light.current) {
-      light.current.color.copy(col).lerp(BEAT_TINT, beat * 0.25)
+      light.current.color.copy(deskCol).lerp(BEAT_TINT, beat * 0.25)
       light.current.intensity = 6 + v.level * 18 + (st.busy ? 4 : 0) + beat * 30
     }
     // Needs input: the desk's two holo pads go amber and pulse.
     const model = useStation.getState().model
     const waiting = (model?.items.length ?? 0) > 0 || (model?.jobs.waiting.length ?? 0) > 0
-    pads.color.copy(waiting ? COL.amber : col).multiplyScalar(waiting ? 1.6 + Math.sin(v.t * 2.4) * 0.6 : 1.4)
+    pads.color.copy(waiting ? COL.amber : deskCol).multiplyScalar(waiting ? 1.6 + Math.sin(v.t * 2.4) * 0.6 : 1.4)
     // Error: a red segment on the platform ring — local, not the whole room.
     errMat.opacity += ((st.error || model?.zones.core.state === 'error' ? 0.95 : 0) - errMat.opacity) * k
     // Completed: a ring of light leaves the platform.
@@ -188,7 +204,8 @@ export function Console({ graphics }: { graphics: Graphics }) {
     }
     // Typing lights the keys; they fade back over a second.
     v.typed += ((performance.now() - typing.at < 900 ? 1 : 0) - v.typed) * Math.min(1, dt * 6)
-    keys.opacity = 0.2 + v.typed * 0.7
+    keys.color.copy(KEYS_DEFAULT).lerp(rgbTarget, v.rgb)
+    keys.opacity = 0.2 + v.typed * 0.7 + v.rgb * 0.12
   })
 
   return (
