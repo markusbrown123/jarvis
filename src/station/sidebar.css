@@ -634,3 +634,25 @@
     max-height: calc(100vh - 200px);
   }
 }
+
+/* Focus mode: the same cards as a plain column beside the conversation. */
+.tk-focus {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+}
+.tk-focus .tk-count {
+  font-size: 13px;
+  color: var(--tk-dim);
+}
+.tk-focus .tk-body {
+  gap: 12px;
+}
+.tk-title.static {
+  margin: 0;
+  cursor: default;
+}

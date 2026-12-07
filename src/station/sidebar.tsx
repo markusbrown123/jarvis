@@ -45,14 +45,20 @@ function openTask(row: TaskRow) {
 const KIND = { job: 'Background job', desk: 'Claude Code' } as const
 const projectName = (p: string) => (p ? p[0].toUpperCase() + p.slice(1).replace(/_/g, ' ') : '')
 
-function Card({ row, now }: { row: TaskRow; now: number }) {
+function Card({ row, now, open = true }: { row: TaskRow; now: number; open?: boolean }) {
   const pct = row.progress ? Math.round((row.progress.done / row.progress.total) * 100) : null
   const live = row.state === 'running' || row.state === 'retrying'
   return (
     <article className={`tk-card s-${row.state}`} aria-label={row.title}>
-      <button type="button" className="tk-title" onClick={() => openTask(row)} title={row.title}>
-        {row.title}
-      </button>
+      {open ? (
+        <button type="button" className="tk-title" onClick={() => openTask(row)} title={row.title}>
+          {row.title}
+        </button>
+      ) : (
+        <p className="tk-title static" title={row.title}>
+          {row.title}
+        </p>
+      )}
       <p className="tk-status" title={row.status}>
         {row.status}
       </p>
@@ -192,6 +198,30 @@ export function TaskSidebar() {
             </ul>
           </section>
         )}
+      </div>
+    </aside>
+  )
+}
+
+/**
+ * Focus mode's right column: only what is running now, each with its status,
+ * progress bar and timer. A job's card just reports; a Claude Code session's
+ * opens its tab on the left. Nothing here moves him off the conversation.
+ */
+export function FocusTasks() {
+  const jobs = useHub((s) => s.state?.jobs)
+  const sessions = useHub((s) => s.code.sessions)
+  useTick(1000)
+  const now = Date.now()
+  const { active } = buildTasks(jobs, sessions, now)
+  return (
+    <aside className="tk tk-focus" aria-label="Running now">
+      <header className="tk-head">
+        <h2>Running</h2>
+        <span className="tk-count">{active.length ? `${active.length} now` : 'idle'}</span>
+      </header>
+      <div className="tk-body">
+        {active.length ? active.map((r) => <Card key={r.id} row={r} now={now} open={r.kind === 'desk'} />) : <p className="tk-empty">Nothing is running.</p>}
       </div>
     </aside>
   )

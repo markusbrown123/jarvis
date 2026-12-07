@@ -14,14 +14,15 @@ import { ZONE, ZONES, type View as Focus, type ZoneId } from './layout'
 import { describe, termMatch } from './describe'
 import { Detail } from './Detail'
 import { DeskCode, DeskIdeas } from './desk'
-import { Composer, Markdown, SurveyCards } from './talkchat'
+import { Composer, Markdown, NeedsCard, SurveyCards } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
 import { FeedList } from './livefeed'
-import { TaskSidebar } from './sidebar'
+import { FocusTasks, TaskSidebar } from './sidebar'
 import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
+import { MoneyRail } from './moneyrail'
 import { WisprFlow } from './wispr'
 import './station.css'
 
@@ -165,49 +166,28 @@ function BusinessHolo({ go }: { go: (v: View) => void }) {
   )
 }
 
-/** Camera presets, Reset, Connections View, and Command / Cinematic. */
-function ViewBar() {
-  const view = useStation((s) => s.view)
+/** Talk, and Walk / Command / Cinematic: in the top bar, clear of the five mission tiles below it. */
+function ModeControls({ children }: { children: ReactNode }) {
   const mode = useStation((s) => s.mode)
-  const connections = useStation((s) => s.connections)
-  const { fly, select, setMode, toggleConnections } = useStation.getState()
-  const showRoblox = useHub((s) => s.prefs.showRoblox)
-  const presets: Focus[] = (['overview', 'roblox', 'automaton', 'finance', 'jobs', 'needs', 'core'] as Focus[]).filter((v) => showRoblox || v !== 'roblox')
+  const setMode = useStation((s) => s.setMode)
+  const focus = useStation((s) => s.focus)
+  const toggleFocus = useStation((s) => s.toggleFocus)
   return (
-    <div className="st-bar">
+    <div className="st-center">
       <button className={`st-talkbtn${mode === 'talk' ? ' on' : ''}`} onClick={() => setMode('talk')} aria-pressed={mode === 'talk'} title="Back to the Talk conversation (J)">
         <svg viewBox="0 0 24 24" aria-hidden>
           <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7.2L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" />
         </svg>
         Talk
       </button>
-    <div className="st-viewbar" role="toolbar" aria-label="Station camera">
-      {mode === 'command' &&
-        presets.map((v) => (
-          <button key={v} className={view === v ? 'on' : ''} onClick={() => fly(v)} title={v === 'overview' ? 'See the whole station' : `Focus ${ZONE[v as ZoneId].label}`}>
-            {v === 'overview' ? 'Overview' : ZONE[v as ZoneId].label}
-          </button>
-        ))}
-      {mode !== 'talk' && mode !== 'walk' && (
-        <button
-          onClick={() => {
-            select(null, false)
-            fly('overview')
-          }}
-          title="Reset the view (R)"
-        >
-          Reset
-        </button>
-      )}
-      {mode === 'command' && (
-        <button className={connections ? 'on' : ''} onClick={toggleConnections} title="Show every connection and what it carries (L)">
-          Connections
-        </button>
-      )}
+      {children}
       <span className="st-mode" role="group" aria-label="Mode">
+        <button className={`m-focus${focus ? ' on' : ''}`} onClick={toggleFocus} aria-pressed={focus} title="Focus: just the chat and what is running (F)">
+          Focus
+        </button>
         {(
           [
-            ['walk', 'Walk', 'Get up and walk the station, first person (F)'],
+            ['walk', 'Walk', 'Get up and walk the station, first person (Shift+F)'],
             ['command', 'Command', 'Panels and details, for working (C)'],
             ['cinematic', 'Cinematic', 'The whole station, live, camera drifting (C)'],
           ] as [Mode, string, string][]
@@ -218,6 +198,42 @@ function ViewBar() {
         ))}
       </span>
     </div>
+  )
+}
+
+/** Camera presets, Reset and Connections View: a rail in the bottom corner, only where they apply. */
+function ViewBar() {
+  const view = useStation((s) => s.view)
+  const mode = useStation((s) => s.mode)
+  const connections = useStation((s) => s.connections)
+  const { fly, select, toggleConnections } = useStation.getState()
+  const showRoblox = useHub((s) => s.prefs.showRoblox)
+  if (mode !== 'command' && mode !== 'cinematic') return null
+  const presets: Focus[] = (['overview', 'roblox', 'automaton', 'finance', 'jobs', 'needs', 'core'] as Focus[]).filter((v) => showRoblox || v !== 'roblox')
+  return (
+    <div className="st-bar">
+      <div className="st-viewbar" role="toolbar" aria-label="Station camera">
+        {mode === 'command' &&
+          presets.map((v) => (
+            <button key={v} className={view === v ? 'on' : ''} onClick={() => fly(v)} title={v === 'overview' ? 'See the whole station' : `Focus ${ZONE[v as ZoneId].label}`}>
+              {v === 'overview' ? 'Overview' : ZONE[v as ZoneId].label}
+            </button>
+          ))}
+        <button
+          onClick={() => {
+            select(null, false)
+            fly('overview')
+          }}
+          title="Reset the view (R)"
+        >
+          Reset
+        </button>
+        {mode === 'command' && (
+          <button className={connections ? 'on' : ''} onClick={toggleConnections} title="Show every connection and what it carries (L)">
+            Connections
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -331,10 +347,12 @@ function TopHud() {
         <span className="st-sub">Station</span>
         <span className={`st-link st-link-${link}`}>{link === 'live' ? 'live' : link === 'down' ? 'bridge offline' : 'connecting'}</span>
       </div>
-      <div className="st-clock">
-        <span className="mono">{clock(now.getTime())}</span>
-        <span>{now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-      </div>
+      <ModeControls>
+        <div className="st-clock">
+          <span className="mono">{clock(now.getTime())}</span>
+          <span>{now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        </div>
+      </ModeControls>
       <nav className="st-nav">
         <WisprFlow />
         {(
@@ -353,7 +371,7 @@ function TopHud() {
             {label}
           </button>
         ))}
-        <button className={needs ? 'st-need' : ''} onClick={() => go('needs')}>
+        <button className={needs ? 'st-need' : ''} onClick={() => useStation.getState().openNeeds()}>
           Needs {needs ? <b>{needs}</b> : null}
         </button>
         <VoiceVolume />
@@ -409,10 +427,11 @@ function TalkPanel() {
   const c = useStore((s) => s.controls)
   const body = useRef<HTMLDivElement>(null)
   const asked = useStore((s) => s.surveys.length)
+  const needsOpen = useStation((s) => s.needsOpen)
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
-  }, [turns, live, caption, asked])
+  }, [turns, live, caption, asked, needsOpen])
   const shown = turns.slice(-14)
   const tab = useStation((s) => s.desk.tab)
   const setDesk = useStation((s) => s.setDesk)
@@ -461,6 +480,7 @@ function TalkPanel() {
               </Fragment>
             ))}
             <SurveyCards />
+            <NeedsCard />
             {live && (
               <div className="tc-msg you live">
                 <span className="tc-who">You</span>
@@ -509,13 +529,15 @@ export function Station() {
   const go = useHub((s) => s.go)
   const mode = useStation((s) => s.mode)
   const intro = useStation((s) => s.intro !== 'done')
+  const focus = useStation((s) => s.focus && s.intro === 'done')
   // With a selection open the right column makes room for its detail.
   const selected = useStation((s) => Boolean(s.selected))
   // Going into one of the desk's screens, or back out: the HUD steps aside.
   const screen = useStation((s) => s.screen?.phase ?? null)
   // The projects he's building, for their pads (projectpads.tsx).
   useStreamsLive()
-  // J: Talk. F: Walk. C: Cinematic / Command. R: reset the view. L: Connections View.
+  // J: Talk. F: Focus. Shift+F: Walk (F again sits back down). C: Cinematic / Command. R: reset the view. L: Connections View.
+  // In the Talk chat a plain F is typed into the message box (see Composer), so there the button does it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
@@ -526,7 +548,11 @@ export function Station() {
       if (st.screen) return
       if (e.key === 'c') st.setMode(st.mode === 'cinematic' ? 'command' : 'cinematic')
       else if (e.key === 'j') st.setMode('talk')
-      else if (e.key === 'f') st.setMode(st.mode === 'walk' ? 'talk' : 'walk')
+      else if (e.key.toLowerCase() === 'f') {
+        if (st.mode === 'walk') st.setMode('talk')
+        else if (e.shiftKey) st.setMode('walk')
+        else st.toggleFocus()
+      }
       else if (e.key === 'r') {
         st.select(null, false)
         st.fly('overview')
@@ -538,11 +564,17 @@ export function Station() {
   // The panels are a HUD over the room. (Placed inside the 3D scene they
   // blank the frame once the reflective floor is on.)
   return (
-    <div className={`station is-${mode}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
+    <div className={`station is-${mode}${focus ? ' is-focus' : ''}${intro ? ' cine-on' : ''}${screen ? ' screen-fly' : ''}`}>
       <ModelSync />
       <StationScene graphics={graphics} />
-      <LabelLayer />
-      {mode === 'command' && (
+      {!focus && <LabelLayer />}
+      {focus && (
+        <div className="st-focus">
+          <TalkPanel />
+          <FocusTasks />
+        </div>
+      )}
+      {!focus && mode === 'command' && (
         <>
           <div className="st-panels st-left">
             <BusinessHolo go={go} />
@@ -555,18 +587,19 @@ export function Station() {
           </div>
         </>
       )}
-      {mode === 'talk' && (
+      {!focus && mode === 'talk' && (
         <>
           <TalkPanel />
           <TaskSidebar />
         </>
       )}
-      {(mode === 'command' || mode === 'talk') && <Mission />}
+      {!focus && (mode === 'command' || mode === 'talk') && <MoneyRail where="station" />}
+      {!focus && (mode === 'command' || mode === 'talk') && <Mission />}
       {mode === 'cinematic' && <CineStrip />}
       {mode === 'walk' && <WalkHud />}
       <TopHud />
       <ViewBar />
-      <Dock captionOnly={mode === 'talk' || mode === 'walk'} />
+      {!focus && <Dock captionOnly={mode === 'talk' || mode === 'walk'} />}
       <IntroOverlay />
       {/* Out of a screen: its page powers off like a monitor, then the camera pulls back. */}
       {screen === 'out' && <div className="screen-off" aria-hidden />}

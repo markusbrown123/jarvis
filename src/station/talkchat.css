@@ -466,3 +466,47 @@
   outline: none;
   border-color: rgba(255, 255, 255, 0.3);
 }
+
+/* ---- needs card: the top Needs step, in the conversation */
+
+.tc-need .tc-quiz-meta {
+  justify-content: flex-start;
+}
+.tc-need-x {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tc-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tc-need-x:hover {
+  background: #2b2b2b;
+  color: var(--tc-text);
+}
+.tc-need-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--tc-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tc-need-buttons {
+  display: flex;
+  gap: 8px;
+}
+.tc-need-done {
+  border-color: var(--tc-green);
+  background: var(--tc-green);
+  color: #08140e;
+  font-weight: 600;
+}
+.tc-need-done:hover:not(:disabled) {
+  background: #2bd48c;
+}

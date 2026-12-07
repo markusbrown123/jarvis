@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { writeClipboard } from '../dash/NeedsFeed'
+import { useDoIt, useNextCard, writeClipboard } from '../dash/NeedsFeed'
+import { hubActions, useHub } from '../hub/client'
 import { useStore, type SurveyQuestion } from '../store'
 import { answerSurvey } from '../lib/brain'
 import { loadDraft, saveDraft } from '../lib/chatmemory'
@@ -298,6 +299,115 @@ export function SurveyCards() {
     st.pushTurn({ id: `survey-${survey.id}`, role: 'user', text: said })
   }
   return <QuizCard key={survey.id} questions={survey.questions} label="A question from JARVIS" onAnswer={done} />
+}
+
+/* -------------------------------------------------------------- needs card */
+
+/**
+ * The top Needs step as a card in the conversation (opened by the Needs
+ * buttons, closed by its ×): Done and Skip, any one-click choices the step
+ * carries, and a line to reply about it. It follows the hub live, so Done or
+ * Skip brings the next step in place; with nothing waiting it says so.
+ */
+export function NeedsCard() {
+  const open = useStation((s) => s.needsOpen)
+  const close = useStation((s) => s.closeNeeds)
+  const { card, waiting } = useNextCard()
+  const choices = useHub((x) => (x.state?.need?.id ? x.state.items[x.state.need.id]?.actions : undefined))
+  const send = useStore((s) => s.controls.sendText)
+  const { offline, doIt } = useDoIt()
+  const [busy, setBusy] = useState(false)
+  const [reply, setReply] = useState('')
+  if (!open) return null
+  const say = useHub.getState().say
+  const run = async (act: () => Promise<unknown>, ok: string) => {
+    setBusy(true)
+    try {
+      await act()
+      say(ok)
+    } catch (err) {
+      say((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const asks = (choices ?? []).filter((a) => a.kind === 'ask')
+  const submit = () => {
+    const t = reply.trim()
+    if (!t || offline || !card) return
+    send(`About the need "${card.title}": ${t}`)
+    useHub.getState().say('Sent to JARVIS')
+    setReply('')
+  }
+  return (
+    <article className="tc-bubble tc-quiz tc-need" aria-label={card ? 'Needs Markus' : 'Nothing needs you'}>
+      <div className="tc-quiz-meta">
+        <span className="tc-quiz-chip">{card ? 'Needs you' : 'All clear'}</span>
+        {card && waiting > 1 && <span>{waiting} waiting</span>}
+        <button type="button" className="tc-need-x" onClick={close} aria-label="Close">
+          ×
+        </button>
+      </div>
+      {!card ? (
+        <p className="tc-lead">
+          <strong>Nothing needs you</strong>
+        </p>
+      ) : (
+        <>
+          <p className="tc-lead">
+            <strong>{card.title}</strong>
+          </p>
+          {card.action && card.action !== card.title && (
+            <p className="tc-need-detail" title={card.action}>
+              <Inline text={card.action} />
+            </p>
+          )}
+          {asks.length > 0 && (
+            <div className="tc-quiz-options" role="group" aria-label="Choices">
+              {asks.map((a) => (
+                <button key={a.label} type="button" className="tc-opt" disabled={busy || offline} onClick={() => doIt(a.value)}>
+                  <span className="tc-opt-text">
+                    <strong>{a.label}</strong>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="tc-need-buttons">
+            <button type="button" className="tc-btn tc-need-done" disabled={busy} onClick={() => run(async () => { for (const id of card.ids) await hubActions.doneItem(id) }, 'Marked done')}>
+              Done
+            </button>
+            <button type="button" className="tc-btn" disabled={busy || waiting < 2} title={waiting < 2 ? 'This is the only step waiting' : undefined} onClick={() => run(() => hubActions.skipItem(card.ids[0]), 'Skipped')}>
+              Skip
+            </button>
+          </div>
+          <form
+            className="tc-other"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+          >
+            <input
+              value={reply}
+              disabled={offline}
+              onChange={(e) => {
+                typing.at = performance.now()
+                setReply(e.target.value)
+              }}
+              placeholder={offline ? 'Start JARVIS first' : 'Reply about this…'}
+              aria-label="Reply about this step"
+              spellCheck={false}
+              enterKeyHint="send"
+            />
+            <button type="submit" className="tc-btn" disabled={offline || !reply.trim()}>
+              Send
+            </button>
+          </form>
+        </>
+      )}
+    </article>
+  )
 }
 
 /* --------------------------------------------------------------- composer */

@@ -571,53 +571,56 @@
 
 /* ------------------------------------------------------- view toolbar */
 
-.st-bar {
-  position: absolute;
-  top: 62px;
-  left: 50%;
-  z-index: 30;
-  transform: translateX(-50%);
+.st-center {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 16px;
+}
+.st-bar {
+  position: absolute;
+  right: 24px;
+  bottom: 40px;
+  z-index: 30;
+  max-width: calc(100vw - 48px);
 }
 .st-talkbtn {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 20px 0 16px;
-  border: 1px solid rgba(255, 140, 140, 0.45);
-  border-radius: 10px;
-  background: linear-gradient(180deg, #ee4b50, #c4262c);
-  color: #fff;
-  font: 600 14px var(--head);
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  border: 1px solid rgba(190, 80, 88, 0.4);
+  border-radius: 7px;
+  background: #6a1c23;
+  color: #f0d4d6;
+  font: 600 12px var(--head);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  box-shadow: 0 2px 10px rgba(214, 48, 54, 0.38);
   cursor: pointer;
-  transition: box-shadow 160ms ease, filter 160ms ease;
+  transition: background 160ms ease, border-color 160ms ease;
 }
 .st-talkbtn svg {
-  width: 20px;
-  height: 20px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linejoin: round;
 }
 .st-talkbtn:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 2px 16px rgba(214, 48, 54, 0.55);
+  background: #7e2029;
+  border-color: rgba(214, 100, 108, 0.6);
 }
 .st-talkbtn.on {
-  box-shadow:
-    0 0 0 2px rgba(8, 10, 18, 0.9),
-    0 0 0 4px rgba(238, 75, 80, 0.75);
+  background: #84222b;
+  border-color: rgba(230, 120, 128, 0.7);
+  color: #fff;
 }
 .st-talkbtn:focus-visible {
   outline: 2px solid #fff;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .st-viewbar {
   display: flex;
@@ -629,7 +632,8 @@
   background: rgba(8, 10, 18, 0.62);
   backdrop-filter: blur(6px);
 }
-.st-viewbar button {
+.st-viewbar button,
+.st-mode button {
   padding: 4px 9px;
   border: 0;
   border-radius: 5px;
@@ -641,18 +645,25 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.st-viewbar button:hover {
+.st-viewbar button:hover,
+.st-mode button:hover {
   color: var(--text);
 }
-.st-viewbar button.on {
+.st-viewbar button.on,
+.st-mode button.on {
   background: rgba(169, 216, 255, 0.14);
   color: #dff1ff;
 }
 .st-mode {
   display: inline-flex;
-  margin-left: 6px;
-  padding-left: 6px;
-  border-left: 1px solid rgba(169, 216, 255, 0.16);
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(169, 216, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(8, 10, 18, 0.62);
+  backdrop-filter: blur(6px);
 }
 
 /* ------------------------------------------------- labels over the room */
@@ -1728,16 +1739,29 @@
   animation: none;
 }
 
+@media (max-width: 1500px) {
+  .st-top {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  /* One row, so the header never reaches down onto the mission tiles. */
+  .st-nav {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .st-nav > * {
+    flex: none;
+  }
+}
 @media (max-width: 1100px) {
   .st-clock {
     display: none;
   }
-  .st-viewbar button {
+  .st-viewbar button,
+  .st-mode button {
     padding: 4px 6px;
     font-size: 11px;
-  }
-  .st-top {
-    grid-template-columns: auto 1fr;
   }
 }
 /* A phone: the name, then the sections as a strip that scrolls sideways,
@@ -1769,14 +1793,20 @@
   .st-quality {
     flex: none;
   }
-  .st-bar {
-    top: 84px;
-    max-width: calc(100vw - 24px);
+  .st-center {
+    order: 2;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
   }
   .st-talkbtn {
-    flex: none;
-    height: 36px;
-    padding: 0 14px 0 12px;
+    height: 32px;
+  }
+  .st-bar {
+    right: 12px;
+    bottom: 170px;
+    max-width: calc(100vw - 24px);
   }
   .st-viewbar {
     min-width: 0;
@@ -1785,15 +1815,6 @@
   }
   .st-viewbar button {
     flex: none;
-  }
-  /* The modes first, so Talk is always in reach; the camera presets scroll after. */
-  .st-mode {
-    order: -1;
-    flex: none;
-    margin: 0 6px 0 0;
-    padding: 0 6px 0 0;
-    border-left: 0;
-    border-right: 1px solid rgba(169, 216, 255, 0.16);
   }
   .st-cine {
     left: 14px;
@@ -2118,4 +2139,74 @@
   border-radius: 14px;
   color: var(--red);
   font: 500 12px var(--head);
+}
+
+/* ------------------------------------------------------------- focus */
+
+/* Focus: the chat on the left, what is running on the right, a slim top bar, and nothing else. */
+.station.is-focus {
+  background: #0c0d10;
+}
+.station.is-focus .station-canvas {
+  visibility: hidden;
+}
+.is-focus .st-top {
+  padding: 10px 24px;
+  background: #0c0d10;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.is-focus .st-sub,
+.is-focus .st-quality,
+.is-focus .st-mode button:not(.m-focus) {
+  display: none;
+}
+.st-focus {
+  position: absolute;
+  z-index: 20;
+  top: 68px;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 400px);
+  gap: 24px;
+}
+.st-focus .st-talk {
+  position: relative;
+  inset: auto;
+  width: auto;
+  max-width: 960px;
+  height: 100%;
+  min-height: 0;
+  border-color: rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background: #17181b;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.st-focus .tk-focus {
+  align-self: start;
+  max-height: 100%;
+}
+@media (max-width: 900px) {
+  .st-focus {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, auto);
+    gap: 12px;
+  }
+  .st-focus .st-talk {
+    max-width: none;
+  }
+  .st-focus .tk-focus {
+    align-self: stretch;
+    max-height: 38vh;
+  }
+}
+@media (max-width: 640px) {
+  .st-focus {
+    top: 118px;
+  }
 }

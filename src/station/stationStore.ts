@@ -63,6 +63,10 @@ type StationStore = {
   /** At the desk: talking to JARVIS, Claude Code (which session), or the Ideas board (which idea). */
   desk: { tab: DeskTab; session: string | null; idea: string | null; draft: { project: string; prompt: string } | null }
   setDesk: (d: Partial<StationStore['desk']>) => void
+  /** The top Needs step, shown as a card in the Talk conversation (talkchat.tsx NeedsCard) until he closes it. */
+  needsOpen: boolean
+  openNeeds: () => void
+  closeNeeds: () => void
   /**
    * Talk: sat at the desk facing JARVIS, the conversation in front of you.
    * Command: panels and labels, built for working. Cinematic: the same live
@@ -83,6 +87,13 @@ type StationStore = {
   select: (s: Sel | null, focus?: boolean) => void
   hover: (s: Sel | null) => void
   setMode: (m: Mode) => void
+  /**
+   * Focus: the clean work layout (the chat, what is running, a slim top bar) with the room
+   * hidden and not drawn. It sits on Talk, so picking any other mode leaves it.
+   */
+  focus: boolean
+  setFocus: (on: boolean) => void
+  toggleFocus: () => void
   toggleConnections: () => void
   fly: (v: View) => void
   push: (e: Omit<StationEvent, 'id' | 'at'>) => void
@@ -111,6 +122,23 @@ function savedMode(): Mode {
     return m === 'command' || m === 'cinematic' ? m : 'talk'
   } catch {
     return 'talk'
+  }
+}
+
+const FOCUS_KEY = 'jarvis.station.focus'
+function savedFocus(): boolean {
+  try {
+    return localStorage.getItem(FOCUS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function saveFocus(on: boolean) {
+  try {
+    if (on) localStorage.setItem(FOCUS_KEY, '1')
+    else localStorage.removeItem(FOCUS_KEY)
+  } catch {
+    /* private window: the choice lasts until the page reloads */
   }
 }
 
@@ -154,7 +182,24 @@ export const useStation = create<StationStore>((set, get) => ({
   screenLeft: () => set({ screen: null }),
   desk: { tab: 'talk', session: null, idea: null, draft: null },
   setDesk: (d) => set({ desk: { ...get().desk, ...d } }),
+  needsOpen: false,
+  openNeeds: () => {
+    if (get().mode !== 'talk') get().setMode('talk')
+    set({ needsOpen: true, desk: { ...get().desk, tab: 'talk' } })
+  },
+  closeNeeds: () => set({ needsOpen: false }),
   mode: savedMode(),
+  focus: savedFocus(),
+  setFocus: (on) => {
+    if (get().focus === on) return
+    if (on) {
+      if (get().mode !== 'talk') get().setMode('talk')
+      set({ selected: null, hovered: null, deskHover: false })
+    }
+    saveFocus(on)
+    set({ focus: on })
+  },
+  toggleFocus: () => get().setFocus(!get().focus),
   walk: { hint: null, locked: false },
   setWalk: (w) => {
     const cur = get().walk
@@ -183,6 +228,10 @@ export const useStation = create<StationStore>((set, get) => ({
       localStorage.setItem(MODE_KEY, mode)
     } catch {
       /* private window: the mode just isn't remembered */
+    }
+    if (mode !== 'talk' && get().focus) {
+      saveFocus(false)
+      set({ focus: false })
     }
     set({ mode, view: 'overview', viewNonce: get().viewNonce + 1 })
   },

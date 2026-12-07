@@ -1,0 +1,102 @@
+/* The money rail: next step, calls, client sites. One look in the Station and in the page top bar. */
+
+.mr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.mr-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(16, 18, 28, 0.9);
+  color: #e9edf7;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.mr-chip:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(24, 27, 40, 0.94);
+}
+.mr-chip:focus-visible {
+  outline: 2px solid #8cdcff;
+  outline-offset: 2px;
+}
+.mr-k {
+  flex: none;
+  font: 600 11px/1 var(--head);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8e98ae;
+}
+.mr-v {
+  min-width: 0;
+  overflow: hidden;
+  font: 500 14px/1.2 var(--body, var(--head));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mr-chip.t-ok .mr-v {
+  color: #7ee0a6;
+}
+.mr-chip.t-warn {
+  border-color: rgba(245, 165, 36, 0.5);
+}
+.mr-chip.t-warn .mr-v {
+  color: #ffc766;
+}
+.mr-chip.t-bad {
+  border-color: rgba(240, 82, 82, 0.55);
+}
+.mr-chip.t-bad .mr-v {
+  color: #ff9c9c;
+}
+.mr-chip.t-off .mr-v {
+  color: #98a2b8;
+}
+
+/* In the Station: the row under the top bar. */
+.mr-station {
+  position: absolute;
+  top: 60px;
+  left: 24px;
+  right: 24px;
+  z-index: 26;
+}
+
+/* In the page top bar: pushed to the right of the crumb, hidden when there is no room. */
+.mr-bar {
+  margin-left: auto;
+  grid-template-columns: repeat(3, minmax(0, 230px));
+  gap: 8px;
+}
+.mr-bar .mr-chip {
+  height: 32px;
+  padding: 0 12px;
+}
+@media (max-width: 1500px) {
+  .mr-bar .mr-k {
+    display: none;
+  }
+  .mr-bar {
+    grid-template-columns: repeat(3, minmax(0, 170px));
+  }
+}
+@media (max-width: 1240px) {
+  .mr-bar {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .mr-station {
+    display: none;
+  }
+}

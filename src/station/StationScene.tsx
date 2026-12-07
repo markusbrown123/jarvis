@@ -256,7 +256,16 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   const asleep = useStore((s) => s.phase === 'offline')
   // While one of the desk's screens is up as your page, the room isn't
   // seen: stop drawing it (it carries on the moment you come back out).
-  const paused = useStation((s) => s.screen?.phase === 'on')
+  const screenUp = useStation((s) => s.screen?.phase === 'on')
+  // Focus hides the room: once it has had a moment to draw its first frames, stop drawing it.
+  const focusing = useStation((s) => s.focus && s.intro === 'done')
+  const [focusSettled, setFocusSettled] = useState(false)
+  useEffect(() => {
+    if (!focusing) return setFocusSettled(false)
+    const t = setTimeout(() => setFocusSettled(true), 1500)
+    return () => clearTimeout(t)
+  }, [focusing])
+  const paused = screenUp || focusSettled
   if (asleep) return null
   return (
     // Keyed on quality: shadow-map type and multisampling are fixed when

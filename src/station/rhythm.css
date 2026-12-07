@@ -1,0 +1,131 @@
+/*
+ * The Station's vertical rhythm: top bar, then the money rail, then the five
+ * mission tiles, then the panels. Each row has its own band, so nothing sits
+ * on anything else. Scoped to .station so it wins over the older rules.
+ *
+ * Translucent blur over the live 3D canvas makes the browser re-blur the
+ * canvas on every frame, so the panels over it are plain, slightly more opaque.
+ */
+
+.station {
+  --st-strip: 102px;
+  --st-below: 184px;
+}
+
+/* ---- top bar: one row, never wrapping down onto what is below it */
+.station .st-top {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.station .st-nav {
+  flex-wrap: nowrap;
+}
+.station .st-nav > * {
+  flex: none;
+}
+@media (max-width: 1620px) {
+  .station .st-sub,
+  .station .st-clock {
+    display: none;
+  }
+}
+@media (max-width: 1360px) {
+  .station .st-wispr-live,
+  .station .st-mic {
+    display: none;
+  }
+}
+
+/* ---- mission tiles: a compact full-width strip */
+.station .ms-bar5 {
+  top: var(--st-strip);
+  left: 24px;
+  right: 24px;
+  width: auto;
+  min-width: 0;
+  transform: none;
+  gap: 12px;
+}
+.station .ms-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  padding: 9px 14px 10px;
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(14, 17, 28, 0.9);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  backdrop-filter: none;
+}
+.station .ms-tile:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.station .ms-tile.on {
+  border-color: rgba(140, 220, 255, 0.7);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+.station .ms-tile.s-needs {
+  border-color: rgba(245, 165, 36, 0.5);
+}
+.station .ms-tile-top {
+  grid-column: 1;
+  grid-row: 1;
+}
+.station .ms-name {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.station .ms-pct {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 24px;
+}
+.station .ms-tile .ms-bar,
+.station .ms-tile .ms-tile-line {
+  grid-column: 1 / -1;
+}
+.station .ms-tile .ms-bar {
+  height: 6px;
+}
+.station .ms-tile-line {
+  font-size: 12.5px;
+}
+
+/* ---- everything under the strip starts on the same line */
+.station .st-talk,
+.station .tk,
+.station .st-panels,
+.station .ms-panel {
+  top: var(--st-below);
+}
+.station .tk {
+  max-height: calc(100vh - var(--st-below) - 150px);
+}
+.station .st-panels {
+  max-height: calc(100vh - var(--st-below) - 40px);
+}
+.station .ms-panel {
+  max-height: calc(100vh - var(--st-below) - 40px);
+}
+
+/* ---- no live blur over the canvas */
+.station .st-talk,
+.station .st-viewbar,
+.station .st-mode,
+.station .st-label {
+  backdrop-filter: none;
+}
+.station .st-talk:not(.chat) {
+  background: rgba(11, 14, 24, 0.92);
+}
+.station .st-viewbar,
+.station .st-mode {
+  background: rgba(10, 12, 20, 0.86);
+}
+.station .st-label {
+  background: rgba(8, 10, 18, 0.84);
+}
