@@ -93,8 +93,39 @@ export function zoneOfProject(project: string | undefined): ZoneId {
 export const CHAIR: [number, number, number] = [0, 0.38, -0.2]
 /** The platform's reach, back step included. */
 export const CONSOLE_R = 2.45
+
+/**
+ * Desk mock-ups, as previews only (dev, `?desk=a` or `?desk=b`; deskmock.tsx):
+ * A, a wide wraparound desk on a travertine dais at the console's spot; B, a
+ * lounge chair, a long low table and a curved media wall at the front of the
+ * stage, the console taken away. Each says where you sit, how far it reaches
+ * and where the seated camera goes.
+ */
+export const DESK_MOCK: 'a' | 'b' | null = (() => {
+  if (!import.meta.env?.DEV || typeof location === 'undefined') return null
+  const d = new URLSearchParams(location.search).get('desk')
+  return d === 'a' || d === 'b' ? d : null
+})()
+export const DESK_MOCK_PLAN = {
+  a: { seat: [0, -0.2] as [number, number], r: 3.3 },
+  b: { seat: [0, 5.6] as [number, number], r: 0 },
+}
+/** What the desk takes up on foot: the console, A's dais, or B's chair, table and media wall (an arc of circles). */
+export const DESK_SOLIDS: [number, number, number][] =
+  DESK_MOCK === 'a'
+    ? [[0, 0, DESK_MOCK_PLAN.a.r]]
+    : DESK_MOCK === 'b'
+      ? [
+          [0, DESK_MOCK_PLAN.b.seat[1] - 0.5, 1.45],
+          ...[-48, -32, -16, 0, 16, 32, 48].map((d): [number, number, number] => [3.25 * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.b.seat[1] - 3.25 * Math.cos((d * Math.PI) / 180), 0.45]),
+        ]
+      : [[0, 0, CONSOLE_R]]
+
 export function seatCamera(aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
   const k = Math.max(1, 1.6 / aspect)
+  // The mock-ups: far enough back that every screen, both tiers, is in view from the seat.
+  if (DESK_MOCK === 'a') return { pos: [0, 2.25, -0.2 + 3.9 * k], target: [0, 1.6, -2.2] }
+  if (DESK_MOCK === 'b') return { pos: [0, 2.05, DESK_MOCK_PLAN.b.seat[1] + 3.5 * k], target: [0, 1.5, DESK_MOCK_PLAN.b.seat[1] - 3.1] }
   // Over the chair's shoulder, like the workshop shots: the chair, the desk
   // and its monitors across the lower half, the room beyond — close enough
   // that the monitors read.
@@ -349,7 +380,7 @@ export type Solid = [number, number, number] | [number, number, number, number, 
  * rail bound the rest (walkable).
  */
 export const OBSTACLES: [number, number, number][] = [
-  [0, 0, CONSOLE_R],
+  ...DESK_SOLIDS,
   // The bronze pillars where the glass meets the wall (lair.py: centred 0.25 out, over a metre deep).
   [HOUSE.r + 0.25, 0, 0.85],
   [-(HOUSE.r + 0.25), 0, 0.85],

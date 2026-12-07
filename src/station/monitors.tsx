@@ -28,23 +28,23 @@ import { SCREENS, useStation, type ScreenSlot, type Sel } from './stationStore'
 // Drawn at 1024 across for crisp type; a little wider than the mounts were
 // made for (as wide as the arc allows without the outer pair touching) and
 // raised to match, so it reads from the chair.
-const W = 1024
-const H = 640
+export const W = 1024
+export const H = 640
 const SCREEN_W = 1.08
 const RAISE = 0.08
 
-type Draw = (g: CanvasRenderingContext2D) => void
+export type Draw = (g: CanvasRenderingContext2D) => void
 
 // The same materials as the rest of the work: dark concrete and brushed dark
 // metal, warm light, colour kept for what needs it.
-const INK = '#efe8dc'
-const MUTED = '#9a9081'
-const DIM = '#5e574d'
+export const INK = '#efe8dc'
+export const MUTED = '#9a9081'
+export const DIM = '#5e574d'
 const RULE = '#2e2a25'
-const AMBER = '#d9a25b'
+export const AMBER = '#d9a25b'
 const RED = '#d0705c'
 const GREEN = '#8fb996'
-const STEEL = '#a9bccb'
+export const STEEL = '#a9bccb'
 const STONE = '#cbb99d'
 const SAGE = '#a9c29a'
 
@@ -62,7 +62,7 @@ function brushed(g: CanvasRenderingContext2D) {
  * Frame, header and the right colours; the body is the monitor's own. Solid:
  * even a little see-through let the room behind show among the words.
  */
-function screen(title: string, accent: string, body: Draw, size = 52): Draw {
+export function screen(title: string, accent: string, body: Draw, size = 52): Draw {
   return (g) => {
     const bg = g.createLinearGradient(0, 0, 0, H)
     bg.addColorStop(0, '#1b1916')
@@ -88,7 +88,7 @@ function screen(title: string, accent: string, body: Draw, size = 52): Draw {
 const DOT: Record<string, string> = { ok: GREEN, live: STEEL, warn: AMBER, error: RED, bad: RED, off: DIM }
 
 /** Text cut to a width, with an ellipsis if it had to be. */
-function fit(g: CanvasRenderingContext2D, text: string, width: number) {
+export function fit(g: CanvasRenderingContext2D, text: string, width: number) {
   if (g.measureText(text).width <= width) return text
   let v = text
   while (v.length > 3 && g.measureText(`${v}…`).width > width) v = v.slice(0, -1)
@@ -96,7 +96,7 @@ function fit(g: CanvasRenderingContext2D, text: string, width: number) {
 }
 
 /** Words broken into at most `max` lines of `width`; the last is cut with an ellipsis if there's more. */
-function wrap(g: CanvasRenderingContext2D, text: string, width: number, max: number) {
+export function wrap(g: CanvasRenderingContext2D, text: string, width: number, max: number) {
   const words = text.replace(/\s+/g, ' ').trim().split(' ')
   const lines: string[] = []
   let cur = ''
@@ -328,7 +328,7 @@ function openBatch(s: HubState | null): Batch | null {
 }
 
 const IMG = /[\w~@%+./-]+\.(?:png|jpe?g|webp)\b/gi
-const fileUrl = (p: string) => `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(p)}`
+export const fileUrl = (p: string) => `${BRIDGE_HTTP_URL}/file?path=${encodeURIComponent(p)}`
 function resolvePath(p: string, cwd: string | undefined) {
   let q = p
   if (q.startsWith('~/')) {
@@ -644,7 +644,7 @@ function listRow(g: CanvasRenderingContext2D, y: number, tag: string, tagColor: 
 }
 
 /** A big plain message for an empty or unconnected screen, and the smaller line under it. */
-function message(g: CanvasRenderingContext2D, big: string, small: string[], y = 230) {
+export function message(g: CanvasRenderingContext2D, big: string, small: string[], y = 230) {
   g.fillStyle = INK
   g.font = '600 52px "Barlow Condensed", sans-serif'
   g.fillText(big, 40, y)

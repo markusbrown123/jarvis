@@ -5,10 +5,11 @@ import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { COL, motion, reactorState, typing } from './shared'
 import { useStation } from './stationStore'
-import { BASE, CONSOLE_R, DECK_TOP } from './layout'
+import { BASE, CONSOLE_R, DECK_TOP, DESK_MOCK } from './layout'
 import { Blob } from './floor'
 import { beatPulse } from './beatdrive'
 import { DeskScreens } from './monitors'
+import { DeskMock } from './deskmock'
 import { cycleSeconds, getDeskRgb } from '../lib/deskrgb'
 import { LAMP } from '../lib/roomlight'
 
@@ -92,7 +93,12 @@ function keyboardTexture() {
   return t
 }
 
+/** The console, or the desk mock-up asked for (dev, `?desk=a|b`; deskmock.tsx). */
 export function Console({ graphics }: { graphics: Graphics }) {
+  return DESK_MOCK ? <DeskMock /> : <ConsoleModel graphics={graphics} />
+}
+
+function ConsoleModel({ graphics }: { graphics: Graphics }) {
   const { scene } = useGLTF(MODEL, false)
   const baked = useBaked(graphics)
   const strip = useMemo(() => new THREE.MeshBasicMaterial({ color: '#7c8bff', toneMapped: false }), [])
