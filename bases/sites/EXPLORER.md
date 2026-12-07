@@ -144,7 +144,7 @@ keys and is covered by `test/walk.test.mjs`.
 cd bases/sites/kit
 node tools/walk.mjs stage           # copy the Ridge Rd photos and draft clips from ~/RealEstate/Inbox into walk/media/ (git-ignored)
 node tools/walk.mjs check           # validate tours.json and report which images and clips are on disk
-node tools/walk-browser-check.mjs   # drive the page in Chrome: floors, keys, clip, deep link, Furman tab, phone width (needs Playwright)
+node tools/walk-browser-check.mjs   # drive the page in Chrome: floors, keys, clip, deep link, the whole Furman route and floors, phone width (needs Playwright)
 ```
 
 Two tours: **117 Ridge Rd** (Rumson NJ; 11 of Markus's listing photos, a house, so two floors: Grounds and Inside) and **90 Furman St,

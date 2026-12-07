@@ -81,14 +81,33 @@ await page.screenshot({ path: join(OUT, '04-clip.png') })
 await page.keyboard.press('v')
 
 await page.click('[data-tour="furman-st"]'); await page.waitForTimeout(1500)
-ok((await room()) === 'Living room' && (await page.isVisible('.badge')), 'the Furman tab opens with the placeholder badge')
-await page.keyboard.press('a'); await settle()
-ok((await room()) === 'Primary bedroom', 'A goes to the primary bedroom')
-await page.keyboard.press('d'); await settle(); await page.keyboard.press('d'); await settle()
-ok((await room()) === 'Bathroom', 'D D goes through the living room to the bathroom')
-await page.click('.disc summary')
-ok(await page.isVisible('.disc .note'), 'the disclosure opens')
+ok((await room()) === 'Building entrance', 'the Furman tab opens at the building entrance')
+ok(!(await page.isVisible('.badge')), 'real Furman photos carry no placeholder badge')
 await page.screenshot({ path: join(OUT, '05-furman.png') })
+const fur = [['w', 'Dining area and stair'], ['w', 'Kitchen'], ['w', 'Kitchen and living area'], ['w', 'Terrace'], ['s', 'Kitchen and living area'], ['s', 'Kitchen'], ['s', 'Dining area and stair'], ['a', 'Living room'], ['w', 'Primary bedroom'], ['w', 'Primary bathroom'], ['w', 'Soaking tub and shower'], ['s', 'Primary bathroom'], ['s', 'Primary bedroom'], ['s', 'Living room'], ['d', 'Sitting room'], ['a', 'Living room'], ['a', 'Bedroom'], ['w', 'Bathroom']]
+for (const [k, want] of fur) {
+  await page.keyboard.press(k); await settle()
+  ok((await room()) === want, `Furman: ${k} -> ${want}`)
+}
+await page.screenshot({ path: join(OUT, '05b-furman-bath.png') })
+for (const [lv, want] of [['roof', 'Roof terrace'], ['amenities', 'Fitness center'], ['lower', 'Living room'], ['entry', 'Dining area and stair'], ['grounds', 'Building entrance']]) {
+  await page.click(`.lvl[data-level="${lv}"]`); await settle()
+  ok((await room()) === want, `Furman: the ${lv} floor opens ${want}`)
+}
+await page.click('.lvl[data-level="amenities"]'); await settle()
+await page.keyboard.press('w'); await settle(); await page.keyboard.press('w'); await settle()
+ok((await room()) === "Children's playroom", 'Furman: the amenities run ends at the playroom')
+await page.click('.disc summary')
+ok((await page.textContent('.disc')).includes('Internal practice sample') && (await page.isVisible('.disc .note')), 'the Furman disclosure says internal practice sample')
+await page.screenshot({ path: join(OUT, '05c-furman-disclosure.png') })
+const broken = await page.evaluate(async () => {
+  const bad = []
+  for (const im of document.querySelectorAll('img')) if (im.complete && im.naturalWidth === 0 && im.src) bad.push(im.src)
+  return bad
+})
+ok(broken.length === 0, 'Furman: no broken images on the page' + (broken.length ? ': ' + broken.join(', ') : ''))
+await page.goto(B + '#/furman-st/gym'); await page.waitForSelector('.room:not(:empty)'); await page.waitForTimeout(900)
+ok((await room()) === 'Fitness center', 'a Furman deep link opens its room')
 
 // the tower: floor, residence, room, then walk, and back
 const ROOT = B.replace('walk/', '')
@@ -121,6 +140,10 @@ await phone.goto(B); await phone.waitForSelector('.room:not(:empty)'); await pho
 await phone.tap('.pb-forward'); await phone.waitForTimeout(1200)
 ok((await phone.textContent('.room')) === 'Entry', 'phone: tapping forward walks to the Entry')
 await phone.screenshot({ path: join(OUT, '06-phone.png') })
+await phone.goto(B + '#/furman-st/living'); await phone.waitForSelector('.room:not(:empty)'); await phone.waitForTimeout(1000)
+ok((await phone.textContent('.room')) === 'Living room', 'phone: a Furman deep link opens')
+ok(!(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'phone: the Furman walk does not scroll sideways')
+await phone.screenshot({ path: join(OUT, '06b-phone-furman.png') })
 await phone.goto(B + '#/calder-21A/primary'); await phone.waitForSelector('.room:not(:empty)'); await phone.waitForTimeout(1000)
 await phone.screenshot({ path: join(OUT, '10-phone-tower.png') })
 const over = await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)
