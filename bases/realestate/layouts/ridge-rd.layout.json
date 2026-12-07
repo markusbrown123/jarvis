@@ -1,0 +1,44 @@
+{
+  "listing": "ridge-rd",
+  "note": "Inferred from the 11 listing photos by JARVIS (2026-12-06). SCHEMATIC: x east, y north, grid units are NOT metres and nothing here is a measurement. No floor plan was supplied. Every opening carries its evidence: seen = a photo shows it, inferred = adjacency is likely from what is visible, guess = no photo evidence. Rooms with no_photo are visible only through another photo.",
+  "facts": {"beds": 5, "baths": 7, "sqft": 6048, "source": "Zillow/MoreMLS listing data supplied by Markus, 2026-11-10"},
+  "entry": "exterior",
+  "rooms": [
+    {"id": "exterior", "name": "Front of the house", "kind": "outdoor", "rect": [8, -9, 20, 9]},
+    {"id": "foyer", "name": "Entry hall", "kind": "hall", "rect": [15, 0, 6, 17], "note": "long hall running front door (south) to an octagonal arch (north); curved stair on the east side, painting and bench on the west wall"},
+    {"id": "study", "name": "Study", "kind": "room", "rect": [5, 0, 10, 9]},
+    {"id": "dining", "name": "Dining room", "kind": "room", "rect": [5, 10, 10, 9], "no_photo": true, "note": "seen only as a table with white chairs and pendant lights through the opening beside the painting in photos 03 and 04"},
+    {"id": "powder", "name": "Powder room", "kind": "bath", "rect": [21, 0, 5, 5]},
+    {"id": "family", "name": "Family room", "kind": "room", "rect": [15, 17, 11, 10]},
+    {"id": "sunroom", "name": "Sitting room (sunroom)", "kind": "room", "rect": [4, 19, 11, 8], "note": "its bubble chandelier is visible in photo 08, so it is open to the family room"},
+    {"id": "kitchen", "name": "Kitchen", "kind": "room", "rect": [26, 17, 9, 11], "no_photo": true, "note": "seen only as a bar with white stools at the right edge of photos 08 and 09"},
+    {"id": "billiard", "name": "Billiard room", "kind": "room", "rect": [26, 28, 9, 7]},
+    {"id": "rear", "name": "Rear lawn", "kind": "outdoor", "rect": [4, 27, 22, 8], "no_photo": true, "note": "seen through the French doors in photos 08, 10 and 11"}
+  ],
+  "photos": [
+    {"file": "photo-01.jpg", "room": "exterior", "at": [18, -8], "facing": 0},
+    {"file": "photo-02.jpg", "room": "foyer", "at": [18, 14], "facing": 180},
+    {"file": "photo-03.jpg", "room": "foyer", "at": [18, 3], "facing": 0},
+    {"file": "photo-04.jpg", "room": "foyer", "at": [19, 6], "facing": 300},
+    {"file": "photo-05.jpg", "room": "study", "at": [8, 3], "facing": null},
+    {"file": "photo-06.jpg", "room": "study", "at": [10, 7], "facing": null},
+    {"file": "photo-07.jpg", "room": "powder", "at": [23, 2], "facing": null},
+    {"file": "photo-08.jpg", "room": "family", "at": [24, 21], "facing": 270},
+    {"file": "photo-09.jpg", "room": "family", "at": [20, 19], "facing": 0},
+    {"file": "photo-10.jpg", "room": "sunroom", "at": [9, 21], "facing": 0},
+    {"file": "photo-11.jpg", "room": "billiard", "at": [32, 30], "facing": null}
+  ],
+  "openings": [
+    {"id": "front-door", "a": "exterior", "b": "foyer", "kind": "door", "at": [18, 0], "evidence": "seen", "seen_in": ["photo-01", "photo-02"]},
+    {"id": "foyer-arch", "a": "foyer", "b": "family", "kind": "arch", "at": [18, 17], "evidence": "seen", "seen_in": ["photo-03", "photo-04"], "note": "the octagonal cased arch at the end of the hall"},
+    {"id": "foyer-dining", "a": "foyer", "b": "dining", "kind": "arch", "at": [15, 13], "evidence": "seen", "seen_in": ["photo-03", "photo-04"]},
+    {"id": "foyer-study", "a": "foyer", "b": "study", "kind": "door", "at": [15, 5], "evidence": "inferred", "note": "no photo shows this door; the study has to open off the hall, and the white panel door at the left of photo 05 is its door"},
+    {"id": "foyer-powder", "a": "foyer", "b": "powder", "kind": "door", "at": [21, 3], "evidence": "guess", "note": "no photo evidence at all; a powder room is normally off the entry hall"},
+    {"id": "family-sunroom", "a": "family", "b": "sunroom", "kind": "open", "at": [15, 23], "evidence": "inferred", "seen_in": ["photo-08"]},
+    {"id": "family-kitchen", "a": "family", "b": "kitchen", "kind": "door", "at": [26, 22], "evidence": "seen", "seen_in": ["photo-08", "photo-09"]},
+    {"id": "kitchen-billiard", "a": "kitchen", "b": "billiard", "kind": "door", "at": [30, 28], "evidence": "inferred", "note": "striped curtains like the billiard room's are glimpsed at the right edge of photo 09"},
+    {"id": "family-rear", "a": "family", "b": "rear", "kind": "french-door", "at": [20, 27], "evidence": "seen", "seen_in": ["photo-08"]},
+    {"id": "sunroom-rear", "a": "sunroom", "b": "rear", "kind": "french-door", "at": [9, 27], "evidence": "seen", "seen_in": ["photo-10"]},
+    {"id": "billiard-rear", "a": "billiard", "b": "rear", "kind": "french-door", "at": [26, 31], "evidence": "seen", "seen_in": ["photo-11"]}
+  ]
+}
