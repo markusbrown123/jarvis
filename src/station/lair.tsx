@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { MeshReflectorMaterial, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -6,7 +6,7 @@ import { TOUCH, type Graphics } from '../hub/client'
 import { SlidingDoor } from './balcony'
 import { reactorState } from './shared'
 import { useStation } from './stationStore'
-import { HOUSE } from './layout'
+import { HOUSE, LAIR_V3, STAIR } from './layout'
 import { ROOM, roomify, SKY_BASE } from './houselight'
 import { LAMP, naturalGain } from '../lib/roomlight'
 
@@ -41,34 +41,37 @@ import { darkCoffer } from './starlight'
  * overview can look in from above.
  */
 
-const MODEL = '/station/lair.glb'
+// The v3 terrace preview (dev, ?lair=v3; layout.ts LAIR_V3) reads its own bake from /station/v3; `&clean=0` shows its ceiling and walls as baked, before tools/house_light.py.
+const DIR = LAIR_V3 ? '/station/v3' : '/station'
+const MODEL = LAIR_V3 ? `${DIR}/lair-v3-preview.glb` : '/station/lair.glb'
 // Matches LM_SCALE in lair.py; π because three divides baked light by π.
 const LIGHT_SCALE = 6 * Math.PI
 const BAKED = ['floor', 'stage', 'deck', 'pool', 'wall_left', 'wall_front', 'wall_right', 'roof', 'pillars'] as const
 // (The ground and the cliffs are shaded like the rest of the coast, coast.tsx;
 // the garden is planted with game foliage, estate.tsx.)
 const NORMALS = ['floor', 'stage', 'deck', 'wall_left', 'wall_front', 'wall_right'] as const
-type Name = (typeof BAKED)[number]
-const CLEANED = new Set<string>(['roof', 'wall_left', 'wall_front', 'wall_right'])
+type Name = (typeof BAKED)[number] | 'steps'
+const BAKED_ALL: readonly Name[] = LAIR_V3 ? [...BAKED, 'steps'] : BAKED
+const CLEANED = new Set<string>(LAIR_V3 && new URLSearchParams(location.search).get('clean') === '0' ? [] : ['roof', 'wall_left', 'wall_front', 'wall_right'])
 
 function useMaps(graphics: Graphics) {
   const urls = [
     // The ceiling's and the walls' light is lossless and cleaned (tools/house_light.py): JPEG's blocks, at the lightmaps' gain, smudged round every downlight and mottled the coffer and the cove's band.
-    ...BAKED.flatMap((n) => [`/station/${n}_detail_${graphics}.jpg`, `/station/${n}_light_${graphics}.${CLEANED.has(n) ? 'png' : 'jpg'}`]),
-    ...NORMALS.map((n) => `/station/${n}_normal_${graphics}.jpg`),
+    ...BAKED_ALL.flatMap((n) => [`${DIR}/${n}_detail_${graphics}.jpg`, `${DIR}/${n}_light_${graphics}.${CLEANED.has(n) ? 'png' : 'jpg'}`]),
+    ...NORMALS.map((n) => `${DIR}/${n}_normal_${graphics}.jpg`),
   ]
   const tex = useLoader(THREE.TextureLoader, urls)
   return useMemo(() => {
     const out = {} as Record<Name, { detail: THREE.Texture; light?: THREE.Texture; normal?: THREE.Texture }>
     let i = 0
-    for (const n of BAKED) out[n] = { detail: tex[i++], light: tex[i++] }
+    for (const n of BAKED_ALL) out[n] = { detail: tex[i++], light: tex[i++] }
     for (const n of NORMALS) out[n].normal = tex[i++]
     for (const t of tex) {
       t.flipY = false // glTF's UVs run top-down
       t.anisotropy = 8
       t.needsUpdate = true
     }
-    for (const n of BAKED) {
+    for (const n of BAKED_ALL) {
       out[n].detail.colorSpace = THREE.SRGBColorSpace
       if (out[n].light) out[n].light.colorSpace = THREE.SRGBColorSpace
     }
@@ -335,13 +338,21 @@ function cleanFrames(node: THREE.Mesh) {
 
 export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: number }) {
   const { nodes } = useGLTF(MODEL, false) as unknown as { nodes: Record<string, THREE.Mesh> }
+  // v3: what you walk on down the cliff (layout.ts walkable, stairDrop) comes from the bake itself.
+  useEffect(() => {
+    if (!LAIR_V3) return
+    fetch(`${DIR}/stairs.json`)
+      .then((r) => r.json())
+      .then((d) => (STAIR.data = d))
+      .catch(() => {})
+  }, [])
   // Walking up to a wall shows Low's own maps soft and their seams wide; on
   // a computer the next size up costs little. Phones keep Low's.
   const maps = useMaps(graphics === 'low' && !TOUCH ? 'high' : graphics)
   const mode = useStation((s) => s.mode)
   const inside = mode !== 'command'
   const mats = useMemo(() => {
-    const baked = (n: (typeof BAKED)[number], o: THREE.MeshStandardMaterialParameters, own = {}) =>
+    const baked = (n: Name, o: THREE.MeshStandardMaterialParameters, own = {}) =>
       roomify(new THREE.MeshStandardMaterial({ map: maps[n].detail, lightMap: maps[n].light, lightMapIntensity: LIGHT_SCALE, normalMap: maps[n].normal ?? null, ...o }), own)
     const outdoor = (m: THREE.MeshStandardMaterial) => (OUTDOOR.add(m), m)
     return {
@@ -354,6 +365,8 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       // Dark up in the coffer for the starlight headliner (starlight.tsx).
       roof: roomify(darkCoffer(new THREE.MeshStandardMaterial({ map: maps.roof.detail, lightMap: maps.roof.light, lightMapIntensity: LIGHT_SCALE, roughness: 0.9, envMapIntensity: 0.2 }))),
       pillars: baked('pillars', { roughness: 0.32, metalness: 0.7, envMapIntensity: 1.2 }),
+      // v3 only: the stone stair down the cliff and the dock.
+      steps: LAIR_V3 ? outdoor(baked('steps', { roughness: 0.5 }, { roomWarm: TERRACE_WARM })) : null,
       terrain: landMaterial(),
       // lair.glb's cliff faces point into the island: drawn both sides, so
       // the rock the house stands on shows from the sea.
@@ -439,6 +452,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       {(['deck', 'pool', 'wall_left', 'wall_front', 'wall_right', 'roof', 'pillars', 'terrain', 'frames', 'rail'] as const).map((n) =>
         nodes[n] && show(n) ? <mesh key={n} geometry={n === 'frames' && frames ? frames : nodes[n].geometry} {...at(nodes[n])} material={mats[n]} receiveShadow={n === 'deck' || n === 'pool'} /> : null,
       )}
+      {nodes.steps && mats.steps && show('deck') && <mesh geometry={nodes.steps.geometry} {...at(nodes.steps)} material={mats.steps} receiveShadow />}
       {cliff && nodes.cliff && show('cliff') && cliff.map((g, i) => <mesh key={`cliff${i}`} geometry={g} {...at(nodes.cliff)} material={mats.cliff} />)}
       {nodes.glass && <mesh geometry={nodes.glass.geometry} {...at(nodes.glass)} material={mats.glass} renderOrder={5} />}
       <SlidingDoor glass={mats.glass} />

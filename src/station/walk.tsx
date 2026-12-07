@@ -6,7 +6,7 @@ import { activate, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balco
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
-import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
+import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, wadeDepth, ZONES } from './layout'
 import { CLEAN_WALK, stepWalker } from './walkphys'
 import { SCREENS, useStation } from './stationStore'
 
@@ -237,7 +237,7 @@ export function WalkControls() {
     }
     const fromCentre = Math.hypot(pos.x, pos.z)
     // Step up onto the island's deck and down off it.
-    ground.current += ((onIsland(pos.x, pos.z) ? 0.16 : -wadeDepth(pos.x, pos.z)) - ground.current) * Math.min(1, d * 10)
+    ground.current += ((onIsland(pos.x, pos.z) ? 0.16 : -wadeDepth(pos.x, pos.z) - stairDrop(pos.x, pos.z)) - ground.current) * Math.min(1, d * 10)
     const still = useHub.getState().prefs.reducedMotion
     bob.current += len > 0 && !still ? d * (running ? 11 : 7.5) : 0
     const sway = len > 0 && !still ? Math.sin(bob.current) * 0.022 : 0

@@ -170,6 +170,14 @@ export function linkAnchor(l: LinkModel): [number, number, number] {
  * scene terms, angles are measured as in Blender — from +X towards −Z —
  * so the glass, which faces −Z, runs from 0 to π.
  */
+/**
+ * The single-level v3 terrace, as a preview only (dev, `?lair=v3`): lair.tsx then loads
+ * /station/v3/lair-v3-preview.glb (tools/blender/lair.py --v3), and the pool, the opening in the rail at the
+ * stair landing, the stair down the cliff and the dock below (stairs.json, beside the model) move what you
+ * walk on to match. The app's own house and terrace are untouched without the flag.
+ */
+export const LAIR_V3 = !!import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('lair') === 'v3'
+
 export const HOUSE = {
   /** Glass and back wall. */
   r: 15,
@@ -185,8 +193,70 @@ export const HOUSE = {
   roofSwoop: 0.7,
   deck: { r: 24, a0: (-8 * Math.PI) / 180, a1: Math.PI + (8 * Math.PI) / 180 },
   rail: 23.7,
-  pool: { r0: 17.8, r1: 21.2, a0: Math.PI / 2 - (40 * Math.PI) / 180, a1: Math.PI / 2 + (40 * Math.PI) / 180, depth: 1.3 },
+  pool: LAIR_V3
+    ? { r0: 19.6, r1: 23.2, a0: (100 * Math.PI) / 180, a1: (152 * Math.PI) / 180, depth: 1.3 }
+    : { r0: 17.8, r1: 21.2, a0: Math.PI / 2 - (40 * Math.PI) / 180, a1: Math.PI / 2 + (40 * Math.PI) / 180, depth: 1.3 },
+  /** v3 only: the rail stands open here, where the deck steps out to the stair landing (lair.py GAP_A0..1, LANDING_R). */
+  gap: LAIR_V3 ? { a0: (48 * Math.PI) / 180, a1: (60 * Math.PI) / 180, r: 24.6 } : null,
   sea: -28,
+}
+
+/** v3 only: the stair's centre line from the landing's edge down to the dock ([x, y, z] in the scene), and the dock with its bench (lair.tsx loads stairs.json into it). */
+export type StairData = { width: number; line: [number, number, number][]; dock: { corners: [number, number, number][]; y: number }; bench: { corners: [number, number, number][] }; bollard: [number, number, number] }
+export const STAIR: { data: StairData | null } = { data: null }
+
+/** Nearest point of the stair's centre line to a floor point: its distance and the height of the step there. */
+function stairNearest(x: number, z: number) {
+  const L = STAIR.data?.line
+  if (!L) return null
+  let best = Infinity
+  let y = 0
+  for (let i = 1; i < L.length; i++) {
+    const [ax, ay, az] = L[i - 1]
+    const [bx, by, bz] = L[i]
+    const dx = bx - ax
+    const dz = bz - az
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t)
+    if (d < best) {
+      best = d
+      y = ay + (by - ay) * t
+    }
+  }
+  return { d: best, y }
+}
+
+/** Is a floor point inside a convex outline ([x, y, z] corners in order), `inset` metres in from its edges? */
+function inQuad(c: [number, number, number][], x: number, z: number, inset: number) {
+  let sign = 0
+  for (let i = 0; i < c.length; i++) {
+    const [ax, , az] = c[i]
+    const [bx, , bz] = c[(i + 1) % c.length]
+    const len = Math.hypot(bx - ax, bz - az) || 1
+    const cross = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / len
+    if (!sign) sign = Math.sign(cross) || 1
+    if (cross * sign < inset) return false
+  }
+  return true
+}
+
+/** v3 only: can someone stand here on the stair or the dock (the bench is in the way)? */
+function onStairOrDock(x: number, z: number, body: number) {
+  const s = STAIR.data
+  if (!s) return false
+  const n = stairNearest(x, z)
+  if (n && n.d < s.width / 2 - body) return true
+  return inQuad(s.dock.corners, x, z, body) && !inQuad(s.bench.corners, x, z, -body) && Math.hypot(x - s.bollard[0], z - s.bollard[2]) > 0.12 + body
+}
+
+/** v3 only: how far below the deck the floor is at a point on the stair or the dock (0 elsewhere). */
+export function stairDrop(x: number, z: number) {
+  const s = STAIR.data
+  if (!s) return 0
+  const n = stairNearest(x, z)
+  if (n && n.d < s.width / 2 + 0.2) return -n.y
+  if (inQuad(s.dock.corners, x, z, -0.2)) return -s.dock.y
+  return 0
 }
 
 /**
@@ -224,7 +294,8 @@ export function airAt(x: number, y: number, z: number) {
 
 /** The terrace's bar table, at the balustrade's far side of the pool (balcony.tsx stands the whiskey and cigarettes on it). */
 export const TABLE = (() => {
-  const a = (146 * Math.PI) / 180
+  // v3: past the pool's west end, which now reaches the rail where the table stood
+  const a = ((LAIR_V3 ? 157.8 : 146) * Math.PI) / 180
   const r = 22.3
   return { x: r * Math.cos(a), z: -r * Math.sin(a), r: 0.45 }
 })()
@@ -333,8 +404,11 @@ export function walkable(x: number, z: number, body = 0.3) {
   if (r <= R + body) return inDoor && SLIDER.open > 0.97
   // Past the glass's ends the wall carries on, and the deck runs round behind it.
   if (a < 0 && r < R + HOUSE.wall + body + 0.05) return false
+  if (onStairOrDock(x, z, body)) return true
   const d = HOUSE.deck
-  const onDeck = a > d.a0 + body / r && a < d.a1 - body / r && r < HOUSE.rail - body
+  const g = HOUSE.gap
+  const edge = g && a > g.a0 + body / r && a < g.a1 - body / r ? g.r : HOUSE.rail
+  const onDeck = a > d.a0 + body / r && a < d.a1 - body / r && r < edge - body
   if (!onDeck) return false
   const p = HOUSE.pool
   const inPool = a > p.a0 - (0.12 + body) / r && a < p.a1 + (0.12 + body) / r && r > p.r0 - 0.12 - body && r < p.r1 + 0.12 + body
