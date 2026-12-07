@@ -1,0 +1,359 @@
+{
+ "slug": "coffee-shop-order-page",
+ "category": "ecommerce",
+ "url": "https://lovable.dev/templates/websites/ecommerce/coffee-shop-order-page",
+ "status": "ok",
+ "preview": "https://coffee-shop-order-page-7ee25194.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nWebsites\nEcommerce\nCoffee Order Page\n\nGive your coffee shop a branded online ordering page customers actually enjoy using. Menu browsing, cart, and pickup orders — all without third-party platforms taking your identity.\n\nLO\nLovable\n·\n434 remixes\nUse template\nDesigned for\nIndependent coffee shop owners\nOffering online ordering without marketplace fees\nSelling drinks & retail bags via a branded storefront\nPop-up vendors needing mobile-friendly order forms\nKey highlights\nOnline ordering\nProduct grid\nCart and checkout\nPickup scheduling\nLocation and hours\nBrand-forward design\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nDnD Kit\nSupabase\nFramer Motion\nRecharts\nshadcn/ui\nRadix UI\nLucide Icons\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a branded coffee shop ordering page that looks like you hired a design agency — and you don't need any technical skills or web development experience to make it work.\n\nThe technical parts are already handled. Product grid with category filtering, slide-in cart with quantity management, pickup time selection, and order submission to a real database — all done. You can focus on uploading your menu, swapping in your shop photos, and taking your first pickup order.\n\nWhat's included: a full-bleed food photography home page with scrolling marquee text, a three-column menu page with category tabs and product detail modals, a slide-in cart drawer with a built-in order form, a location page with hours table and map, and an about page with your brand story and contact form. Five pages, twenty example menu items across Coffee, Baked Goods, and Merc",
+ "httpStatus": 200,
+ "docHeight1440": 3056,
+ "parallaxProbe": [
+  {
+   "el": "IMG.h-full w-full object-cover",
+   "moved": 190,
+   "expected": -300
+  },
+  {
+   "el": "IMG.h-full w-full object-cover",
+   "moved": -300,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Coffee-shop order page",
+  "docHeight": 3056,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "landing -mt-14 overflow-hidden bg-background pt-14",
+    "top": 0,
+    "h": 1876,
+    "bg": "oklch(0.264 0.017 30)",
+    "color": "oklch(0.971 0.01 82)",
+    "pos": "static",
+    "heading": null,
+    "imgs": 4,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "landing py-[29px]",
+    "top": 1876,
+    "h": 498,
+    "bg": null,
+    "color": "oklch(0.971 0.01 82)",
+    "pos": "static",
+    "heading": null,
+    "imgs": 8,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "landing py-24",
+    "top": 2374,
+    "h": 442,
+    "bg": null,
+    "color": "oklch(0.971 0.01 82)",
+    "pos": "static",
+    "heading": "What our regulars say",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "3col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "border-t border-border px-8 py-12",
+    "top": 2816,
+    "h": 240,
+    "bg": null,
+    "color": "oklch(0.971 0.01 82)",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 1
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Fredoka",
+    "size": "16px",
+    "weight": "400",
+    "ls": "-0.32px",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "h2": {
+    "fam": "Fredoka",
+    "size": "32px",
+    "weight": "400",
+    "ls": "-1.28px",
+    "tt": "none",
+    "lh": "40px"
+   },
+   "h3": null,
+   "body": {
+    "fam": "Fredoka",
+    "size": "14px",
+    "weight": "600",
+    "ls": "-0.48px",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "button": {
+    "fam": "Fredoka",
+    "size": "13px",
+    "weight": "500",
+    "ls": "-0.48px",
+    "tt": "none",
+    "lh": "18px"
+   },
+   "nav": {
+    "fam": "Fredoka",
+    "size": "13px",
+    "weight": "400",
+    "ls": "-0.48px",
+    "tt": "none",
+    "lh": "18px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Lato:wght@300;400;700;900&display=swap"
+  ],
+  "fontFaces": [
+   "Fredoka",
+   "Lato"
+  ],
+  "palette": {
+   "bodyBg": "oklch(0.264 0.017 30)",
+   "bodyColor": "oklch(0.971 0.01 82)",
+   "topBg": [
+    "oklch(0.264 0.017 30)",
+    "oklch(0.321 0.019 39)"
+   ],
+   "topText": [
+    "oklch(0.971 0.01 82)",
+    "oklch(0.264 0.017 30)",
+    "oklch(0.744 0.018 67)"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "oklch(0.971 0.01 82)",
+    "radius": "9999px"
+   }
+  },
+  "cssVars": {
+   "--color-background": "oklch(.264 .017 30)",
+   "--color-foreground": "oklch(.971 .01 82)",
+   "--color-card": "oklch(.321 .019 39)",
+   "--color-card-foreground": "oklch(.971 .01 82)",
+   "--color-popover-foreground": "oklch(.971 .01 82)",
+   "--color-primary": "oklch(.827 .045 240)",
+   "--color-primary-foreground": "oklch(.264 .017 30)",
+   "--color-secondary": "oklch(.321 .019 39)",
+   "--color-secondary-foreground": "oklch(.971 .01 82)",
+   "--color-muted": "oklch(.321 .019 39)",
+   "--color-muted-foreground": "oklch(.744 .018 67)",
+   "--color-accent": "oklch(.321 .019 39)",
+   "--color-accent-foreground": "oklch(.971 .01 82)",
+   "--color-destructive-foreground": "oklch(.971 .01 82)",
+   "--color-border": "oklch(.971 .01 82 / 15%)",
+   "--color-sidebar-foreground": "oklch(.971 .01 82)",
+   "--color-sidebar-primary": "oklch(.827 .045 240)",
+   "--color-sidebar-primary-foreground": "oklch(.264 .017 30)",
+   "--color-sidebar-accent": "oklch(.321 .019 39)",
+   "--color-sidebar-accent-foreground": "oklch(.971 .01 82)",
+   "--color-sidebar-border": "oklch(.971 .01 82 / 15%)",
+   "dark:--color-background": "oklch(.145 0 0)",
+   "dark:--color-foreground": "oklch(.985 0 0)",
+   "dark:--color-card": "oklch(.205 0 0)",
+   "dark:--color-card-foreground": "oklch(.985 0 0)",
+   "dark:--color-popover-foreground": "oklch(.985 0 0)",
+   "dark:--color-primary": "oklch(.985 0 0)",
+   "dark:--color-primary-foreground": "oklch(.205 .029 264.7)",
+   "dark:--color-secondary": "oklch(.269 0 0)",
+   "dark:--color-secondary-foreground": "oklch(.985 0 0)",
+   "dark:--color-muted": "oklch(.269 0 0)",
+   "dark:--color-muted-foreground": "oklch(.708 0 0)",
+   "dark:--color-accent": "oklch(.269 0 0)",
+   "dark:--color-accent-foreground": "oklch(.985 0 0)",
+   "dark:--color-destructive-foreground": "oklch(.985 0 0)",
+   "dark:--color-border": "oklch(.269 0 0)",
+   "dark:--color-sidebar-foreground": "oklch(.708 0 0)",
+   "dark:--color-sidebar-primary": "oklch(.985 0 0)",
+   "dark:--color-sidebar-primary-foreground": "oklch(.175 0 0)",
+   "dark:--color-sidebar-accent": "oklch(.269 0 0)",
+   "dark:--color-sidebar-accent-foreground": "oklch(.985 0 0)",
+   "dark:--color-sidebar-border": "oklch(.269 0 0)"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "lovable-customization.js",
+    "index-NVar5irZ.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "ping",
+    "pulse",
+    "spin",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [
+    "HEADER.sticky top-0 z-50 transition-colors dura"
+   ],
+   "fixed": [],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 3,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 12,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 380,
+     "ar": 3.79,
+     "alt": "Cappuccino"
+    },
+    {
+     "w": 1440,
+     "h": 400,
+     "ar": 3.6,
+     "alt": "Fresh croissants"
+    },
+    {
+     "w": 1440,
+     "h": 400,
+     "ar": 3.6,
+     "alt": "Latte art"
+    },
+    {
+     "w": 1440,
+     "h": 200,
+     "ar": 7.2,
+     "alt": "Coffee beans"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Oat Latte"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Cold Brew"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Almond Croissant"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Cardamom Bun"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Oat Latte"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Cold Brew"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Almond Croissant"
+    },
+    {
+     "w": 320,
+     "h": 320,
+     "ar": 1,
+     "alt": "Cardamom Bun"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Menu",
+    "Location",
+    "About",
+    "Groundwork Coffee"
+   ],
+   "pos": "sticky",
+   "h": 56,
+   "blur": "none"
+  },
+  "radius": {
+   "card": "0px"
+  },
+  "maxContainer": 1376,
+  "headings": [
+   "H1: Groundwork Coffee — small batch coffee and fresh bakes",
+   "H2: What our regulars say"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 3526,
+  "hamburger": false
+ }
+}

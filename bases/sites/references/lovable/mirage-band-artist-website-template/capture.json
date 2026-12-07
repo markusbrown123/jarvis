@@ -1,0 +1,847 @@
+{
+ "slug": "mirage-band-artist-website-template",
+ "category": "music",
+ "url": "https://lovable.dev/templates/websites/music/mirage-band-artist-website-template",
+ "status": "ok",
+ "preview": "https://velvet-muse-hub.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nMusic\nIndie Band Site\n\nLaunch your professional band website in hours, not weeks. Showcase releases, tour dates, merch, and videos with a design that gets you taken seriously by fans and venues.\n\nLO\nLovable\n·\n135 remixes\nUse template\nDesigned for\nIndependent musicians & bands building web presence\nShowcasing releases, tour dates & merch\nProducers building credibility with labels\nSession musicians attracting potential clients\nKey highlights\nVideo gallery\nRelease catalog\nTour date management\nMerch showcase\nGlassmorphic UI\nResponsive layouts\nStaggered animations\nBand identity page\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nFramer Motion\nRecharts\nEmbla Carousel\nVaul\nSonner\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a complete band website that looks professional and you don't need design skills or coding knowledge to make it work. The Desert Highway showcase shows you exactly how to present your music catalog, merchandise, videos, and tour schedule so fans take you seriously. Whether you're pitching venues, building your fanbase, or establishing credibility with industry contacts, this template shows you what works without the cost or time commitment of custom development.\n\nYou don't need to waste time figuring out how to organize your content. The technical parts are already handled—responsive design that works on any device, mobile menus that adapt to phone screens, image galleries that stay visible while visitors scroll. Music releases with album metadata, tour dates with status tracking, merchandise with category organization, and",
+ "httpStatus": 200,
+ "docHeight1440": 1536,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Desert Highway",
+  "docHeight": 1536,
+  "sections": [
+   {
+    "tag": "header",
+    "cls": "fixed top-0 left-0 right-0 z-50 transition-colors duration-500 bg-transparent",
+    "top": 0,
+    "h": 82,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "fixed",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "relative h-screen w-full overflow-hidden",
+    "top": 0,
+    "h": 900,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "relative",
+    "heading": "Hotel Mirage",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "relative z-10 px-6 md:px-12 py-20 md:py-28 max-w-7xl mx-auto",
+    "top": 900,
+    "h": 636,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "relative",
+    "heading": null,
+    "imgs": 4,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "-apple-system",
+    "size": "128px",
+    "weight": "300",
+    "ls": "-3.2px",
+    "tt": "none",
+    "lh": "128px"
+   },
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "-apple-system",
+    "size": "12px",
+    "weight": "400",
+    "ls": "0.3px",
+    "tt": "none",
+    "lh": "16px"
+   },
+   "button": {
+    "fam": "-apple-system",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "-apple-system",
+    "size": "12px",
+    "weight": "500",
+    "ls": "2.4px",
+    "tt": "uppercase",
+    "lh": "16px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [],
+  "palette": {
+   "bodyBg": "#000000",
+   "bodyColor": "#ffffff",
+   "topBg": [
+    "#000000"
+   ],
+   "topText": [
+    "#a6a6a6",
+    "#ffffff"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#ffffff",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 0%",
+   "--foreground": "0 0% 100%",
+   "--card": "0 0% 5%",
+   "--card-foreground": "0 0% 100%",
+   "--popover-foreground": "0 0% 100%",
+   "--primary": "0 0% 100%",
+   "--primary-foreground": "0 0% 0%",
+   "--secondary": "0 0% 10%",
+   "--secondary-foreground": "0 0% 100%",
+   "--muted": "0 0% 15%",
+   "--muted-foreground": "0 0% 65%",
+   "--accent": "0 0% 10%",
+   "--accent-foreground": "0 0% 100%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 18%",
+   "--glass-border": "0 0% 100% / .1",
+   "--sidebar-background": "0 0% 3%",
+   "--sidebar-foreground": "0 0% 95%",
+   "--sidebar-primary": "0 0% 100%",
+   "--sidebar-primary-foreground": "0 0% 0%",
+   "--sidebar-accent": "0 0% 10%",
+   "--sidebar-accent-foreground": "0 0% 95%",
+   "--sidebar-border": "0 0% 15%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-Dupnk9Uk.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x82"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 2,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 13,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 5,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 900,
+     "ar": 1.6,
+     "alt": "Desert Highway performing live at sunset"
+    },
+    {
+     "w": 281,
+     "h": 281,
+     "ar": 1,
+     "alt": "\"Hotel Mirage\" Single"
+    },
+    {
+     "w": 281,
+     "h": 281,
+     "ar": 1,
+     "alt": "Desert Highway Tour 2024 T-Shirt"
+    },
+    {
+     "w": 281,
+     "h": 281,
+     "ar": 1,
+     "alt": "\"Canyon Nights\" Live Session"
+    },
+    {
+     "w": 281,
+     "h": 281,
+     "ar": 1,
+     "alt": "Los Angeles, CA — March 15"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Tour",
+    "Shop",
+    "Desert Highway",
+    "Album",
+    "Videos",
+    "Contact"
+   ],
+   "pos": "fixed",
+   "h": 82,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Hotel Mirage"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 2788,
+  "hamburger": true
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/tour",
+    "docHeight": 1068,
+    "shot": "route-1-_tour",
+    "headings": [
+     "H1: Tour"
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 83,
+      "bg": "#000000",
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "div",
+      "h": 908,
+      "bg": null,
+      "heading": "Tour",
+      "grids": [],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "-apple-system",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "-apple-system",
+      "size": "30px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "30px"
+     },
+     "button": {
+      "fam": "-apple-system",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "-apple-system",
+      "size": "12px",
+      "weight": "500",
+      "ls": "2.4px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x83"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 7
+    }
+   },
+   {
+    "route": "/merch",
+    "docHeight": 1400,
+    "shot": "route-2-_merch",
+    "headings": [
+     "H1: Merch",
+     "H2: \"Sunset Boulevard\" Vinyl",
+     "H2: \"Canyon Nights\" CD",
+     "H2: Desert Highway Tour 2024 T-Shirt",
+     "H2: Desert Highway Logo Hoodie",
+     "H2: \"Pacific Breeze\" Poster",
+     "H2: \"Golden State\" Cassette"
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 83,
+      "bg": "#000000",
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "div",
+      "h": 1240,
+      "bg": null,
+      "heading": "Merch",
+      "grids": [
+       "3col"
+      ],
+      "imgs": 6
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "-apple-system",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "-apple-system",
+      "size": "20px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "-apple-system",
+      "size": "14px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "22.75px"
+     },
+     "button": {
+      "fam": "-apple-system",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "-apple-system",
+      "size": "12px",
+      "weight": "500",
+      "ls": "2.4px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x83"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 1
+    }
+   },
+   {
+    "route": "/music",
+    "docHeight": 1324,
+    "shot": "route-3-_music",
+    "headings": [
+     "H1: Music",
+     "H2: Sunset Boulevard",
+     "H2: Canyon Nights",
+     "H2: Hotel Mirage",
+     "H2: Pacific Breeze",
+     "H2: Dusty Trails",
+     "H2: Golden State"
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 83,
+      "bg": "#000000",
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "div",
+      "h": 1164,
+      "bg": null,
+      "heading": "Music",
+      "grids": [
+       "3col"
+      ],
+      "imgs": 6
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "-apple-system",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "-apple-system",
+      "size": "24px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "32px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "-apple-system",
+      "size": "14px",
+      "weight": "600",
+      "ls": "1.4px",
+      "tt": "uppercase",
+      "lh": "20px"
+     },
+     "button": {
+      "fam": "-apple-system",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "-apple-system",
+      "size": "12px",
+      "weight": "500",
+      "ls": "2.4px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x83"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 1
+    }
+   },
+   {
+    "route": "/videos",
+    "docHeight": 900,
+    "shot": "route-4-_videos",
+    "headings": [
+     "H1: Videos",
+     "H2: \"Hotel Mirage\"",
+     "H2: \"Canyon Nights\"",
+     "H2: \"Golden State\"",
+     "H2: \"Sunset Boulevard\"",
+     "H2: Tour Diary 2023",
+     "H2: \"Pacific Breeze\""
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 83,
+      "bg": "#000000",
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "div",
+      "h": 702,
+      "bg": null,
+      "heading": "Videos",
+      "grids": [
+       "3col"
+      ],
+      "imgs": 6
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "-apple-system",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "-apple-system",
+      "size": "18px",
+      "weight": "600",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "-apple-system",
+      "size": "14px",
+      "weight": "400",
+      "ls": "0.35px",
+      "tt": "uppercase",
+      "lh": "20px"
+     },
+     "button": {
+      "fam": "-apple-system",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "-apple-system",
+      "size": "12px",
+      "weight": "500",
+      "ls": "2.4px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x83"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 7
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/tour",
+   "/merch",
+   "/music",
+   "/videos",
+   "/info",
+   "/music/silent-thunder",
+   "/merch/tour-tshirt",
+   "/videos/midnight-echo-live",
+   "/tour/brooklyn-mar15"
+  ],
+  "cleanHome": {
+   "title": "Desert Highway",
+   "docHeight": 1536,
+   "sections": [
+    {
+     "tag": "header",
+     "cls": "fixed top-0 left-0 right-0 z-50 transition-colors duration-500 bg-transparent",
+     "top": 0,
+     "h": 82,
+     "bg": null,
+     "color": "#ffffff",
+     "pos": "fixed",
+     "heading": null,
+     "imgs": 0,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 1
+    },
+    {
+     "tag": "section",
+     "cls": "relative h-screen w-full overflow-hidden",
+     "top": 0,
+     "h": 900,
+     "bg": null,
+     "color": "#ffffff",
+     "pos": "relative",
+     "heading": "Hotel Mirage",
+     "imgs": 1,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 1
+    },
+    {
+     "tag": "section",
+     "cls": "relative z-10 px-6 md:px-12 py-20 md:py-28 max-w-7xl mx-auto",
+     "top": 900,
+     "h": 636,
+     "bg": null,
+     "color": "#ffffff",
+     "pos": "relative",
+     "heading": null,
+     "imgs": 4,
+     "vids": 0,
+     "canv": 0,
+     "grids": [
+      "4col"
+     ],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": {
+     "fam": "-apple-system",
+     "size": "128px",
+     "weight": "300",
+     "ls": "-3.2px",
+     "tt": "none",
+     "lh": "128px"
+    },
+    "h2": null,
+    "h3": null,
+    "body": {
+     "fam": "-apple-system",
+     "size": "12px",
+     "weight": "400",
+     "ls": "0.3px",
+     "tt": "none",
+     "lh": "16px"
+    },
+    "button": {
+     "fam": "-apple-system",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "nav": {
+     "fam": "-apple-system",
+     "size": "12px",
+     "weight": "500",
+     "ls": "2.4px",
+     "tt": "uppercase",
+     "lh": "16px"
+    }
+   },
+   "fontLinks": [],
+   "fontFaces": [],
+   "palette": {
+    "bodyBg": "#000000",
+    "bodyColor": "#ffffff",
+    "topBg": [
+     "#000000"
+    ],
+    "topText": [
+     "#a6a6a6",
+     "#ffffff"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#ffffff",
+     "radius": "0px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 0%",
+    "--foreground": "0 0% 100%",
+    "--card": "0 0% 5%",
+    "--card-foreground": "0 0% 100%",
+    "--popover-foreground": "0 0% 100%",
+    "--primary": "0 0% 100%",
+    "--primary-foreground": "0 0% 0%",
+    "--secondary": "0 0% 10%",
+    "--secondary-foreground": "0 0% 100%",
+    "--muted": "0 0% 15%",
+    "--muted-foreground": "0 0% 65%",
+    "--accent": "0 0% 10%",
+    "--accent-foreground": "0 0% 100%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "0 0% 18%",
+    "--glass-border": "0 0% 100% / .1",
+    "--sidebar-background": "0 0% 3%",
+    "--sidebar-foreground": "0 0% 95%",
+    "--sidebar-primary": "0 0% 100%",
+    "--sidebar-primary-foreground": "0 0% 0%",
+    "--sidebar-accent": "0 0% 10%",
+    "--sidebar-accent-foreground": "0 0% 95%",
+    "--sidebar-border": "0 0% 15%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-Dupnk9Uk.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+     "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x82"
+    ],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 0,
+    "blur": 2,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 13,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 5,
+    "sample": [
+     {
+      "w": 1440,
+      "h": 900,
+      "ar": 1.6,
+      "alt": "Desert Highway performing live at sunset"
+     },
+     {
+      "w": 281,
+      "h": 281,
+      "ar": 1,
+      "alt": "\"Hotel Mirage\" Single"
+     },
+     {
+      "w": 281,
+      "h": 281,
+      "ar": 1,
+      "alt": "Desert Highway Tour 2024 T-Shirt"
+     },
+     {
+      "w": 281,
+      "h": 281,
+      "ar": 1,
+      "alt": "\"Canyon Nights\" Live Session"
+     },
+     {
+      "w": 281,
+      "h": 281,
+      "ar": 1,
+      "alt": "Los Angeles, CA — March 15"
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": {
+    "links": [
+     "Tour",
+     "Shop",
+     "Desert Highway",
+     "Album",
+     "Videos",
+     "Contact"
+    ],
+    "pos": "fixed",
+    "h": 82,
+    "blur": "none"
+   },
+   "radius": {
+    "card": null
+   },
+   "maxContainer": 1280,
+   "headings": [
+    "H1: Hotel Mirage"
+   ],
+   "loginWall": false
+  }
+ }
+}

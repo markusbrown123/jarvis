@@ -1,0 +1,434 @@
+{
+ "slug": "bellanova-template",
+ "category": "services",
+ "url": "https://lovable.dev/templates/websites/services/bellanova-template",
+ "status": "ok",
+ "preview": "https://kind-bloom-box.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nServices\nItalian Restaurant Website Template\n\nLaunch your Italian restaurant's online presence in hours, not weeks. Showcase your full menu with dietary labels, tell your story, and start taking inquiries today.\n\nLO\nLovable\n·\n409 remixes\nUse template\nDesigned for\nRestaurant owners establishing an online presence\nLaunching a new food concept with a coming soon page\nAgencies building restaurant sites on tight timelines\nChefs showcasing their story and signature dishes\nKey highlights\nCategory-filtered menu\nDish detail pages\nResponsive mobile layout\nChef bio section\nContact info cards\nInquiry form\nSerif typography system\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nRecharts\nEmbla Carousel\nVaul\nSonner\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a complete restaurant website that looks professional from the moment you publish it—no design skills or developer needed. Instead of piecing together separate tools for your landing page, menu, story, and contact info, you get everything in one polished package.\n\nThe technical parts are already handled. Your site works on every device, your mobile navigation slides in cleanly, and your dishes display with the detail guests expect—dietary labels, ingredient lists, and polished photography. You focus on your food and your story, not on code.\n\nBest Use Cases\nRestaurant Launch Pages\n\nUse the full-viewport coming soon hero to build anticipation before opening day. The three-column layout on the homepage presents your location, headline, and hiring call-to-action in a clean arrangement that sets the rig",
+ "httpStatus": 200,
+ "docHeight1440": 900,
+ "parallaxProbe": [
+  {
+   "el": "IMG.absolute inset-0 w-full h-full",
+   "moved": 0,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Bellanova Gallery — Contemporary Art in Portland",
+  "docHeight": 900,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "relative min-h-screen flex items-center justify-center",
+    "top": 0,
+    "h": 900,
+    "bg": null,
+    "color": "#282c34",
+    "pos": "relative",
+    "heading": "Coming Soon",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "3col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Playfair Display",
+    "size": "96px",
+    "weight": "400",
+    "ls": "-2.4px",
+    "tt": "none",
+    "lh": "96px"
+   },
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "ui-sans-serif",
+    "size": "20px",
+    "weight": "300",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "28px"
+   },
+   "button": {
+    "fam": "system-ui",
+    "size": "12px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "18px"
+   },
+   "nav": null
+  },
+  "fontLinks": [],
+  "fontFaces": [
+   "Playfair Display"
+  ],
+  "palette": {
+   "bodyBg": "#ffffff",
+   "bodyColor": "#282c34",
+   "topBg": [
+    "#000000"
+   ],
+   "topText": [
+    "#ffffff"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#c5c1b9",
+    "radius": "0px 6px 6px 0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 100%",
+   "--foreground": "220 13% 18%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "220 13% 18%",
+   "--popover-foreground": "220 13% 18%",
+   "--primary": "220 13% 18%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "220 13% 18%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "220 9% 46%",
+   "--accent": "0 0% 96%",
+   "--accent-foreground": "220 13% 18%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "220 13% 91%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "240 5.3% 26.1%",
+   "--sidebar-primary": "240 5.9% 10%",
+   "--sidebar-primary-foreground": "0 0% 98%",
+   "--sidebar-accent": "240 4.8% 95.9%",
+   "--sidebar-accent-foreground": "240 5.9% 10%",
+   "--sidebar-border": "220 13% 91%",
+   "dark:--background": "220 13% 8%",
+   "dark:--foreground": "0 0% 95%",
+   "dark:--card": "220 13% 8%",
+   "dark:--card-foreground": "0 0% 95%",
+   "dark:--popover-foreground": "0 0% 95%",
+   "dark:--primary": "0 0% 95%",
+   "dark:--primary-foreground": "220 13% 8%",
+   "dark:--secondary": "220 13% 15%",
+   "dark:--secondary-foreground": "0 0% 95%",
+   "dark:--muted": "220 13% 15%",
+   "dark:--muted-foreground": "220 9% 65%",
+   "dark:--accent": "220 13% 15%",
+   "dark:--accent-foreground": "0 0% 95%",
+   "dark:--destructive-foreground": "0 0% 95%",
+   "dark:--border": "220 13% 15%",
+   "dark:--sidebar-background": "240 5.9% 10%",
+   "dark:--sidebar-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-primary": "224.3 76.3% 48%",
+   "dark:--sidebar-primary-foreground": "0 0% 100%",
+   "dark:--sidebar-accent": "240 3.7% 15.9%",
+   "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-border": "240 3.7% 15.9%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-DclVQCzK.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 2,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 1,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 900,
+     "ar": 1.6,
+     "alt": "Contemporary art gallery interior with d"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": null,
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Coming Soon"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 844,
+  "hamburger": false
+ },
+ "pass2": {
+  "routes": [],
+  "note": "",
+  "allInternal": [],
+  "cleanHome": {
+   "title": "Bellanova Gallery — Contemporary Art in Portland",
+   "docHeight": 900,
+   "sections": [
+    {
+     "tag": "section",
+     "cls": "relative min-h-screen flex items-center justify-center",
+     "top": 0,
+     "h": 900,
+     "bg": null,
+     "color": "#282c34",
+     "pos": "relative",
+     "heading": "Coming Soon",
+     "imgs": 1,
+     "vids": 0,
+     "canv": 0,
+     "grids": [
+      "3col"
+     ],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": {
+     "fam": "Playfair Display",
+     "size": "96px",
+     "weight": "400",
+     "ls": "-2.4px",
+     "tt": "none",
+     "lh": "96px"
+    },
+    "h2": null,
+    "h3": null,
+    "body": {
+     "fam": "ui-sans-serif",
+     "size": "20px",
+     "weight": "300",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "28px"
+    },
+    "button": {
+     "fam": "system-ui",
+     "size": "12px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "18px"
+    },
+    "nav": null
+   },
+   "fontLinks": [],
+   "fontFaces": [
+    "Playfair Display"
+   ],
+   "palette": {
+    "bodyBg": "#ffffff",
+    "bodyColor": "#282c34",
+    "topBg": [
+     "#000000"
+    ],
+    "topText": [
+     "#ffffff"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#c5c1b9",
+     "radius": "0px 6px 6px 0px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 100%",
+    "--foreground": "220 13% 18%",
+    "--card": "0 0% 100%",
+    "--card-foreground": "220 13% 18%",
+    "--popover-foreground": "220 13% 18%",
+    "--primary": "220 13% 18%",
+    "--primary-foreground": "0 0% 100%",
+    "--secondary": "0 0% 96%",
+    "--secondary-foreground": "220 13% 18%",
+    "--muted": "0 0% 96%",
+    "--muted-foreground": "220 9% 46%",
+    "--accent": "0 0% 96%",
+    "--accent-foreground": "220 13% 18%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "220 13% 91%",
+    "--sidebar-background": "0 0% 98%",
+    "--sidebar-foreground": "240 5.3% 26.1%",
+    "--sidebar-primary": "240 5.9% 10%",
+    "--sidebar-primary-foreground": "0 0% 98%",
+    "--sidebar-accent": "240 4.8% 95.9%",
+    "--sidebar-accent-foreground": "240 5.9% 10%",
+    "--sidebar-border": "220 13% 91%",
+    "dark:--background": "220 13% 8%",
+    "dark:--foreground": "0 0% 95%",
+    "dark:--card": "220 13% 8%",
+    "dark:--card-foreground": "0 0% 95%",
+    "dark:--popover-foreground": "0 0% 95%",
+    "dark:--primary": "0 0% 95%",
+    "dark:--primary-foreground": "220 13% 8%",
+    "dark:--secondary": "220 13% 15%",
+    "dark:--secondary-foreground": "0 0% 95%",
+    "dark:--muted": "220 13% 15%",
+    "dark:--muted-foreground": "220 9% 65%",
+    "dark:--accent": "220 13% 15%",
+    "dark:--accent-foreground": "0 0% 95%",
+    "dark:--destructive-foreground": "0 0% 95%",
+    "dark:--border": "220 13% 15%",
+    "dark:--sidebar-background": "240 5.9% 10%",
+    "dark:--sidebar-foreground": "240 4.8% 95.9%",
+    "dark:--sidebar-primary": "224.3 76.3% 48%",
+    "dark:--sidebar-primary-foreground": "0 0% 100%",
+    "dark:--sidebar-accent": "240 3.7% 15.9%",
+    "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+    "dark:--sidebar-border": "240 3.7% 15.9%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-DclVQCzK.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+    ],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 0,
+    "blur": 0,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 2,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 1,
+    "sample": [
+     {
+      "w": 1440,
+      "h": 900,
+      "ar": 1.6,
+      "alt": "Contemporary art gallery interior with d"
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": null,
+   "radius": {
+    "card": null
+   },
+   "maxContainer": 1280,
+   "headings": [
+    "H1: Coming Soon"
+   ],
+   "loginWall": false
+  }
+ },
+ "routeProbe": [
+  {
+   "route": "/menu",
+   "h": 900,
+   "h1": "404",
+   "text": "404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/about",
+   "h": 900,
+   "h1": "404",
+   "text": "404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/contact",
+   "h": 900,
+   "h1": "404",
+   "text": "404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/story",
+   "h": 900,
+   "h1": "404",
+   "text": "404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/dish/1",
+   "h": 900,
+   "h1": "404",
+   "text": "404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  }
+ ]
+}

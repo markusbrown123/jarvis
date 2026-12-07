@@ -1,0 +1,746 @@
+{
+ "slug": "void-brutalist-shopify-storefront-template",
+ "category": "ecommerce",
+ "url": "https://lovable.dev/templates/websites/ecommerce/void-brutalist-shopify-storefront-template",
+ "status": "ok",
+ "preview": "https://void-storefront-design.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nWebsites\nEcommerce\nStreetwear Store\n\nLaunch a premium streetwear storefront that matches your brand's design standards. Full Shopify integration, product filtering, and cart—ready to sell in hours, not months.\n\nLU\nLudovic Losco\n·\n771 remixes\nUse template\nDesigned for\nStreetwear founders needing brand-worthy storefronts\nAgency teams pitching fashion clients with prototypes\nIndependent designers closing the site-product gap\nBuilding on a clean TypeScript & React codebase\nKey highlights\nCart-to-checkout flow\nProduct filter panel\nFullscreen live search\nMobile-optimized shopping\nLocale and currency selector\nImage lightbox gallery\nNEW badge system\nCSS variable theming\nShop the look section\nCookie consent banner\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nSupabase\nRecharts\nFramer Motion\nEmbla Carousel\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a Shopify-connected storefront that looks like it belongs to a high-end streetwear label, and you don't need design skills or development experience to make it work. The brutalist aesthetic, all monospace typography in Roboto Mono, sharp zero-radius corners, and black-on-white palette, does the heavy lifting for you.\n\nThe technical parts are already handled. Mobile responsiveness with sticky product columns on desktop and a fixed bottom action bar on mobile, smooth scrolling, SEO meta tags with OpenGraph and Twitter Card support, accessible overlays with keyboard navigation and focus trapping, all done. You can focus on curating your catalog and getting products in front of customers.\n\nFifteen pages come ready to go: ",
+ "httpStatus": 200,
+ "docHeight1440": 900,
+ "parallaxProbe": [],
+ "data": {
+  "title": "VOID™ — Minimal Shopify Storefront Template | Lovable",
+  "docHeight": 900,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "h-[calc(100vh-56px)] w-full relative bg-background",
+    "top": 56,
+    "h": 844,
+    "bg": "#ffffff",
+    "color": "#141414",
+    "pos": "relative",
+    "heading": null,
+    "imgs": 8,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": null,
+   "h2": {
+    "fam": "Roboto Mono",
+    "size": "14px",
+    "weight": "400",
+    "ls": "0.35px",
+    "tt": "uppercase",
+    "lh": "20px"
+   },
+   "h3": null,
+   "body": {
+    "fam": "Roboto Mono",
+    "size": "12px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "16px"
+   },
+   "button": {
+    "fam": "Roboto Mono",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "Roboto Mono",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;600;700&display=swap"
+  ],
+  "fontFaces": [
+   "Roboto Mono"
+  ],
+  "palette": {
+   "bodyBg": "#ffffff",
+   "bodyColor": "#141414",
+   "topBg": [
+    "#ffffff",
+    "#141414"
+   ],
+   "topText": [
+    "#141414",
+    "#737373",
+    "#ffffff"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#737373",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 100%",
+   "--foreground": "0 0% 8%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 8%",
+   "--popover-foreground": "0 0% 8%",
+   "--primary": "0 0% 8%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "0 0% 8%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "0 0% 45%",
+   "--accent": "0 0% 96%",
+   "--accent-foreground": "0 0% 8%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 90%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "0 0% 8%",
+   "--sidebar-primary": "0 0% 8%",
+   "--sidebar-primary-foreground": "0 0% 100%",
+   "--sidebar-accent": "0 0% 96%",
+   "--sidebar-accent-foreground": "0 0% 8%",
+   "--sidebar-border": "0 0% 90%",
+   "dark:--background": "0 0% 4%",
+   "dark:--foreground": "0 0% 96%",
+   "dark:--card": "0 0% 4%",
+   "dark:--card-foreground": "0 0% 96%",
+   "dark:--popover-foreground": "0 0% 96%",
+   "dark:--primary": "0 0% 96%",
+   "dark:--primary-foreground": "0 0% 4%",
+   "dark:--secondary": "0 0% 12%",
+   "dark:--secondary-foreground": "0 0% 96%",
+   "dark:--muted": "0 0% 12%",
+   "dark:--muted-foreground": "0 0% 55%",
+   "dark:--accent": "0 0% 12%",
+   "dark:--accent-foreground": "0 0% 96%",
+   "dark:--destructive-foreground": "0 0% 96%",
+   "dark:--border": "0 0% 18%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": true,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-BBsecnNi.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "lenis",
+   "keyframes": [
+    "pulse",
+    "spin",
+    "enter",
+    "exit",
+    "slide-in-left",
+    "slide-out-left",
+    "slide-in-right",
+    "slide-out-right",
+    "fade-in",
+    "fade-out",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "DIV.fixed bottom-4 right-4 z-50 w-80 border  320x122",
+    "DIV.fixed inset-0 z-[200] flex items-center  1440x900",
+    "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x57"
+   ],
+   "marquee": [],
+   "cursor": [
+    "DIV.flex items-center cursor-grab active:cur",
+    "A.block relative group cursor-pointer",
+    "A.block relative group cursor-default",
+    "A.block relative group cursor-default",
+    "A.block relative group cursor-default"
+   ],
+   "hiddenReveal": 0,
+   "blur": 1,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 4,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 8,
+   "sample": [
+    {
+     "w": 384,
+     "h": 512,
+     "ar": 0.75,
+     "alt": "Oversize Shirt"
+    },
+    {
+     "w": 192,
+     "h": 256,
+     "ar": 0.75,
+     "alt": "Oversize Hoodie"
+    },
+    {
+     "w": 192,
+     "h": 256,
+     "ar": 0.75,
+     "alt": "Vintage Shirt"
+    },
+    {
+     "w": 192,
+     "h": 256,
+     "ar": 0.75,
+     "alt": "Crewneck"
+    },
+    {
+     "w": 384,
+     "h": 512,
+     "ar": 0.75,
+     "alt": "Oversize Shirt"
+    },
+    {
+     "w": 192,
+     "h": 256,
+     "ar": 0.75,
+     "alt": "Oversize Hoodie"
+    },
+    {
+     "w": 192,
+     "h": 256,
+     "ar": 0.75,
+     "alt": "Vintage Shirt"
+    },
+    {
+     "w": 192,
+     "h": 256,
+     "ar": 0.75,
+     "alt": "Crewneck"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Menu",
+    "Search",
+    "Account",
+    "Cart"
+   ],
+   "pos": "fixed",
+   "h": 57,
+   "blur": "blur(4px)"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": null,
+  "headings": [
+   "H2: Select Your Region"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 844,
+  "hamburger": true
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/account",
+    "docHeight": 900,
+    "shot": "route-1-_account",
+    "headings": [
+     "H1: Account"
+    ],
+    "sections": [
+     {
+      "tag": "section",
+      "h": 384,
+      "bg": null,
+      "heading": "Account",
+      "grids": [],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Roboto Mono",
+      "size": "14px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "uppercase",
+      "lh": "20px"
+     },
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "Roboto Mono",
+      "size": "12px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "16px"
+     },
+     "button": {
+      "fam": "Roboto Mono",
+      "size": "12px",
+      "weight": "400",
+      "ls": "0.3px",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "nav": {
+      "fam": "Roboto Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x57"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 1
+    }
+   },
+   {
+    "route": "/product/oversize-shirt",
+    "docHeight": 1512,
+    "shot": "route-2-_product_oversize_shirt",
+    "headings": [
+     "H1: Oversize Shirt"
+    ],
+    "sections": [
+     {
+      "tag": "div",
+      "h": 120,
+      "bg": null,
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "div",
+      "h": 1336,
+      "bg": null,
+      "heading": "Oversize Shirt",
+      "grids": [
+       "3col",
+       "2col"
+      ],
+      "imgs": 4
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Roboto Mono",
+      "size": "14px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "uppercase",
+      "lh": "20px"
+     },
+     "h2": null,
+     "h3": {
+      "fam": "Roboto Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "uppercase",
+      "lh": "24px"
+     },
+     "body": {
+      "fam": "Roboto Mono",
+      "size": "14px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "20px"
+     },
+     "button": {
+      "fam": "Roboto Mono",
+      "size": "12px",
+      "weight": "400",
+      "ls": "0.3px",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "nav": {
+      "fam": "Roboto Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     }
+    },
+    "motion": {
+     "sticky": [
+      "DIV.order-2 lg:order-1 lg:h-[calc(100vh-4rem",
+      "DIV.order-3 lg:h-[calc(100vh-4rem)] lg:stick"
+     ],
+     "fixed": [
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x57"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 1
+    }
+   },
+   {
+    "route": "/products",
+    "docHeight": 956,
+    "shot": "route-3-_products",
+    "headings": [
+     "H1: All Products"
+    ],
+    "sections": [
+     {
+      "tag": "section",
+      "h": 900,
+      "bg": null,
+      "heading": "All Products",
+      "grids": [
+       "4col"
+      ],
+      "imgs": 4
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Roboto Mono",
+      "size": "18px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "uppercase",
+      "lh": "28px"
+     },
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "Roboto Mono",
+      "size": "12px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "button": {
+      "fam": "Roboto Mono",
+      "size": "12px",
+      "weight": "400",
+      "ls": "0.3px",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "nav": {
+      "fam": "Roboto Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x57"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 1
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/account",
+   "/product/oversize-shirt",
+   "/product/oversize-hoodie",
+   "/product/vintage-shirt",
+   "/product/crewneck",
+   "/products"
+  ],
+  "hover": "captured",
+  "cleanHome": {
+   "title": "VOID™ — Minimal Shopify Storefront Template | Lovable",
+   "docHeight": 900,
+   "sections": [
+    {
+     "tag": "section",
+     "cls": "h-[calc(100vh-56px)] w-full relative bg-background",
+     "top": 56,
+     "h": 844,
+     "bg": "#ffffff",
+     "color": "#141414",
+     "pos": "relative",
+     "heading": null,
+     "imgs": 8,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": null,
+    "h2": null,
+    "h3": null,
+    "body": {
+     "fam": "Roboto Mono",
+     "size": "12px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "uppercase",
+     "lh": "16px"
+    },
+    "button": {
+     "fam": "Roboto Mono",
+     "size": "12px",
+     "weight": "400",
+     "ls": "0.3px",
+     "tt": "uppercase",
+     "lh": "16px"
+    },
+    "nav": {
+     "fam": "Roboto Mono",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    }
+   },
+   "fontLinks": [
+    "https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;600;700&display=swap"
+   ],
+   "fontFaces": [
+    "Roboto Mono"
+   ],
+   "palette": {
+    "bodyBg": "#ffffff",
+    "bodyColor": "#141414",
+    "topBg": [
+     "#ffffff"
+    ],
+    "topText": [
+     "#141414",
+     "#737373",
+     "#ffffff"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#141414",
+     "radius": "0px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 100%",
+    "--foreground": "0 0% 8%",
+    "--card": "0 0% 100%",
+    "--card-foreground": "0 0% 8%",
+    "--popover-foreground": "0 0% 8%",
+    "--primary": "0 0% 8%",
+    "--primary-foreground": "0 0% 100%",
+    "--secondary": "0 0% 96%",
+    "--secondary-foreground": "0 0% 8%",
+    "--muted": "0 0% 96%",
+    "--muted-foreground": "0 0% 45%",
+    "--accent": "0 0% 96%",
+    "--accent-foreground": "0 0% 8%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "0 0% 90%",
+    "--sidebar-background": "0 0% 98%",
+    "--sidebar-foreground": "0 0% 8%",
+    "--sidebar-primary": "0 0% 8%",
+    "--sidebar-primary-foreground": "0 0% 100%",
+    "--sidebar-accent": "0 0% 96%",
+    "--sidebar-accent-foreground": "0 0% 8%",
+    "--sidebar-border": "0 0% 90%",
+    "dark:--background": "0 0% 4%",
+    "dark:--foreground": "0 0% 96%",
+    "dark:--card": "0 0% 4%",
+    "dark:--card-foreground": "0 0% 96%",
+    "dark:--popover-foreground": "0 0% 96%",
+    "dark:--primary": "0 0% 96%",
+    "dark:--primary-foreground": "0 0% 4%",
+    "dark:--secondary": "0 0% 12%",
+    "dark:--secondary-foreground": "0 0% 96%",
+    "dark:--muted": "0 0% 12%",
+    "dark:--muted-foreground": "0 0% 55%",
+    "dark:--accent": "0 0% 12%",
+    "dark:--accent-foreground": "0 0% 96%",
+    "dark:--destructive-foreground": "0 0% 96%",
+    "dark:--border": "0 0% 18%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": true,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-BBsecnNi.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "lenis",
+    "keyframes": [
+     "pulse",
+     "spin",
+     "enter",
+     "exit",
+     "slide-in-left",
+     "slide-out-left",
+     "slide-in-right",
+     "slide-out-right",
+     "fade-in",
+     "fade-out",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x57"
+    ],
+    "marquee": [],
+    "cursor": [
+     "DIV.flex items-center cursor-grab active:cur",
+     "A.block relative group cursor-pointer",
+     "A.block relative group cursor-default",
+     "A.block relative group cursor-default",
+     "A.block relative group cursor-default"
+    ],
+    "hiddenReveal": 0,
+    "blur": 1,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 3,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 8,
+    "sample": [
+     {
+      "w": 384,
+      "h": 512,
+      "ar": 0.75,
+      "alt": "Oversize Shirt"
+     },
+     {
+      "w": 192,
+      "h": 256,
+      "ar": 0.75,
+      "alt": "Oversize Hoodie"
+     },
+     {
+      "w": 192,
+      "h": 256,
+      "ar": 0.75,
+      "alt": "Vintage Shirt"
+     },
+     {
+      "w": 192,
+      "h": 256,
+      "ar": 0.75,
+      "alt": "Crewneck"
+     },
+     {
+      "w": 384,
+      "h": 512,
+      "ar": 0.75,
+      "alt": "Oversize Shirt"
+     },
+     {
+      "w": 192,
+      "h": 256,
+      "ar": 0.75,
+      "alt": "Oversize Hoodie"
+     },
+     {
+      "w": 192,
+      "h": 256,
+      "ar": 0.75,
+      "alt": "Vintage Shirt"
+     },
+     {
+      "w": 192,
+      "h": 256,
+      "ar": 0.75,
+      "alt": "Crewneck"
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": {
+    "links": [
+     "Menu",
+     "Search",
+     "Account",
+     "Cart"
+    ],
+    "pos": "fixed",
+    "h": 57,
+    "blur": "blur(4px)"
+   },
+   "radius": {
+    "card": null
+   },
+   "maxContainer": null,
+   "headings": [],
+   "loginWall": false
+  }
+ }
+}

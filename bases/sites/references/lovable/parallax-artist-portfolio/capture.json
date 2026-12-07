@@ -1,0 +1,308 @@
+{
+ "slug": "parallax-artist-portfolio",
+ "category": "portfolio",
+ "url": "https://lovable.dev/templates/websites/portfolio/parallax-artist-portfolio",
+ "status": "ok",
+ "preview": "https://parallax-artist-portfolio-037d6adf.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nPortfolio\nMotion Artist Portfolio\n\nLaunch a gallery-quality artist portfolio without design or code. Scroll-driven parallax, a masonry gallery, and artwork detail pages with built-in collector inquiry forms.\n\nLO\nLovable\n·\n837 remixes\nUse template\nDesigned for\nVisual artists building an online portfolio from scratch\nPreparing gallery or residency application materials\nShowcasing 20+ artworks with detail pages\nPromoting an exhibition or open studio event\nKey highlights\nParallax hero grid\nMasonry photo gallery\nArtwork detail pages\nCollector inquiry form\nFullscreen navigation overlay\nResponsive mobile layout\nTechnology stack\nLibraries\nshadcn/ui\nGSAP\nFramer Motion\nRecharts\nEmbla Carousel\nTanStack\nReact Resizable Panels\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a professional artist portfolio website that looks high-end and gallery-ready. You do not need design experience or coding skills to make it work. If you have been searching for art website templates that go beyond flat grids and static pages, this is the starting point that matches the ambition of your work.\n\nThe technical parts are already handled. Scroll-driven parallax animations, a responsive masonry gallery, artwork detail pages with inquiry forms, and a dedicated About page. All of it done. You can focus on uploading your pieces, writing your artist statement, and connecting with collectors.\n\nHere is what is included:\n\nA 12-image parallax hero with mouse-tracking motion effects\nA three-column masonry photo grid that adapts to two columns on tablet and one on mobile\nIndividual artwork pages with ",
+ "httpStatus": 200,
+ "docHeight1440": 7932,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Parallax artist portfolio",
+  "docHeight": 7932,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "",
+    "top": 2308,
+    "h": 5566,
+    "bg": null,
+    "color": "#262524",
+    "pos": "relative",
+    "heading": null,
+    "imgs": 25,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Host Grotesk",
+    "size": "72px",
+    "weight": "500",
+    "ls": "1.44px",
+    "tt": "uppercase",
+    "lh": "75.6px"
+   },
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "ui-sans-serif",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "button": {
+    "fam": "Host Grotesk",
+    "size": "18px",
+    "weight": "400",
+    "ls": "0.35px",
+    "tt": "none",
+    "lh": "30.6px"
+   },
+   "nav": null
+  },
+  "fontLinks": [],
+  "fontFaces": [],
+  "palette": {
+   "bodyBg": null,
+   "bodyColor": "#09090b",
+   "topBg": [
+    "#730808"
+   ],
+   "topText": [
+    "#121211"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#121211",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--hero-border": "#20201e4d",
+   "--background": "#fff",
+   "--foreground": "#09090b",
+   "--card": "#fff",
+   "--card-foreground": "#09090b",
+   "--popover-foreground": "#09090b",
+   "--primary": "#18181b",
+   "--primary-foreground": "#fafafa",
+   "--secondary": "#f4f4f5",
+   "--secondary-foreground": "#18181b",
+   "--muted": "#f4f4f5",
+   "--muted-foreground": "#71717a",
+   "--accent": "#f4f4f5",
+   "--accent-foreground": "#18181b",
+   "--destructive-foreground": "#fafafa",
+   "--border": "#e4e4e7",
+   "--sidebar-background": "#fafafa",
+   "--sidebar-foreground": "#3f3f46",
+   "--sidebar-primary": "#18181b",
+   "--sidebar-primary-foreground": "#fafafa",
+   "--sidebar-accent": "#f4f4f5",
+   "--sidebar-accent-foreground": "#18181b",
+   "--sidebar-border": "#e5e7eb",
+   "--context-card-border": "#ebebeb",
+   "--ds-background-100": "#fff",
+   "--ds-shadow-border": "0 0 0 1px #00000014",
+   "--ds-shadow-border-small": "var(--ds-shadow-border),var(--ds-shadow-",
+   "dark:--background": "#09090b",
+   "dark:--foreground": "#fafafa",
+   "dark:--card": "#09090b",
+   "dark:--card-foreground": "#fafafa",
+   "dark:--popover-foreground": "#fafafa",
+   "dark:--primary": "#fafafa",
+   "dark:--primary-foreground": "#18181b",
+   "dark:--secondary": "#27272a",
+   "dark:--secondary-foreground": "#fafafa",
+   "dark:--muted": "#27272a",
+   "dark:--muted-foreground": "#a1a1aa",
+   "dark:--accent": "#27272a",
+   "dark:--accent-foreground": "#fafafa",
+   "dark:--destructive-foreground": "#fafafa",
+   "dark:--border": "#27272a",
+   "dark:--sidebar-background": "#18181b",
+   "dark:--sidebar-foreground": "#f4f4f5",
+   "dark:--sidebar-primary": "#1d4ed8",
+   "dark:--sidebar-primary-foreground": "#fff",
+   "dark:--sidebar-accent": "#27272a",
+   "dark:--sidebar-accent-foreground": "#f4f4f5",
+   "dark:--sidebar-border": "#27272a",
+   "dark:--context-card-border": "#2e2e2e",
+   "dark:--ds-background-100": "#0a0a0a",
+   "dark:--ds-shadow-border": "0 0 0 1px #ffffff25",
+   "dark:--ds-shadow-border-small": "var(--ds-shadow-border),var(--ds-shadow-"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": true
+   },
+   "scripts": [
+    "index-DZ7iEgqf.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "accordion-down",
+    "accordion-up",
+    "pulse",
+    "enter",
+    "exit",
+    "caret-blink",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": false,
+   "runningAnims": [
+    "transition",
+    "transition",
+    "transition",
+    "transition",
+    "transition",
+    "transition",
+    "transition",
+    "transition",
+    "absolute bottom-[30px] z-50 fl"
+   ],
+   "sticky": [
+    "DIV.sticky top-0 flex h-screen flex-col item"
+   ],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "HEADER.fixed top-0 left-0 right-0 z-[999] flex  1440x76",
+    "DIV.fixed inset-0 transition-opacity duratio 1440x900"
+   ],
+   "marquee": [],
+   "cursor": [
+    "BUTTON.rounded-full uppercase tracking-[1.85px]"
+   ],
+   "hiddenReveal": 18,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 3,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 37,
+   "sample": [
+    {
+     "w": 342,
+     "h": 510,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 237,
+     "ar": 1.44,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 510,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 512,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 512,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 513,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 512,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 513,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 512,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 512,
+     "ar": 0.67,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 242,
+     "ar": 1.41,
+     "alt": ""
+    },
+    {
+     "w": 342,
+     "h": 501,
+     "ar": 0.68,
+     "alt": ""
+    },
+    {
+     "w": 415,
+     "h": 608,
+     "ar": 0.68,
+     "alt": "Chromatic Drift"
+    },
+    {
+     "w": 415,
+     "h": 622,
+     "ar": 0.67,
+     "alt": "Ember & Ash"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "A.S."
+   ],
+   "pos": "fixed",
+   "h": 76,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 800,
+  "headings": [
+   "H1: Parallax artist portfolio"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 15301,
+  "hamburger": true
+ }
+}

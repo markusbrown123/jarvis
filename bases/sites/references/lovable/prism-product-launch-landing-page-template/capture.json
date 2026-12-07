@@ -1,0 +1,412 @@
+{
+ "slug": "prism-product-launch-landing-page-template",
+ "category": "landing-page",
+ "url": "https://lovable.dev/templates/websites/landing-page/prism-product-launch-landing-page-template",
+ "status": "ok",
+ "preview": "https://echo-kindness-lab.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nWebsites\nLanding Page\nProduct Launch Page\n\nGet your product launch page live in hours, not weeks. Collect signups with a professional landing page featuring device mockups and email capture—no design skills needed.\n\nLO\nLovable\n·\n398 remixes\nUse template\nDesigned for\nFounders validating demand with email waitlists\nCollecting early signups before a full build\nAgency pros building pre-launch pages fast\nSaaS teams preparing teaser pages in development\nKey highlights\nDevice mockups\nEmail signup form\nStyle variable system\nResponsive stacking\nDark mode tokens\nArt-directed images\nAccessible form structure\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nRecharts\nEmbla Carousel\nVaul\nSonner\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a product launch landing page that looks professional and you don't need design skills to make it work. A clean two-column layout pairs your headline and email signup form with MacBook and iPhone mockups showing your product in action.\n\nThe technical parts are already handled. Responsive layouts, device framing, proper form structure, and full-screen sizing—all done. You can focus on writing copy that converts visitors into signups and choosing the right screenshots to show off your product.\n\nThe design uses a warm orange accent on a white background with clean typography, so your product screenshots and messaging stay front and center. On mobile, everything stacks into a single column with the device mockups on top and your signup form below—no extra configuration needed.\n\nBest Use Cases\nProduct Pre-Launch Waitlists\n\nBuild your signup ",
+ "httpStatus": 200,
+ "docHeight1440": 900,
+ "parallaxProbe": [
+  {
+   "el": "IMG.w-full pointer-events-none sel",
+   "moved": 0,
+   "expected": -300
+  },
+  {
+   "el": "IMG.w-full h-full object-cover poi",
+   "moved": 0,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "MYWEBSITE - Introduce Your Product",
+  "docHeight": 900,
+  "sections": [],
+  "fonts": {
+   "h1": null,
+   "h2": {
+    "fam": "SF Pro Display",
+    "size": "39.9999px",
+    "weight": "700",
+    "ls": "-1.2px",
+    "tt": "none",
+    "lh": "59.9999px"
+   },
+   "h3": {
+    "fam": "SF Pro Display",
+    "size": "39.9999px",
+    "weight": "700",
+    "ls": "-1.2px",
+    "tt": "none",
+    "lh": "43.9999px"
+   },
+   "body": {
+    "fam": "SF Pro Text",
+    "size": "15px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "21px"
+   },
+   "button": {
+    "fam": "SF Pro Text",
+    "size": "15px",
+    "weight": "500",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "22.5px"
+   },
+   "nav": null
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap"
+  ],
+  "fontFaces": [
+   "Lato"
+  ],
+  "palette": {
+   "bodyBg": "#fafafa",
+   "bodyColor": "#111111",
+   "topBg": [
+    "#ffffff"
+   ],
+   "topText": [
+    "#111111",
+    "#ed712c",
+    "#737373",
+    "#ffffff"
+   ],
+   "button": {
+    "bg": "#ed712c",
+    "fg": "#ffffff",
+    "radius": "1.75px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 100%",
+   "--foreground": "0 0% 10%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 10%",
+   "--popover-foreground": "0 0% 10%",
+   "--primary": "0 0% 0%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "0 0% 10%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "0 0% 45%",
+   "--accent": "0 0% 96%",
+   "--accent-foreground": "0 0% 10%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 90%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "240 5.3% 26.1%",
+   "--sidebar-primary": "240 5.9% 10%",
+   "--sidebar-primary-foreground": "0 0% 98%",
+   "--sidebar-accent": "240 4.8% 95.9%",
+   "--sidebar-accent-foreground": "240 5.9% 10%",
+   "--sidebar-border": "220 13% 91%",
+   "--success-foreground": "0 0% 100%",
+   "dark:--background": "0 0% 5%",
+   "dark:--foreground": "0 0% 96%",
+   "dark:--card": "0 0% 5%",
+   "dark:--card-foreground": "0 0% 96%",
+   "dark:--popover-foreground": "0 0% 96%",
+   "dark:--primary": "0 0% 96%",
+   "dark:--primary-foreground": "0 0% 5%",
+   "dark:--secondary": "0 0% 15%",
+   "dark:--secondary-foreground": "0 0% 96%",
+   "dark:--muted": "0 0% 15%",
+   "dark:--muted-foreground": "0 0% 65%",
+   "dark:--accent": "0 0% 15%",
+   "dark:--accent-foreground": "0 0% 96%",
+   "dark:--destructive-foreground": "0 0% 96%",
+   "dark:--border": "0 0% 15%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-BgRqsgWu.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 2,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 5,
+   "sample": [
+    {
+     "w": 998,
+     "h": 593,
+     "ar": 1.68,
+     "alt": ""
+    },
+    {
+     "w": 763,
+     "h": 478,
+     "ar": 1.6,
+     "alt": ""
+    },
+    {
+     "w": 167,
+     "h": 2,
+     "ar": 84.25,
+     "alt": ""
+    },
+    {
+     "w": 198,
+     "h": 398,
+     "ar": 0.5,
+     "alt": ""
+    },
+    {
+     "w": 173,
+     "h": 374,
+     "ar": 0.46,
+     "alt": ""
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": null,
+  "radius": {
+   "card": null
+  },
+  "maxContainer": null,
+  "headings": [
+   "H2: Coming Soon."
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 902,
+  "hamburger": false
+ },
+ "pass2": {
+  "routes": [],
+  "note": "",
+  "allInternal": [],
+  "cleanHome": {
+   "title": "MYWEBSITE - Introduce Your Product",
+   "docHeight": 900,
+   "sections": [],
+   "fonts": {
+    "h1": null,
+    "h2": {
+     "fam": "SF Pro Display",
+     "size": "39.9999px",
+     "weight": "700",
+     "ls": "-1.2px",
+     "tt": "none",
+     "lh": "59.9999px"
+    },
+    "h3": {
+     "fam": "SF Pro Display",
+     "size": "39.9999px",
+     "weight": "700",
+     "ls": "-1.2px",
+     "tt": "none",
+     "lh": "43.9999px"
+    },
+    "body": {
+     "fam": "SF Pro Text",
+     "size": "15px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "21px"
+    },
+    "button": {
+     "fam": "SF Pro Text",
+     "size": "15px",
+     "weight": "500",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "22.5px"
+    },
+    "nav": null
+   },
+   "fontLinks": [
+    "https://fonts.googleapis.com/",
+    "https://fonts.gstatic.com/",
+    "https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap"
+   ],
+   "fontFaces": [
+    "Lato"
+   ],
+   "palette": {
+    "bodyBg": "#fafafa",
+    "bodyColor": "#111111",
+    "topBg": [
+     "#ffffff"
+    ],
+    "topText": [
+     "#111111",
+     "#ed712c",
+     "#737373",
+     "#ffffff"
+    ],
+    "button": {
+     "bg": "#ed712c",
+     "fg": "#ffffff",
+     "radius": "1.75px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 100%",
+    "--foreground": "0 0% 10%",
+    "--card": "0 0% 100%",
+    "--card-foreground": "0 0% 10%",
+    "--popover-foreground": "0 0% 10%",
+    "--primary": "0 0% 0%",
+    "--primary-foreground": "0 0% 100%",
+    "--secondary": "0 0% 96%",
+    "--secondary-foreground": "0 0% 10%",
+    "--muted": "0 0% 96%",
+    "--muted-foreground": "0 0% 45%",
+    "--accent": "0 0% 96%",
+    "--accent-foreground": "0 0% 10%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "0 0% 90%",
+    "--sidebar-background": "0 0% 98%",
+    "--sidebar-foreground": "240 5.3% 26.1%",
+    "--sidebar-primary": "240 5.9% 10%",
+    "--sidebar-primary-foreground": "0 0% 98%",
+    "--sidebar-accent": "240 4.8% 95.9%",
+    "--sidebar-accent-foreground": "240 5.9% 10%",
+    "--sidebar-border": "220 13% 91%",
+    "--success-foreground": "0 0% 100%",
+    "dark:--background": "0 0% 5%",
+    "dark:--foreground": "0 0% 96%",
+    "dark:--card": "0 0% 5%",
+    "dark:--card-foreground": "0 0% 96%",
+    "dark:--popover-foreground": "0 0% 96%",
+    "dark:--primary": "0 0% 96%",
+    "dark:--primary-foreground": "0 0% 5%",
+    "dark:--secondary": "0 0% 15%",
+    "dark:--secondary-foreground": "0 0% 96%",
+    "dark:--muted": "0 0% 15%",
+    "dark:--muted-foreground": "0 0% 65%",
+    "dark:--accent": "0 0% 15%",
+    "dark:--accent-foreground": "0 0% 96%",
+    "dark:--destructive-foreground": "0 0% 96%",
+    "dark:--border": "0 0% 15%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-BgRqsgWu.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 0,
+    "blur": 0,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 2,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 5,
+    "sample": [
+     {
+      "w": 998,
+      "h": 593,
+      "ar": 1.68,
+      "alt": ""
+     },
+     {
+      "w": 763,
+      "h": 478,
+      "ar": 1.6,
+      "alt": ""
+     },
+     {
+      "w": 167,
+      "h": 2,
+      "ar": 84.25,
+      "alt": ""
+     },
+     {
+      "w": 198,
+      "h": 398,
+      "ar": 0.5,
+      "alt": ""
+     },
+     {
+      "w": 173,
+      "h": 374,
+      "ar": 0.46,
+      "alt": ""
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": null,
+   "radius": {
+    "card": null
+   },
+   "maxContainer": null,
+   "headings": [
+    "H2: Coming Soon."
+   ],
+   "loginWall": false
+  }
+ }
+}

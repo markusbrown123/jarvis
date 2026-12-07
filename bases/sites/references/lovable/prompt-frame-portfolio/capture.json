@@ -1,0 +1,868 @@
+{
+ "slug": "prompt-frame-portfolio",
+ "category": "portfolio",
+ "url": "https://lovable.dev/templates/websites/portfolio/prompt-frame-portfolio",
+ "status": "ok",
+ "preview": "https://lovable-prompt-frame.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nPortfolio\nDark Creative Portfolio template\n\nLaunch a premium portfolio that attracts high-value clients without hiring a designer. Showcase your best work with polished layouts that justify premium rates.\n\nLO\nLovable\n·\n9.5K remixes\nUse template\nDesigned for\nFreelance photographers & designers showcasing client work\nDesign agencies presenting work for competitive pitches\nOrganizing projects by service type or industry\nBuilding professional brand credibility with prospects\nKey highlights\nHover-reveal project images\nDark/light theme toggle\nSyne + Inter typography\nMobile-first responsive\nZero-radius minimalist layout\nAuto-reveal header\nStructured project data\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nRecharts\nEmbla Carousel\nVaul\nSonner\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a portfolio that looks professional and you don't need design skills to make it work. The layouts are built for showcasing creative work—photography, design projects, client deliverables, or service offerings—with the kind of presentation quality that justifies premium rates.\n\nYour portfolio works beautifully on any device clients use to view it—desktop, tablet, or mobile. Projects reveal themselves with subtle interactions that keep attention on your work. You can switch between light and dark modes to match your aesthetic, and organize projects by category so clients quickly find relevant examples. You can focus on selecting your best projects while the template handles professional presentation.\n\nThe design system is already polished and professional, so yo",
+ "httpStatus": 200,
+ "docHeight1440": 900,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Jordan Studio — Design & Illustration",
+  "docHeight": 900,
+  "sections": [
+   {
+    "tag": "header",
+    "cls": "fixed top-0 left-0 right-0 z-50 transition-all duration-500 opacity-100 translate-y-0",
+    "top": 0,
+    "h": 96,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "fixed",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 3
+   },
+   {
+    "tag": "section",
+    "cls": "relative h-screen overflow-hidden",
+    "top": 0,
+    "h": 900,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "relative",
+    "heading": "Jordan Studio",
+    "imgs": 8,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Syne",
+    "size": "128px",
+    "weight": "700",
+    "ls": "-3.2px",
+    "tt": "none",
+    "lh": "128px"
+   },
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "Inter",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "button": {
+    "fam": "Inter",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "Inter",
+    "size": "12px",
+    "weight": "400",
+    "ls": "1.2px",
+    "tt": "uppercase",
+    "lh": "16px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+  ],
+  "fontFaces": [
+   "Inter",
+   "Syne"
+  ],
+  "palette": {
+   "bodyBg": "#000000",
+   "bodyColor": "#ffffff",
+   "topBg": [
+    "#000000"
+   ],
+   "topText": [
+    "#ffffff"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#ffffff",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 98%",
+   "--foreground": "0 0% 5%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 5%",
+   "--popover-foreground": "0 0% 5%",
+   "--primary": "60 100% 45%",
+   "--primary-foreground": "0 0% 5%",
+   "--secondary": "0 0% 92%",
+   "--secondary-foreground": "0 0% 15%",
+   "--muted": "0 0% 90%",
+   "--muted-foreground": "0 0% 40%",
+   "--accent": "66 100% 50%",
+   "--accent-foreground": "0 0% 5%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 85%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "0 0% 5%",
+   "--sidebar-primary": "60 100% 45%",
+   "--sidebar-primary-foreground": "0 0% 5%",
+   "--sidebar-accent": "0 0% 92%",
+   "--sidebar-accent-foreground": "0 0% 15%",
+   "--sidebar-border": "0 0% 88%",
+   "dark:--background": "0 0% 0%",
+   "dark:--foreground": "0 0% 100%",
+   "dark:--card": "0 0% 5%",
+   "dark:--card-foreground": "0 0% 100%",
+   "dark:--popover-foreground": "0 0% 100%",
+   "dark:--primary": "60 100% 50%",
+   "dark:--primary-foreground": "0 0% 0%",
+   "dark:--secondary": "0 0% 10%",
+   "dark:--secondary-foreground": "0 0% 100%",
+   "dark:--muted": "0 0% 15%",
+   "dark:--muted-foreground": "0 0% 65%",
+   "dark:--accent": "66 100% 50%",
+   "dark:--accent-foreground": "0 0% 0%",
+   "dark:--destructive-foreground": "0 0% 100%",
+   "dark:--border": "0 0% 20%",
+   "dark:--sidebar-background": "0 0% 3%",
+   "dark:--sidebar-foreground": "0 0% 100%",
+   "dark:--sidebar-primary": "60 100% 50%",
+   "dark:--sidebar-primary-foreground": "0 0% 0%",
+   "dark:--sidebar-accent": "0 0% 10%",
+   "dark:--sidebar-accent-foreground": "0 0% 100%",
+   "dark:--sidebar-border": "0 0% 15%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-u748FQlJ.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "dark",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "fade-in",
+    "fade-in-up",
+    "slide-in-right",
+    "marquee",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x96"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 5,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 8,
+   "sample": [
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    },
+    {
+     "w": 258,
+     "h": 344,
+     "ar": 0.75,
+     "alt": ""
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Jordan Studio",
+    "Projects",
+    "About",
+    "Contact"
+   ],
+   "pos": "fixed",
+   "h": 96,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Jordan Studio"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 844,
+  "hamburger": true
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/work",
+    "docHeight": 1598,
+    "shot": "route-1-_work",
+    "headings": [
+     "H1: Projects"
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 96,
+      "bg": null,
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 304,
+      "bg": null,
+      "heading": "Projects",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 744,
+      "bg": null,
+      "heading": "Neon Glow",
+      "grids": [],
+      "imgs": 8
+     },
+     {
+      "tag": "footer",
+      "h": 454,
+      "bg": null,
+      "heading": null,
+      "grids": [
+       "4col"
+      ],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Syne",
+      "size": "128px",
+      "weight": "700",
+      "ls": "-3.2px",
+      "tt": "none",
+      "lh": "128px"
+     },
+     "h2": null,
+     "h3": {
+      "fam": "Inter",
+      "size": "24px",
+      "weight": "400",
+      "ls": "0.6px",
+      "tt": "uppercase",
+      "lh": "32px"
+     },
+     "body": {
+      "fam": "Inter",
+      "size": "14px",
+      "weight": "400",
+      "ls": "1.4px",
+      "tt": "uppercase",
+      "lh": "20px"
+     },
+     "button": {
+      "fam": "Inter",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "Inter",
+      "size": "12px",
+      "weight": "400",
+      "ls": "1.2px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x96",
+      "DIV.fixed right-8 lg:right-32 top-1/2 -trans 320x427",
+      "DIV.fixed right-8 lg:right-32 top-1/2 -trans 320x427",
+      "DIV.fixed right-8 lg:right-32 top-1/2 -trans 320x427",
+      "DIV.fixed right-8 lg:right-32 top-1/2 -trans 320x427",
+      "DIV.fixed right-8 lg:right-32 top-1/2 -trans 320x427",
+      "DIV.fixed right-8 lg:right-32 top-1/2 -trans 320x427"
+     ],
+     "marquee": [
+      "DIV.flex whitespace-nowrap animate-marquee anim=marquee"
+     ],
+     "runningAnims": [
+      "marquee"
+     ],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/about",
+    "docHeight": 1556,
+    "shot": "route-2-_about",
+    "headings": [
+     "H1: About",
+     "H2: Selected Clients",
+     "H2: Expertise"
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 96,
+      "bg": null,
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 1006,
+      "bg": null,
+      "heading": "About",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "footer",
+      "h": 454,
+      "bg": null,
+      "heading": null,
+      "grids": [
+       "4col"
+      ],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Syne",
+      "size": "128px",
+      "weight": "700",
+      "ls": "-3.2px",
+      "tt": "none",
+      "lh": "128px"
+     },
+     "h2": {
+      "fam": "Inter",
+      "size": "14px",
+      "weight": "400",
+      "ls": "1.4px",
+      "tt": "uppercase",
+      "lh": "20px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "Inter",
+      "size": "20px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "button": {
+      "fam": "Inter",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "Inter",
+      "size": "12px",
+      "weight": "400",
+      "ls": "1.2px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x96"
+     ],
+     "marquee": [
+      "DIV.flex whitespace-nowrap animate-marquee anim=marquee"
+     ],
+     "runningAnims": [
+      "fade-in-up",
+      "fade-in-up",
+      "fade-in-up",
+      "fade-in-up",
+      "marquee"
+     ],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/contact",
+    "docHeight": 1490,
+    "shot": "route-3-_contact",
+    "headings": [
+     "H1: Let's worktogether."
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 96,
+      "bg": null,
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 940,
+      "bg": null,
+      "heading": "Let's worktogether.",
+      "grids": [
+       "2col"
+      ],
+      "imgs": 1
+     },
+     {
+      "tag": "footer",
+      "h": 454,
+      "bg": null,
+      "heading": null,
+      "grids": [
+       "4col"
+      ],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Syne",
+      "size": "128px",
+      "weight": "700",
+      "ls": "-3.2px",
+      "tt": "none",
+      "lh": "128px"
+     },
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "Inter",
+      "size": "20px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "button": {
+      "fam": "Inter",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "Inter",
+      "size": "12px",
+      "weight": "400",
+      "ls": "1.2px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x96"
+     ],
+     "marquee": [
+      "DIV.flex whitespace-nowrap animate-marquee anim=marquee"
+     ],
+     "runningAnims": [
+      "fade-in-up",
+      "fade-in-up",
+      "fade-in-up",
+      "fade-in-up",
+      "marquee"
+     ],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/work",
+   "/about",
+   "/contact"
+  ],
+  "cleanHome": {
+   "title": "Jordan Studio — Design & Illustration",
+   "docHeight": 900,
+   "sections": [
+    {
+     "tag": "header",
+     "cls": "fixed top-0 left-0 right-0 z-50 transition-all duration-500 opacity-100 translate-y-0",
+     "top": 0,
+     "h": 96,
+     "bg": null,
+     "color": "#ffffff",
+     "pos": "fixed",
+     "heading": null,
+     "imgs": 0,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 3
+    },
+    {
+     "tag": "section",
+     "cls": "relative h-screen overflow-hidden",
+     "top": 0,
+     "h": 900,
+     "bg": null,
+     "color": "#ffffff",
+     "pos": "relative",
+     "heading": "Jordan Studio",
+     "imgs": 8,
+     "vids": 0,
+     "canv": 0,
+     "grids": [
+      "4col"
+     ],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": {
+     "fam": "Syne",
+     "size": "128px",
+     "weight": "700",
+     "ls": "-3.2px",
+     "tt": "none",
+     "lh": "128px"
+    },
+    "h2": null,
+    "h3": null,
+    "body": {
+     "fam": "Inter",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "button": {
+     "fam": "Inter",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "nav": {
+     "fam": "Inter",
+     "size": "12px",
+     "weight": "400",
+     "ls": "1.2px",
+     "tt": "uppercase",
+     "lh": "16px"
+    }
+   },
+   "fontLinks": [
+    "https://fonts.googleapis.com/",
+    "https://fonts.gstatic.com/",
+    "https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+   ],
+   "fontFaces": [
+    "Inter",
+    "Syne"
+   ],
+   "palette": {
+    "bodyBg": "#000000",
+    "bodyColor": "#ffffff",
+    "topBg": [
+     "#000000"
+    ],
+    "topText": [
+     "#ffffff"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#ffffff",
+     "radius": "0px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 98%",
+    "--foreground": "0 0% 5%",
+    "--card": "0 0% 100%",
+    "--card-foreground": "0 0% 5%",
+    "--popover-foreground": "0 0% 5%",
+    "--primary": "60 100% 45%",
+    "--primary-foreground": "0 0% 5%",
+    "--secondary": "0 0% 92%",
+    "--secondary-foreground": "0 0% 15%",
+    "--muted": "0 0% 90%",
+    "--muted-foreground": "0 0% 40%",
+    "--accent": "66 100% 50%",
+    "--accent-foreground": "0 0% 5%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "0 0% 85%",
+    "--sidebar-background": "0 0% 98%",
+    "--sidebar-foreground": "0 0% 5%",
+    "--sidebar-primary": "60 100% 45%",
+    "--sidebar-primary-foreground": "0 0% 5%",
+    "--sidebar-accent": "0 0% 92%",
+    "--sidebar-accent-foreground": "0 0% 15%",
+    "--sidebar-border": "0 0% 88%",
+    "dark:--background": "0 0% 0%",
+    "dark:--foreground": "0 0% 100%",
+    "dark:--card": "0 0% 5%",
+    "dark:--card-foreground": "0 0% 100%",
+    "dark:--popover-foreground": "0 0% 100%",
+    "dark:--primary": "60 100% 50%",
+    "dark:--primary-foreground": "0 0% 0%",
+    "dark:--secondary": "0 0% 10%",
+    "dark:--secondary-foreground": "0 0% 100%",
+    "dark:--muted": "0 0% 15%",
+    "dark:--muted-foreground": "0 0% 65%",
+    "dark:--accent": "66 100% 50%",
+    "dark:--accent-foreground": "0 0% 0%",
+    "dark:--destructive-foreground": "0 0% 100%",
+    "dark:--border": "0 0% 20%",
+    "dark:--sidebar-background": "0 0% 3%",
+    "dark:--sidebar-foreground": "0 0% 100%",
+    "dark:--sidebar-primary": "60 100% 50%",
+    "dark:--sidebar-primary-foreground": "0 0% 0%",
+    "dark:--sidebar-accent": "0 0% 10%",
+    "dark:--sidebar-accent-foreground": "0 0% 100%",
+    "dark:--sidebar-border": "0 0% 15%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-u748FQlJ.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "dark",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "fade-in",
+     "fade-in-up",
+     "slide-in-right",
+     "marquee",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+     "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x96"
+    ],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 0,
+    "blur": 0,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 5,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 8,
+    "sample": [
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     },
+     {
+      "w": 258,
+      "h": 344,
+      "ar": 0.75,
+      "alt": ""
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": {
+    "links": [
+     "Jordan Studio",
+     "Projects",
+     "About",
+     "Contact"
+    ],
+    "pos": "fixed",
+    "h": 96,
+    "blur": "none"
+   },
+   "radius": {
+    "card": null
+   },
+   "maxContainer": 1280,
+   "headings": [
+    "H1: Jordan Studio"
+   ],
+   "loginWall": false
+  }
+ }
+}

@@ -1,0 +1,872 @@
+{
+ "slug": "resonance-music-artist-portfolio-template",
+ "category": "music",
+ "url": "https://lovable.dev/templates/websites/music/resonance-music-artist-portfolio-template",
+ "status": "ok",
+ "preview": "https://f05a38-054f-4328-a7ec-81b3a5fd1811.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nMusic\nMasonry Music Portfolio\n\nLaunch a gallery-quality artist website without hiring a designer. Showcase releases, videos, and tour dates with an editorial aesthetic that matches your work.\n\nLO\nLovable\n·\n1.2K remixes\nUse template\nDesigned for\nMusicians building a professional artist site\nShowcasing releases, videos & tour dates\nAgencies delivering artist sites on tight budgets\nVisual artists creating dark editorial portfolios\nKey highlights\nMasonry media grid\nMusic release pages\nVideo portfolio grid\nTour dates display\nNewsletter signup modal\nComments system\nUser authentication\nResponsive sidebar nav\nMonochrome grayscale effects\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nSupabase\nRecharts\nFramer Motion\nEmbla Carousel\nMasonry Layout\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you an artist website that looks editorial and gallery-quality, and you don't need design skills or coding knowledge to make it work. The monospace typography, sharp edges, and black-and-white palette create the kind of underground, high-end aesthetic that musicians and visual artists spend thousands trying to achieve.\n\nThe technical parts are already handled. A masonry media grid on the homepage, grayscale-to-color hover effects on music and video listings, responsive sidebar navigation with a full-screen mobile menu, and two-column detail pages for releases and videos—all done. You can focus on uploading your work, updating tour dates, and connecting with your audience.\n\nThe site includes a newsletter subscription modal, a comments system for news posts, and aut",
+ "httpStatus": 200,
+ "docHeight1440": 1074,
+ "parallaxProbe": [
+  {
+   "el": "IMG.shim",
+   "moved": -174,
+   "expected": -300
+  },
+  {
+   "el": "DIV.inner grayscale",
+   "moved": -174,
+   "expected": -300
+  },
+  {
+   "el": "IMG.shim",
+   "moved": -174,
+   "expected": -300
+  },
+  {
+   "el": "DIV.inner grayscale",
+   "moved": -174,
+   "expected": -300
+  },
+  {
+   "el": "IMG.shim",
+   "moved": -971,
+   "expected": -300
+  },
+  {
+   "el": "DIV.inner grayscale",
+   "moved": -971,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Ocean — Electronic Music Artist",
+  "docHeight": 1074,
+  "sections": [
+   {
+    "tag": "div",
+    "cls": "media-grid",
+    "top": 0,
+    "h": 1074,
+    "bg": "#ffffff",
+    "color": "#121212",
+    "pos": "relative",
+    "heading": "Neon Portraits",
+    "imgs": 14,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": null,
+   "h2": null,
+   "h3": {
+    "fam": "IBM Plex Mono",
+    "size": "14px",
+    "weight": "600",
+    "ls": "1.68px",
+    "tt": "uppercase",
+    "lh": "16.8px"
+   },
+   "body": {
+    "fam": "IBM Plex Mono",
+    "size": "10px",
+    "weight": "400",
+    "ls": "1.5px",
+    "tt": "uppercase",
+    "lh": "15px"
+   },
+   "button": {
+    "fam": "IBM Plex Mono",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "IBM Plex Mono",
+    "size": "18px",
+    "weight": "700",
+    "ls": "0.9px",
+    "tt": "none",
+    "lh": "27px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [],
+  "palette": {
+   "bodyBg": "#ffffff",
+   "bodyColor": "#121212",
+   "topBg": [
+    "#ffffff",
+    "#434343",
+    "#000000"
+   ],
+   "topText": [
+    "#ffffff",
+    "#666666"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#666666",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 100%",
+   "--foreground": "0 0% 7%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 7%",
+   "--popover-foreground": "0 0% 7%",
+   "--primary": "0 0% 0%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "0 0% 7%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "0 0% 45%",
+   "--accent": "260 60% 55%",
+   "--accent-foreground": "0 0% 100%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 90%",
+   "--section-dark-foreground": "0 0% 100%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "240 5.3% 26.1%",
+   "--sidebar-primary": "240 5.9% 10%",
+   "--sidebar-primary-foreground": "0 0% 98%",
+   "--sidebar-accent": "240 4.8% 95.9%",
+   "--sidebar-accent-foreground": "240 5.9% 10%",
+   "--sidebar-border": "220 13% 91%",
+   "dark:--background": "0 0% 4%",
+   "dark:--foreground": "0 0% 95%",
+   "dark:--card": "0 0% 7%",
+   "dark:--card-foreground": "0 0% 95%",
+   "dark:--popover-foreground": "0 0% 95%",
+   "dark:--primary": "0 0% 100%",
+   "dark:--primary-foreground": "0 0% 0%",
+   "dark:--secondary": "0 0% 15%",
+   "dark:--secondary-foreground": "0 0% 95%",
+   "dark:--muted": "0 0% 15%",
+   "dark:--muted-foreground": "0 0% 65%",
+   "dark:--accent": "260 60% 55%",
+   "dark:--accent-foreground": "0 0% 100%",
+   "dark:--destructive-foreground": "0 0% 95%",
+   "dark:--border": "0 0% 18%",
+   "dark:--sidebar-background": "240 5.9% 10%",
+   "dark:--sidebar-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-primary": "224.3 76.3% 48%",
+   "dark:--sidebar-primary-foreground": "0 0% 100%",
+   "dark:--sidebar-accent": "240 3.7% 15.9%",
+   "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-border": "240 3.7% 15.9%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-B6qj27MZ.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "NAV.sidebar 126x900"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 14,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 9,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 14,
+   "sample": [
+    {
+     "w": 531,
+     "h": 531,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 531,
+     "h": 266,
+     "ar": 2,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 531,
+     "ar": 0.5,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    },
+    {
+     "w": 531,
+     "h": 266,
+     "ar": 2,
+     "alt": ""
+    },
+    {
+     "w": 266,
+     "h": 266,
+     "ar": 1,
+     "alt": ""
+    }
+   ],
+   "bgImageEls": 14
+  },
+  "nav": {
+   "links": [
+    "MUSIC",
+    "VIDEOS",
+    "TOUR",
+    "NEWS",
+    "BIO"
+   ],
+   "pos": "fixed",
+   "h": 900,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1328,
+  "headings": [],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 2193,
+  "hamburger": true
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/music",
+    "docHeight": 900,
+    "shot": "route-1-_music",
+    "headings": [],
+    "sections": [
+     {
+      "tag": "div",
+      "h": 895,
+      "bg": "#ffffff",
+      "heading": null,
+      "grids": [],
+      "imgs": 6
+     }
+    ],
+    "fonts": {
+     "h1": null,
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "button": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "IBM Plex Mono",
+      "size": "18px",
+      "weight": "700",
+      "ls": "0.9px",
+      "tt": "none",
+      "lh": "27px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "NAV.sidebar 126x900"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/videos",
+    "docHeight": 1895,
+    "shot": "route-2-_videos",
+    "headings": [],
+    "sections": [
+     {
+      "tag": "div",
+      "h": 1895,
+      "bg": "#ffffff",
+      "heading": null,
+      "grids": [],
+      "imgs": 9
+     }
+    ],
+    "fonts": {
+     "h1": null,
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "button": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "IBM Plex Mono",
+      "size": "18px",
+      "weight": "700",
+      "ls": "0.9px",
+      "tt": "none",
+      "lh": "27px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "NAV.sidebar 126x900"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/tour",
+    "docHeight": 1030,
+    "shot": "route-3-_tour",
+    "headings": [
+     "H1: Tour Dates"
+    ],
+    "sections": [
+     {
+      "tag": "div",
+      "h": 1030,
+      "bg": null,
+      "heading": "Tour Dates",
+      "grids": [],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "IBM Plex Mono",
+      "size": "24px",
+      "weight": "700",
+      "ls": "-0.6px",
+      "tt": "uppercase",
+      "lh": "32px"
+     },
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "button": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "IBM Plex Mono",
+      "size": "18px",
+      "weight": "700",
+      "ls": "0.9px",
+      "tt": "none",
+      "lh": "27px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "NAV.sidebar 126x900"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/news",
+    "docHeight": 1212,
+    "shot": "route-4-_news",
+    "headings": [
+     "H1: News"
+    ],
+    "sections": [
+     {
+      "tag": "div",
+      "h": 1212,
+      "bg": null,
+      "heading": "News",
+      "grids": [],
+      "imgs": 1
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "IBM Plex Mono",
+      "size": "30px",
+      "weight": "700",
+      "ls": "-0.75px",
+      "tt": "uppercase",
+      "lh": "36px"
+     },
+     "h2": null,
+     "h3": null,
+     "body": {
+      "fam": "IBM Plex Mono",
+      "size": "12px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "16px"
+     },
+     "button": {
+      "fam": "IBM Plex Mono",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "IBM Plex Mono",
+      "size": "18px",
+      "weight": "700",
+      "ls": "0.9px",
+      "tt": "none",
+      "lh": "27px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "NAV.sidebar 126x900"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/music",
+   "/videos",
+   "/tour",
+   "/news",
+   "/bio",
+   "/music/infinite-drift",
+   "/videos/choreography-session",
+   "/music/tideshift-sessions-vol-3",
+   "/music/lucid-architecture",
+   "/music/fade-to-signal",
+   "/music/night-garden",
+   "/music/weightless"
+  ],
+  "cleanHome": {
+   "title": "Ocean — Electronic Music Artist",
+   "docHeight": 1074,
+   "sections": [
+    {
+     "tag": "div",
+     "cls": "media-grid",
+     "top": 0,
+     "h": 1074,
+     "bg": "#ffffff",
+     "color": "#121212",
+     "pos": "relative",
+     "heading": "Neon Portraits",
+     "imgs": 14,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": null,
+    "h2": null,
+    "h3": {
+     "fam": "IBM Plex Mono",
+     "size": "14px",
+     "weight": "600",
+     "ls": "1.68px",
+     "tt": "uppercase",
+     "lh": "16.8px"
+    },
+    "body": {
+     "fam": "IBM Plex Mono",
+     "size": "10px",
+     "weight": "400",
+     "ls": "1.5px",
+     "tt": "uppercase",
+     "lh": "15px"
+    },
+    "button": {
+     "fam": "IBM Plex Mono",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "nav": {
+     "fam": "IBM Plex Mono",
+     "size": "18px",
+     "weight": "700",
+     "ls": "0.9px",
+     "tt": "none",
+     "lh": "27px"
+    }
+   },
+   "fontLinks": [],
+   "fontFaces": [],
+   "palette": {
+    "bodyBg": "#ffffff",
+    "bodyColor": "#121212",
+    "topBg": [
+     "#ffffff",
+     "#434343",
+     "#000000"
+    ],
+    "topText": [
+     "#ffffff",
+     "#666666"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#666666",
+     "radius": "0px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 100%",
+    "--foreground": "0 0% 7%",
+    "--card": "0 0% 100%",
+    "--card-foreground": "0 0% 7%",
+    "--popover-foreground": "0 0% 7%",
+    "--primary": "0 0% 0%",
+    "--primary-foreground": "0 0% 100%",
+    "--secondary": "0 0% 96%",
+    "--secondary-foreground": "0 0% 7%",
+    "--muted": "0 0% 96%",
+    "--muted-foreground": "0 0% 45%",
+    "--accent": "260 60% 55%",
+    "--accent-foreground": "0 0% 100%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "0 0% 90%",
+    "--section-dark-foreground": "0 0% 100%",
+    "--sidebar-background": "0 0% 98%",
+    "--sidebar-foreground": "240 5.3% 26.1%",
+    "--sidebar-primary": "240 5.9% 10%",
+    "--sidebar-primary-foreground": "0 0% 98%",
+    "--sidebar-accent": "240 4.8% 95.9%",
+    "--sidebar-accent-foreground": "240 5.9% 10%",
+    "--sidebar-border": "220 13% 91%",
+    "dark:--background": "0 0% 4%",
+    "dark:--foreground": "0 0% 95%",
+    "dark:--card": "0 0% 7%",
+    "dark:--card-foreground": "0 0% 95%",
+    "dark:--popover-foreground": "0 0% 95%",
+    "dark:--primary": "0 0% 100%",
+    "dark:--primary-foreground": "0 0% 0%",
+    "dark:--secondary": "0 0% 15%",
+    "dark:--secondary-foreground": "0 0% 95%",
+    "dark:--muted": "0 0% 15%",
+    "dark:--muted-foreground": "0 0% 65%",
+    "dark:--accent": "260 60% 55%",
+    "dark:--accent-foreground": "0 0% 100%",
+    "dark:--destructive-foreground": "0 0% 95%",
+    "dark:--border": "0 0% 18%",
+    "dark:--sidebar-background": "240 5.9% 10%",
+    "dark:--sidebar-foreground": "240 4.8% 95.9%",
+    "dark:--sidebar-primary": "224.3 76.3% 48%",
+    "dark:--sidebar-primary-foreground": "0 0% 100%",
+    "dark:--sidebar-accent": "240 3.7% 15.9%",
+    "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+    "dark:--sidebar-border": "240 3.7% 15.9%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-B6qj27MZ.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+     "NAV.sidebar 126x900"
+    ],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 14,
+    "blur": 0,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 9,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 14,
+    "sample": [
+     {
+      "w": 531,
+      "h": 531,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 531,
+      "h": 266,
+      "ar": 2,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 531,
+      "ar": 0.5,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     },
+     {
+      "w": 531,
+      "h": 266,
+      "ar": 2,
+      "alt": ""
+     },
+     {
+      "w": 266,
+      "h": 266,
+      "ar": 1,
+      "alt": ""
+     }
+    ],
+    "bgImageEls": 14
+   },
+   "nav": {
+    "links": [
+     "MUSIC",
+     "VIDEOS",
+     "TOUR",
+     "NEWS",
+     "BIO"
+    ],
+    "pos": "fixed",
+    "h": 900,
+    "blur": "none"
+   },
+   "radius": {
+    "card": null
+   },
+   "maxContainer": 1328,
+   "headings": [],
+   "loginWall": false
+  }
+ }
+}

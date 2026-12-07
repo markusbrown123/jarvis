@@ -1,0 +1,678 @@
+{
+ "slug": "velvet-dark-band-music-portfolio-template",
+ "category": "music",
+ "url": "https://lovable.dev/templates/websites/music/velvet-dark-band-music-portfolio-template",
+ "status": "ok",
+ "preview": "https://velvet-ruins-hub.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nMusic\nWaveform Band Site\n\nLaunch your band's portfolio with tour dates, merch, and music videos—no code required. Professional dark aesthetic with animated waveforms that matches your sound.\n\nLO\nLovable\n·\n236 remixes\nUse template\nDesigned for\nMusicians & bands selling merch to fans\nShowcasing releases, tour dates & video content\nSmall record labels managing multiple artist pages\nManaging tour dates with presale & sold-out status\nKey highlights\nWaveform equalizer\nTour date status pills\nSticky two-column layouts\nSlide-over mobile nav\nGrain texture overlay\nMerch category badges\nSlug-based deep linking\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nFramer Motion\nRecharts\nEmbla Carousel\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a complete band portfolio with a dark, high-impact aesthetic and animated waveform equalizer that creates a live music atmosphere with Ken Burns zoom effect on the hero background image and grain texture overlay for authentic analog atmosphere—perfect for musicians, bands, and artists who want to stand out. All the design elements are professionally crafted, so you don't need design skills or technical knowledge to make it work.\n\nThe technical parts are already handled. Your fans see the animated 24-bar waveform on load, tour dates with color-coded availability status (available, sold-out, presale), and mobile slide-over navigation, staggered entrance animations for card grids, sticky two-column layouts on detail pages, and showcase cards with rotated vertical labels on the homepage—all done. Focus on your music in",
+ "httpStatus": 200,
+ "docHeight1440": 900,
+ "parallaxProbe": [
+  {
+   "el": "IMG.absolute inset-0 w-full h-full",
+   "moved": 1,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Lovable App",
+  "docHeight": 900,
+  "sections": [],
+  "fonts": {
+   "h1": {
+    "fam": "system-ui",
+    "size": "128px",
+    "weight": "700",
+    "ls": "-6.4px",
+    "tt": "none",
+    "lh": "128px"
+   },
+   "h2": null,
+   "h3": {
+    "fam": "system-ui",
+    "size": "16px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "body": {
+    "fam": "system-ui",
+    "size": "20px",
+    "weight": "300",
+    "ls": "2px",
+    "tt": "uppercase",
+    "lh": "28px"
+   },
+   "button": {
+    "fam": "system-ui",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "system-ui",
+    "size": "12px",
+    "weight": "500",
+    "ls": "1.8px",
+    "tt": "uppercase",
+    "lh": "16px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [],
+  "palette": {
+   "bodyBg": "#000000",
+   "bodyColor": "#ffffff",
+   "topBg": [
+    "#000000"
+   ],
+   "topText": [
+    "#ffffff",
+    "#000000"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#ffffff",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 0%",
+   "--foreground": "0 0% 100%",
+   "--card": "0 0% 5%",
+   "--card-foreground": "0 0% 100%",
+   "--popover-foreground": "0 0% 100%",
+   "--primary": "0 0% 100%",
+   "--primary-foreground": "0 0% 0%",
+   "--secondary": "0 0% 10%",
+   "--secondary-foreground": "0 0% 100%",
+   "--muted": "0 0% 15%",
+   "--muted-foreground": "0 0% 65%",
+   "--accent": "0 0% 12%",
+   "--accent-foreground": "0 0% 100%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 18%",
+   "--sold-out-foreground": "0 72% 70%",
+   "--presale-foreground": "45 93% 68%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-qpW87jnJ.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x68"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 3,
+   "blur": 3,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 7,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 4,
+   "sample": [
+    {
+     "w": 1474,
+     "h": 921,
+     "ar": 1.6,
+     "alt": "Velvet Ruins performing live"
+    },
+    {
+     "w": 96,
+     "h": 96,
+     "ar": 1,
+     "alt": "Silent Thunder"
+    },
+    {
+     "w": 96,
+     "h": 96,
+     "ar": 1,
+     "alt": "Tour 2024 Tee"
+    },
+    {
+     "w": 96,
+     "h": 96,
+     "ar": 1,
+     "alt": "Midnight Echo"
+    }
+   ],
+   "bgImageEls": 1
+  },
+  "nav": {
+   "links": [
+    "VR",
+    "Music",
+    "Merch",
+    "Videos",
+    "Tour",
+    "Info",
+    "Buy Tickets"
+   ],
+   "pos": "fixed",
+   "h": 68,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: VelvetRuins"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 844,
+  "hamburger": true
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/music",
+    "docHeight": 900,
+    "shot": "route-1-_music",
+    "headings": [
+     "H1: Music",
+     "H2: Neon Shadows",
+     "H2: Midnight Echo",
+     "H2: Silent Thunder"
+    ],
+    "sections": [],
+    "fonts": {
+     "h1": {
+      "fam": "system-ui",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "system-ui",
+      "size": "24px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "32px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "system-ui",
+      "size": "12px",
+      "weight": "600",
+      "ls": "1.2px",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "button": {
+      "fam": "system-ui",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "system-ui",
+      "size": "12px",
+      "weight": "500",
+      "ls": "1.8px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x68"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/merch",
+    "docHeight": 900,
+    "shot": "route-2-_merch",
+    "headings": [
+     "H1: Merch",
+     "H2: \"Neon Shadows\" Vinyl",
+     "H2: \"Midnight Echo\" CD",
+     "H2: Tour 2024 T-Shirt"
+    ],
+    "sections": [],
+    "fonts": {
+     "h1": {
+      "fam": "system-ui",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "system-ui",
+      "size": "20px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "system-ui",
+      "size": "14px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "22.75px"
+     },
+     "button": {
+      "fam": "system-ui",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "system-ui",
+      "size": "12px",
+      "weight": "500",
+      "ls": "1.8px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x68"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   },
+   {
+    "route": "/videos",
+    "docHeight": 900,
+    "shot": "route-3-_videos",
+    "headings": [
+     "H1: Videos",
+     "H2: \"Silent Thunder\" Official Music Video",
+     "H2: \"Midnight Echo\" Live Session",
+     "H2: \"Electric Dreams\" Behind the Scenes"
+    ],
+    "sections": [],
+    "fonts": {
+     "h1": {
+      "fam": "system-ui",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "system-ui",
+      "size": "18px",
+      "weight": "600",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "system-ui",
+      "size": "12px",
+      "weight": "600",
+      "ls": "1.2px",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "button": {
+      "fam": "system-ui",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "system-ui",
+      "size": "12px",
+      "weight": "500",
+      "ls": "1.8px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x68"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 3
+    }
+   },
+   {
+    "route": "/tour",
+    "docHeight": 1068,
+    "shot": "route-4-_tour",
+    "headings": [
+     "H1: Tour",
+     "H2: Spring Awakening Tour",
+     "H2: West Coast Sessions",
+     "H2: Midwest Thunder",
+     "H2: Southern Nights",
+     "H2: Pacific Northwest Run",
+     "H2: Rose City Show"
+    ],
+    "sections": [],
+    "fonts": {
+     "h1": {
+      "fam": "system-ui",
+      "size": "48px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "48px"
+     },
+     "h2": {
+      "fam": "system-ui",
+      "size": "20px",
+      "weight": "600",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "28px"
+     },
+     "h3": null,
+     "body": {
+      "fam": "system-ui",
+      "size": "30px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "36px"
+     },
+     "button": {
+      "fam": "system-ui",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": {
+      "fam": "system-ui",
+      "size": "12px",
+      "weight": "500",
+      "ls": "1.8px",
+      "tt": "uppercase",
+      "lh": "16px"
+     }
+    },
+    "motion": {
+     "sticky": [],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x68"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 6
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/music",
+   "/merch",
+   "/videos",
+   "/tour",
+   "/info",
+   "/music/silent-thunder",
+   "/merch/tour-2024-tshirt",
+   "/videos/midnight-echo-live"
+  ],
+  "cleanHome": {
+   "title": "Lovable App",
+   "docHeight": 900,
+   "sections": [],
+   "fonts": {
+    "h1": {
+     "fam": "system-ui",
+     "size": "128px",
+     "weight": "700",
+     "ls": "-6.4px",
+     "tt": "none",
+     "lh": "128px"
+    },
+    "h2": null,
+    "h3": {
+     "fam": "system-ui",
+     "size": "16px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "body": {
+     "fam": "system-ui",
+     "size": "20px",
+     "weight": "300",
+     "ls": "2px",
+     "tt": "uppercase",
+     "lh": "28px"
+    },
+    "button": {
+     "fam": "system-ui",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "nav": {
+     "fam": "system-ui",
+     "size": "12px",
+     "weight": "500",
+     "ls": "1.8px",
+     "tt": "uppercase",
+     "lh": "16px"
+    }
+   },
+   "fontLinks": [],
+   "fontFaces": [],
+   "palette": {
+    "bodyBg": "#000000",
+    "bodyColor": "#ffffff",
+    "topBg": [
+     "#000000"
+    ],
+    "topText": [
+     "#ffffff",
+     "#000000"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#ffffff",
+     "radius": "0px"
+    }
+   },
+   "cssVars": {
+    "--background": "0 0% 0%",
+    "--foreground": "0 0% 100%",
+    "--card": "0 0% 5%",
+    "--card-foreground": "0 0% 100%",
+    "--popover-foreground": "0 0% 100%",
+    "--primary": "0 0% 100%",
+    "--primary-foreground": "0 0% 0%",
+    "--secondary": "0 0% 10%",
+    "--secondary-foreground": "0 0% 100%",
+    "--muted": "0 0% 15%",
+    "--muted-foreground": "0 0% 65%",
+    "--accent": "0 0% 12%",
+    "--accent-foreground": "0 0% 100%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "0 0% 18%",
+    "--sold-out-foreground": "0 72% 70%",
+    "--presale-foreground": "45 93% 68%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-qpW87jnJ.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+     "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x68"
+    ],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 3,
+    "blur": 3,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 7,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 4,
+    "sample": [
+     {
+      "w": 1440,
+      "h": 900,
+      "ar": 1.6,
+      "alt": "Velvet Ruins performing live"
+     },
+     {
+      "w": 96,
+      "h": 96,
+      "ar": 1,
+      "alt": "Silent Thunder"
+     },
+     {
+      "w": 96,
+      "h": 96,
+      "ar": 1,
+      "alt": "Tour 2024 Tee"
+     },
+     {
+      "w": 96,
+      "h": 96,
+      "ar": 1,
+      "alt": "Midnight Echo"
+     }
+    ],
+    "bgImageEls": 1
+   },
+   "nav": {
+    "links": [
+     "VR",
+     "Music",
+     "Merch",
+     "Videos",
+     "Tour",
+     "Info",
+     "Buy Tickets"
+    ],
+    "pos": "fixed",
+    "h": 68,
+    "blur": "none"
+   },
+   "radius": {
+    "card": null
+   },
+   "maxContainer": 1280,
+   "headings": [
+    "H1: VelvetRuins"
+   ],
+   "loginWall": false
+  }
+ }
+}

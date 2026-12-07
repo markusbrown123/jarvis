@@ -1,0 +1,411 @@
+{
+ "slug": "solaris-dj-music-artist-website-template",
+ "category": "music",
+ "url": "https://lovable.dev/templates/websites/music/solaris-dj-music-artist-website-template",
+ "status": "ok",
+ "preview": "https://ruin-rhythm-site.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nMusic\nProducer DJ Site\n\nLaunch your professional music artist website in hours, not weeks. Showcase releases, tour dates, merch, and videos with a design that matches your sound.\n\nLO\nLovable\n·\n129 remixes\nUse template\nDesigned for\nElectronic music producers building artist brands\nDJs showcasing releases, tours & video content\nIndependent artists managing merch & fan sales\nCollectives promoting multiple releases & events\nKey highlights\nRelease pages\nTour date displays\nMerch showcase\nVideo gallery\nGlassmorphism design\nArtist bio section\nMobile-ready layout\nStreaming platform links\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nFramer Motion\nRecharts\nEmbla Carousel\nReact Resizable Panels\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a complete music artist website that looks professional and you don't need design skills to make it work. Your releases, tour dates, merch, and videos all have dedicated sections with layouts designed specifically for how fans discover and follow artists.\n\nThe technical parts are already handled. Mobile responsiveness, smooth animations, and visual ticket status displays—all done. You can focus on sharing your music and building your audience instead of troubleshooting website issues or learning code.\n\nYour content looks modern and premium from the first visitor, whether you're an underground producer or an established touring artist. Everything from the \"Now Playing\" feature card to the tour date listings is built to make your music look intentional and put-together from day one.\n\nBest Use Cases\nRelease Managem",
+ "httpStatus": 200,
+ "docHeight1440": 900,
+ "parallaxProbe": [
+  {
+   "el": "IMG.w-full h-full object-cover obj",
+   "moved": 0,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Luna Solaris — Melodic House & Techno",
+  "docHeight": 900,
+  "sections": [],
+  "fonts": {
+   "h1": {
+    "fam": "Outfit",
+    "size": "96px",
+    "weight": "900",
+    "ls": "-4.8px",
+    "tt": "uppercase",
+    "lh": "96px"
+   },
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "Space Grotesk",
+    "size": "14px",
+    "weight": "400",
+    "ls": "2.1px",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "button": {
+    "fam": "Space Grotesk",
+    "size": "12px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "16px"
+   },
+   "nav": {
+    "fam": "Space Grotesk",
+    "size": "12px",
+    "weight": "600",
+    "ls": "1.2px",
+    "tt": "uppercase",
+    "lh": "16px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [
+   "Outfit",
+   "Space Grotesk"
+  ],
+  "palette": {
+   "bodyBg": "#0d1110",
+   "bodyColor": "#faf7eb",
+   "topBg": [
+    "#0d1110",
+    "#f0ecdb"
+   ],
+   "topText": [
+    "#faf7eb",
+    "#818e7b",
+    "#0d1110"
+   ],
+   "button": {
+    "bg": "#faf7eb",
+    "fg": "#0d1110",
+    "radius": "9999px"
+   }
+  },
+  "cssVars": {
+   "--background": "160 12% 6%",
+   "--foreground": "50 60% 95%",
+   "--card": "160 10% 9%",
+   "--card-foreground": "50 60% 95%",
+   "--popover-foreground": "50 60% 95%",
+   "--primary": "48 95% 55%",
+   "--primary-foreground": "160 12% 6%",
+   "--secondary": "160 8% 13%",
+   "--secondary-foreground": "50 60% 95%",
+   "--muted": "160 8% 17%",
+   "--muted-foreground": "100 8% 52%",
+   "--accent": "48 80% 48%",
+   "--accent-foreground": "50 60% 95%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "160 8% 15%",
+   "--sidebar-background": "160 10% 7%",
+   "--sidebar-foreground": "50 30% 85%",
+   "--sidebar-primary": "48 95% 55%",
+   "--sidebar-primary-foreground": "160 12% 6%",
+   "--sidebar-accent": "160 8% 13%",
+   "--sidebar-accent-foreground": "50 30% 85%",
+   "--sidebar-border": "160 8% 14%",
+   "--glass-border": "50 40% 90% / .1",
+   "dark:--background": "160 12% 6%",
+   "dark:--foreground": "50 60% 95%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-BwjVPfTL.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "HEADER.fixed top-0 left-0 right-0 z-50 1440x74"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 1,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 2,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 1,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 900,
+     "ar": 1.6,
+     "alt": "Maren Vael"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Spotify",
+    "Apple Music",
+    "SoundCloud",
+    "Pre-Save"
+   ],
+   "pos": "fixed",
+   "h": 74,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Maren Vael Vol 2"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 844,
+  "hamburger": false
+ },
+ "pass2": {
+  "routes": [],
+  "note": "",
+  "allInternal": [],
+  "cleanHome": {
+   "title": "Luna Solaris — Melodic House & Techno",
+   "docHeight": 900,
+   "sections": [],
+   "fonts": {
+    "h1": {
+     "fam": "Outfit",
+     "size": "96px",
+     "weight": "900",
+     "ls": "-4.8px",
+     "tt": "uppercase",
+     "lh": "96px"
+    },
+    "h2": null,
+    "h3": null,
+    "body": {
+     "fam": "Space Grotesk",
+     "size": "14px",
+     "weight": "400",
+     "ls": "2.1px",
+     "tt": "none",
+     "lh": "20px"
+    },
+    "button": {
+     "fam": "Space Grotesk",
+     "size": "12px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "16px"
+    },
+    "nav": {
+     "fam": "Space Grotesk",
+     "size": "12px",
+     "weight": "600",
+     "ls": "1.2px",
+     "tt": "uppercase",
+     "lh": "16px"
+    }
+   },
+   "fontLinks": [],
+   "fontFaces": [
+    "Outfit",
+    "Space Grotesk"
+   ],
+   "palette": {
+    "bodyBg": "#0d1110",
+    "bodyColor": "#faf7eb",
+    "topBg": [
+     "#0d1110",
+     "#f0ecdb"
+    ],
+    "topText": [
+     "#faf7eb",
+     "#818e7b",
+     "#0d1110"
+    ],
+    "button": {
+     "bg": "#faf7eb",
+     "fg": "#0d1110",
+     "radius": "9999px"
+    }
+   },
+   "cssVars": {
+    "--background": "160 12% 6%",
+    "--foreground": "50 60% 95%",
+    "--card": "160 10% 9%",
+    "--card-foreground": "50 60% 95%",
+    "--popover-foreground": "50 60% 95%",
+    "--primary": "48 95% 55%",
+    "--primary-foreground": "160 12% 6%",
+    "--secondary": "160 8% 13%",
+    "--secondary-foreground": "50 60% 95%",
+    "--muted": "160 8% 17%",
+    "--muted-foreground": "100 8% 52%",
+    "--accent": "48 80% 48%",
+    "--accent-foreground": "50 60% 95%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": "160 8% 15%",
+    "--sidebar-background": "160 10% 7%",
+    "--sidebar-foreground": "50 30% 85%",
+    "--sidebar-primary": "48 95% 55%",
+    "--sidebar-primary-foreground": "160 12% 6%",
+    "--sidebar-accent": "160 8% 13%",
+    "--sidebar-accent-foreground": "50 30% 85%",
+    "--sidebar-border": "160 8% 14%",
+    "--glass-border": "50 40% 90% / .1",
+    "dark:--background": "160 12% 6%",
+    "dark:--foreground": "50 60% 95%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-BwjVPfTL.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+     "HEADER.fixed top-0 left-0 right-0 z-50 1440x74"
+    ],
+    "marquee": [],
+    "cursor": [],
+    "hiddenReveal": 0,
+    "blur": 1,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 2,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 1,
+    "sample": [
+     {
+      "w": 1440,
+      "h": 900,
+      "ar": 1.6,
+      "alt": "Maren Vael"
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": {
+    "links": [
+     "Spotify",
+     "Apple Music",
+     "SoundCloud",
+     "Pre-Save"
+    ],
+    "pos": "fixed",
+    "h": 74,
+    "blur": "none"
+   },
+   "radius": {
+    "card": null
+   },
+   "maxContainer": 1280,
+   "headings": [
+    "H1: Maren Vael Vol 2"
+   ],
+   "loginWall": false
+  }
+ },
+ "routeProbe": [
+  {
+   "route": "/music",
+   "h": 900,
+   "h1": "404",
+   "text": "SPOTIFY APPLE MUSIC SOUNDCLOUD MAREN VAEL Pre-Save 404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/releases",
+   "h": 900,
+   "h1": "404",
+   "text": "SPOTIFY APPLE MUSIC SOUNDCLOUD MAREN VAEL Pre-Save 404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/tour",
+   "h": 900,
+   "h1": "404",
+   "text": "SPOTIFY APPLE MUSIC SOUNDCLOUD MAREN VAEL Pre-Save 404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/merch",
+   "h": 900,
+   "h1": "404",
+   "text": "SPOTIFY APPLE MUSIC SOUNDCLOUD MAREN VAEL Pre-Save 404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/videos",
+   "h": 900,
+   "h1": "404",
+   "text": "SPOTIFY APPLE MUSIC SOUNDCLOUD MAREN VAEL Pre-Save 404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  },
+  {
+   "route": "/about",
+   "h": 900,
+   "h1": "404",
+   "text": "SPOTIFY APPLE MUSIC SOUNDCLOUD MAREN VAEL Pre-Save 404 Oops! Page not found Return to Home Edit with",
+   "notFound": true
+  }
+ ]
+}

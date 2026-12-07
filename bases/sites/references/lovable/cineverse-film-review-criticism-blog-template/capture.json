@@ -1,0 +1,332 @@
+{
+ "slug": "cineverse-film-review-criticism-blog-template",
+ "category": "blog",
+ "url": "https://lovable.dev/templates/websites/blog/cineverse-film-review-criticism-blog-template",
+ "status": "ok",
+ "preview": "https://snug-dev-buddy.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nBlog\nFilm Critic Magazine\n\nLaunch a professional film review site with editorial-grade design and no coding required. Get your criticism live with poster galleries, rich metadata, and layouts that match your authority.\n\nLO\nLovable\n·\n149 remixes\nUse template\nDesigned for\nFilm critics & entertainment bloggers\nFreelance reviewers building studio credibility\nShowcasing written criticism across formats\nMedia students launching portfolio review sites\nKey highlights\nRich review pages\nLive iTunes integration\nRelated movies discovery\nMobile-optimized reading\nMonochromatic design system\nContact form validation\nSkeleton loading states\nSEO and Open Graph tags\nTwo-column about page\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nSupabase\nRecharts\nFramer Motion\nEmbla Carousel\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a film review blog that looks like a high-end print publication, and you don't need design skills or development experience to make it work. The monochromatic palette and sharp-edged layouts create the kind of editorial authority that keeps readers coming back.\n\nThe technical parts are already handled. A parallax-animated masonry gallery, mobile-responsive layouts, SEO meta tags with Open Graph and Twitter Cards, and skeleton loading states—all done. You can focus on writing reviews and building your audience instead of wrestling with code.\n\nFour page types come ready to go: a homepage with a parallax masonry poster gallery, individual review detail pages with hero imagery and a sticky metadata sidebar, an about page with a two-column ",
+ "httpStatus": 200,
+ "docHeight1440": 5294,
+ "parallaxProbe": [
+  {
+   "el": "IMG.w-full h-auto block transition",
+   "moved": 420,
+   "expected": -300
+  },
+  {
+   "el": "IMG.w-full h-auto block transition",
+   "moved": -300,
+   "expected": -300
+  },
+  {
+   "el": "IMG.w-full h-auto block transition",
+   "moved": 468,
+   "expected": -300
+  },
+  {
+   "el": "IMG.w-full h-auto block transition",
+   "moved": -252,
+   "expected": -300
+  },
+  {
+   "el": "IMG.w-full h-auto block transition",
+   "moved": 444,
+   "expected": -300
+  },
+  {
+   "el": "IMG.w-full h-auto block transition",
+   "moved": -276,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "CineVerse - Film Reviews & Criticism",
+  "docHeight": 5294,
+  "sections": [
+   {
+    "tag": "div",
+    "cls": "hidden md:flex gap-0.5 overflow-hidden",
+    "top": 92,
+    "h": 5038,
+    "bg": null,
+    "color": "#1a1a1a",
+    "pos": "static",
+    "heading": null,
+    "imgs": 21,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "header",
+    "cls": "w-full bg-background py-8 sticky top-0 z-40",
+    "top": 477,
+    "h": 92,
+    "bg": "#ffffff",
+    "color": "#1a1a1a",
+    "pos": "sticky",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 1
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-background py-12",
+    "top": 5130,
+    "h": 164,
+    "bg": "#ffffff",
+    "color": "#1a1a1a",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": null,
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "Inter",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "button": {
+    "fam": "Inter",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "Inter",
+    "size": "14px",
+    "weight": "400",
+    "ls": "0.35px",
+    "tt": "none",
+    "lh": "20px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [
+   "Inter"
+  ],
+  "palette": {
+   "bodyBg": "#ffffff",
+   "bodyColor": "#1a1a1a",
+   "topBg": [
+    "#ffffff"
+   ],
+   "topText": [
+    "#737373",
+    "#1a1a1a"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#1a1a1a",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 100%",
+   "--foreground": "0 0% 10%",
+   "--card": "0 0% 98%",
+   "--card-foreground": "0 0% 10%",
+   "--popover-foreground": "0 0% 10%",
+   "--primary": "0 0% 10%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "0 0% 10%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "0 0% 45%",
+   "--accent": "0 0% 96%",
+   "--accent-foreground": "0 0% 10%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 90%",
+   "--sidebar-background": "0 0% 100%",
+   "--sidebar-foreground": "0 0% 10%",
+   "--sidebar-primary": "0 0% 10%",
+   "--sidebar-primary-foreground": "0 0% 100%",
+   "--sidebar-accent": "0 0% 96%",
+   "--sidebar-accent-foreground": "0 0% 10%",
+   "--sidebar-border": "0 0% 90%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-C4OcD6Jr.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [
+    "HEADER.w-full bg-background py-8 sticky top-0 z"
+   ],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [
+    "A.relative overflow-hidden cursor-pointer ",
+    "A.relative overflow-hidden cursor-pointer ",
+    "A.relative overflow-hidden cursor-pointer ",
+    "A.relative overflow-hidden cursor-pointer ",
+    "A.relative overflow-hidden cursor-pointer "
+   ],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 9,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 21,
+   "sample": [
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "The Housemaid"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "One Battle After Another"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Good Luck, Have Fun, Don't Die"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Hamnet"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "The Martian"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Solo Mio"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Islands"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Marty Supreme"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Spider-Man: No Way Home"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Greenland 2: Migration"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Sinners"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "28 Years Later: The Bone Temple"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "The Ministry of Ungentlemanly Warfare"
+    },
+    {
+     "w": 479,
+     "h": 718,
+     "ar": 0.67,
+     "alt": "Spider-Man: No Way Home (Extended Versio"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "CineVerse",
+    "Reviews",
+    "About"
+   ],
+   "pos": "sticky",
+   "h": 92,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": null,
+  "headings": [],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 3477,
+  "hamburger": true
+ }
+}

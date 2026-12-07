@@ -1,0 +1,694 @@
+{
+ "slug": "velvet-beauty-wellness-booking-platform-template",
+ "category": "services",
+ "url": "https://lovable.dev/templates/websites/services/velvet-beauty-wellness-booking-platform-template",
+ "status": "ok",
+ "preview": "https://my-place-booking.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nServices\nBeauty Salon Site\n\nLaunch your beauty or wellness business with a complete booking platform—no coding required. Clients book appointments, leave reviews, and you manage everything from one dashboard.\n\nZE\nZeroqode\n·\n357 remixes\nUse template\nDesigned for\nBeauty & wellness professionals building online practices\nManaging multi-staff schedules and appointments\nOffering tiered service packages with booking\nAgencies delivering booking systems for clients\nKey highlights\nReal-time availability\nMulti-service cart\nGuest checkout\nAdmin dashboard\nReview moderation\nBooking lifecycle\nService category filters\nReschedule capability\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nSupabase\nRecharts\nEmbla Carousel\nSonner\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a booking platform that looks professional and you don't need coding skills to make it work. Clients can browse services, book appointments, leave reviews—all through an interface that makes your business look established from day one.\n\nThe technical parts are already built. Client scheduling interface, booking management, review collection and moderation—all included. The notification functions are ready to connect to your preferred delivery service when you need them. The platform manages your calendar and keeps operations organized. You can focus on delivering excellent service.\n\nThis booking platform combines a customer-facing storefront with a comprehensive admin dashboard in one integrated system. Customers browse services with galleries, read reviews, and check availability befor",
+ "httpStatus": 200,
+ "docHeight1440": 1668,
+ "parallaxProbe": [],
+ "data": {
+  "title": "MyPlace - Service Booking Platform",
+  "docHeight": 1668,
+  "sections": [
+   {
+    "tag": "div",
+    "cls": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8",
+    "top": 257,
+    "h": 942,
+    "bg": null,
+    "color": "#181b20",
+    "pos": "static",
+    "heading": "Deep Cleansing Facial",
+    "imgs": 5,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 10
+   },
+   {
+    "tag": "footer",
+    "cls": "w-full bg-primary py-16 mt-16",
+    "top": 1295,
+    "h": 373,
+    "bg": "#2478ff",
+    "color": "#181b20",
+    "pos": "static",
+    "heading": "MyPlace",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Inter",
+    "size": "24px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "32px"
+   },
+   "h2": {
+    "fam": "Inter",
+    "size": "36px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "40px"
+   },
+   "h3": {
+    "fam": "Inter",
+    "size": "24px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "32px"
+   },
+   "body": {
+    "fam": "Inter",
+    "size": "14px",
+    "weight": "500",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "button": {
+    "fam": "Inter",
+    "size": "14px",
+    "weight": "500",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "nav": null
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+  ],
+  "fontFaces": [
+   "Inter"
+  ],
+  "palette": {
+   "bodyBg": "#f6f7f9",
+   "bodyColor": "#181b20",
+   "topBg": [
+    "#f6f7f9",
+    "#e5e7eb",
+    "#2478ff",
+    "#f5f7fa",
+    "#181b20"
+   ],
+   "topText": [
+    "#ffffff",
+    "#181b20",
+    "#e5e7eb",
+    "#535a65",
+    "#f6f7f9"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#181b20",
+    "radius": "6px"
+   }
+  },
+  "cssVars": {
+   "--background": "220 20% 97%",
+   "--foreground": "220 14% 11%",
+   "--primary": "217 100% 57%",
+   "--primary-foreground": "0 0% 100%",
+   "--primary-muted": "217 100% 57% / .3",
+   "--surface-muted": "217 13% 91%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "220 14% 11%",
+   "--card-border": "217 13% 91%",
+   "--text-primary": "220 14% 11%",
+   "--text-secondary": "217 10% 36%",
+   "--text-muted": "217 10% 46%",
+   "--accent-1": "174 62% 47% / .3",
+   "--accent-2": "217 91% 60% / .3",
+   "--border": "217 13% 91%",
+   "--destructive-foreground": "0 0% 100%",
+   "--success-foreground": "0 0% 100%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "240 5.3% 26.1%",
+   "--sidebar-primary": "240 5.9% 10%",
+   "--sidebar-primary-foreground": "0 0% 98%",
+   "--sidebar-accent": "240 4.8% 95.9%",
+   "--sidebar-accent-foreground": "240 5.9% 10%",
+   "--sidebar-border": "220 13% 91%",
+   "dark:--background": "222.2 84% 4.9%",
+   "dark:--foreground": "210 40% 98%",
+   "dark:--card": "222.2 84% 4.9%",
+   "dark:--card-foreground": "210 40% 98%",
+   "dark:--popover-foreground": "210 40% 98%",
+   "dark:--primary": "210 40% 98%",
+   "dark:--primary-foreground": "222.2 47.4% 11.2%",
+   "dark:--secondary": "217.2 32.6% 17.5%",
+   "dark:--secondary-foreground": "210 40% 98%",
+   "dark:--muted": "217.2 32.6% 17.5%",
+   "dark:--muted-foreground": "215 20.2% 65.1%",
+   "dark:--accent": "217.2 32.6% 17.5%",
+   "dark:--accent-foreground": "210 40% 98%",
+   "dark:--destructive-foreground": "210 40% 98%",
+   "dark:--border": "217.2 32.6% 17.5%",
+   "dark:--sidebar-background": "240 5.9% 10%",
+   "dark:--sidebar-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-primary": "224.3 76.3% 48%",
+   "dark:--sidebar-primary-foreground": "0 0% 100%",
+   "dark:--sidebar-accent": "240 3.7% 15.9%",
+   "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-border": "240 3.7% 15.9%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-C5cFXong.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "spin",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [
+    "HEADER.sticky top-0 z-50 w-full bg-background b"
+   ],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "DIV.fixed top-0 right-0 h-full w-[565px] bg- 565x900"
+   ],
+   "marquee": [],
+   "cursor": [
+    "INPUT.flex border-input px-3 py-2 text-base ri",
+    "BUTTON.flex-1 h-[73px] flex flex-col items-cent",
+    "BUTTON.flex-1 h-[73px] flex flex-col items-cent",
+    "BUTTON.flex-1 h-[73px] flex flex-col items-cent",
+    "BUTTON.flex-1 h-[73px] flex flex-col items-cent"
+   ],
+   "hiddenReveal": 5,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 21,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 5,
+   "sample": [
+    {
+     "w": 314,
+     "h": 393,
+     "ar": 0.8,
+     "alt": "Deep Cleansing Facial"
+    },
+    {
+     "w": 314,
+     "h": 393,
+     "ar": 0.8,
+     "alt": "Swedish Massage"
+    },
+    {
+     "w": 314,
+     "h": 393,
+     "ar": 0.8,
+     "alt": "Haircut & Style"
+    },
+    {
+     "w": 314,
+     "h": 393,
+     "ar": 0.8,
+     "alt": "Manicure"
+    },
+    {
+     "w": 314,
+     "h": 393,
+     "ar": 0.8,
+     "alt": "Pedicure"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "MyPlace",
+    "Services",
+    "Cart",
+    "Account",
+    "Mon7",
+    "Tue8",
+    "Wed9",
+    "Thu10",
+    "Fri11",
+    "Sat12"
+   ],
+   "pos": "sticky",
+   "h": 73,
+   "blur": "none"
+  },
+  "radius": {
+   "card": "0px"
+  },
+  "maxContainer": 1400,
+  "headings": [
+   "H1: MyPlace",
+   "H2: Select a date & time"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 3892,
+  "hamburger": false
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/service/a3118871-bb31-498a-a4de-8eee69455443",
+    "docHeight": 1874,
+    "shot": "route-1-_service_a3118871_bb31_498a_a4",
+    "headings": [
+     "H1: MyPlace",
+     "H2: Select a date & time",
+     "H1: Deep Cleansing Facial",
+     "H2: Select a date & time",
+     "H2: Details",
+     "H2: Reviews",
+     "H2: Policies"
+    ],
+    "sections": [
+     {
+      "tag": "div",
+      "h": 700,
+      "bg": null,
+      "heading": "Deep Cleansing Facial",
+      "grids": [],
+      "imgs": 2
+     },
+     {
+      "tag": "section",
+      "h": 354,
+      "bg": null,
+      "heading": "Details",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "footer",
+      "h": 373,
+      "bg": "#2478ff",
+      "heading": "MyPlace",
+      "grids": [
+       "4col"
+      ],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Inter",
+      "size": "24px",
+      "weight": "600",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "32px"
+     },
+     "h2": {
+      "fam": "Inter",
+      "size": "36px",
+      "weight": "600",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "40px"
+     },
+     "h3": {
+      "fam": "Inter",
+      "size": "24px",
+      "weight": "600",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "32px"
+     },
+     "body": {
+      "fam": "Inter",
+      "size": "24px",
+      "weight": "500",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "32px"
+     },
+     "button": {
+      "fam": "Inter",
+      "size": "14px",
+      "weight": "500",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "20px"
+     },
+     "nav": {
+      "fam": "Inter",
+      "size": "14px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "20px"
+     }
+    },
+    "motion": {
+     "sticky": [
+      "HEADER.sticky top-0 z-50 w-full bg-background b"
+     ],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "DIV.fixed top-0 right-0 h-full w-[565px] bg- 565x900",
+      "DIV.fixed top-0 right-0 h-full w-[565px] bg- 565x900"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 0
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/service/a3118871-bb31-498a-a4de-8eee69455443",
+   "/service/591779b9-3f1a-4200-aee9-790af09a7bfa",
+   "/service/1a12a912-c130-4aa6-a62f-14137d40a015",
+   "/service/8d42ad55-d407-4dc8-bb4f-c5a750008a6a",
+   "/service/156c8d8b-4561-4854-9d0b-0e106847786e"
+  ],
+  "hover": "captured",
+  "cleanHome": {
+   "title": "MyPlace - Service Booking Platform",
+   "docHeight": 1668,
+   "sections": [
+    {
+     "tag": "div",
+     "cls": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8",
+     "top": 257,
+     "h": 942,
+     "bg": null,
+     "color": "#181b20",
+     "pos": "static",
+     "heading": "Deep Cleansing Facial",
+     "imgs": 5,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 10
+    },
+    {
+     "tag": "footer",
+     "cls": "w-full bg-primary py-16 mt-16",
+     "top": 1295,
+     "h": 373,
+     "bg": "#2478ff",
+     "color": "#181b20",
+     "pos": "static",
+     "heading": "MyPlace",
+     "imgs": 0,
+     "vids": 0,
+     "canv": 0,
+     "grids": [
+      "4col"
+     ],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": {
+     "fam": "Inter",
+     "size": "24px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "32px"
+    },
+    "h2": {
+     "fam": "Inter",
+     "size": "36px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "40px"
+    },
+    "h3": {
+     "fam": "Inter",
+     "size": "24px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "32px"
+    },
+    "body": {
+     "fam": "Inter",
+     "size": "14px",
+     "weight": "500",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "20px"
+    },
+    "button": {
+     "fam": "Inter",
+     "size": "14px",
+     "weight": "500",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "20px"
+    },
+    "nav": null
+   },
+   "fontLinks": [
+    "https://fonts.googleapis.com/",
+    "https://fonts.gstatic.com/",
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+   ],
+   "fontFaces": [
+    "Inter"
+   ],
+   "palette": {
+    "bodyBg": "#f6f7f9",
+    "bodyColor": "#181b20",
+    "topBg": [
+     "#f6f7f9",
+     "#e5e7eb",
+     "#2478ff",
+     "#f5f7fa",
+     "#181b20"
+    ],
+    "topText": [
+     "#ffffff",
+     "#181b20",
+     "#e5e7eb",
+     "#535a65",
+     "#f6f7f9"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "#181b20",
+     "radius": "6px"
+    }
+   },
+   "cssVars": {
+    "--background": "220 20% 97%",
+    "--foreground": "220 14% 11%",
+    "--primary": "217 100% 57%",
+    "--primary-foreground": "0 0% 100%",
+    "--primary-muted": "217 100% 57% / .3",
+    "--surface-muted": "217 13% 91%",
+    "--card": "0 0% 100%",
+    "--card-foreground": "220 14% 11%",
+    "--card-border": "217 13% 91%",
+    "--text-primary": "220 14% 11%",
+    "--text-secondary": "217 10% 36%",
+    "--text-muted": "217 10% 46%",
+    "--accent-1": "174 62% 47% / .3",
+    "--accent-2": "217 91% 60% / .3",
+    "--border": "217 13% 91%",
+    "--destructive-foreground": "0 0% 100%",
+    "--success-foreground": "0 0% 100%",
+    "--sidebar-background": "0 0% 98%",
+    "--sidebar-foreground": "240 5.3% 26.1%",
+    "--sidebar-primary": "240 5.9% 10%",
+    "--sidebar-primary-foreground": "0 0% 98%",
+    "--sidebar-accent": "240 4.8% 95.9%",
+    "--sidebar-accent-foreground": "240 5.9% 10%",
+    "--sidebar-border": "220 13% 91%",
+    "dark:--background": "222.2 84% 4.9%",
+    "dark:--foreground": "210 40% 98%",
+    "dark:--card": "222.2 84% 4.9%",
+    "dark:--card-foreground": "210 40% 98%",
+    "dark:--popover-foreground": "210 40% 98%",
+    "dark:--primary": "210 40% 98%",
+    "dark:--primary-foreground": "222.2 47.4% 11.2%",
+    "dark:--secondary": "217.2 32.6% 17.5%",
+    "dark:--secondary-foreground": "210 40% 98%",
+    "dark:--muted": "217.2 32.6% 17.5%",
+    "dark:--muted-foreground": "215 20.2% 65.1%",
+    "dark:--accent": "217.2 32.6% 17.5%",
+    "dark:--accent-foreground": "210 40% 98%",
+    "dark:--destructive-foreground": "210 40% 98%",
+    "dark:--border": "217.2 32.6% 17.5%",
+    "dark:--sidebar-background": "240 5.9% 10%",
+    "dark:--sidebar-foreground": "240 4.8% 95.9%",
+    "dark:--sidebar-primary": "224.3 76.3% 48%",
+    "dark:--sidebar-primary-foreground": "0 0% 100%",
+    "dark:--sidebar-accent": "240 3.7% 15.9%",
+    "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+    "dark:--sidebar-border": "240 3.7% 15.9%"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-C5cFXong.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "spin",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [
+     "HEADER.sticky top-0 z-50 w-full bg-background b"
+    ],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+     "DIV.fixed top-0 right-0 h-full w-[565px] bg- 565x900"
+    ],
+    "marquee": [],
+    "cursor": [
+     "INPUT.flex border-input px-3 py-2 text-base ri",
+     "BUTTON.flex-1 h-[73px] flex flex-col items-cent",
+     "BUTTON.flex-1 h-[73px] flex flex-col items-cent",
+     "BUTTON.flex-1 h-[73px] flex flex-col items-cent",
+     "BUTTON.flex-1 h-[73px] flex flex-col items-cent"
+    ],
+    "hiddenReveal": 4,
+    "blur": 0,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 21,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 5,
+    "sample": [
+     {
+      "w": 314,
+      "h": 393,
+      "ar": 0.8,
+      "alt": "Deep Cleansing Facial"
+     },
+     {
+      "w": 330,
+      "h": 412,
+      "ar": 0.8,
+      "alt": "Swedish Massage"
+     },
+     {
+      "w": 314,
+      "h": 393,
+      "ar": 0.8,
+      "alt": "Haircut & Style"
+     },
+     {
+      "w": 314,
+      "h": 393,
+      "ar": 0.8,
+      "alt": "Manicure"
+     },
+     {
+      "w": 314,
+      "h": 393,
+      "ar": 0.8,
+      "alt": "Pedicure"
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": {
+    "links": [
+     "MyPlace",
+     "Services",
+     "Cart",
+     "Account",
+     "Mon7",
+     "Tue8",
+     "Wed9",
+     "Thu10",
+     "Fri11",
+     "Sat12"
+    ],
+    "pos": "sticky",
+    "h": 73,
+    "blur": "none"
+   },
+   "radius": {
+    "card": "0px"
+   },
+   "maxContainer": 1400,
+   "headings": [
+    "H1: MyPlace",
+    "H2: Select a date & time"
+   ],
+   "loginWall": false
+  }
+ }
+}

@@ -1,0 +1,700 @@
+{
+ "slug": "daily-neighbor-hyperlocal-community-news-platform-template",
+ "category": "editorial",
+ "url": "https://lovable.dev/templates/websites/editorial/daily-neighbor-hyperlocal-community-news-platform-template",
+ "status": "ok",
+ "preview": "https://daily-neighbor.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nEditorial\nLocal News Site\n\nLaunch a professional hyperlocal news site your community actually reads. Cover neighborhood stories with organized categories, event listings, and a polished reading experience.\n\nLO\nLovable\n·\n174 remixes\nUse template\nDesigned for\nCommunity journalists covering neighborhood news\nSmall businesses launching hyperlocal platforms\nSharing civic updates, events & local sports\nTurning a community newsletter into a news site\nKey highlights\nColor-coded categories\nWeather widget\nEvents sidebar\nReading progress bar\nNeighborhood selector\nNewsletter signup\nRelated stories grid\nResponsive layout\nScroll-spy navigation\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nFramer Motion\nRecharts\nEmbla Carousel\nReact Day Picker\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a hyperlocal news platform that looks professional and you don't need design skills or development experience to make it work. Your neighborhood deserves better than a generic blog layout—Daily Neighbor is built specifically for community journalism and local storytelling.\n\nThe technical parts are already handled. Responsive layouts, SEO meta tags, a reading progress bar, color-coded news categories—all done. You can focus on covering the stories that matter to the people who live around you.\n\nA full-width hero story, a two-column news grid with sidebar widgets for weather, upcoming events, and trending topics—this template gives your local news the same polished presentation that larger outlets have, without the budget or the team.\n\nBest Use Cases\nNeighborhood News ",
+ "httpStatus": 200,
+ "docHeight1440": 2147,
+ "parallaxProbe": [
+  {
+   "el": "IMG.h-full w-full object-cover tra",
+   "moved": -300,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Local News — Your Community, Your Stories",
+  "docHeight": 2147,
+  "sections": [
+   {
+    "tag": "div",
+    "cls": "grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8",
+    "top": 257,
+    "h": 1725,
+    "bg": null,
+    "color": "oklch(0.145 0 0)",
+    "pos": "static",
+    "heading": "New Community Center Opens in Downtown District: $4.2M Facility Featur",
+    "imgs": 6,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col",
+     "5col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "border-t border-border bg-secondary/50 mt-12",
+    "top": 2062,
+    "h": 85,
+    "bg": null,
+    "color": "oklch(0.145 0 0)",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Outfit",
+    "size": "20px",
+    "weight": "700",
+    "ls": "-0.5px",
+    "tt": "none",
+    "lh": "28px"
+   },
+   "h2": {
+    "fam": "Outfit",
+    "size": "30px",
+    "weight": "700",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "36px"
+   },
+   "h3": {
+    "fam": "Outfit",
+    "size": "16px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "22px"
+   },
+   "body": {
+    "fam": "Outfit",
+    "size": "20px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "28px"
+   },
+   "button": {
+    "fam": "Switzer",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": null
+  },
+  "fontLinks": [
+   "https://api.fontshare.com/"
+  ],
+  "fontFaces": [
+   "Outfit",
+   "Satoshi",
+   "Cabinet Grotesk",
+   "Clash Grotesk",
+   "Quicksand"
+  ],
+  "palette": {
+   "bodyBg": "oklch(1 0 0)",
+   "bodyColor": "oklch(0.145 0 0)",
+   "topBg": [
+    "oklch(1 0 0)"
+   ],
+   "topText": [
+    "oklch(0.556 0 0)",
+    "oklch(0.145 0 0)",
+    "#000000",
+    "#ffffff",
+    "#30b0c7"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "oklch(0.145 0 0)",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "oklch(1 0 0)",
+   "--foreground": "oklch(.145 0 0)",
+   "--card": "oklch(1 0 0)",
+   "--card-foreground": "oklch(.145 0 0)",
+   "--popover-foreground": "oklch(.145 0 0)",
+   "--secondary": "oklch(.97 0 0)",
+   "--secondary-foreground": "oklch(.205 0 0)",
+   "--muted": "oklch(.97 0 0)",
+   "--muted-foreground": "oklch(.556 0 0)",
+   "--border": "oklch(.922 0 0)",
+   "--primary": "#30b0c7",
+   "--primary-foreground": "#000",
+   "--accent": "oklch(.97 0 0)",
+   "--accent-foreground": "oklch(.205 0 0)",
+   "--destructive-foreground": "#fff",
+   "--sidebar-background": "oklch(.98 0 0)",
+   "--sidebar-foreground": "oklch(.35 0 0)",
+   "--sidebar-primary": "oklch(.15 0 0)",
+   "--sidebar-primary-foreground": "oklch(.98 0 0)",
+   "--sidebar-accent": "oklch(.96 0 0)",
+   "--sidebar-accent-foreground": "oklch(.15 0 0)",
+   "--sidebar-border": "oklch(.92 0 0)",
+   "dark:--background": "oklch(.145 0 0)",
+   "dark:--foreground": "oklch(.985 0 0)",
+   "dark:--card": "oklch(.205 0 0)",
+   "dark:--card-foreground": "oklch(.985 0 0)",
+   "dark:--popover-foreground": "oklch(.985 0 0)",
+   "dark:--secondary": "oklch(.269 0 0)",
+   "dark:--secondary-foreground": "oklch(.985 0 0)",
+   "dark:--muted": "oklch(.269 0 0)",
+   "dark:--muted-foreground": "oklch(.708 0 0)",
+   "dark:--border": "oklch(1 0 0 / 10%)",
+   "dark:--primary": "#40c8e0",
+   "dark:--primary-foreground": "#000",
+   "dark:--accent": "oklch(.269 0 0)",
+   "dark:--accent-foreground": "oklch(.985 0 0)",
+   "dark:--destructive-foreground": "#fff"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-XFGp16XO.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [
+    "HEADER.sticky top-0 z-50 border-b border-border"
+   ],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [
+    "ARTICLE.group relative overflow-hidden rounded-x",
+    "ARTICLE.group flex flex-col overflow-hidden roun",
+    "ARTICLE.group flex flex-col overflow-hidden roun",
+    "ARTICLE.group flex flex-col overflow-hidden roun",
+    "ARTICLE.group flex flex-col overflow-hidden roun"
+   ],
+   "hiddenReveal": 0,
+   "blur": 1,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 20,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 7,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 160,
+     "ar": 9,
+     "alt": ""
+    },
+    {
+     "w": 811,
+     "h": 400,
+     "ar": 2.03,
+     "alt": "New Community Center Opens in Downtown D"
+    },
+    {
+     "w": 395,
+     "h": 222,
+     "ar": 1.78,
+     "alt": "Downtown Farmers Market Expands to Year-"
+    },
+    {
+     "w": 395,
+     "h": 222,
+     "ar": 1.78,
+     "alt": "City Council Approves New Bike Lane Netw"
+    },
+    {
+     "w": 395,
+     "h": 222,
+     "ar": 1.78,
+     "alt": "Oakmont Road Repairs Begin Monday — Deto"
+    },
+    {
+     "w": 395,
+     "h": 222,
+     "ar": 1.78,
+     "alt": "Elementary Students Plant 200 Trees in H"
+    },
+    {
+     "w": 395,
+     "h": 222,
+     "ar": 1.78,
+     "alt": "Oakmont Bakery Wins 'Best Local Business"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Downtown DistrictLocation",
+    "Subscribe"
+   ],
+   "pos": "sticky",
+   "h": 65,
+   "blur": "blur(12px)"
+  },
+  "radius": {
+   "card": "10px"
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Local News",
+   "H2: New Community Center Opens in Downtown District: $4.2M Facility Featur",
+   "H2: Latest Stories"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 3980,
+  "hamburger": false
+ },
+ "pass2": {
+  "routes": [
+   {
+    "route": "/article/1",
+    "docHeight": 2520,
+    "shot": "route-1-_article_1",
+    "headings": [
+     "H1: New Community Center Opens in Downtown District: $4.2M Facility Featur",
+     "H2: A Dream Realized",
+     "H2: State-of-the-Art Facilities",
+     "H2: Programs and Classes",
+     "H2: Community Response"
+    ],
+    "sections": [
+     {
+      "tag": "header",
+      "h": 297,
+      "bg": null,
+      "heading": "New Community Center Opens in Downtown District: $4.2M Facility Featur",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 194,
+      "bg": null,
+      "heading": "A Dream Realized",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 220,
+      "bg": null,
+      "heading": "State-of-the-Art Facilities",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 194,
+      "bg": null,
+      "heading": "Programs and Classes",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "section",
+      "h": 194,
+      "bg": null,
+      "heading": "Community Response",
+      "grids": [],
+      "imgs": 0
+     },
+     {
+      "tag": "footer",
+      "h": 85,
+      "bg": null,
+      "heading": null,
+      "grids": [],
+      "imgs": 0
+     }
+    ],
+    "fonts": {
+     "h1": {
+      "fam": "Outfit",
+      "size": "36px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "40px"
+     },
+     "h2": {
+      "fam": "Outfit",
+      "size": "24px",
+      "weight": "700",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "32px"
+     },
+     "h3": {
+      "fam": "Outfit",
+      "size": "12px",
+      "weight": "600",
+      "ls": "0.6px",
+      "tt": "uppercase",
+      "lh": "16px"
+     },
+     "body": {
+      "fam": "Switzer",
+      "size": "12px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "16px"
+     },
+     "button": {
+      "fam": "Switzer",
+      "size": "16px",
+      "weight": "400",
+      "ls": "normal",
+      "tt": "none",
+      "lh": "24px"
+     },
+     "nav": null
+    },
+    "motion": {
+     "sticky": [
+      "HEADER.sticky top-1 z-40 border-b border-border",
+      "DIV.sticky top-20"
+     ],
+     "fixed": [
+      "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+      "DIV.fixed top-0 left-0 right-0 z-50 h-1 bg-s 1440x4"
+     ],
+     "marquee": [],
+     "runningAnims": [],
+     "canvases": 0,
+     "videos": 0,
+     "blur": 1
+    }
+   }
+  ],
+  "note": "",
+  "allInternal": [
+   "/article/1",
+   "/article/2",
+   "/article/3",
+   "/article/4",
+   "/article/5",
+   "/article/6"
+  ],
+  "hover": "captured",
+  "cleanHome": {
+   "title": "Local News — Your Community, Your Stories",
+   "docHeight": 2147,
+   "sections": [
+    {
+     "tag": "div",
+     "cls": "grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8",
+     "top": 257,
+     "h": 1725,
+     "bg": null,
+     "color": "oklch(0.145 0 0)",
+     "pos": "static",
+     "heading": "New Community Center Opens in Downtown District: $4.2M Facility Featur",
+     "imgs": 6,
+     "vids": 0,
+     "canv": 0,
+     "grids": [
+      "2col",
+      "5col"
+     ],
+     "buttons": 0
+    },
+    {
+     "tag": "footer",
+     "cls": "border-t border-border bg-secondary/50 mt-12",
+     "top": 2062,
+     "h": 85,
+     "bg": null,
+     "color": "oklch(0.145 0 0)",
+     "pos": "static",
+     "heading": null,
+     "imgs": 0,
+     "vids": 0,
+     "canv": 0,
+     "grids": [],
+     "buttons": 0
+    }
+   ],
+   "fonts": {
+    "h1": {
+     "fam": "Outfit",
+     "size": "20px",
+     "weight": "700",
+     "ls": "-0.5px",
+     "tt": "none",
+     "lh": "28px"
+    },
+    "h2": {
+     "fam": "Outfit",
+     "size": "30px",
+     "weight": "700",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "36px"
+    },
+    "h3": {
+     "fam": "Outfit",
+     "size": "16px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "22px"
+    },
+    "body": {
+     "fam": "Outfit",
+     "size": "20px",
+     "weight": "600",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "28px"
+    },
+    "button": {
+     "fam": "Switzer",
+     "size": "16px",
+     "weight": "400",
+     "ls": "normal",
+     "tt": "none",
+     "lh": "24px"
+    },
+    "nav": null
+   },
+   "fontLinks": [
+    "https://api.fontshare.com/"
+   ],
+   "fontFaces": [
+    "Outfit",
+    "Satoshi",
+    "Cabinet Grotesk",
+    "Clash Grotesk",
+    "Quicksand"
+   ],
+   "palette": {
+    "bodyBg": "oklch(1 0 0)",
+    "bodyColor": "oklch(0.145 0 0)",
+    "topBg": [
+     "oklch(1 0 0)"
+    ],
+    "topText": [
+     "oklch(0.556 0 0)",
+     "oklch(0.145 0 0)",
+     "#000000",
+     "#ffffff",
+     "#30b0c7"
+    ],
+    "button": {
+     "bg": null,
+     "fg": "oklch(0.145 0 0)",
+     "radius": "0px"
+    }
+   },
+   "cssVars": {
+    "--background": "oklch(1 0 0)",
+    "--foreground": "oklch(.145 0 0)",
+    "--card": "oklch(1 0 0)",
+    "--card-foreground": "oklch(.145 0 0)",
+    "--popover-foreground": "oklch(.145 0 0)",
+    "--secondary": "oklch(.97 0 0)",
+    "--secondary-foreground": "oklch(.205 0 0)",
+    "--muted": "oklch(.97 0 0)",
+    "--muted-foreground": "oklch(.556 0 0)",
+    "--border": "oklch(.922 0 0)",
+    "--primary": "#30b0c7",
+    "--primary-foreground": "#000",
+    "--accent": "oklch(.97 0 0)",
+    "--accent-foreground": "oklch(.205 0 0)",
+    "--destructive-foreground": "#fff",
+    "--sidebar-background": "oklch(.98 0 0)",
+    "--sidebar-foreground": "oklch(.35 0 0)",
+    "--sidebar-primary": "oklch(.15 0 0)",
+    "--sidebar-primary-foreground": "oklch(.98 0 0)",
+    "--sidebar-accent": "oklch(.96 0 0)",
+    "--sidebar-accent-foreground": "oklch(.15 0 0)",
+    "--sidebar-border": "oklch(.92 0 0)",
+    "dark:--background": "oklch(.145 0 0)",
+    "dark:--foreground": "oklch(.985 0 0)",
+    "dark:--card": "oklch(.205 0 0)",
+    "dark:--card-foreground": "oklch(.985 0 0)",
+    "dark:--popover-foreground": "oklch(.985 0 0)",
+    "dark:--secondary": "oklch(.269 0 0)",
+    "dark:--secondary-foreground": "oklch(.985 0 0)",
+    "dark:--muted": "oklch(.269 0 0)",
+    "dark:--muted-foreground": "oklch(.708 0 0)",
+    "dark:--border": "oklch(1 0 0 / 10%)",
+    "dark:--primary": "#40c8e0",
+    "dark:--primary-foreground": "#000",
+    "dark:--accent": "oklch(.269 0 0)",
+    "dark:--accent-foreground": "oklch(.985 0 0)",
+    "dark:--destructive-foreground": "#fff"
+   },
+   "motion": {
+    "libs": {
+     "lenis": false,
+     "gsap": false,
+     "scrollTrigger": false,
+     "aos": false,
+     "framer": false
+    },
+    "scripts": [
+     "index-XFGp16XO.js",
+     "events.1851fa895e86309c.js"
+    ],
+    "htmlClass": "",
+    "keyframes": [
+     "pulse",
+     "enter",
+     "exit",
+     "accordion-up",
+     "accordion-down",
+     "swipe-out-left",
+     "swipe-out-right",
+     "swipe-out-up",
+     "swipe-out-down",
+     "sonner-fade-in",
+     "sonner-fade-out",
+     "sonner-spin"
+    ],
+    "cssScrollTimeline": false,
+    "scrollSnap": true,
+    "runningAnims": [],
+    "sticky": [
+     "HEADER.sticky top-0 z-50 border-b border-border"
+    ],
+    "fixed": [
+     "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+    ],
+    "marquee": [],
+    "cursor": [
+     "ARTICLE.group relative overflow-hidden rounded-x",
+     "ARTICLE.group flex flex-col overflow-hidden roun",
+     "ARTICLE.group flex flex-col overflow-hidden roun",
+     "ARTICLE.group flex flex-col overflow-hidden roun",
+     "ARTICLE.group flex flex-col overflow-hidden roun"
+    ],
+    "hiddenReveal": 0,
+    "blur": 1,
+    "mixBlend": 0,
+    "clipPath": 0,
+    "gradientText": 0,
+    "canvases": 0,
+    "videos": 0,
+    "svgs": 20,
+    "iframes": 0,
+    "three": false
+   },
+   "images": {
+    "count": 7,
+    "sample": [
+     {
+      "w": 1440,
+      "h": 160,
+      "ar": 9,
+      "alt": ""
+     },
+     {
+      "w": 851,
+      "h": 420,
+      "ar": 2.03,
+      "alt": "New Community Center Opens in Downtown D"
+     },
+     {
+      "w": 395,
+      "h": 222,
+      "ar": 1.78,
+      "alt": "Downtown Farmers Market Expands to Year-"
+     },
+     {
+      "w": 395,
+      "h": 222,
+      "ar": 1.78,
+      "alt": "City Council Approves New Bike Lane Netw"
+     },
+     {
+      "w": 395,
+      "h": 222,
+      "ar": 1.78,
+      "alt": "Oakmont Road Repairs Begin Monday — Deto"
+     },
+     {
+      "w": 395,
+      "h": 222,
+      "ar": 1.78,
+      "alt": "Elementary Students Plant 200 Trees in H"
+     },
+     {
+      "w": 395,
+      "h": 222,
+      "ar": 1.78,
+      "alt": "Oakmont Bakery Wins 'Best Local Business"
+     }
+    ],
+    "bgImageEls": 0
+   },
+   "nav": {
+    "links": [
+     "Downtown DistrictLocation",
+     "Subscribe"
+    ],
+    "pos": "sticky",
+    "h": 65,
+    "blur": "blur(12px)"
+   },
+   "radius": {
+    "card": "10px"
+   },
+   "maxContainer": 1280,
+   "headings": [
+    "H1: Local News",
+    "H2: New Community Center Opens in Downtown District: $4.2M Facility Featur",
+    "H2: Latest Stories"
+   ],
+   "loginWall": false
+  }
+ }
+}

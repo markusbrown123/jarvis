@@ -1,0 +1,342 @@
+{
+ "slug": "wildhaven-template",
+ "category": "services",
+ "url": "https://lovable.dev/templates/websites/services/wildhaven-template",
+ "status": "ok",
+ "preview": "https://tranquil-treks-reserve.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nServices\nGlamping & Off-Grid Retreat Booking Template\n\nLaunch your retreat booking site with editorial design and a working reservation system. Replace third-party listing fees with a professional site you own and control.\n\nMP\nMP Studio\n·\n5.2K remixes\nUse template\nDesigned for\nRetreat owners converting visitors into bookings\nGlamping entrepreneurs launching a new property\nManaging reservations from a single admin dashboard\nHospitality agencies building boutique stay sites\nKey highlights\nMulti-step booking flow\nSeven pages ready\nAdmin dashboard\nSortable locations catalog\nVideo-on-hover cards\nMobile-optimized layout\nReview carousels\nAuth system\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nSupabase\nRecharts\nFramer Motion\nEmbla Carousel\nReact Resizable Panels\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a boutique booking website for camping retreats, glamping sites, or off-grid stays, and you don't need design skills or development experience to make it work. The editorial visual style, with its muted sage-green palette and light DM Sans typography, makes your retreat business look polished from the first visit.\n\nThe technical parts are already handled. Mobile responsiveness across all screen sizes, a multi-step booking form with date-range selection, smooth page transitions, and a parallax image slideshow on location pages are all done. You can focus on filling it with your locations, your photography, and your pricing.\n\nSeven pages come ready to go: a homepage with an auto-advancing hero image ticker and fanned featured-location cards,",
+ "httpStatus": 200,
+ "docHeight1440": 4552,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Wild Haven - Off-Grid Camping Escapes",
+  "docHeight": 4552,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "relative h-screen w-full overflow-hidden",
+    "top": 0,
+    "h": 900,
+    "bg": null,
+    "color": "#333333",
+    "pos": "relative",
+    "heading": "Disconnectto Reconnect",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 5
+   },
+   {
+    "tag": "section",
+    "id": "locations",
+    "cls": "py-32 lg:py-40 bg-background",
+    "top": 900,
+    "h": 989,
+    "bg": "#fcfcfc",
+    "color": "#333333",
+    "pos": "static",
+    "heading": "Featured Spots",
+    "imgs": 3,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 3
+   },
+   {
+    "tag": "section",
+    "id": "experience",
+    "cls": "py-32 lg:py-40 bg-secondary/30",
+    "top": 1889,
+    "h": 969,
+    "bg": "#f5f5f5",
+    "color": "#333333",
+    "pos": "static",
+    "heading": "Simplicity Meets Comfort",
+    "imgs": 0,
+    "vids": 4,
+    "canv": 0,
+    "grids": [
+     "1col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "id": "booking",
+    "cls": "py-32 lg:py-40 bg-accent/20",
+    "top": 2857,
+    "h": 943,
+    "bg": "#f0f5f2",
+    "color": "#333333",
+    "pos": "static",
+    "heading": "Book Your Escape",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 40
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-foreground text-background py-20 lg:py-24",
+    "top": 3800,
+    "h": 752,
+    "bg": "#333333",
+    "color": "#fcfcfc",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "DM Sans",
+    "size": "60px",
+    "weight": "300",
+    "ls": "-1.5px",
+    "tt": "none",
+    "lh": "60px"
+   },
+   "h2": {
+    "fam": "DM Sans",
+    "size": "30px",
+    "weight": "300",
+    "ls": "-0.75px",
+    "tt": "none",
+    "lh": "36px"
+   },
+   "h3": {
+    "fam": "DM Sans",
+    "size": "16px",
+    "weight": "400",
+    "ls": "-0.4px",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "body": {
+    "fam": "DM Sans",
+    "size": "14px",
+    "weight": "300",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "button": {
+    "fam": "DM Sans",
+    "size": "11px",
+    "weight": "400",
+    "ls": "1.1px",
+    "tt": "uppercase",
+    "lh": "16.5px"
+   },
+   "nav": {
+    "fam": "DM Sans",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300;1,9..40,400&display=swap"
+  ],
+  "fontFaces": [
+   "DM Sans"
+  ],
+  "palette": {
+   "bodyBg": "#fcfcfc",
+   "bodyColor": "#333333",
+   "topBg": [
+    "#fcfcfc",
+    "#ffffff",
+    "#f5f5f5",
+    "#f0f5f2",
+    "#000000"
+   ],
+   "topText": [
+    "#333333",
+    "#808080",
+    "#fcfcfc",
+    "#404040",
+    "#ffffff"
+   ],
+   "button": {
+    "bg": "#ffffff",
+    "fg": "#333333",
+    "radius": "9999px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 99%",
+   "--foreground": "0 0% 20%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 20%",
+   "--popover-foreground": "0 0% 20%",
+   "--primary": "150 15% 70%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "0 0% 20%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "0 0% 50%",
+   "--accent": "150 20% 95%",
+   "--accent-foreground": "0 0% 25%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 92%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "240 5.3% 26.1%",
+   "--sidebar-primary": "240 5.9% 10%",
+   "--sidebar-primary-foreground": "0 0% 98%",
+   "--sidebar-accent": "240 4.8% 95.9%",
+   "--sidebar-accent-foreground": "240 5.9% 10%",
+   "--sidebar-border": "220 13% 91%",
+   "dark:--background": "30 20% 12%",
+   "dark:--foreground": "40 30% 95%",
+   "dark:--card": "30 18% 15%",
+   "dark:--card-foreground": "40 30% 95%",
+   "dark:--popover-foreground": "40 30% 95%",
+   "dark:--primary": "140 40% 55%",
+   "dark:--primary-foreground": "30 20% 10%",
+   "dark:--secondary": "30 15% 20%",
+   "dark:--secondary-foreground": "40 30% 95%",
+   "dark:--muted": "30 15% 22%",
+   "dark:--muted-foreground": "40 15% 65%",
+   "dark:--accent": "140 35% 25%",
+   "dark:--accent-foreground": "140 40% 90%",
+   "dark:--destructive-foreground": "40 30% 95%",
+   "dark:--border": "30 15% 25%",
+   "dark:--sidebar-background": "240 5.9% 10%",
+   "dark:--sidebar-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-primary": "224.3 76.3% 48%",
+   "dark:--sidebar-primary-foreground": "0 0% 100%",
+   "dark:--sidebar-accent": "240 3.7% 15.9%",
+   "dark:--sidebar-accent-foreground": "240 4.8% 95.9%",
+   "dark:--sidebar-border": "240 3.7% 15.9%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-B6ABVHJl.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [
+    "h-full bg-white transition-all"
+   ],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "NAV.fixed top-0 left-0 right-0 z-[100] trans 1440x76"
+   ],
+   "marquee": [],
+   "cursor": [
+    "DIV.flex items-center gap-2 cursor-pointer",
+    "BUTTON.flex-1 h-[2px] bg-white/30 overflow-hidd",
+    "BUTTON.flex-1 h-[2px] bg-white/30 overflow-hidd",
+    "BUTTON.flex-1 h-[2px] bg-white/30 overflow-hidd",
+    "BUTTON.flex-1 h-[2px] bg-white/30 overflow-hidd"
+   ],
+   "hiddenReveal": 4,
+   "blur": 9,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 4,
+   "svgs": 32,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 4,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 900,
+     "ar": 1.6,
+     "alt": "Lakeside retreat"
+    },
+    {
+     "w": 331,
+     "h": 214,
+     "ar": 1.55,
+     "alt": "Forest Haven"
+    },
+    {
+     "w": 318,
+     "h": 192,
+     "ar": 1.66,
+     "alt": "Lakeside Retreat"
+    },
+    {
+     "w": 331,
+     "h": 214,
+     "ar": 1.55,
+     "alt": "Meadow Vista"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Wild Haven",
+    "Locations",
+    "About",
+    "Contact",
+    "Book Now"
+   ],
+   "pos": "fixed",
+   "h": 76,
+   "blur": "blur(16px)"
+  },
+  "radius": {
+   "card": "0px"
+  },
+  "maxContainer": 1400,
+  "headings": [
+   "H1: Disconnectto Reconnect",
+   "H2: Featured Spots",
+   "H2: Simplicity Meets Comfort",
+   "H2: Book Your Escape"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 5330,
+  "hamburger": false
+ }
+}

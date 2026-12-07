@@ -1,0 +1,306 @@
+{
+ "slug": "obsidian-premium-audio-product-showcase-template",
+ "category": "ecommerce",
+ "url": "https://lovable.dev/templates/websites/ecommerce/obsidian-premium-audio-product-showcase-template",
+ "status": "ok",
+ "preview": "https://kind-echo-share.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nWebsites\nEcommerce\nAudio Product Page\n\nLaunch a luxury product showcase that matches your craftsmanship—no developer needed. Cinematic scrolls, dedicated landing pages, and premium design live in hours.\n\nLO\nLovable\n·\n462 remixes\nUse template\nDesigned for\nPremium product founders & DTC brands\nCrafting cinematic product storytelling\nAgencies delivering luxury-grade showcases fast\nLaunching physical products with credibility\nKey highlights\nScroll-triggered animations\nShop grid with variants\nSticky info sidebar\nFull-screen mobile nav\nDark and light themes\nHover image zoom\nSpec panels and care notes\nAsymmetric about page\nLazy loading images\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nRecharts\nEmbla Carousel\nSonner\nVaul\nReact Resizable Panels\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a premium product showcase site that looks editorial-grade and you don't need design skills or development experience to make it work. The dark, cinematic aesthetic with copper accents and serif typography signals luxury from the first scroll.\n\nThe technical parts are already handled. Mobile responsiveness, scroll-triggered animations, sticky product layouts, and image optimization—all done. You can focus on photographing your products and writing the copy that sells them.\n\nEight pages come ready to go: an immersive homepage with cinematic scroll reveals, two dedicated product landing pages, individual product detail pages with a sticky-info and scrolling-gallery layout, a shop listing grid, an asymmetric about page, a shipping and returns page, and a warranty page.\n\nInstead ",
+ "httpStatus": 200,
+ "docHeight1440": 6266,
+ "parallaxProbe": [
+  {
+   "el": "IMG.w-full h-auto object-contain",
+   "moved": -300,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Soil & Spirit — Handmade Japanese Ceramics",
+  "docHeight": 6266,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "flex flex-col items-center w-full",
+    "top": 80,
+    "h": 986,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": "Hana 壺",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "pt-16 pb-32 md:pt-24 md:pb-48",
+    "top": 1066,
+    "h": 1104,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "py-32 md:py-48",
+    "top": 2169,
+    "h": 1245,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "py-32 md:py-48",
+    "top": 3414,
+    "h": 1245,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "py-32 md:py-48",
+    "top": 4659,
+    "h": 1100,
+    "bg": null,
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-secondary py-12 mt-32",
+    "top": 5887,
+    "h": 379,
+    "bg": "#000000",
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Playfair Display",
+    "size": "256px",
+    "weight": "500",
+    "ls": "-6.4px",
+    "tt": "none",
+    "lh": "217.6px"
+   },
+   "h2": null,
+   "h3": null,
+   "body": {
+    "fam": "Inter",
+    "size": "28px",
+    "weight": "700",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "45.5px"
+   },
+   "button": {
+    "fam": "Inter",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "Inter",
+    "size": "14px",
+    "weight": "400",
+    "ls": "0.35px",
+    "tt": "uppercase",
+    "lh": "20px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [
+   "Inter",
+   "Playfair Display"
+  ],
+  "palette": {
+   "bodyBg": "#000000",
+   "bodyColor": "#ffffff",
+   "topBg": [
+    "#000000"
+   ],
+   "topText": [
+    "#ffffff",
+    "#8c8c8c",
+    "#b3b3b3",
+    "#b67135"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#ffffff",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 0%",
+   "--foreground": "0 0% 100%",
+   "--card": "0 0% 0%",
+   "--card-foreground": "0 0% 100%",
+   "--popover-foreground": "0 0% 100%",
+   "--primary": "28 55% 46%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 0%",
+   "--secondary-foreground": "0 0% 70%",
+   "--muted": "0 0% 0%",
+   "--muted-foreground": "0 0% 55%",
+   "--accent": "28 55% 46%",
+   "--accent-foreground": "0 0% 100%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 18%",
+   "--sidebar-background": "0 0% 0%",
+   "--sidebar-foreground": "0 0% 70%",
+   "--sidebar-primary": "28 55% 46%",
+   "--sidebar-primary-foreground": "0 0% 100%",
+   "--sidebar-accent": "0 0% 0%",
+   "--sidebar-accent-foreground": "0 0% 100%",
+   "--sidebar-border": "0 0% 18%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-Do_UFcB4.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "fade-in",
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [
+    "HEADER.sticky top-0 z-50 bg-black/95 backdrop-b"
+   ],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 6,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 6,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 5,
+   "sample": [
+    {
+     "w": 1024,
+     "h": 768,
+     "ar": 1.33,
+     "alt": "Ceramic pitcher with floral design"
+    },
+    {
+     "w": 852,
+     "h": 540,
+     "ar": 1.58,
+     "alt": "Ceramic pitcher detail"
+    },
+    {
+     "w": 852,
+     "h": 540,
+     "ar": 1.58,
+     "alt": "Ceramic pitcher detail"
+    },
+    {
+     "w": 852,
+     "h": 540,
+     "ar": 1.58,
+     "alt": "Ceramic pitcher detail"
+    },
+    {
+     "w": 800,
+     "h": 600,
+     "ar": 1.33,
+     "alt": "Ceramic pitcher full view"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Soil & Spirit",
+    "Shop",
+    "About",
+    "cart (0)"
+   ],
+   "pos": "sticky",
+   "h": 80,
+   "blur": "blur(4px)"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1400,
+  "headings": [
+   "H1: Hana 壺"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 5219,
+  "hamburger": true
+ }
+}

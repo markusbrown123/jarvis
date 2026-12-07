@@ -1,0 +1,496 @@
+{
+ "slug": "raw-goods-shopify-storefront",
+ "category": "ecommerce",
+ "url": "https://lovable.dev/templates/websites/ecommerce/raw-goods-shopify-storefront",
+ "status": "ok",
+ "preview": "https://raw-goods-shopify-storefront-120b3b8b.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nWebsites\nEcommerce\nShopify Product Catalog\n\nA product catalog template that pairs brutalist typography with a live Shopify storefront, giving your brand an editorial edge with hosted checkout ready in hours.\n\nLO\nLovable\n·\n274 remixes\nUse template\nDesigned for\nBrands launching direct-to-consumer storefronts\nCurating limited-edition drops with editorial presentation\nValidating new product lines before full platform investment\nMakers selling small-batch goods with strong brand identity\nKey highlights\nCollection-based filtering\nShopify hosted checkout\nProduct image carousel\nReal-time search modal\nNewsletter subscriber capture\nFeatured set pricing\nTechnology stack\nUI Components\nshadcn/ui\nBackend\nSupabase\nLibraries\nTanStack\nRecharts\nEmbla Carousel\nSonner\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis product catalog template gives you a fully connected Shopify storefront that looks like a design magazine, and you don't need coding skills or e-commerce experience to make it work.\n\nThe technical parts are already handled. Shopify Storefront API integration, cart management, hosted checkout, newsletter subscriber capture, and real-time product search. All of it done. You can focus on curating your catalog, refining your brand voice, and selling.\n\nWhat's included: a homepage with category tag navigation, a featured product set with computed bundle pricing, a best-seller hero section, collection tiles, value propositions, customer reviews, an FAQ accordion, and a newsletter signup wired to Shopify customer creation. The shop page supports filtering by collection and sorting by price, date, or title. Each p",
+ "httpStatus": 200,
+ "docHeight1440": 4009,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Raw Goods Shopify Storefront",
+  "docHeight": 4009,
+  "sections": [
+   {
+    "tag": "header",
+    "cls": "border-b-2 border-foreground",
+    "top": 0,
+    "h": 332,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "Raw Goods Shopify Storefront",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "12col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "border-b border-foreground/20",
+    "top": 386,
+    "h": 720,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "The Hydrogen Snowboard",
+    "imgs": 12,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "border-b border-foreground/20",
+    "top": 1106,
+    "h": 529,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "The BrutalistLiving Room",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "border-b border-foreground/20",
+    "top": 1635,
+    "h": 630,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "The Hydrogen Snowboard",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "id": "collections",
+    "cls": "border-b-2 border-foreground/70",
+    "top": 2313,
+    "h": 199,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "Collections",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "8col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "border-t-2 border-b-2 border-foreground/70",
+    "top": 2560,
+    "h": 81,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "Handcrafted",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "border-b-2 border-foreground/70",
+    "top": 2736,
+    "h": 232,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "From Customers",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "4col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "id": "faq",
+    "cls": "border-b border-foreground/20",
+    "top": 3016,
+    "h": 299,
+    "bg": null,
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "Questions& Answers",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 6
+   },
+   {
+    "tag": "section",
+    "cls": "bg-foreground text-background border-b border-background/20 overflow-hidden",
+    "top": 3315,
+    "h": 451,
+    "bg": "#0d0d0d",
+    "color": "#f8f6f2",
+    "pos": "static",
+    "heading": "RAW GOODS",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "border-b border-foreground/20 bg-foreground text-background",
+    "top": 3766,
+    "h": 81,
+    "bg": "#0d0d0d",
+    "color": "#f8f6f2",
+    "pos": "static",
+    "heading": "Join the List",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-background border-t border-foreground/20",
+    "top": 3847,
+    "h": 162,
+    "bg": "#f8f6f2",
+    "color": "#0d0d0d",
+    "pos": "static",
+    "heading": "Shop",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "12col"
+    ],
+    "buttons": 1
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Anton",
+    "size": "112px",
+    "weight": "400",
+    "ls": "-3.36px",
+    "tt": "uppercase",
+    "lh": "89.6px"
+   },
+   "h2": {
+    "fam": "Anton",
+    "size": "48px",
+    "weight": "400",
+    "ls": "-1.2px",
+    "tt": "uppercase",
+    "lh": "40.8px"
+   },
+   "h3": {
+    "fam": "Anton",
+    "size": "11px",
+    "weight": "400",
+    "ls": "-0.275px",
+    "tt": "uppercase",
+    "lh": "13.75px"
+   },
+   "body": {
+    "fam": "Anton",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "uppercase",
+    "lh": "24px"
+   },
+   "button": {
+    "fam": "Inter",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "Inter",
+    "size": "12px",
+    "weight": "500",
+    "ls": "0.6px",
+    "tt": "uppercase",
+    "lh": "16px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [],
+  "palette": {
+   "bodyBg": "#f8f6f2",
+   "bodyColor": "#0d0d0d",
+   "topBg": [
+    "#f8f6f2",
+    "#0d0d0d",
+    "#ffdd00"
+   ],
+   "topText": [
+    "#0d0d0d",
+    "#595959",
+    "#ffdd00",
+    "#f8f6f2",
+    "#ef4444"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#0d0d0d",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "45 30% 96%",
+   "--foreground": "0 0% 5%",
+   "--card": "45 30% 96%",
+   "--card-foreground": "0 0% 5%",
+   "--popover-foreground": "0 0% 5%",
+   "--primary": "0 0% 5%",
+   "--primary-foreground": "45 30% 96%",
+   "--secondary": "45 20% 90%",
+   "--secondary-foreground": "0 0% 5%",
+   "--muted": "45 15% 88%",
+   "--muted-foreground": "0 0% 35%",
+   "--accent": "52 100% 50%",
+   "--accent-foreground": "0 0% 5%",
+   "--accent-green": "80 25% 75%",
+   "--accent-orange": "30 90% 60%",
+   "--accent-yellow": "52 100% 50%",
+   "--destructive-foreground": "210 40% 98%",
+   "--border": "0 0% 5%",
+   "--border-thick": "2px",
+   "--border-thin": "1px",
+   "dark:--background": "0 0% 5%",
+   "dark:--foreground": "45 30% 96%",
+   "dark:--card": "0 0% 8%",
+   "dark:--card-foreground": "45 30% 96%",
+   "dark:--popover-foreground": "45 30% 96%",
+   "dark:--primary": "45 30% 96%",
+   "dark:--primary-foreground": "0 0% 5%",
+   "dark:--secondary": "0 0% 15%",
+   "dark:--secondary-foreground": "45 30% 96%",
+   "dark:--muted": "0 0% 20%",
+   "dark:--muted-foreground": "45 15% 70%",
+   "dark:--border": "45 30% 96%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-DHv-znJn.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "marquee",
+    "ping",
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin",
+    "marquee"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [
+    "marquee"
+   ],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [
+    "DIV.animate-marquee flex whitespace-nowrap anim=marquee"
+   ],
+   "cursor": [
+    "ARTICLE.group break-inside-avoid mb-0.5 cursor-p",
+    "ARTICLE.group break-inside-avoid mb-0.5 cursor-p",
+    "ARTICLE.group break-inside-avoid mb-0.5 cursor-p",
+    "ARTICLE.group break-inside-avoid mb-0.5 cursor-p",
+    "ARTICLE.group break-inside-avoid mb-0.5 cursor-p"
+   ],
+   "hiddenReveal": 8,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 16,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 14,
+   "sample": [
+    {
+     "w": 234,
+     "h": 312,
+     "ar": 0.75,
+     "alt": "Person standing next to Hydrogen snowboa"
+    },
+    {
+     "w": 238,
+     "h": 357,
+     "ar": 0.67,
+     "alt": "The Full Stack Snowboard"
+    },
+    {
+     "w": 234,
+     "h": 176,
+     "ar": 1.33,
+     "alt": "The S-Series Snowboard"
+    },
+    {
+     "w": 238,
+     "h": 238,
+     "ar": 1,
+     "alt": "The H2 Snowboard"
+    },
+    {
+     "w": 234,
+     "h": 176,
+     "ar": 1.33,
+     "alt": "The Toggle Snowboard"
+    },
+    {
+     "w": 234,
+     "h": 312,
+     "ar": 0.75,
+     "alt": "The Oxygen Snowboard"
+    },
+    {
+     "w": 238,
+     "h": 238,
+     "ar": 1,
+     "alt": "The Liquid Snowboard"
+    },
+    {
+     "w": 238,
+     "h": 357,
+     "ar": 0.67,
+     "alt": "The Hero Snowboard"
+    },
+    {
+     "w": 234,
+     "h": 176,
+     "ar": 1.33,
+     "alt": "Mr. Huebert Hydroxy Snowboard"
+    },
+    {
+     "w": 238,
+     "h": 317,
+     "ar": 0.75,
+     "alt": "The .dev Snowboard"
+    },
+    {
+     "w": 234,
+     "h": 234,
+     "ar": 1,
+     "alt": "The \"Now in 3D\" Snowboard"
+    },
+    {
+     "w": 238,
+     "h": 179,
+     "ar": 1.33,
+     "alt": "The Hosted Snowboard"
+    },
+    {
+     "w": 832,
+     "h": 520,
+     "ar": 1.6,
+     "alt": "Person standing next to Hydrogen snowboa"
+    },
+    {
+     "w": 839,
+     "h": 629,
+     "ar": 1.33,
+     "alt": "Person standing next to Hydrogen snowboa"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Raw Goods Shopify Storefront",
+    "Home",
+    "Shop",
+    "Collections",
+    "About",
+    "Contact"
+   ],
+   "pos": "static",
+   "h": 332,
+   "blur": "none"
+  },
+  "radius": {
+   "card": "0px"
+  },
+  "maxContainer": null,
+  "headings": [
+   "H1: Raw Goods Shopify Storefront",
+   "H2: The BrutalistLiving Room",
+   "H2: The Hydrogen Snowboard",
+   "H2: Collections",
+   "H2: From Customers",
+   "H2: Questions& Answers",
+   "H2: RAW GOODS",
+   "H2: Join the List"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 4748,
+  "hamburger": false
+ }
+}

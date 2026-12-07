@@ -1,0 +1,387 @@
+{
+ "slug": "ember-electronic-music-artist-one-pager-template",
+ "category": "music",
+ "url": "https://lovable.dev/templates/websites/music/ember-electronic-music-artist-one-pager-template",
+ "status": "ok",
+ "preview": "https://huggy-remix-spark.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nMusic\nElectronic One-Pager\n\nLaunch a cinematic artist website that gets you bookings—no code required. Showcase tour dates, music, and video in one bold page that looks studio-built.\n\nLO\nLovable\n·\n69 remixes\nUse template\nDesigned for\nElectronic music artists & DJs\nBuilding a professional artist page fast\nPromoting tour dates & recordings\nMusic managers setting up client pages\nKey highlights\nBuilt-in audio player\nTour date display\nCinematic video section\nMobile slide-out menu\nDark moody aesthetic\nScroll-reveal animations\nTwo-column social footer\nContact card\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nFramer Motion\nRecharts\nEmbla Carousel\nReact Day Picker\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a cinematic one-page artist website that looks like it was built by a professional studio—and you don't need design skills or coding knowledge to make it work. Everything is structured around what fans and promoters actually look for: tour dates, music, video, and a way to get in touch.\n\nThe technical parts are already handled. Parallax scroll effects, mobile-responsive layouts, a built-in audio player, smooth anchor navigation—all done. You can focus on uploading your tracks, updating your tour schedule, and making sure your online presence matches the energy of your live shows.\n\nThe dark, moody aesthetic with violet accent tones gives you a bold visual identity right out of the box. A sticky header keeps navigation accessible as visitors scroll through each section—hero, tour dates, recordings, about, video, and contact—all on one page t",
+ "httpStatus": 200,
+ "docHeight1440": 3654,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Hot Ashes — Electronic Music Artist",
+  "docHeight": 3654,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "relative w-full overflow-hidden",
+    "top": 0,
+    "h": 720,
+    "bg": null,
+    "color": "#ebe6e0",
+    "pos": "relative",
+    "heading": "Hot Ashes",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "id": "calendar",
+    "cls": "bg-background",
+    "top": 720,
+    "h": 852,
+    "bg": "#141110",
+    "color": "#ebe6e0",
+    "pos": "static",
+    "heading": "2026 On Tour",
+    "imgs": 10,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col",
+     "2col"
+    ],
+    "buttons": 6
+   },
+   {
+    "tag": "section",
+    "id": "about",
+    "cls": "bg-background py-24 px-6",
+    "top": 1572,
+    "h": 672,
+    "bg": "#141110",
+    "color": "#ebe6e0",
+    "pos": "static",
+    "heading": null,
+    "imgs": 2,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 2
+   },
+   {
+    "tag": "section",
+    "id": "videos",
+    "cls": "relative h-[70vh] bg-[#0d0804] flex items-center justify-center overflow-hidden cursor-poi",
+    "top": 2244,
+    "h": 630,
+    "bg": "#0d0804",
+    "color": "#ebe6e0",
+    "pos": "relative",
+    "heading": "HOT ASHES",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "id": "releases",
+    "cls": "py-20 px-6 bg-secondary/30",
+    "top": 2874,
+    "h": 196,
+    "bg": "#24201e",
+    "color": "#ebe6e0",
+    "pos": "static",
+    "heading": "Releases",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "id": "contact",
+    "cls": "py-20 px-6 bg-background",
+    "top": 3070,
+    "h": 440,
+    "bg": "#141110",
+    "color": "#ebe6e0",
+    "pos": "static",
+    "heading": "Contact forBookings",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-[#0a0704] text-primary-foreground py-10 px-6 border-t border-[hsl(22,20%,14%)]",
+    "top": 3510,
+    "h": 144,
+    "bg": "#0a0704",
+    "color": "#141110",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Barlow Condensed",
+    "size": "208px",
+    "weight": "700",
+    "ls": "-5.2px",
+    "tt": "uppercase",
+    "lh": "208px"
+   },
+   "h2": {
+    "fam": "Barlow Condensed",
+    "size": "24px",
+    "weight": "700",
+    "ls": "2.4px",
+    "tt": "uppercase",
+    "lh": "33px"
+   },
+   "h3": {
+    "fam": "Barlow Condensed",
+    "size": "13px",
+    "weight": "700",
+    "ls": "1.3px",
+    "tt": "uppercase",
+    "lh": "16.25px"
+   },
+   "body": {
+    "fam": "Barlow",
+    "size": "12px",
+    "weight": "400",
+    "ls": "1.2px",
+    "tt": "uppercase",
+    "lh": "16px"
+   },
+   "button": {
+    "fam": "Barlow",
+    "size": "12px",
+    "weight": "600",
+    "ls": "1.2px",
+    "tt": "uppercase",
+    "lh": "16px"
+   },
+   "nav": null
+  },
+  "fontLinks": [],
+  "fontFaces": [],
+  "palette": {
+   "bodyBg": "#141110",
+   "bodyColor": "#ebe6e0",
+   "topBg": [
+    "#141110",
+    "#0d0804",
+    "#24201e",
+    "#4f2c17",
+    "#0a0704"
+   ],
+   "topText": [
+    "#9a8b7e",
+    "#ebe6e0",
+    "#ffffff",
+    "#141110"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#ebe6e0",
+    "radius": "9999px"
+   }
+  },
+  "cssVars": {
+   "--background": "22 12% 7%",
+   "--foreground": "30 20% 90%",
+   "--card": "20 10% 10%",
+   "--card-foreground": "30 20% 90%",
+   "--popover-foreground": "30 20% 90%",
+   "--primary": "30 20% 88%",
+   "--primary-foreground": "22 12% 7%",
+   "--secondary": "22 10% 13%",
+   "--secondary-foreground": "30 15% 80%",
+   "--muted": "22 10% 13%",
+   "--muted-foreground": "28 12% 55%",
+   "--accent": "22 80% 48%",
+   "--accent-foreground": "0 0% 100%",
+   "--destructive-foreground": "0 0% 95%",
+   "--border": "22 12% 18%",
+   "--section-dark-foreground": "0 0% 100%",
+   "--sidebar-background": "22 12% 7%",
+   "--sidebar-foreground": "30 15% 80%",
+   "--sidebar-primary": "22 80% 48%",
+   "--sidebar-primary-foreground": "0 0% 100%",
+   "--sidebar-accent": "22 10% 13%",
+   "--sidebar-accent-foreground": "30 15% 80%",
+   "--sidebar-border": "22 12% 18%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-sVg8DDci.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [
+    "BUTTON.font-semibold text-foreground underline ",
+    "BUTTON.flex items-center px-8 bg-foreground tex",
+    "SECTION.relative h-[70vh] bg-[#0d0804] flex item",
+    "A.block bg-[hsl(22,55%,20%)] rounded-xl py"
+   ],
+   "hiddenReveal": 5,
+   "blur": 1,
+   "mixBlend": 2,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 25,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 14,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 720,
+     "ar": 2,
+     "alt": "Luna Waves performing"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "The Spectrum · Afterglow · Metro City"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "The Underground · Harbor District"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "Seven Frequencies · Westside · Metro Cit"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "The Crossing · Metro City"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "Time Off"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "Chromascape"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "YEARMIX"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "Chromascape 159"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "Chromascape 158"
+    },
+    {
+     "w": 80,
+     "h": 80,
+     "ar": 1,
+     "alt": "Live Chromascape Recording"
+    },
+    {
+     "w": 570,
+     "h": 288,
+     "ar": 1.98,
+     "alt": "Hot Ashes live performance"
+    },
+    {
+     "w": 419,
+     "h": 176,
+     "ar": 2.38,
+     "alt": "Hot Ashes"
+    },
+    {
+     "w": 1440,
+     "h": 630,
+     "ar": 2.29,
+     "alt": ""
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": null,
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Hot Ashes",
+   "H2: 2026 On Tour",
+   "H2: Recordings",
+   "H2: HOT ASHES",
+   "H2: Releases",
+   "H2: Contact forBookings"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 4729,
+  "hamburger": false
+ }
+}

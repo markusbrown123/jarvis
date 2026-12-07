@@ -1,0 +1,557 @@
+{
+ "slug": "real-estate-website",
+ "category": "services",
+ "url": "https://lovable.dev/templates/websites/services/real-estate-website",
+ "status": "ok",
+ "preview": "https://real-estate-website-712a771f.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nServices\nReal Estate Website\n\nA real estate website with editorial design, property listings with advanced filters, a visual journal, and a built-in inquiry inbox for agencies and brokerages.\n\nLO\nLovable\n·\n141 remixes\nUse template\nDesigned for\nAgencies listing boutique or luxury homes\nLaunching a brokerage with a polished web presence\nPublishing neighborhood guides to drive traffic\nCapturing buyer and seller inquiries online\nKey highlights\nVideo hero\nFilterable listings page\nJournal with photo blocks\nAdmin inquiry inbox\nRuled editorial layout\nSwipeable photo slider\nTechnology stack\nLibraries\nshadcn/ui\nSupabase\nTanStack\nSonner\nNext Themes\nDeployment\nLovable\nGitHub\nAbout this template\n\nYour real estate website starts with an editorial property presentation. A full-bleed video hero, ruled typography, and a warm paper-toned palette position your agency as a destination. Every listing, journal entry, and inquiry form is wired up and ready for your content.\n\nThe homes finder ships with filters for area, price, bedrooms, property type, and status chips showing live counts. A swipeable photo slider, spec rows, and quote statements give each property its own detail page. The journal supports long-form stories with photo blocks and linked homes. It reduces layout and coding work and gives you more time to source properties and close deals.\n\nPages include a video-led homepage, a filterable listings page, individual property details, a sell page with valuation messaging, a journal with full articles, contact, sign-in, and a protected admin inbox. You also get a text marquee, horizontal card sc",
+ "httpStatus": 200,
+ "docHeight1440": 7463,
+ "parallaxProbe": [
+  {
+   "el": "IMG.absolute inset-0 h-full w-full",
+   "moved": -240,
+   "expected": -300
+  },
+  {
+   "el": "VIDEO.absolute inset-0 h-full w-full",
+   "moved": -240,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "Real Estate Website",
+  "docHeight": 7463,
+  "sections": [
+   {
+    "tag": "header",
+    "cls": "sticky top-0 z-[100] bg-background text-foreground [font-family:var(--font-body)]",
+    "top": 0,
+    "h": 142,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "sticky",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "3col",
+     "6col"
+    ],
+    "buttons": 3
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground",
+    "top": 142,
+    "h": 1635,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "Good houses, sold with care",
+    "imgs": 2,
+    "vids": 1,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 2
+   },
+   {
+    "tag": "section",
+    "id": "feature-r3",
+    "cls": "bg-background text-foreground scroll-mt-[var(--site-header-height)] pt-[14px]",
+    "top": 1062,
+    "h": 715,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "A glass house above Stone Ridge",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground pt-[56px] lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 1777,
+    "h": 603,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "New to Lintel",
+    "imgs": 4,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 4
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground pt-[56px] lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 2380,
+    "h": 1178,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "How we sell",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground pt-[56px] lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 3558,
+    "h": 767,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "Rare houses, from $1.5 million",
+    "imgs": 4,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "4col"
+    ],
+    "buttons": 4
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground pt-[56px] lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 4325,
+    "h": 424,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "What is your home worth?",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "12col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground pt-[56px] lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 4749,
+    "h": 603,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "Recently sold",
+    "imgs": 4,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 4
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground pt-[56px] lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 5352,
+    "h": 729,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "From the journal",
+    "imgs": 2,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background pt-[56px] text-foreground lg:pt-[64px] min-[1440px]:pt-[96px]",
+    "top": 6081,
+    "h": 689,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": "Come and see it for yourself",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "2col",
+     "2col"
+    ],
+    "buttons": 2
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground",
+    "top": 6770,
+    "h": 450,
+    "bg": "#f0eee6",
+    "color": "#1f3a2e",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-primary px-[var(--ruled-inset)] py-8 text-primary-foreground",
+    "top": 7220,
+    "h": 243,
+    "bg": "#2e6b4e",
+    "color": "#f0eee6",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "7col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Instrument Serif",
+    "size": "96.0064px",
+    "weight": "400",
+    "ls": "-0.960064px",
+    "tt": "none",
+    "lh": "96.0064px"
+   },
+   "h2": {
+    "fam": "Instrument Serif",
+    "size": "56.0032px",
+    "weight": "400",
+    "ls": "-0.560032px",
+    "tt": "none",
+    "lh": "58.8034px"
+   },
+   "h3": {
+    "fam": "Instrument Serif",
+    "size": "24.0006px",
+    "weight": "400",
+    "ls": "-0.240006px",
+    "tt": "none",
+    "lh": "26.4007px"
+   },
+   "body": {
+    "fam": "Courier Prime",
+    "size": "12.8032px",
+    "weight": "400",
+    "ls": "1.02426px",
+    "tt": "uppercase",
+    "lh": "17.2843px"
+   },
+   "button": {
+    "fam": "Instrument Sans",
+    "size": "14px",
+    "weight": "500",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "nav": {
+    "fam": "Courier Prime",
+    "size": "12.8032px",
+    "weight": "400",
+    "ls": "1.02426px",
+    "tt": "uppercase",
+    "lh": "17.2843px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500&family=Courier+Prime&display=block"
+  ],
+  "fontFaces": [
+   "Courier Prime",
+   "Instrument Sans",
+   "Instrument Serif"
+  ],
+  "palette": {
+   "bodyBg": "#f0eee6",
+   "bodyColor": "#1f3a2e",
+   "topBg": [
+    "#f0eee6",
+    "#2e6b4e"
+   ],
+   "topText": [
+    "#1f3a2e",
+    "#f0eee6",
+    "#2e6b4e",
+    "#4a5e54"
+   ],
+   "button": {
+    "bg": "#2e6b4e",
+    "fg": "#f0eee6",
+    "radius": "9999px"
+   }
+  },
+  "cssVars": {
+   "--color-background": "oklch(.955 .005 100)",
+   "--color-foreground": "oklch(.225 .01 90)",
+   "--color-card": "oklch(.97 .003 100)",
+   "--color-card-foreground": "oklch(.225 .01 90)",
+   "--color-popover-foreground": "oklch(.225 .01 90)",
+   "--color-primary": "oklch(.225 .01 90)",
+   "--color-primary-foreground": "oklch(.97 .003 100)",
+   "--color-secondary": "oklch(.93 .003 100)",
+   "--color-secondary-foreground": "oklch(.225 .01 90)",
+   "--color-muted": "oklch(.93 .003 100)",
+   "--color-muted-foreground": "oklch(.556 0 0)",
+   "--color-accent": "oklch(.93 .003 100)",
+   "--color-accent-foreground": "oklch(.225 .01 90)",
+   "--color-destructive-foreground": "oklch(.97 0 0)",
+   "--color-border": "oklch(.225 .01 90 / 20%)",
+   "--color-sidebar-foreground": "oklch(.225 .01 90)",
+   "--color-sidebar-primary": "oklch(.225 .01 90)",
+   "--color-sidebar-primary-foreground": "oklch(.97 .003 100)",
+   "--color-sidebar-accent": "oklch(.93 .003 100)",
+   "--color-sidebar-accent-foreground": "oklch(.225 .01 90)",
+   "--color-sidebar-border": "oklch(.225 .01 90 / 20%)",
+   "dark:--color-background": "oklch(.145 0 0)",
+   "dark:--color-foreground": "oklch(.985 0 0)",
+   "dark:--color-card": "oklch(.205 0 0)",
+   "dark:--color-card-foreground": "oklch(.985 0 0)",
+   "dark:--color-popover-foreground": "oklch(.985 0 0)",
+   "dark:--color-primary": "oklch(.985 0 0)",
+   "dark:--color-primary-foreground": "oklch(.205 .029 264.7)",
+   "dark:--color-secondary": "oklch(.269 0 0)",
+   "dark:--color-secondary-foreground": "oklch(.985 0 0)",
+   "dark:--color-muted": "oklch(.269 0 0)",
+   "dark:--color-muted-foreground": "oklch(.708 0 0)",
+   "dark:--color-accent": "oklch(.269 0 0)",
+   "dark:--color-accent-foreground": "oklch(.985 0 0)",
+   "dark:--color-destructive-foreground": "oklch(.985 0 0)",
+   "dark:--color-border": "oklch(.269 0 0)",
+   "dark:--color-sidebar-foreground": "oklch(.708 0 0)",
+   "dark:--color-sidebar-primary": "oklch(.985 0 0)",
+   "dark:--color-sidebar-primary-foreground": "oklch(.175 0 0)",
+   "dark:--color-sidebar-accent": "oklch(.269 0 0)",
+   "dark:--color-sidebar-accent-foreground": "oklch(.985 0 0)",
+   "dark:--color-sidebar-border": "oklch(.269 0 0)",
+   "--ink": "#0A1217",
+   "--paper": "#FFFFFF"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "lovable-customization.js",
+    "index-COUwRm7x.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "text-marquee-drift",
+    "ruled-measure-draw",
+    "ruled-measure-fade",
+    "video-hero-settle",
+    "menu-wipe-in",
+    "menu-wipe-out",
+    "menu-rise",
+    "menu-fade",
+    "pulse",
+    "spin",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": true,
+   "scrollSnap": true,
+   "runningAnims": [
+    "text-marquee-drift",
+    "text-marquee-drift"
+   ],
+   "sticky": [
+    "HEADER.sticky top-0 z-[100] bg-background text-",
+    "DIV.flex max-w-[36rem] flex-col items-start ",
+    "DIV.flex max-w-[36rem] flex-col items-start "
+   ],
+   "fixed": [],
+   "marquee": [
+    "DIV.marquee-strip relative bg-primary text-p anim=none",
+    "DIV.text-marquee-track flex w-max text-meta  anim=text-marquee-drift",
+    "DIV.marquee-strip relative text-primary anim=none",
+    "DIV.text-marquee-track flex w-max type-headi anim=text-marquee-drift"
+   ],
+   "cursor": [
+    "SELECT.peer block min-h-11 w-full rounded-none "
+   ],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 1,
+   "svgs": 28,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 18,
+   "sample": [
+    {
+     "w": 1440,
+     "h": 840,
+     "ar": 1.71,
+     "alt": ""
+    },
+    {
+     "w": 839,
+     "h": 558,
+     "ar": 1.5,
+     "alt": "Dried grasses in a glass vase."
+    },
+    {
+     "w": 328,
+     "h": 219,
+     "ar": 1.5,
+     "alt": "Exterior of contemporary residential hou"
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "A timber house in snow."
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "Sleek black modern house with large wind"
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "A contemporary wooden house with large g"
+    },
+    {
+     "w": 839,
+     "h": 1049,
+     "ar": 0.8,
+     "alt": "A family together in a kitchen, one pare"
+    },
+    {
+     "w": 328,
+     "h": 219,
+     "ar": 1.5,
+     "alt": "A modern house with a swimming pool and "
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "Contemporary house exterior featuring a "
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "Exterior design of modern cottage house "
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "A contemporary wooden house with large g"
+    },
+    {
+     "w": 328,
+     "h": 219,
+     "ar": 1.5,
+     "alt": "Exterior of small cottage house with gre"
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "Exterior of contemporary residential hou"
+    },
+    {
+     "w": 327,
+     "h": 218,
+     "ar": 1.5,
+     "alt": "Elegant modern house exterior with lush "
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Lintel",
+    "Book a viewingBook a viewing",
+    "Buy",
+    "Landmark",
+    "Sold",
+    "Sell",
+    "Journal",
+    "Contact"
+   ],
+   "pos": "sticky",
+   "h": 142,
+   "blur": "none"
+  },
+  "radius": {
+   "card": "0px"
+  },
+  "maxContainer": 1392,
+  "headings": [
+   "H1: Good houses, sold with care",
+   "H2: A glass house above Stone Ridge",
+   "H2: New to Lintel",
+   "H2: How we sell",
+   "H2: Rare houses, from $1.5 million",
+   "H2: What is your home worth?",
+   "H2: Recently sold",
+   "H2: From the journal",
+   "H2: Come and see it for yourself"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 7088,
+  "hamburger": true
+ }
+}

@@ -1,0 +1,388 @@
+{
+ "slug": "tribune-editorial-newspaper-magazine-theme-template",
+ "category": "editorial",
+ "url": "https://lovable.dev/templates/websites/editorial/tribune-editorial-newspaper-magazine-theme-template",
+ "status": "ok",
+ "preview": "https://dear-dream-forge.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nEditorial\nMulti-Topic News Site\n\nLaunch a professional multi-category publication without a development team. Get the authority and structure of an established news outlet, live in hours.\n\nLO\nLovable\n·\n85 remixes\nUse template\nDesigned for\nIndependent journalists launching digital publications\nAgencies delivering editorial sites on tight timelines\nBuilding a multi-category news or magazine site\nUpgrading from basic blogs to full editorial platforms\nKey highlights\nEditorial typography\nColor-coded categories\nImage galleries\nNewsletter signup\nPaginated article feeds\nSearch overlay\nResponsive grid system\nMulti-author bylines\n15+ page types\nDark mode support\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nRecharts\nEmbla Carousel\nSonner\nVaul\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a full-scale editorial newspaper and magazine website that looks like it belongs to an established publication—and you don't need a design team or development budget to make it work. Ten content categories, 15+ page types, and a typography system built around Playfair Display and Lora give your site the weight and credibility readers expect from serious journalism.\n\nThe technical parts are already handled. Mobile-responsive 12-column layouts, paginated article feeds, image galleries with slider navigation, newsletter signup forms, a contact page, and a search overlay—all done. You can focus on publishing stories, building your editorial voice, and growing your readership.\n\nWhether you're covering politics, technology, food, fashion, or any combination of ten buil",
+ "httpStatus": 200,
+ "docHeight1440": 3136,
+ "parallaxProbe": [
+  {
+   "el": "IMG.w-full h-full object-cover gro",
+   "moved": -300,
+   "expected": -300
+  }
+ ],
+ "data": {
+  "title": "The Tribune - Breaking News & Analysis",
+  "docHeight": 3136,
+  "sections": [
+   {
+    "tag": "header",
+    "cls": "w-full",
+    "top": 0,
+    "h": 189,
+    "bg": null,
+    "color": "#000000",
+    "pos": "static",
+    "heading": "Tribune",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 2
+   },
+   {
+    "tag": "div",
+    "cls": "max-w-7xl mx-auto px-4 pb-8",
+    "top": 237,
+    "h": 648,
+    "bg": null,
+    "color": "#000000",
+    "pos": "static",
+    "heading": "Liverpool Tops Hoffenheim in First Leg of Champions Playoff",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 2
+   },
+   {
+    "tag": "div",
+    "cls": "max-w-7xl mx-auto px-4 py-6",
+    "top": 885,
+    "h": 452,
+    "bg": null,
+    "color": "#000000",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "max-w-7xl mx-auto px-4 pt-8 pb-4",
+    "top": 1337,
+    "h": 1027,
+    "bg": null,
+    "color": "#000000",
+    "pos": "static",
+    "heading": "Featured News",
+    "imgs": 4,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "div",
+    "cls": "max-w-7xl mx-auto px-4 pt-4 pb-8",
+    "top": 2364,
+    "h": 89,
+    "bg": null,
+    "color": "#000000",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "border-t border-b border-border py-10 px-4 text-center",
+    "top": 2453,
+    "h": 172,
+    "bg": null,
+    "color": "#000000",
+    "pos": "static",
+    "heading": "Sign up for the Spotlight Newsletter:",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 1
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-background border-t border-border",
+    "top": 2625,
+    "h": 512,
+    "bg": "#ffffff",
+    "color": "#000000",
+    "pos": "static",
+    "heading": "Tribune",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "5col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Playfair Display",
+    "size": "48px",
+    "weight": "900",
+    "ls": "7.2px",
+    "tt": "uppercase",
+    "lh": "48px"
+   },
+   "h2": {
+    "fam": "Playfair Display",
+    "size": "36px",
+    "weight": "700",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "40px"
+   },
+   "h3": {
+    "fam": "Playfair Display",
+    "size": "24px",
+    "weight": "900",
+    "ls": "1.2px",
+    "tt": "uppercase",
+    "lh": "24px"
+   },
+   "body": {
+    "fam": "Source Sans 3",
+    "size": "12px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "19.5px"
+   },
+   "button": {
+    "fam": "Source Sans 3",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "24px"
+   },
+   "nav": {
+    "fam": "Source Sans 3",
+    "size": "12px",
+    "weight": "500",
+    "ls": "1.2px",
+    "tt": "uppercase",
+    "lh": "16px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700&display=swap"
+  ],
+  "fontFaces": [
+   "Inter",
+   "Merriweather",
+   "Lora",
+   "Playfair Display",
+   "Source Sans 3"
+  ],
+  "palette": {
+   "bodyBg": "#ffffff",
+   "bodyColor": "#000000",
+   "topBg": [
+    "#ffffff"
+   ],
+   "topText": [
+    "#737373",
+    "#000000",
+    "#ffffff"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#000000",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--background": "0 0% 100%",
+   "--foreground": "0 0% 0%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 0%",
+   "--popover-foreground": "0 0% 0%",
+   "--primary": "0 100% 60%",
+   "--primary-foreground": "0 0% 100%",
+   "--secondary": "0 0% 96%",
+   "--secondary-foreground": "0 0% 0%",
+   "--muted": "0 0% 96%",
+   "--muted-foreground": "0 0% 45%",
+   "--accent": "0 0% 96%",
+   "--accent-foreground": "0 0% 0%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "0 0% 90%",
+   "--link": "0 0% 0%",
+   "--link-hover": "0 0% 25%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "0 0% 0%",
+   "--sidebar-primary": "0 100% 60%",
+   "--sidebar-primary-foreground": "0 0% 100%",
+   "--sidebar-accent": "0 0% 96%",
+   "--sidebar-accent-foreground": "0 0% 0%",
+   "--sidebar-border": "0 0% 90%",
+   "dark:--background": "0 0% 0%",
+   "dark:--foreground": "0 0% 100%",
+   "dark:--card": "0 0% 5%",
+   "dark:--card-foreground": "0 0% 100%",
+   "dark:--popover-foreground": "0 0% 100%",
+   "dark:--primary": "0 100% 60%",
+   "dark:--primary-foreground": "0 0% 100%",
+   "dark:--secondary": "0 0% 15%",
+   "dark:--secondary-foreground": "0 0% 100%",
+   "dark:--muted": "0 0% 15%",
+   "dark:--muted-foreground": "0 0% 65%",
+   "dark:--accent": "0 0% 15%",
+   "dark:--accent-foreground": "0 0% 100%",
+   "dark:--destructive-foreground": "0 0% 100%",
+   "dark:--border": "0 0% 20%",
+   "dark:--link": "0 0% 100%",
+   "dark:--link-hover": "0 0% 65%",
+   "dark:--sidebar-background": "0 0% 5%",
+   "dark:--sidebar-foreground": "0 0% 100%",
+   "dark:--sidebar-primary": "0 100% 60%",
+   "dark:--sidebar-primary-foreground": "0 0% 100%",
+   "dark:--sidebar-accent": "0 0% 15%",
+   "dark:--sidebar-accent-foreground": "0 0% 100%",
+   "dark:--sidebar-border": "0 0% 20%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-JjqbRu93.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 6,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 6,
+   "sample": [
+    {
+     "w": 821,
+     "h": 616,
+     "ar": 1.33,
+     "alt": "Liverpool Tops Hoffenheim in First Leg o"
+    },
+    {
+     "w": 718,
+     "h": 404,
+     "ar": 1.78,
+     "alt": "Liverpool Tops Hoffenheim in First Leg o"
+    },
+    {
+     "w": 395,
+     "h": 296,
+     "ar": 1.33,
+     "alt": "Sex Education Based on Abstinence? There"
+    },
+    {
+     "w": 395,
+     "h": 296,
+     "ar": 1.33,
+     "alt": "The Best College Football Team You've Pr"
+    },
+    {
+     "w": 395,
+     "h": 296,
+     "ar": 1.33,
+     "alt": "The Most Fascinating Show? The Met Tryin"
+    },
+    {
+     "w": 395,
+     "h": 296,
+     "ar": 1.33,
+     "alt": "The Ultimate Guide to New York's Favorit"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Home",
+    "Politics",
+    "The Opinion Pages",
+    "Contacts",
+    "TheTribune",
+    "Home",
+    "Politics",
+    "Technology",
+    "Sports",
+    "Fashion"
+   ],
+   "pos": "static",
+   "h": 189,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1280,
+  "headings": [
+   "H1: Tribune",
+   "H2: Liverpool Tops Hoffenheim in First Leg of Champions Playoff",
+   "H2: Daily Feed",
+   "H2: Featured News",
+   "H2: Sign up for the Spotlight Newsletter:"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 5493,
+  "hamburger": true
+ }
+}

@@ -1,0 +1,453 @@
+{
+ "slug": "maison-artisan-home-lifestyle-store-template",
+ "category": "ecommerce",
+ "url": "https://lovable.dev/templates/websites/ecommerce/maison-artisan-home-lifestyle-store-template",
+ "status": "ok",
+ "preview": "https://scandi-haven-shop.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nWebsites\nEcommerce\nHomeware store website template\n\nLaunch your artisan home goods store with editorial-grade design that justifies premium pricing. Complete shopping experience with cart, wishlist, and checkout—no developer needed.\n\nLO\nLovable\n·\n14K remixes\nUse template\nDesigned for\nHome goods makers launching a first online store\nBoutique owners moving from marketplaces to standalone\nShowcasing curated collections alongside design work\nAgency teams building e-commerce sites on tight timelines\nKey highlights\nPersistent cart and wishlist\nDual-image product cards\nCollection filtering\nMobile-first layouts\nAsymmetric collection grids\nCheckout flow\nScandinavian color palette\nCurated typography pairing\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nFramer Motion\nRecharts\nEmbla Carousel\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a home and lifestyle e-commerce store that looks editorial and high-end, and you don't need design skills or developer help to make it work. The warm Scandinavian aesthetic—terracotta accents, cream backgrounds, serif typography—sets a tone that makes artisan products feel worth their price.\n\nThe technical parts are already handled. A complete shopping flow from browsing to checkout, persistent cart and wishlist, mobile-responsive layouts, collection filtering via URL parameters, and product sorting with five options—all built in. You can focus on curating your products and building a brand people remember.\n\nEvery detail is designed to make your store feel premium—not like a DIY project. The sharp editorial aesthetic, smooth scrolling",
+ "httpStatus": 200,
+ "docHeight1440": 7223,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Lovable App",
+  "docHeight": 7223,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "relative h-[100svh] -mt-16 md:-mt-20 overflow-hidden",
+    "top": 1,
+    "h": 900,
+    "bg": null,
+    "color": "#2a2622",
+    "pos": "relative",
+    "heading": "Objects ofQuiet Beauty",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "py-20 md:py-28",
+    "top": 901,
+    "h": 1024,
+    "bg": null,
+    "color": "#2a2622",
+    "pos": "static",
+    "heading": "Lighting",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "header",
+    "cls": "sticky top-0 z-50 transition-all duration-500 bg-background/95 backdrop-blur-md border-b b",
+    "top": 1174,
+    "h": 81,
+    "bg": "#faf8f5",
+    "color": "#2a2622",
+    "pos": "sticky",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 3
+   },
+   {
+    "tag": "section",
+    "cls": "py-20 md:py-28 bg-linen",
+    "top": 1925,
+    "h": 878,
+    "bg": "#f2eee9",
+    "color": "#2a2622",
+    "pos": "static",
+    "heading": "Latest Products",
+    "imgs": 8,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 4
+   },
+   {
+    "tag": "section",
+    "cls": "py-24 md:py-32",
+    "top": 2803,
+    "h": 2505,
+    "bg": null,
+    "color": "#2a2622",
+    "pos": "static",
+    "heading": "Collections",
+    "imgs": 6,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "py-24 md:py-32 bg-linen",
+    "top": 5307,
+    "h": 641,
+    "bg": "#f2eee9",
+    "color": "#2a2622",
+    "pos": "static",
+    "heading": "We believe in the beauty of slow living—in objects made with care, mat",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "py-20 md:py-28",
+    "top": 5948,
+    "h": 615,
+    "bg": null,
+    "color": "#2a2622",
+    "pos": "static",
+    "heading": "@maisonhome",
+    "imgs": 6,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "6col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-foreground text-background",
+    "top": 6563,
+    "h": 660,
+    "bg": "#2a2622",
+    "color": "#faf8f5",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 1
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Cormorant Garamond",
+    "size": "128px",
+    "weight": "500",
+    "ls": "-3.2px",
+    "tt": "none",
+    "lh": "128px"
+   },
+   "h2": {
+    "fam": "Cormorant Garamond",
+    "size": "60px",
+    "weight": "500",
+    "ls": "-1.5px",
+    "tt": "none",
+    "lh": "60px"
+   },
+   "h3": {
+    "fam": "Cormorant Garamond",
+    "size": "20px",
+    "weight": "500",
+    "ls": "-0.5px",
+    "tt": "none",
+    "lh": "27.5px"
+   },
+   "body": {
+    "fam": "Inter",
+    "size": "11px",
+    "weight": "600",
+    "ls": "3.3px",
+    "tt": "uppercase",
+    "lh": "16.5px"
+   },
+   "button": {
+    "fam": "Inter",
+    "size": "12px",
+    "weight": "500",
+    "ls": "1.8px",
+    "tt": "uppercase",
+    "lh": "16px"
+   },
+   "nav": {
+    "fam": "Cormorant Garamond",
+    "size": "30px",
+    "weight": "400",
+    "ls": "-0.75px",
+    "tt": "none",
+    "lh": "36px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [
+   "Cormorant Garamond",
+   "Inter"
+  ],
+  "palette": {
+   "bodyBg": "#faf8f5",
+   "bodyColor": "#2a2622",
+   "topBg": [
+    "#e8e6e3",
+    "#f2eee9",
+    "#2a2622",
+    "#faf8f5"
+   ],
+   "topText": [
+    "#faf8f5",
+    "#ffffff",
+    "#2a2622",
+    "#7c736a",
+    "#a65e3f"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#7c736a",
+    "radius": "2px"
+   }
+  },
+  "cssVars": {
+   "--background": "40 33% 97%",
+   "--foreground": "30 10% 15%",
+   "--card": "40 30% 95%",
+   "--card-foreground": "30 10% 15%",
+   "--popover-foreground": "30 10% 15%",
+   "--primary": "18 45% 45%",
+   "--primary-foreground": "40 33% 97%",
+   "--secondary": "30 15% 85%",
+   "--secondary-foreground": "30 10% 20%",
+   "--muted": "30 10% 90%",
+   "--muted-foreground": "30 8% 45%",
+   "--accent": "35 40% 92%",
+   "--accent-foreground": "30 10% 20%",
+   "--destructive-foreground": "40 33% 97%",
+   "--border": "30 15% 88%",
+   "--warm-cream": "40 33% 97%",
+   "--sidebar-background": "40 30% 95%",
+   "--sidebar-foreground": "30 10% 25%",
+   "--sidebar-primary": "18 45% 45%",
+   "--sidebar-primary-foreground": "40 33% 97%",
+   "--sidebar-accent": "35 40% 92%",
+   "--sidebar-accent-foreground": "30 10% 20%",
+   "--sidebar-border": "30 15% 88%",
+   "dark:--background": "30 10% 10%",
+   "dark:--foreground": "40 20% 90%",
+   "dark:--card": "30 10% 12%",
+   "dark:--card-foreground": "40 20% 90%",
+   "dark:--popover-foreground": "40 20% 90%",
+   "dark:--primary": "18 50% 55%",
+   "dark:--primary-foreground": "30 10% 10%",
+   "dark:--secondary": "30 10% 20%",
+   "dark:--secondary-foreground": "40 20% 90%",
+   "dark:--muted": "30 10% 18%",
+   "dark:--muted-foreground": "30 10% 60%",
+   "dark:--accent": "30 15% 18%",
+   "dark:--accent-foreground": "40 20% 90%",
+   "dark:--destructive-foreground": "40 20% 90%",
+   "dark:--border": "30 10% 20%",
+   "dark:--warm-cream": "30 10% 10%",
+   "dark:--sidebar-background": "30 10% 12%",
+   "dark:--sidebar-foreground": "40 20% 90%",
+   "dark:--sidebar-primary": "18 50% 55%",
+   "dark:--sidebar-primary-foreground": "30 10% 10%",
+   "dark:--sidebar-accent": "30 15% 18%",
+   "dark:--sidebar-accent-foreground": "40 20% 90%",
+   "dark:--sidebar-border": "30 10% 20%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index-DismshlW.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "stagger-fade-in",
+    "ken-burns",
+    "marquee",
+    "slow-reveal",
+    "float",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [
+    "ken-burns"
+   ],
+   "sticky": [
+    "HEADER.sticky top-0 z-50 transition-all duratio"
+   ],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32"
+   ],
+   "marquee": [],
+   "cursor": [
+    "A.relative aspect-square overflow-hidden g",
+    "A.relative aspect-square overflow-hidden g",
+    "A.relative aspect-square overflow-hidden g",
+    "A.relative aspect-square overflow-hidden g",
+    "A.relative aspect-square overflow-hidden g"
+   ],
+   "hiddenReveal": 23,
+   "blur": 9,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 28,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 22,
+   "sample": [
+    {
+     "w": 1535,
+     "h": 1152,
+     "ar": 1.33,
+     "alt": "Curated home lifestyle"
+    },
+    {
+     "w": 640,
+     "h": 800,
+     "ar": 0.8,
+     "alt": "Lighting"
+    },
+    {
+     "w": 306,
+     "h": 383,
+     "ar": 0.8,
+     "alt": "Arc Pendant Light"
+    },
+    {
+     "w": 321,
+     "h": 402,
+     "ar": 0.8,
+     "alt": "Arc Pendant Light - alternate view"
+    },
+    {
+     "w": 306,
+     "h": 383,
+     "ar": 0.8,
+     "alt": "Orb Table Lamp"
+    },
+    {
+     "w": 321,
+     "h": 402,
+     "ar": 0.8,
+     "alt": "Orb Table Lamp - alternate view"
+    },
+    {
+     "w": 306,
+     "h": 383,
+     "ar": 0.8,
+     "alt": "Large Sculptural Vessel"
+    },
+    {
+     "w": 321,
+     "h": 402,
+     "ar": 0.8,
+     "alt": "Large Sculptural Vessel - alternate view"
+    },
+    {
+     "w": 306,
+     "h": 383,
+     "ar": 0.8,
+     "alt": "Everyday Serving Bowl"
+    },
+    {
+     "w": 321,
+     "h": 402,
+     "ar": 0.8,
+     "alt": "Everyday Serving Bowl - alternate view"
+    },
+    {
+     "w": 774,
+     "h": 435,
+     "ar": 1.78,
+     "alt": "Lighting"
+    },
+    {
+     "w": 546,
+     "h": 728,
+     "ar": 0.75,
+     "alt": "Ceramics"
+    },
+    {
+     "w": 432,
+     "h": 576,
+     "ar": 0.75,
+     "alt": "Furniture"
+    },
+    {
+     "w": 432,
+     "h": 576,
+     "ar": 0.75,
+     "alt": "Textiles"
+    }
+   ],
+   "bgImageEls": 2
+  },
+  "nav": {
+   "links": [
+    "Maison",
+    "Collections",
+    "Shop All",
+    "About"
+   ],
+   "pos": "sticky",
+   "h": 81,
+   "blur": "blur(12px)"
+  },
+  "radius": {
+   "card": "0px"
+  },
+  "maxContainer": 1024,
+  "headings": [
+   "H1: Objects ofQuiet Beauty",
+   "H2: Lighting",
+   "H2: Latest Products",
+   "H2: Collections",
+   "H2: We believe in the beauty of slow living—in objects made with care, mat",
+   "H2: @maisonhome"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 9573,
+  "hamburger": false
+ }
+}

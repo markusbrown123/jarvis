@@ -1,0 +1,406 @@
+{
+ "slug": "real-estate-agent-site",
+ "category": "services",
+ "url": "https://lovable.dev/templates/websites/services/real-estate-agent-site",
+ "status": "ok",
+ "preview": "https://real-estate-agent-site-7683b2ed.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nServices\nReal Estate Agent Site\n\nA real estate agent website with property listings grouped by area, a filterable blog, scroll animations, and an admin inbox for client inquiries.\n\nLO\nLovable\n·\n258 remixes\nUse template\nDesigned for\nIndependent agents building an online presence\nShowcasing listings with photos and details\nManaging viewing inquiries from one inbox\nPublishing market insights to attract sellers\nKey highlights\nVideo hero\nProperty listings by area\nFilterable blog\nAdmin message inbox\nScroll reveal animations\nWarm editorial typography\nTechnology stack\nLibraries\nshadcn/ui\nSupabase\nTanStack\nDrizzle\nSonner\nVitest\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis is a real estate agent website built for independent agents who want to present their brand, their listings, and their local knowledge in one place. You get a video homepage, property listings grouped by neighborhood, a filterable blog, an about page, a contact form, and a private admin inbox where inquiries land the moment a visitor submits one.\n\nThe homepage video hero, animated scroll sections, area-grouped listing pages, and editorial blog layout are already built. Fonts, colors, and spacing are set in a single style file you can swap in minutes. That frees your time for the work that wins new listings, like writing property descriptions, photographing homes, and getting in front of sellers.\n\nYour site ships with 13 sample listings across three neighborhoods, six blog posts in three categories, an about page with a parallax video section, and a contact page with a labeled inquiry form. The admin inbox sorts mess",
+ "httpStatus": 200,
+ "docHeight1440": 5112,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Real Estate Agent Site",
+  "docHeight": 5112,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "relative h-svh min-h-screen overflow-hidden bg-black text-white",
+    "top": 0,
+    "h": 900,
+    "bg": "#000000",
+    "color": "#ffffff",
+    "pos": "relative",
+    "heading": "Mara Lindqvist, estate agent in Harbourside",
+    "imgs": 1,
+    "vids": 1,
+    "canv": 0,
+    "grids": [
+     "1col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background py-10 text-foreground lg:py-[3.75rem]",
+    "top": 900,
+    "h": 1027,
+    "bg": "#faf8f4",
+    "color": "#161614",
+    "pos": "static",
+    "heading": null,
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground",
+    "top": 1927,
+    "h": 518,
+    "bg": "#faf8f4",
+    "color": "#161614",
+    "pos": "static",
+    "heading": "Twelve years selling homes on the harbour side of town — every one vis",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground",
+    "top": 2445,
+    "h": 909,
+    "bg": "#faf8f4",
+    "color": "#161614",
+    "pos": "static",
+    "heading": "Homes for sale",
+    "imgs": 6,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "3col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "bg-background text-foreground",
+    "top": 3353,
+    "h": 1027,
+    "bg": "#e9dfd1",
+    "color": "#161614",
+    "pos": "static",
+    "heading": "Selling our first flat: Priya and Tom",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 0
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-background px-[var(--grid-margin)] pb-[30px] pt-[120px] text-foreground",
+    "top": 4380,
+    "h": 732,
+    "bg": "#faf8f4",
+    "color": "#161614",
+    "pos": "static",
+    "heading": null,
+    "imgs": 3,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "12col",
+     "12col"
+    ],
+    "buttons": 1
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Fraunces",
+    "size": "100px",
+    "weight": "300",
+    "ls": "-2px",
+    "tt": "none",
+    "lh": "95px"
+   },
+   "h2": {
+    "fam": "Fraunces",
+    "size": "66.4px",
+    "weight": "300",
+    "ls": "-1.328px",
+    "tt": "none",
+    "lh": "63.08px"
+   },
+   "h3": {
+    "fam": "Fraunces",
+    "size": "64.72px",
+    "weight": "300",
+    "ls": "-1.2944px",
+    "tt": "none",
+    "lh": "61.484px"
+   },
+   "body": {
+    "fam": "DM Sans",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "22.4px"
+   },
+   "button": {
+    "fam": "DM Sans",
+    "size": "14px",
+    "weight": "500",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "nav": {
+    "fam": "DM Sans",
+    "size": "16px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "22.4px"
+   }
+  },
+  "fontLinks": [
+   "https://fonts.googleapis.com/",
+   "https://fonts.gstatic.com/",
+   "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&display=swap",
+   "https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;1,300&family=DM+Sans:wght@400;500&display=swap"
+  ],
+  "fontFaces": [
+   "Fraunces",
+   "Inter",
+   "DM Sans"
+  ],
+  "palette": {
+   "bodyBg": "#faf8f4",
+   "bodyColor": "#161614",
+   "topBg": [
+    "#faf8f4",
+    "#000000",
+    "#e9dfd1",
+    "#efebe3"
+   ],
+   "topText": [
+    "#161614",
+    "#ffffff",
+    "color(srgb 0.0862745 0.0862745 0.0784314 / 0.62)"
+   ],
+   "button": {
+    "bg": null,
+    "fg": "#ffffff",
+    "radius": "0px"
+   }
+  },
+  "cssVars": {
+   "--color-background": "oklch(.955 .005 100)",
+   "--color-foreground": "oklch(.225 .01 90)",
+   "--color-card": "oklch(.97 .003 100)",
+   "--color-card-foreground": "oklch(.225 .01 90)",
+   "--color-popover-foreground": "oklch(.225 .01 90)",
+   "--color-primary": "oklch(.225 .01 90)",
+   "--color-primary-foreground": "oklch(.97 .003 100)",
+   "--color-secondary": "oklch(.93 .003 100)",
+   "--color-secondary-foreground": "oklch(.225 .01 90)",
+   "--color-muted": "oklch(.93 .003 100)",
+   "--color-muted-foreground": "oklch(.556 0 0)",
+   "--color-accent": "oklch(.93 .003 100)",
+   "--color-accent-foreground": "oklch(.225 .01 90)",
+   "--color-destructive-foreground": "oklch(.97 0 0)",
+   "--color-border": "oklch(.225 .01 90 / 20%)",
+   "--color-sidebar-foreground": "oklch(.225 .01 90)",
+   "--color-sidebar-primary": "oklch(.225 .01 90)",
+   "--color-sidebar-primary-foreground": "oklch(.97 .003 100)",
+   "--color-sidebar-accent": "oklch(.93 .003 100)",
+   "--color-sidebar-accent-foreground": "oklch(.225 .01 90)",
+   "--color-sidebar-border": "oklch(.225 .01 90 / 20%)",
+   "dark:--color-background": "oklch(.145 0 0)",
+   "dark:--color-foreground": "oklch(.985 0 0)",
+   "dark:--color-card": "oklch(.205 0 0)",
+   "dark:--color-card-foreground": "oklch(.985 0 0)",
+   "dark:--color-popover-foreground": "oklch(.985 0 0)",
+   "dark:--color-primary": "oklch(.985 0 0)",
+   "dark:--color-primary-foreground": "oklch(.205 .029 264.7)",
+   "dark:--color-secondary": "oklch(.269 0 0)",
+   "dark:--color-secondary-foreground": "oklch(.985 0 0)",
+   "dark:--color-muted": "oklch(.269 0 0)",
+   "dark:--color-muted-foreground": "oklch(.708 0 0)",
+   "dark:--color-accent": "oklch(.269 0 0)",
+   "dark:--color-accent-foreground": "oklch(.985 0 0)",
+   "dark:--color-destructive-foreground": "oklch(.985 0 0)",
+   "dark:--color-border": "oklch(.269 0 0)",
+   "dark:--color-sidebar-foreground": "oklch(.708 0 0)",
+   "dark:--color-sidebar-primary": "oklch(.985 0 0)",
+   "dark:--color-sidebar-primary-foreground": "oklch(.175 0 0)",
+   "dark:--color-sidebar-accent": "oklch(.269 0 0)",
+   "dark:--color-sidebar-accent-foreground": "oklch(.985 0 0)",
+   "dark:--color-sidebar-border": "oklch(.269 0 0)"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "lovable-customization.js",
+    "index-BNVy7Axl.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "video-hero-settle",
+    "pulse",
+    "spin",
+    "enter",
+    "exit",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [
+    "w-[calc(var(--col)*5_-_var(--g",
+    "w-[calc(var(--col)*5_-_var(--g",
+    "absolute inset-0 transition-op",
+    "absolute inset-0 transition-op",
+    "video-hero-settle"
+   ],
+   "sticky": [],
+   "fixed": [
+    "HEADER.fixed inset-x-0 top-0 z-[100] flex h-[va 1440x56"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 4,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 1,
+   "svgs": 4,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 12,
+   "sample": [
+    {
+     "w": 1555,
+     "h": 1361,
+     "ar": 1.14,
+     "alt": ""
+    },
+    {
+     "w": 680,
+     "h": 907,
+     "ar": 0.75,
+     "alt": "Keys being handed over across a table"
+    },
+    {
+     "w": 447,
+     "h": 596,
+     "ar": 0.75,
+     "alt": "A white terraced townhouse with black ra"
+    },
+    {
+     "w": 447,
+     "h": 596,
+     "ar": 0.75,
+     "alt": "A bright living room with a grey sofa an"
+    },
+    {
+     "w": 447,
+     "h": 596,
+     "ar": 0.75,
+     "alt": "A brick cottage behind a wooden fence"
+    },
+    {
+     "w": 447,
+     "h": 596,
+     "ar": 0.75,
+     "alt": "A white kitchen with marble splashback a"
+    },
+    {
+     "w": 447,
+     "h": 596,
+     "ar": 0.75,
+     "alt": "A townhouse with a pale blue door and tw"
+    },
+    {
+     "w": 447,
+     "h": 596,
+     "ar": 0.75,
+     "alt": "A sunny bedroom with a blue throw and a "
+    },
+    {
+     "w": 680,
+     "h": 907,
+     "ar": 0.75,
+     "alt": "A couple carrying moving boxes in their "
+    },
+    {
+     "w": 330,
+     "h": 440,
+     "ar": 0.75,
+     "alt": "An agent standing by a for-sale sign"
+    },
+    {
+     "w": 330,
+     "h": 440,
+     "ar": 0.75,
+     "alt": "An agent in a suit on a quiet street"
+    },
+    {
+     "w": 330,
+     "h": 440,
+     "ar": 0.75,
+     "alt": "White apartment buildings in the sun"
+    }
+   ],
+   "bgImageEls": 0
+  },
+  "nav": {
+   "links": [
+    "Homes",
+    "About",
+    "Blog",
+    "Mara Lindqvist",
+    "Contact",
+    "Menu"
+   ],
+   "pos": "fixed",
+   "h": 56,
+   "blur": "none"
+  },
+  "radius": {
+   "card": null
+  },
+  "maxContainer": 1263,
+  "headings": [
+   "H1: Mara Lindqvist, estate agent in Harbourside",
+   "H2: Twelve years selling homes on the harbour side of town — every one vis",
+   "H2: Homes for sale",
+   "H2: Selling our first flat: Priya and Tom"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 6275,
+  "hamburger": false
+ }
+}

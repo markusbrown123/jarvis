@@ -1,0 +1,399 @@
+{
+ "slug": "pet-sitter-booking-platform-template",
+ "category": "services",
+ "url": "https://lovable.dev/templates/websites/services/pet-sitter-booking-platform-template",
+ "status": "ok",
+ "preview": "https://pawpalace-hub.lovable.app/",
+ "pageText": "Skip to main content\nWe use cookies to enhance your development experience and keep your data secure. Privacy Policy · Cookie Policy\nManage preferences\nOK\nBack to templates\nTemplates\nWebsites\nServices\nPet Sitter Site\n\nLaunch your pet sitting business with a complete booking platform that builds trust with pet parents. Showcase your home, reviews, and availability—no coding needed.\n\nLO\nLovable\n·\n151 remixes\nUse template\nDesigned for\nPet sitters & dog walkers building online presence\nLaunching a pet sitting side business\nShowcasing in-home boarding services\nAgencies building sites for pet care clients\nKey highlights\nBooking wizard\nAvailability calendar\nFilterable reviews\nHome photo gallery\nClient dashboard\nSearchable FAQ\nPet compatibility checklist\nService cards with pricing\nTechnology stack\nLibraries\nReact\nTypeScript\nTailwind CSS\nshadcn/ui\nSupabase\nRecharts\nFramer Motion\nEmbla Carousel\nReact Resizable Panels\nDeployment\nLovable\nGitHub\nAbout this template\n\nThis template gives you a complete pet sitting booking platform that looks professional and you don't need design skills or coding knowledge to make it work. It's built for independent pet sitters and small pet care businesses who want to stop losing clients to competitors with slicker websites.\n\nThe technical parts are already handled. Mobile-friendly layouts, a multi-step booking flow, an availability calendar, and a searchable FAQ—all done. You can focus on showcasing your home, building trust with pet parents, and filling your schedule.\n\nFrom a filterable reviews page to a daily routine timeline that shows clients exactly what their pet's day looks like, every section is designed around what pet owners actually want to know before they hand over their dog or cat.\n\nBest Use Cases\nIn-Home Pet Boarding Services\n\nPresent",
+ "httpStatus": 200,
+ "docHeight1440": 5094,
+ "parallaxProbe": [],
+ "data": {
+  "title": "Lovable App",
+  "docHeight": 5094,
+  "sections": [
+   {
+    "tag": "section",
+    "cls": "relative min-h-[85vh] overflow-hidden flex items-center justify-center",
+    "top": 0,
+    "h": 765,
+    "bg": null,
+    "color": "#2e2e2e",
+    "pos": "relative",
+    "heading": "Your Pet's HomeAway From Home",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "section-padding relative overflow-hidden",
+    "top": 765,
+    "h": 384,
+    "bg": null,
+    "color": "#2e2e2e",
+    "pos": "relative",
+    "heading": "Hi, I'm Emma! 👋",
+    "imgs": 1,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "py-8 bg-primary-muted",
+    "top": 1149,
+    "h": 100,
+    "bg": "#e9f7f5",
+    "color": "#2e2e2e",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 0
+   },
+   {
+    "tag": "section",
+    "cls": "section-padding",
+    "top": 1349,
+    "h": 848,
+    "bg": null,
+    "color": "#2e2e2e",
+    "pos": "static",
+    "heading": "Services & Care",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "2col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "section-padding bg-secondary-soft relative overflow-hidden",
+    "top": 2297,
+    "h": 644,
+    "bg": "#fcf0ed",
+    "color": "#2e2e2e",
+    "pos": "relative",
+    "heading": "Where Your Pet Stays",
+    "imgs": 3,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "3col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "section-padding",
+    "top": 3041,
+    "h": 660,
+    "bg": null,
+    "color": "#2e2e2e",
+    "pos": "static",
+    "heading": "Here's what pet parents say...",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "3col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "section-padding bg-muted",
+    "top": 3801,
+    "h": 492,
+    "bg": "#f4f2f1",
+    "color": "#2e2e2e",
+    "pos": "static",
+    "heading": "Availability",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "7col"
+    ],
+    "buttons": 1
+   },
+   {
+    "tag": "section",
+    "cls": "section-padding relative overflow-hidden",
+    "top": 4293,
+    "h": 416,
+    "bg": null,
+    "color": "#2e2e2e",
+    "pos": "relative",
+    "heading": "Ready to Book?",
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [],
+    "buttons": 1
+   },
+   {
+    "tag": "footer",
+    "cls": "bg-foreground text-white",
+    "top": 4709,
+    "h": 385,
+    "bg": "#2e2e2e",
+    "color": "#ffffff",
+    "pos": "static",
+    "heading": null,
+    "imgs": 0,
+    "vids": 0,
+    "canv": 0,
+    "grids": [
+     "4col"
+    ],
+    "buttons": 0
+   }
+  ],
+  "fonts": {
+   "h1": {
+    "fam": "Caveat",
+    "size": "96px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "96px"
+   },
+   "h2": {
+    "fam": "Playfair Display",
+    "size": "36px",
+    "weight": "700",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "40px"
+   },
+   "h3": {
+    "fam": "Playfair Display",
+    "size": "20px",
+    "weight": "700",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "28px"
+   },
+   "body": {
+    "fam": "DM Sans",
+    "size": "20px",
+    "weight": "400",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "28px"
+   },
+   "button": {
+    "fam": "DM Sans",
+    "size": "14px",
+    "weight": "600",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   },
+   "nav": {
+    "fam": "DM Sans",
+    "size": "14px",
+    "weight": "500",
+    "ls": "normal",
+    "tt": "none",
+    "lh": "20px"
+   }
+  },
+  "fontLinks": [],
+  "fontFaces": [
+   "Caveat",
+   "DM Sans",
+   "Playfair Display"
+  ],
+  "palette": {
+   "bodyBg": "#fefcfb",
+   "bodyColor": "#2e2e2e",
+   "topBg": [
+    "#fcf0ed",
+    "#f4f2f1",
+    "#2e2e2e",
+    "#ffffff",
+    "#e9f7f5"
+   ],
+   "topText": [
+    "#ffffff",
+    "#6b6b6b",
+    "#2e2e2e",
+    "#83c3bd",
+    "#a5c5a5"
+   ],
+   "button": {
+    "bg": "#83c3bd",
+    "fg": "#ffffff",
+    "radius": "10px"
+   }
+  },
+  "cssVars": {
+   "--background": "30 50% 99%",
+   "--foreground": "0 0% 18%",
+   "--card": "0 0% 100%",
+   "--card-foreground": "0 0% 18%",
+   "--popover-foreground": "0 0% 18%",
+   "--primary": "174 35% 64%",
+   "--primary-foreground": "0 0% 10%",
+   "--primary-soft": "175 71% 87%",
+   "--primary-muted": "174 45% 94%",
+   "--secondary": "15 79% 84%",
+   "--secondary-foreground": "0 0% 10%",
+   "--secondary-soft": "12 75% 96%",
+   "--muted": "30 11% 95%",
+   "--muted-foreground": "0 0% 42%",
+   "--accent": "174 35% 64%",
+   "--accent-foreground": "0 0% 100%",
+   "--accent-coral": "7 66% 73%",
+   "--accent-sage": "120 22% 71%",
+   "--accent-cream": "33 100% 97%",
+   "--destructive-foreground": "0 0% 100%",
+   "--border": "30 15% 89%",
+   "--success-foreground": "0 0% 100%",
+   "--warning-foreground": "0 0% 18%",
+   "--blob-cream": "33 60% 95%",
+   "--cyan-accent": "175 71% 87%",
+   "--cyan-accent-foreground": "0 0% 18%",
+   "--sidebar-background": "0 0% 98%",
+   "--sidebar-foreground": "240 5.3% 26.1%",
+   "--sidebar-primary": "240 5.9% 10%",
+   "--sidebar-primary-foreground": "0 0% 98%",
+   "--sidebar-accent": "240 4.8% 95.9%",
+   "--sidebar-accent-foreground": "240 5.9% 10%",
+   "--sidebar-border": "220 13% 91%"
+  },
+  "motion": {
+   "libs": {
+    "lenis": false,
+    "gsap": false,
+    "scrollTrigger": false,
+    "aos": false,
+    "framer": false
+   },
+   "scripts": [
+    "index--UMp5IV_.js",
+    "events.1851fa895e86309c.js"
+   ],
+   "htmlClass": "",
+   "keyframes": [
+    "pulse",
+    "enter",
+    "exit",
+    "float-slow",
+    "sparkle",
+    "pulse-soft",
+    "wiggle",
+    "accordion-up",
+    "accordion-down",
+    "swipe-out-left",
+    "swipe-out-right",
+    "swipe-out-up",
+    "swipe-out-down",
+    "sonner-fade-in",
+    "sonner-fade-out",
+    "sonner-spin"
+   ],
+   "cssScrollTimeline": false,
+   "scrollSnap": true,
+   "runningAnims": [
+    "float-slow",
+    "sparkle",
+    "sparkle",
+    "sparkle"
+   ],
+   "sticky": [],
+   "fixed": [
+    "OL.fixed top-0 z-[100] flex max-h-screen w- 420x32",
+    "HEADER.fixed top-0 left-0 right-0 z-50 transiti 1440x60"
+   ],
+   "marquee": [],
+   "cursor": [],
+   "hiddenReveal": 0,
+   "blur": 0,
+   "mixBlend": 0,
+   "clipPath": 0,
+   "gradientText": 0,
+   "canvases": 0,
+   "videos": 0,
+   "svgs": 56,
+   "iframes": 0,
+   "three": false
+  },
+  "images": {
+   "count": 4,
+   "sample": [
+    {
+     "w": 160,
+     "h": 160,
+     "ar": 1,
+     "alt": "Emma Richardson - Professional Pet Sitte"
+    },
+    {
+     "w": 288,
+     "h": 224,
+     "ar": 1.29,
+     "alt": "Spacious living room"
+    },
+    {
+     "w": 288,
+     "h": 224,
+     "ar": 1.29,
+     "alt": "Dedicated pet bedroom"
+    },
+    {
+     "w": 288,
+     "h": 224,
+     "ar": 1.29,
+     "alt": "Fenced backyard"
+    }
+   ],
+   "bgImageEls": 1
+  },
+  "nav": {
+   "links": [
+    "PawStay",
+    "Home",
+    "About",
+    "Services",
+    "My Home",
+    "Reviews",
+    "Calendar",
+    "FAQ",
+    "Contact",
+    "Contact"
+   ],
+   "pos": "fixed",
+   "h": 60,
+   "blur": "none"
+  },
+  "radius": {
+   "card": "9999px"
+  },
+  "maxContainer": 1400,
+  "headings": [
+   "H1: Your Pet's HomeAway From Home",
+   "H2: Hi, I'm Emma! 👋",
+   "H2: Services & Care",
+   "H2: Where Your Pet Stays",
+   "H2: Here's what pet parents say...",
+   "H2: Availability",
+   "H2: Ready to Book?"
+  ],
+  "loginWall": false
+ },
+ "mobile": {
+  "scrollW": 390,
+  "docH": 6440,
+  "hamburger": false
+ }
+}
