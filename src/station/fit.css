@@ -323,6 +323,28 @@
 .st-talk.dragging .tc-grip-se::after {
   border-color: rgba(94, 176, 255, 0.7);
 }
+@media (pointer: coarse) {
+  .tc-grip-e {
+    width: 22px;
+  }
+  .tc-grip-e::after {
+    right: 6px;
+  }
+  .tc-grip-s {
+    height: 22px;
+  }
+  .tc-grip-s::after {
+    bottom: 6px;
+  }
+  .tc-grip-se {
+    width: 36px;
+    height: 36px;
+  }
+  .tc-grip-se::after {
+    right: 8px;
+    bottom: 8px;
+  }
+}
 @media (max-width: 760px) {
   .tc-grip {
     display: none;

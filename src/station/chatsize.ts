@@ -34,6 +34,13 @@ function rightKeepOut(): number {
   return r && r.width > 0 && r.height > 0 && r.left > MIN_W + 48 ? window.innerWidth - r.left + 24 : 24
 }
 
+/** Tallest the chat may be at this width: clear of the bottom dock when it reaches over it. */
+function maxHeight(top: number, width: number, left: number): number {
+  const d = document.querySelector<HTMLElement>('.station .st-dock')?.getBoundingClientRect()
+  const clear = d && d.width > 0 && d.height > 0 && left + width > d.left - 12 ? d.top - 12 : window.innerHeight - 16
+  return Math.max(MIN_H, clear - top)
+}
+
 /**
  * The chat's size: dragged by its right edge, bottom edge or corner (a double
  * click on a grip puts it back), remembered in this browser, and shrunk to a
@@ -82,15 +89,15 @@ export function useChatSize(ref: RefObject<HTMLElement | null>, busy: boolean, p
       const sx = e.clientX
       const sy = e.clientY
       const maxW = Math.max(MIN_W, window.innerWidth - box.left - rightKeepOut())
-      const maxH = Math.max(MIN_H, window.innerHeight - box.top - 16)
       let next = size
       held.current.drag = true
       setDragging(true)
       const move = (ev: PointerEvent) => {
-        next = {
-          w: edge !== 's' ? Math.round(Math.min(maxW, Math.max(MIN_W, box.width + ev.clientX - sx))) : size.w ?? Math.round(box.width),
-          h: edge !== 'e' ? Math.round(Math.min(maxH, Math.max(MIN_H, box.height + ev.clientY - sy))) : size.h ?? Math.round(box.height),
-        }
+        const clamp = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)))
+        const w = edge !== 's' ? clamp(box.width + ev.clientX - sx, MIN_W, maxW) : size.w
+        const cap = maxHeight(box.top, w ?? box.width, box.left)
+        const h = edge !== 'e' ? clamp(box.height + ev.clientY - sy, MIN_H, cap) : size.h === undefined ? undefined : Math.min(size.h, cap)
+        next = { w, h }
         setSize(next)
       }
       const up = () => {
