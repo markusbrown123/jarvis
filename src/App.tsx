@@ -1259,6 +1259,14 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
 
+    // Option is Markus's Wispr Flow key: pressed anywhere (typing boxes too),
+    // it only quiets his voice, like Stop talking. The key is never consumed,
+    // so Wispr Flow still gets it; the turn, jobs, memory and log are untouched.
+    const onOption = (e: KeyboardEvent) => {
+      if (e.key === 'Alt' && !e.repeat) stopTalking()
+    }
+    window.addEventListener('keydown', onOption, true)
+
     // Hold to talk: letting go of Space is the end of the thought.
     const onKeyUp = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
@@ -1271,6 +1279,7 @@ export default function App() {
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onOption, true)
       window.removeEventListener('keyup', onKeyUp)
       clearIdle()
       if (voicePoll.current) clearInterval(voicePoll.current)
