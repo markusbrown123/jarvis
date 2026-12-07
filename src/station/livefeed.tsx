@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { elapsed } from '../hub/format'
 import { FOCUS_LABEL, STATE_WORD, type FeedRow } from './feed'
 import { openRow, useFeed } from './usefeed'
@@ -37,22 +38,25 @@ export function FeedList({ rows }: { rows: FeedRow[] }) {
   )
 }
 
-/** Talk mode's strip above the composer: one line each, the first few. */
-export function FeedStrip() {
-  const rows = useFeed()
-  const shown = rows.slice(0, 3)
+/** Talk mode's badge, on the right of the screen outside the chat: the live count of what is running, a click opens the list. Quiet (no heartbeat) rows and anything finished are left out; with nothing running it isn't shown. */
+export function FeedBadge() {
+  const rows = useFeed().filter((r) => r.state !== 'quiet')
+  const [open, setOpen] = useState(false)
+  if (!rows.length) return null
+  const needs = rows.some((r) => r.state === 'needs')
   return (
-    <div className="feed-strip" aria-label="Running now">
-      {shown.length ? (
-        <>
-          {shown.map((r) => (
+    <aside className={`feed-badge${open ? ' open' : ''}${needs ? ' s-needs' : ''}`} aria-label="Running now">
+      <button type="button" className="feed-badge-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <i className="feed-dot" />
+        {rows.length} running <span aria-hidden>{open ? '▾' : '▸'}</span>
+      </button>
+      {open && (
+        <div className="feed-badge-list">
+          {rows.map((r) => (
             <Row key={r.id} row={r} compact />
           ))}
-          {rows.length > shown.length && <span className="feed-more">+{rows.length - shown.length} more</span>}
-        </>
-      ) : (
-        <span className="feed-none">Nothing running</span>
+        </div>
       )}
-    </div>
+    </aside>
   )
 }

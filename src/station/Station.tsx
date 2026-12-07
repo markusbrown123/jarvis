@@ -17,7 +17,7 @@ import { Composer, Markdown, NeedsMessages } from './talkchat'
 import { LabelLayer } from './labels'
 import { useStreamsLive } from '../hub/streams'
 import { IntroOverlay } from './intro'
-import { FeedList, FeedStrip } from './livefeed'
+import { FeedBadge, FeedList } from './livefeed'
 import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
 import './station.css'
@@ -424,7 +424,6 @@ function TalkPanel() {
               {needsOpen && <NeedsMessages />}
             </div>
           )}
-          <FeedStrip />
           <Composer onSend={(t) => c.sendText(t)} offline={phase === 'offline'} />
         </>
       )}
@@ -500,7 +499,10 @@ export function Station() {
         </>
       )}
       {mode === 'talk' && (
-        <TalkPanel />
+        <>
+          <TalkPanel />
+          <FeedBadge />
+        </>
       )}
       {(mode === 'command' || mode === 'talk') && <Mission />}
       {mode === 'cinematic' && <CineStrip />}

@@ -112,6 +112,8 @@ with a line to type to him. **Walk** (`F`) gets you up: first person,
 `W A S D` and the mouse, `E` to sit back down at the console or open the
 zone you're facing.
 
+What is running (jobs and Claude Code sessions on the current focus) is a small "N running" badge on the right of the screen, outside the conversation; click it for the list. Quiet and finished ones are left out, and with nothing running it isn't there.
+
 To rebuild the console's model and textures, see `tools/blender/console.py`.
 
 Click anything (or a panel row) to focus it; hover for a tooltip. Camera
