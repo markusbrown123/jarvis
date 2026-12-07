@@ -818,12 +818,13 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   const seen = useGarageSeen()
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
+  const url = entry.file || (isGlb(entry.model) ? entry.model : '')
   return (
-    <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={isGlb(entry.model) ? entry.scale : 1}>
-      {isGlb(entry.model) && detail > 0 && seen ? (
+    <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={url ? entry.scale : 1}>
+      {url && detail > 0 && seen ? (
         <FileGuard fallback={placeholder}>
           <Suspense fallback={placeholder}>
-            <GlbCar url={entry.model} probe={probe} finish={entry.finish} />
+            <GlbCar url={url} probe={probe} finish={entry.finish} />
           </Suspense>
         </FileGuard>
       ) : (

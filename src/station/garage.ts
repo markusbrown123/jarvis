@@ -13,7 +13,8 @@ import { GARAGE, hallToWorld } from './layout'
 
 export type Finish = 'gloss' | 'satin' | 'matte'
 /** `finish` is the paint (gloss with clear coat, satin, or matte), `rim` the wheels' colour ('' is bright silver). */
-export type CarEntry = { model: string; colour: string; pos: [number, number]; rotation: number; label: string; scale: number; lift: number; finish: Finish; rim: string }
+/** `file`: a .glb drawn in place of a built-in `model` once it loads (the built-in stays its stand-in, footprint and kind). */
+export type CarEntry = { model: string; file: string; colour: string; pos: [number, number]; rotation: number; label: string; scale: number; lift: number; finish: Finish; rim: string }
 export type CaseEntry = { colour: string; label: string }
 export type GarageData = { motto: string; cars: CarEntry[]; cases: CaseEntry[] }
 
@@ -60,6 +61,7 @@ export function parseGarage(raw: unknown): GarageData {
     const model = str(c.model, 'coupe')
     return {
       model: isGlb(model) || (BUILT_IN as readonly string[]).includes(model) ? model : 'coupe',
+      file: typeof c.file === 'string' && isGlb(c.file.trim()) ? c.file.trim() : '',
       colour: str(c.colour ?? c.color, '#1a1c22'),
       pos: [clamp(num(p[0], 0), -GARAGE.half + 1.4, GARAGE.half - 1.4), clamp(num(p[1], 6), 1.6, GARAGE.depth - 1.6)],
       rotation: num(c.rotation, 0),
