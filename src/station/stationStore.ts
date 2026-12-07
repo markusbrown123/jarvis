@@ -9,10 +9,10 @@ import type { StationModel } from './model'
  * Esc (or Back) powers it off and pulls back to the chair. By mount: mon_0..3.
  */
 export const SCREENS: { name: string; page: Page; what: string }[] = [
-  { name: 'Business', page: 'automaton', what: 'Automaton: sites, leads, pipeline' },
-  { name: 'Work', page: 'jobs', what: 'every job, running and done' },
-  { name: 'Zones', page: 'overview', what: 'the overview of everything' },
-  { name: 'Systems', page: 'terminal', what: "the live terminal of what he's doing" },
+  { name: 'Business', page: 'automaton', what: 'Automaton: inquiries, proposals, client sites, leads' },
+  { name: 'Work', page: 'jobs', what: 'every job, running and to review' },
+  { name: 'Needs you', page: 'needs', what: 'everything waiting on you, one step at a time' },
+  { name: 'Projects', page: 'projects', what: 'each project, its brief and milestones' },
 ]
 
 /**
@@ -46,15 +46,17 @@ type StationStore = {
   /** The pointer is over the desk (Command / Cinematic): a click sits you down at it. */
   deskHover: boolean
   /** A monitor you've gone into: flying in, in use (its page on screen), or flying back out. */
-  screen: { mon: number; phase: 'in' | 'on' | 'out'; at: number } | null
+  screen: { mon: number; phase: 'in' | 'on' | 'out'; at: number; page?: Page } | null
   screenHover: number | null
   /** What each of the four monitors shows; they re-assign as jobs start and finish. */
   screenSlots: ScreenSlot[]
   setScreenSlots: (slots: ScreenSlot[]) => void
   /** Job ids held on a monitor by a click (by mount); null = free to re-assign. */
   pins: (string | null)[]
-  togglePin: (mon: number) => void
-  enterScreen: (mon: number) => void
+  /** Pins the job the monitor shows, or `id` when given; or lets the pin go. */
+  togglePin: (mon: number, id?: string) => void
+  /** Go into a monitor; `page` opens that page there instead of the monitor's own. */
+  enterScreen: (mon: number, page?: Page) => void
   /** The camera has reached the monitor (camera.tsx): the page comes up. */
   screenArrived: () => void
   leaveScreen: () => void
@@ -182,25 +184,25 @@ export const useStation = create<StationStore>((set, get) => ({
   screenSlots: [],
   setScreenSlots: (screenSlots) => set({ screenSlots }),
   pins: [null, null, null, null],
-  togglePin: (mon) => {
+  togglePin: (mon, id) => {
     const { pins, screenSlots } = get()
-    const job = screenSlots[mon]?.job
+    const job = id ? { id } : screenSlots[mon]?.job
     if (!job && !pins[mon]) return
     set({ pins: pins.map((p, i) => (i !== mon ? p : p ? null : job!.id)) })
   },
-  enterScreen: (mon) => {
+  enterScreen: (mon, page) => {
     const st = get()
     if (st.screen || !SCREENS[mon] || st.intro !== 'done') return
     // On foot: stop walking (which lets the mouse go); the flight starts from where you stood.
     if (st.mode === 'walk') st.setMode('talk')
     document.body.style.cursor = ''
-    set({ screen: { mon, phase: 'in', at: performance.now() }, screenHover: null, deskHover: false, selected: null })
+    set({ screen: { mon, phase: 'in', at: performance.now(), page }, screenHover: null, deskHover: false, selected: null })
   },
   screenArrived: () => {
     const sc = get().screen
     if (sc?.phase !== 'in') return
     set({ screen: { ...sc, phase: 'on', at: performance.now() } })
-    useHub.getState().setPrefs({ view: (get().screenSlots[sc.mon] ?? SCREENS[sc.mon]).page, immersive: false })
+    useHub.getState().setPrefs({ view: sc.page ?? (get().screenSlots[sc.mon] ?? SCREENS[sc.mon]).page, immersive: false })
   },
   leaveScreen: () => {
     const sc = get().screen
