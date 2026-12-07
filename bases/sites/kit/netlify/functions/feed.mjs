@@ -8,11 +8,12 @@
 import { store } from '../../lib/store.mjs'
 import { resolveSite } from '../../lib/clients.mjs'
 import { featuresOf } from '../../lib/sites.mjs'
+import { followupRoute } from '../../lib/drafts.mjs'
 import { adminOk as authorised, json } from '../../lib/http.mjs'
 
 // Which store an event's record lives in: a lead, a booking, or a client (agreed, paid, intake).
 const recordOf = (e) =>
-  e.type === 'lead' ? store('leads').get(e.ref, { type: 'json' }) : e.type.startsWith('booking') ? store('bookings').get(e.ref, { type: 'json' }) : store('clients').get(`c/${e.ref}`, { type: 'json' })
+  e.type === 'lead' ? store('leads').get(e.ref, { type: 'json' }) : e.type === 'draft_undelivered' ? store('drafts').get(`t/${e.ref}`, { type: 'json' }) : e.type.startsWith('booking') ? store('bookings').get(e.ref, { type: 'json' }) : store('clients').get(`c/${e.ref}`, { type: 'json' })
 
 export default async (req) => {
   if (req.method !== 'GET') return json(405, { error: 'GET only' })
@@ -31,7 +32,7 @@ export default async (req) => {
   const infoOf = async (id) => {
     if (!infos.has(id)) {
       const s = await resolveSite(id).catch(() => null)
-      infos.set(id, s ? { name: s.name, client: Boolean(s.client), features: featuresOf(s), reminder: s.reminder ?? null } : null)
+      infos.set(id, s ? { name: s.name, client: Boolean(s.client), features: featuresOf(s), route: followupRoute(s), reminder: s.reminder ?? null } : null)
     }
     return infos.get(id)
   }

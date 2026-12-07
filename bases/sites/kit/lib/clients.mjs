@@ -65,6 +65,7 @@ export async function clientSite(id) {
     thanks: c.thanks ?? "Thanks, we've got your details and will call you back soon.",
     contact: c.contact ?? {},
     notifyEmail: c.notifyEmail ?? null,
+    followupTo: c.followupTo === 'markus' ? 'markus' : 'owner',
     client: true,
     features: cleanFeatures(c.features),
   }

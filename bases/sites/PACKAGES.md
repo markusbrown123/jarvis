@@ -76,11 +76,38 @@ support; follow-up a step above that. I have not put numbers on it: there is no 
 - The assistant, booking webhook, lead capture, reminder drafting and agreement are built and tested in `kit/`; the
   Cal.com test booking passed live (2026-12-06). The kit itself is **not yet deployed** on Netlify.
 - `kit/lib/agreement.mjs` has three plans: `launch` (site), `assist` (assistant and booking) and `premium` (those plus follow-up). `PACKAGE_PLAN` in `sitegen/kitconfig.mjs` maps each package to its plan and `ship.mjs` writes it into `admin.json`; the price is per client record.
-- **Where follow-up drafts go** is not decided. Today JARVIS drafts onto Markus's Needs list for him to approve. That is right
-  for his own site but does not scale to many trades clients, and Markus has said too many steps land on him. The agreement
-  says the owner sends the follow-up. Options: (a) drafts emailed to the client owner, who sends them (needs the Resend key already listed in `kit/README.md`; the agreement's wording); (b) Markus's Needs list as now, fine for a handful of clients; (c) a small approve-and-send page for the owner. My lean is (a). Nothing is built either way.
+- **Where follow-up drafts go: decided and built (2026-12-07), see the next section.**
 - The closer, manager and public page in `automaton-` still show the old $299/$499/$799 plus monthly; that is the
   "one price ladder" milestone, in another repo, through a worktree branch.
+
+## Where follow-up drafts go (decided 2026-12-07, built, not deployed)
+
+**Decision: each client's drafts go to the client's own owner, by email, on an approve page. Markus's Needs list is the fallback, not the default.** Of the three options:
+
+| Option | Verdict |
+|---|---|
+| Emailed to the owner, who approves and sends | **Default.** It scales with no step for Markus per lead (he has said too many steps land on him); the owner is the right sender, so the reply is in their voice from their address; the kit never writes to a customer, so nothing is sent in anyone's name. |
+| Markus's Needs list | **Fallback**, per client (`followupTo: 'markus'`) or automatic when the owner cannot be emailed yet (no `notifyEmail`, or no Resend key). Fine for a handful of hand-held clients; one P1 item per lead would not survive twenty. His own sites (automaton, walkthroughs) stay on it. |
+| A separate approve-and-send page | **Built as the landing place for the email's link**, not a login system: `/d/<token>`, no account, no password. The 32-character token is the key (the same pattern as the agreement page `/c/<token>`), and the page is private, kept out of search. |
+
+How it runs, for a client whose package has follow-up:
+
+1. A visitor leaves details, or books through the client's Cal.com. The kit writes a reply from the business's own written facts (their booking link if they have one, otherwise a question; never a price, a time or a promise that the site has not said) and keeps it under a private link.
+2. One email to the owner (not the visitor): who it is, what they wrote, and **Review and send**. It is blind-copied to `KIT_COPY_TO` (Markus's business Gmail) if set, so he sees everything without being in the loop.
+3. The page shows the reply, editable, with **Open in my email**, **Text it instead** (when there is a phone) and **Call them**, built from whatever they edited, and **Copy message**. Nothing has been sent until the owner sends it from their own email or phone; then **I sent it** (or **Don't send this**) records it and keeps their final wording. Opening the page changes nothing, so mail scanners that preview links do no harm.
+4. A confirmation is drafted when a call is booked (and again, for the new time, when it is moved; none when cancelled), and the reminder is drafted at 09:00 the day before (an hourly scheduled function, `netlify/functions/followup-sweep.mjs`), each once. A page opened after the call was cancelled or moved says so.
+5. If the owner's email does not go through, the hourly pass retries (three tries in all); then it goes on Markus's Needs list as a P1 with the reply and the customer's number, so no enquiry is lost.
+
+JARVIS reads each site's route from the feed and drafts only for `markus`-route sites; for owner-route sites it only logs that the reply went to the owner (`kit/bridge-patch/followup-route.patch`, applied to `bridge/hub/sitekit.mjs` in the working tree and tested).
+
+**What it costs:** Resend's free plan is 3,000 emails a month and 100 a day, $0 (resend.com/pricing, checked 2026-12-07); the paid Pro plan is $20 a month for 50,000. One email per enquiry plus one per booking confirmation and one per reminder is about three per booked lead, so the free plan covers dozens of clients. No model call is involved: the wording is a template, so a draft costs nothing.
+
+**What is not decided or built:**
+- The client-facing Telegram Markus asked for (Dec 6) is a second channel for the same drafts and needs a bot token only he can make; the email route does not depend on it.
+- The email is sent from a domain Markus verifies in Resend (e.g. `leads@automaton.llc`); his business Gmail cannot be the sender, but it can be `KIT_COPY_TO`.
+- The templates are deliberately plain. A model-written reply, in the owner's voice from their past emails, is a later upgrade once a real client shows what they edit.
+- Reminders use the kit's one owner time zone (`KIT_OWNER_TZ`); a client in another zone needs a per-client zone on the record.
+- Tested: `kit/test/drafts.test.mjs` (route, email, page, escaping, bookings, reminders, retries, feed), `bridge/test/sitekit-reminders.test.mjs`, and `kit/tools/draft-browser-check.mjs` (real Chrome at 1440 and 390: link in the email, edits flow into the mail and text links and the clipboard, CSP allows only the page's own script, "I sent it" sticks; 21 checks pass). Nothing deployed, no email sent.
 
 ## The proposal
 

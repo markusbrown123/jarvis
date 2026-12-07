@@ -65,7 +65,7 @@ export function reminderState(b, now = Date.now(), tz = DEFAULT_TZ) {
   return { state: now >= at ? 'due' : 'later', at }
 }
 
-const firstName = (name) => {
+export const firstName = (name) => {
   const n = String(name ?? '').trim().split(/\s+/)[0]
   return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'there'
 }

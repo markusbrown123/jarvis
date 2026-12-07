@@ -1,0 +1,67 @@
+diff --git a/bridge/hub/sitekit.mjs b/bridge/hub/sitekit.mjs
+index 3e17959..2cde120 100644
+--- a/bridge/hub/sitekit.mjs
++++ b/bridge/hub/sitekit.mjs
+@@ -134,8 +134,30 @@ export function take(e, runner) {
+   if (!r) return
+   // A paying client's progress (agreement, payment, intake form): the closing flow takes it.
+   if (['agreed', 'paid', 'intake'].includes(e.type)) return void closing.onEvent(e).catch((err) => console.warn('[hub] closing:', err.message))
++  // The owner's email with the reply to approve never got through (three tries): Markus passes it on by hand.
++  if (e.type === 'draft_undelivered') {
++    const who = r.to?.name || r.to?.phone || r.to?.email || 'a customer'
++    hub.upsertItem({
++      id: `sites:undelivered:${r.token}`,
++      source: 'jarvis',
++      project: 'automaton',
++      title: `${r.siteName}: the owner was not reached about ${who}`.slice(0, 140),
++      why: `The kit could not email ${r.siteName}'s owner the reply drafted for ${who}. Tell them there is a customer waiting; the reply is below. ${r.ownerEmail ? '' : 'There is no owner email on the client record.'}`.trim(),
++      instructions: [r.to?.phone && `Phone: ${r.to.phone}`, r.to?.email && `Email: ${r.to.email}`, ...(r.about ?? []), `Drafted reply (not sent):\n${r.body}`].filter(Boolean).join('\n\n'),
++      priority: 'P1',
++      state: 'open',
++      actions: [{ kind: 'copy', label: 'Copy the reply', value: r.body }, r.to?.phone && { kind: 'open', label: 'Call them', url: `tel:${r.to.phone.replace(/[^\d+]/g, '')}` }].filter(Boolean),
++    })
++    return
++  }
+   // A client's site only gets drafted follow-up when its package includes it; otherwise the enquiry went to the client and Markus just sees it happened.
+   const info = e.siteInfo?.client ? e.siteInfo : null
++  // Where the kit emails the owner a reply to approve (lib/drafts.mjs), Markus is only told it happened: no Needs item, no draft here.
++  if (info && info.features?.followup && info.route === 'owner') {
++    if (e.type === 'lead') hub.activity({ source: 'jarvis', project: 'automaton', title: `Enquiry on ${info.name}'s site: ${r.name || r.phone || r.email}. Reply drafted and emailed to the owner to approve.`, level: 'info' })
++    else if (e.type.startsWith('booking')) hub.activity({ source: 'jarvis', project: 'automaton', title: `${info.name}: ${e.type === 'booking_cancelled' ? 'call cancelled' : 'call booked'} by ${r.name || r.email}, ${when(r.start)}. Confirmation and reminder go to the owner to approve.`, level: 'info' })
++    return
++  }
+   if (info && !info.features?.followup) {
+     if (e.type === 'lead') hub.activity({ source: 'jarvis', project: 'automaton', title: `Enquiry on ${info.name}'s site: ${r.name || r.phone || r.email}`, level: 'info' })
+     else if (e.type.startsWith('booking')) hub.activity({ source: 'jarvis', project: 'automaton', title: `${info.name}: ${e.type === 'booking_cancelled' ? 'call cancelled' : 'call booked'} by ${r.name || r.email}, ${when(r.start)}`, level: 'info' })
+diff --git a/bridge/test/sitekit-reminders.test.mjs b/bridge/test/sitekit-reminders.test.mjs
+index d76b18e..ecdcc0f 100644
+--- a/bridge/test/sitekit-reminders.test.mjs
++++ b/bridge/test/sitekit-reminders.test.mjs
+@@ -81,3 +81,27 @@ test('a client site without follow-up: nothing on Needs, nothing drafted, no rem
+   assert.equal(hub.getItem('sites:reminder:bk_c2:2026-12-10T19:00:00Z'), null)
+   assert.equal(hub.getItem('sites:booking:bk_c2'), null)
+ })
++
++test('a client whose owner approves in the kit gets no Needs item or draft here; an undelivered draft lands on Needs as P1', () => {
++  let started = 0
++  const runner = { start: () => void started++ }
++  const info = { name: 'Acme HVAC', client: true, features: { assistant: true, booking: true, followup: true }, route: 'owner', reminder: null }
++  sitekit.take({ type: 'lead', site: 'acme-1', ref: 'acme-1/x', record: { name: 'Sam', phone: '609 555 0100' }, siteInfo: info }, runner)
++  sitekit.take({ type: 'booking', site: 'acme-1', ref: 'bk_77', record: rec({ uid: 'bk_77', start: '2026-12-30T19:00:00Z' }), siteInfo: info }, runner)
++  assert.equal(started, 0)
++  assert.equal(hub.getItem('sites:lead:acme-1/x'), null)
++  sitekit.remind(at('2026-12-29T15:00:00Z'))
++  assert.equal(hub.getItem('sites:reminder:bk_77:2026-12-30T19:00:00Z'), null, 'the kit sends this reminder to the owner')
++
++  const d = { token: 'a'.repeat(32), siteName: 'Acme HVAC', ownerEmail: 'dana@acme.example', to: { name: 'Sam', phone: '609 555 0100' }, about: ['They wrote: noise'], body: 'Hi Sam,\n\nThanks.' }
++  sitekit.take({ type: 'draft_undelivered', site: 'acme-1', ref: d.token, record: d }, runner)
++  const it = hub.getItem(`sites:undelivered:${d.token}`)
++  assert.equal(it.priority, 'P1')
++  assert.match(it.instructions, /Hi Sam/)
++  assert.equal(it.actions.find((a) => a.label === 'Copy the reply').value, d.body)
++
++  // route 'markus' still drafts here as before
++  sitekit.take({ type: 'lead', site: 'acme-2', ref: 'acme-2/y', record: { name: 'Lee', phone: '609 555 0111' }, siteInfo: { ...info, route: 'markus' } }, runner)
++  assert.equal(started, 1)
++  assert.ok(hub.getItem('sites:lead:acme-2/y'))
++})

@@ -15,6 +15,7 @@ Nothing is ever emailed or texted from here.
 | `netlify/functions/close.mjs` | `/c/<token>` — a client's agreement (accept with their name → Stripe Checkout), then `/c/<token>/start`, the intake form. Plain HTML, no scripts. |
 | `netlify/functions/stripe.mjs` | `POST /api/stripe` — Stripe's webhook, signature checked; records the payment once. |
 | `netlify/functions/admin.mjs` | `/api/admin/clients` — JARVIS creates and updates clients (`KIT_ADMIN_KEY`). Price can't change once agreed. |
+| `lib/drafts.mjs`, `lib/mail.mjs`, `netlify/functions/draft.mjs`, `netlify/functions/followup-sweep.mjs` | Follow-up for a client's owner: the reply, confirmation and reminder are drafted here and emailed to the owner as a private link `/d/<token>` where they edit and send it themselves (`tools/draft-browser-check.mjs` drives it in Chrome). The kit never writes to a customer. Route per client: `followupTo` `owner` (default) or `markus`; see `../PACKAGES.md`. |
 | `lib/reminders.mjs`, `tools/reminders.mjs` | The day-before reminder for each booked call: when it falls due (09:00 owner time, `KIT_OWNER_TZ`, default America/New_York), and the note drafted from the site's `reminder` block. `node tools/reminders.mjs` prints what's due from the live feed (`KIT_URL`, `KIT_ADMIN_KEY`) or `--file feed.json`. Sends nothing. |
 | `tools/check-booking.mjs` | The test for the first real Cal.com booking: checks the join link and attendee time zone arrive, and shows the reminder it would draft. `--payload body.json`, `--file feed.json`, or the live feed. Steps in `../MEETINGS.md`. |
 | `bridge-patch/reminders.patch` | JARVIS's side: puts each due reminder on the Needs list. Apply once: `git -C ~/jarvis apply bases/sites/kit/bridge-patch/reminders.patch`, then restart the bridge. |
@@ -77,7 +78,9 @@ node tools/live-check.mjs --origin https://<site>.netlify.app --kit $KIT_URL --c
 |---|---|
 | `STRIPE_SECRET_KEY` | a **restricted** key (Stripe → Developers → API keys → Create restricted key) with only Checkout Sessions: write. Never the full secret key. |
 | `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → Add endpoint `https://<kit>/api/stripe`, event `checkout.session.completed`; copy its signing secret (`whsec_…`). |
-| `RESEND_API_KEY`, `KIT_NOTIFY_FROM` | to send each client their site's enquiries (resend.com, a verified sending domain, e.g. `Automaton <leads@automaton.llc>`). Without them enquiries still reach you through JARVIS. |
+| `RESEND_API_KEY`, `KIT_NOTIFY_FROM` | to email each client's owner their enquiries and the replies to approve (resend.com, a verified sending domain, e.g. `Automaton <leads@automaton.llc>`; free plan 3,000 emails a month). Without them a client's drafts go to your Needs list through JARVIS. |
+| `KIT_COPY_TO` | optional: blind-copied on every email to an owner, e.g. the business Gmail, so you see what went out. |
+| `KIT_PUBLIC_URL` | optional: the address in the owner's links when it is not the Netlify `URL`. |
 | `KIT_LEGAL_NAME`, `KIT_GOVERNING_STATE` | Automaton's legal name and state, as they should appear in the agreement. |
 
 Have a lawyer read `lib/agreement.mjs` and the client-site privacy policy and terms (`../sitegen/copy.mjs`) once before the first real client: they're careful plain-language templates, not legal advice.
@@ -96,7 +99,7 @@ That writes `out/ship/<client-id>/site/` (the live site, one widget script on ev
 - Each client's Cal.com webhook posts to `/api/booking?site=<client-id>` and signs with a secret worked out from `CAL_WEBHOOK_SECRET` (`webhookSecretFor` in `lib/sites.mjs`), so every client's calendar has its own secret and none is stored.
 - The feed tags every lead and booking with the site's name, its switches and its reminder wording, so JARVIS drafts follow-up only for sites whose package includes it, in that business's voice and signed by it (`../../../bridge/hub/sitekit.mjs`, patch in `bridge-patch/clientsites.patch`). A site without follow-up shows only as a line in the activity log.
 - JARVIS's close flow (`bridge/hub/closing.mjs`) builds the live site with whatever package is on the client's kit record.
-- Where the drafts finally go for a client (Markus's Needs list now; the separate client Gmail and Telegram he asked for are a later milestone) is not decided in code yet.
+- Where the drafts go: a client's owner approves them on `/d/<token>` from an email, as long as the client has a `notifyEmail` and the kit has Resend set; otherwise (or with `followupTo: 'markus'`) they come to Markus's Needs list as before. Three failed emails put the draft on Markus's list as a P1. The Telegram channel is not built.
 
 ## Checked end to end in a browser (2026-12-07)
 

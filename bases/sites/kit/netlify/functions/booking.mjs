@@ -13,6 +13,7 @@ import { addEvent, store } from '../../lib/store.mjs'
 import { clean, json } from '../../lib/http.mjs'
 import { featuresOf, webhookSecretFor } from '../../lib/sites.mjs'
 import { resolveSite } from '../../lib/clients.mjs'
+import { bookingDraft, followupRoute, notifyOwner, publicBase } from '../../lib/drafts.mjs'
 
 const STATUS = { BOOKING_CREATED: 'booked', BOOKING_RESCHEDULED: 'rescheduled', BOOKING_CANCELLED: 'cancelled' }
 
@@ -76,6 +77,15 @@ export default async (req) => {
   if (prev && prev.status === status && prev.start === booking.start) return json(200, { ok: true, duplicate: true })
   await bookings.setJSON(uid, booking)
   await addEvent(status === 'booked' ? 'booking' : `booking_${status}`, siteId, uid)
+  // A client's owner gets the confirmation drafted to send themselves; a cancelled call has nothing to confirm.
+  if (status !== 'cancelled' && booking.email && site && followupRoute(site) === 'owner') {
+    try {
+      const { draft, created } = await bookingDraft(site, booking)
+      if (created) await notifyOwner(draft, publicBase(req))
+    } catch (e) {
+      console.error('[booking] draft error', e.message)
+    }
+  }
   return json(200, { ok: true })
 }
 

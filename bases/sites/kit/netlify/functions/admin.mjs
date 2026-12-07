@@ -2,7 +2,7 @@
  * /api/admin/clients — JARVIS adds and updates paying clients. Bearer KIT_ADMIN_KEY only.
  *
  *   POST { name, plan, oneTimeCents, monthlyCents, contact, leadId }  → a new client with its token
- *   POST { id, origins?, notifyEmail?, thanks?, status? }              → update a published client
+ *   POST { id, origins?, notifyEmail?, followupTo?, thanks?, status? }            → update a published client
  *   GET  ?id=<id>                                                      → the record
  *
  * Price and plan can only be set while nothing is accepted yet, so a signed agreement never
@@ -37,6 +37,7 @@ export default async (req) => {
       c.origins = [...new Set(b.origins.map((o) => o.toLowerCase()))].slice(0, 6)
     }
     if (b.notifyEmail !== undefined) c.notifyEmail = clean(b.notifyEmail, 254).toLowerCase() || null
+    if (b.followupTo !== undefined) c.followupTo = b.followupTo === 'markus' ? 'markus' : 'owner'
     if (b.thanks !== undefined) c.thanks = clean(b.thanks, 300)
     if (b.status !== undefined) c.status = clean(b.status, 40)
     // The assistant, booking and follow-up a client's package switches on, and what the assistant knows: not part of the agreement, so changeable any time.
