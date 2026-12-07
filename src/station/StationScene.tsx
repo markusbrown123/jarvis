@@ -26,6 +26,7 @@ import { Rain } from './rain'
 import { BarTable, HandProps } from './balcony'
 import { Terrace } from './terrace'
 import { WalkControls } from './walk'
+import { TimeScale } from './timescale'
 import { Links } from './links'
 import { CameraRig, Controls, ScreenFlight, TalkFraming } from './camera'
 import { CleanCamera } from './cinema'
@@ -458,6 +459,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {mode === 'walk' && (
         <>
           <WalkControls />
+          <TimeScale />
           <HandProps />
         </>
       )}

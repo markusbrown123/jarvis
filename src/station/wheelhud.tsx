@@ -1,34 +1,48 @@
-import { itemStatus, type ItemId } from './balconystate'
+import { type ItemId } from './balconystate'
 import { ITEMS, useWheel, WHEEL_HUB, WHEEL_OUTER, WHEEL_REACH } from './itemwheel'
 import './wheelhud.css'
 
-/** The item wheel (itemwheel.ts): a ring of segments round a hub, a dot steered by the mouse, the segment it points at lit. */
+/**
+ * The item wheel (itemwheel.ts): a ring of frosted glass segments round a glass hub, a soft dot steered by the mouse, the
+ * segment it points at lit. Drawing only, with no text anywhere: the slot's picture is all it says. The slot in hand
+ * carries a thin warm arc on its outer edge. Over the whole screen a dark edge comes in while it is open.
+ */
 
 const GAP = 0.035
 const MID = (WHEEL_HUB + WHEEL_OUTER) / 2
 const SIZE = WHEEL_OUTER * 2 + 8
+const C = SIZE / 2
+const ARC = WHEEL_OUTER - 9
 
-const pt = (r: number, a: number) => `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`
+const pt = (r: number, a: number) => `${(C + Math.cos(a) * r).toFixed(2)} ${(C + Math.sin(a) * r).toFixed(2)}`
 
-/** The ring segment of slot `i` of `n`, from the top, clockwise. */
+/** The ring segment of slot `i` of `n`, from the top, clockwise, in the SIZE box. */
 function segment(i: number, n: number) {
   const mid = (i / n) * Math.PI * 2 - Math.PI / 2
   const half = Math.PI / n - GAP
   const a0 = mid - half
   const a1 = mid + half
-  return `M ${pt(WHEEL_OUTER, a0)} A ${WHEEL_OUTER} ${WHEEL_OUTER} 0 0 1 ${pt(WHEEL_OUTER, a1)} L ${pt(WHEEL_HUB + 6, a1 - GAP * 0.5)} A ${WHEEL_HUB + 6} ${WHEEL_HUB + 6} 0 0 0 ${pt(WHEEL_HUB + 6, a0 + GAP * 0.5)} Z`
+  const r = WHEEL_HUB + 6
+  return `M ${pt(WHEEL_OUTER, a0)} A ${WHEEL_OUTER} ${WHEEL_OUTER} 0 0 1 ${pt(WHEEL_OUTER, a1)} L ${pt(r, a1 - GAP * 0.5)} A ${r} ${r} 0 0 0 ${pt(r, a0 + GAP * 0.5)} Z`
+}
+
+/** A thin arc along the outer edge of slot `i`. */
+function edge(i: number, n: number) {
+  const mid = (i / n) * Math.PI * 2 - Math.PI / 2
+  const half = Math.PI / n - GAP - 0.07
+  return `M ${pt(ARC, mid - half)} A ${ARC} ${ARC} 0 0 1 ${pt(ARC, mid + half)}`
 }
 
 /** One small line drawing per slot, in a 24 px box. */
 function Icon({ id }: { id: ItemId }) {
-  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
   return (
-    <svg viewBox="0 0 24 24" width="34" height="34" {...p}>
+    <svg viewBox="0 0 24 24" width="40" height="40" {...p}>
       {id === 'cigarette' && (
         <>
-          <path d="M3 17 L17 7" strokeWidth={2.4} />
-          <path d="M17 7 L20 5" stroke="#ff7a30" strokeWidth={2.4} />
-          <path d="M4.2 13 C5 10 7 9.5 8 7.5" opacity={0.5} />
+          <path d="M3 17 L17 7" strokeWidth={2.2} />
+          <path d="M17 7 L20 5" stroke="#ff9a52" strokeWidth={2.2} />
+          <path d="M4.2 13 C5 10 7 9.5 8 7.5" opacity={0.45} />
         </>
       )}
       {id === 'whiskey' && (
@@ -48,7 +62,7 @@ function Icon({ id }: { id: ItemId }) {
         <>
           <rect x="10" y="9" width="4" height="12" rx="1" />
           <path d="M11.2 9 V6 H12.8 V9" />
-          <circle cx="12" cy="3.4" r="1" stroke="#7affc8" />
+          <circle cx="12" cy="3.4" r="1" stroke="#8fe9c4" />
         </>
       )}
       {id === 'bong' && (
@@ -65,34 +79,53 @@ function Icon({ id }: { id: ItemId }) {
 export function ItemWheel() {
   const open = useWheel((s) => s.open)
   const hover = useWheel((s) => s.hover)
+  const picked = useWheel((s) => s.picked)
+  const equipped = useWheel((s) => s.equipped)
   const cx = useWheel((s) => s.cx)
   const cy = useWheel((s) => s.cy)
-  if (!open) return null
   const n = ITEMS.length
-  const on = hover >= 0 ? ITEMS[hover] : null
+  const lit = open ? hover : picked
+  const rings = ITEMS.map((_, i) => segment(i, n))
+  const held = ITEMS.findIndex((it) => it.id === equipped)
   return (
-    <div className="st-wheel" role="menu" aria-label="Items">
-      <svg className="st-wheel-ring" width={SIZE} height={SIZE} viewBox={`${-SIZE / 2} ${-SIZE / 2} ${SIZE} ${SIZE}`}>
-        <circle r={WHEEL_HUB} className="st-wheel-hub" />
-        {ITEMS.map((it, i) => (
-          <path key={it.id} d={segment(i, n)} className={`st-wheel-seg${hover === i ? ' is-on' : ''}`} />
-        ))}
-      </svg>
-      {ITEMS.map((it, i) => {
-        const a = (i / n) * Math.PI * 2 - Math.PI / 2
-        return (
-          <div key={it.id} className={`st-wheel-slot${hover === i ? ' is-on' : ''}`} role="menuitem" style={{ transform: `translate(${Math.cos(a) * MID}px, ${Math.sin(a) * MID}px)` }}>
-            <Icon id={it.id} />
-            <i>{i + 1}</i>
-          </div>
-        )
-      })}
-      <div className="st-wheel-mid">
-        <b>{on ? on.label : 'Items'}</b>
-        <span>{on ? itemStatus(on.id) : 'Point at one'}</span>
+    <div className={`st-wheel${open ? ' is-open' : ''}`} aria-hidden={!open}>
+      <div className="st-wheel-vignette" />
+      <div className="st-wheel-stage" role="menu" aria-label="Items">
+        <svg className="st-wheel-shadow" width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+          <defs>
+            <filter id="st-wheel-soft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="22" />
+            </filter>
+            <filter id="st-wheel-bloom" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="9" />
+            </filter>
+          </defs>
+          <g transform="translate(0 16)" filter="url(#st-wheel-soft)" fill="#000" opacity="0.38">
+            {rings.map((d, i) => (
+              <path key={ITEMS[i].id} d={d} />
+            ))}
+          </g>
+        </svg>
+        <div className="st-wheel-glass" style={{ width: SIZE, height: SIZE, clipPath: `path('${rings.join(' ')}')` }} />
+        <div className="st-wheel-hub" style={{ width: WHEEL_HUB * 2, height: WHEEL_HUB * 2 }}>
+          <i style={{ transform: `translate(${(cx / WHEEL_REACH) * (WHEEL_HUB - 14)}px, ${(cy / WHEEL_REACH) * (WHEEL_HUB - 14)}px)` }} />
+        </div>
+        <svg className="st-wheel-art" width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+          {lit >= 0 && <path d={rings[lit]} className="st-wheel-bloom" filter="url(#st-wheel-bloom)" />}
+          {rings.map((d, i) => (
+            <path key={ITEMS[i].id} d={d} className={`st-wheel-seg${lit === i ? ' is-on' : ''}`} />
+          ))}
+          {held >= 0 && <path d={edge(held, n)} className="st-wheel-held" />}
+        </svg>
+        {ITEMS.map((it, i) => {
+          const a = (i / n) * Math.PI * 2 - Math.PI / 2
+          return (
+            <div key={it.id} className={`st-wheel-slot${lit === i ? ' is-on' : ''}`} role="menuitem" aria-label={it.label} style={{ transform: `translate(${Math.cos(a) * MID}px, ${Math.sin(a) * MID}px)` }}>
+              <Icon id={it.id} />
+            </div>
+          )
+        })}
       </div>
-      <div className="st-wheel-dot" style={{ transform: `translate(${(cx / WHEEL_REACH) * (WHEEL_HUB - 8)}px, ${(cy / WHEEL_REACH) * (WHEEL_HUB - 8)}px)` }} />
-      <p className="st-wheel-help">Move the mouse towards one, then let go of Tab · or press 1 to {n} · Esc closes</p>
     </div>
   )
 }

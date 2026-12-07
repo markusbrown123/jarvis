@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { HAND, itemE, itemHint, itemQ, flick } from './balconystate'
+import { activate, HAND, itemE, itemQ } from './balconystate'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { CAR_SPOTS, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, wadeDepth, ZONES } from './layout'
@@ -18,10 +18,11 @@ import { SCREENS, useStation } from './stationStore'
  * straight ahead leads out onto the terrace, round the pool to the
  * balustrade. Talking to JARVIS works as everywhere else.
  *
- * Items, anywhere on foot: E takes the whiskey and sips it, Q lights a
- * cigarette and draws on it, R taps the ash, Tab opens the item wheel
- * (balconystate.ts, itemwheel.ts): cigarette, whiskey, the Johnnie Walker
- * bottle, the cart, the bong. What is in your hands is drawn with its two
+ * Items, anywhere on foot, with no text on screen: Tab opens the item wheel
+ * (balconystate.ts, itemwheel.ts), which only equips: cigarette, whiskey, the
+ * Johnnie Walker bottle, the cart, the bong. Mouse 1 or E uses what is
+ * equipped; E with nothing in hand takes the whiskey and sips it, and Q lights
+ * a cigarette and draws on it. What is in your hands is drawn with its two
  * hands (balcony.tsx, fphands.ts). Facing the desk, a screen or a zone, E
  * does that instead; Q and Tab never do.
  *
@@ -35,7 +36,7 @@ const WALK_FOV = 66
 const WALK = 2.6
 const RUN = 5.2
 const TURN = 0.0022
-const KEYS = new Set(['w', 'a', 's', 'd', 'e', 'q', 'r', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'])
+const KEYS = new Set(['w', 'a', 's', 'd', 'e', 'q', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'])
 /** How far off the desk and its monitors answer to what you look at. */
 const SCREEN_REACH = 5
 const DESK_REACH = 7
@@ -104,14 +105,11 @@ export function WalkControls() {
         return
       }
       if (!KEYS.has(k)) return
-      // R is the app's reset-the-view key; on foot it only belongs to a cigarette in hand.
-      if (k === 'r' && !HAND.smoke) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (k === 'e' || k === 'q' || k === 'r') {
+      if (k === 'e' || k === 'q') {
         if (e.repeat || wheelOpen()) return
         if (k === 'q') itemQ()
-        else if (k === 'r') flick()
         else if (act.current) act.current()
         else itemE()
         return
@@ -142,11 +140,12 @@ export function WalkControls() {
   useEffect(() => {
     const el = gl.domElement
     const { setWalk } = useStation.getState()
-    // The first click takes the mouse; with it taken, a click does what E does.
+    // The first click takes the mouse; with it taken, a click uses what is equipped, else does what E does at the desk or a zone.
     const capture = () => {
       if (wheelOpen()) commitWheel()
-      else if (document.pointerLockElement === el) (act.current ?? itemE)()
-      else void Promise.resolve(el.requestPointerLock()).catch(() => {})
+      else if (document.pointerLockElement !== el) void Promise.resolve(el.requestPointerLock()).catch(() => {})
+      else if (HAND.equipped) activate()
+      else act.current?.()
     }
     const changed = () => setWalk({ locked: document.pointerLockElement === el })
     const move = (e: MouseEvent) => {
@@ -265,8 +264,7 @@ export function WalkControls() {
         }
       }
     }
-    // The items' keys go after what E does here, so they are always on show.
-    st.setWalk({ hint: wheelOpen() ? null : [hint, itemHint(act.current !== null)].filter(Boolean).join('     ') })
+    st.setWalk({ hint: wheelOpen() ? null : hint })
   })
   return null
 }

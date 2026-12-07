@@ -207,7 +207,7 @@ async function openTour(id, nodeId) {
   state.tour = resolveTour(id)
   state.graph = buildGraph(state.tour)
   state.gx = state.tour.graph ? indexGraph(state.tour.graph) : null
-  useBooking(state.tour)
+  applyBooking(state.tour)
   state.at = null
   for (const b of el.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tour === id || (!!state.tour.towerId && b.dataset.tower === state.tour.towerId)))
   el.lvh.textContent = state.tour.levelsLabel ?? 'Floors'
@@ -444,7 +444,7 @@ function drawPlan(node) {
 
 // Book a Call: on every view. The kit's Cal.com link when it has one (the note says where you were), else the assistant already asking.
 const kit = { site: null, cfg: null }
-function useBooking(tour) {
+function applyBooking(tour) {
   const b = tour.booking ?? state.booking
   if (!b?.site || kit.site === b.site) return
   kit.site = b.site

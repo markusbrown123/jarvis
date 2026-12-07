@@ -424,7 +424,9 @@ export function BarTable() {
   useFrame(({ clock }) => {
     // The glass leaves the table in your hand and comes back when you put it down.
     if (stand.current) stand.current.visible = !HAND.glass;
-    if (bottleRef.current) bottleRef.current.visible = HAND.act !== "pour";
+    if (bottleRef.current)
+      bottleRef.current.visible =
+        HAND.act !== "pour" && HAND.equipped !== "bottle";
     rig.tumbler.update(HAND.level, 0, clock.elapsedTime);
   });
   return (
@@ -1054,9 +1056,14 @@ export function HandProps() {
       time,
     );
 
-    // The bottle comes up from below for a pour: neck over the glass, tilted, a thread of whisky down into it.
-    hold.bottle.visible = pouring;
+    // The bottle, equipped, stands in the right hand; for a pour it comes up from below: neck over the glass, tilted, a thread of whisky down into it.
+    const bottleOut = HAND.equipped === "bottle";
+    hold.bottle.visible = pouring || bottleOut;
     stream.visible = false;
+    if (!pouring && bottleOut) {
+      hold.bottle.position.set(0.25, -0.3, -0.46);
+      hold.bottle.rotation.set(0, -0.3, 0);
+    }
     if (pouring) {
       const up = smooth(0, 0.2, pp) - smooth(0.86, 1, pp);
       const tilt = smooth(0.2, 0.38, pp) * (1 - smooth(0.76, 0.86, pp));
@@ -1066,10 +1073,13 @@ export function HandProps() {
       const tz = -0.42;
       const bx = tx + Math.sin(th) * 0.284;
       const by = ty - Math.cos(th) * 0.284;
+      const x0 = bottleOut ? 0.25 : 0.3;
+      const y0 = bottleOut ? -0.3 : -0.5;
+      const z0 = bottleOut ? -0.46 : -0.4;
       hold.bottle.position.set(
-        0.3 + (bx - 0.3) * up,
-        -0.5 + (by + 0.5) * up,
-        -0.4 + (tz + 0.4) * up,
+        x0 + (bx - x0) * up,
+        y0 + (by - y0) * up,
+        z0 + (tz - z0) * up,
       );
       hold.bottle.rotation.set(0, -0.3 * (1 - up), th);
       const running = tilt > 0.92 && pp > 0.22 && pp < 0.8;
@@ -1083,7 +1093,7 @@ export function HandProps() {
 
     // The right hand follows what it holds.
     const holder: { key: Held; at: THREE.Object3D; pose: typeof GRIP } | null =
-      pouring
+      pouring || bottleOut
         ? { key: "bottle", at: bottle.group, pose: GRIP }
         : hold.cig.visible
           ? { key: "cig", at: cig.tilt, pose: PINCH }
