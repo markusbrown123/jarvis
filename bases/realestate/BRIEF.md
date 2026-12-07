@@ -52,6 +52,8 @@ One paying agent. Before that: three test listings, and a delivery time of under
 - Nothing is sent to an agent or posted without Markus.
 
 ## Status
+2026-12-07 (evening) — Re-checked: the labelled demo cut (44.27 s) and `finish_sample.py` are in place and nothing is paid; the milestone cannot move until Markus watches `out/demo-property/cut-kling/walkthrough-16x9.mp4` and says go or fix. Nothing bought, `~/RealEstate/Sample` not created yet.
+
 2026-12-07 (afternoon) — Waiting on Markus's go or fix on `out/demo-property/cut-kling/walkthrough-16x9.mp4`; finishing is ready and free to check: `finish_sample.py` upscales the approved clips (18 credits, about $0.88 for all nine, only on his yes and a cap), rebuilds the labelled cut and drops it at `~/RealEstate/Sample/walkthrough-16x9.mp4`. Nothing bought.
 
 2026-12-07 (day) — The AI-sample label is now burned into every frame of the demo cuts (16:9 and 9:16, 44.27 s, free, nothing bought); the label is on by default for any listing json that carries one. Next is Markus's eyes on `out/demo-property/cut-kling/walkthrough-16x9.mp4` (go or fix), then the 9:16 own-camera-move cut.
@@ -90,6 +92,7 @@ One paying agent. Before that: three test listings, and a delivery time of under
 2026-10-26 — Higgsfield wired in (its official SDKs' protocol, tested against a stand-in), one command from photos to both cuts, and an inbox JARVIS renders on his own; the agents' page and its assistant built in the site kit. Waiting on Markus: the Higgsfield key and per-clip price, photos he has the right to use, and putting the kit live.
 
 ## From Markus
+- 2026-12-07: Dec 7 progress: ten demo-house stills bought (15 credits), nine Kling transitions bought (62.5 credits incl. one re-roll, about $3.06), labelled 44.3 s cut at out/demo-property/cut-kling scores about 7/10 by JARVIS; finish_sample.py ready (upscale 18 credits about $0.88, only on his yes and cap). Luxury real estate lead engine started on NJ, NY, Philadelphia, capped 30 requests a week. Next: Markus watches the cut and says go or fix; voiceover; 9:16 own-camera cut; 20-agent list.
 - 2026-12-07: Markus, Dec 7: YES to the ten demo-house stills with a cap of 15 Higgsfield credits total. Price each first, log every call to spend.jsonl, stop at the cap.
 - 2026-12-07: Markus, Dec 7: do NOT work on, show or mention Ridge Rd or Furman St until tomorrow. Research only: NYC apartment style, Miami apartment visuals, the scan approach. No paid calls.
 - 2026-12-07: Markus (Dec 7): do not ask about or offer Furman St again ("one more strike"); do not re-ask settled decisions. Proceed on defaults and ask only genuinely new decisions.
