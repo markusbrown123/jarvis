@@ -294,6 +294,8 @@ export type PhoneStatus = {
   pushover: { configured: boolean }
   quiet: { enabled: boolean; start: string; end: string }
   awayMinutes: number
+  /** JARVIS speaks up first: finished, failed, stuck or needs you (bridge/hub/proactive.mjs). */
+  proactive?: boolean
   reportWhen: 'away' | 'always'
   reports: { jobs: boolean; needs: boolean; studio: boolean }
   inQuietHours: boolean

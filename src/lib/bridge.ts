@@ -29,6 +29,7 @@ type Frame = {
   op?: string
   args?: unknown
   id?: string
+  blocker?: boolean
   ask?: string
   reason?: string
   mode?: string
@@ -209,6 +210,13 @@ export function watchFeed(fn: (epoch: string, item: FeedItem) => void) {
   onFeed = fn
 }
 
+/** A line the bridge wants said out loud and shown (proactive talk). The page answers over HTTP, so this holds no reply. */
+export type Proactive = { id: string; text: string; blocker: boolean }
+let onProactive: ((p: Proactive) => void) | null = null
+export function watchProactive(fn: (p: Proactive) => void) {
+  onProactive = fn
+}
+
 export function isConnected(): boolean {
   return socket?.readyState === WebSocket.OPEN
 }
@@ -386,6 +394,8 @@ function dispatch(ws: WebSocket, first: boolean) {
         feedSeq = item.seq
         onFeed?.(msg.epoch, item)
       }
+    } else if (msg.type === 'proactive' && typeof msg.id === 'string' && typeof msg.text === 'string') {
+      onProactive?.({ id: msg.id, text: msg.text, blocker: msg.blocker === true })
     } else if (msg.type === 'sync') {
       onSync?.({ turns: msg.turns ?? [], panels: msg.panels ?? [], blades: msg.blades ?? [] })
     } else if (msg.remote && msg.ask) {

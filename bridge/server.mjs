@@ -46,6 +46,7 @@ import { start as startPulse } from './hub/pulse.mjs'
 import { start as startTradeReview } from './hub/tradereview.mjs'
 import { startPhone } from './hub/phone.mjs'
 import { startVoiceCall } from './hub/voicecall.mjs'
+import { startProactive } from './hub/proactive.mjs'
 import { createRoom, serveRoom } from './room.mjs'
 import { createSysAudio } from './sysaudio.mjs'
 import * as hub from './hub/store.mjs'
@@ -1089,7 +1090,8 @@ let voice = null
 const voiceLink = () => voice
 voice = startVoiceCall({ notify: (a) => phone.notify(a), elevenKey })
 
-const hubApi = startHub({ runner, phone, code })
+let proactive = null
+const hubApi = startHub({ runner, phone, code, proactive: () => proactive })
 // Cloud builds of JARVIS himself: watch the issues he filed (builds.mjs).
 startBuilds()
 startReview({ runner })
@@ -1554,6 +1556,8 @@ const room = createRoom()
 memory.onTurn(({ channel, role, text }) => {
   if (channel !== 'voice' && channel !== 'typed') room.mirror({ source: channel, role, text })
 })
+// He speaks first: finished, failed, stuck or needing Markus, said in the page or texted (proactive.mjs).
+proactive = startProactive({ hub, code, room, notify: (a) => phone.notify(a), call: (a) => voice.call(a) })
 const sysAudio = createSysAudio({ room, hub, log: (line) => console.log(`[jarvis] ${line}`) })
 serveRoom(wss, room, () => startSession(), (line) => console.log(`[jarvis] ${line}`), sysAudio)
 process.on('exit', () => sysAudio.stop())

@@ -6,6 +6,7 @@ import { useStation } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
 import { createSpeaker, cycleVoice, currentVoiceName, diag as ttsDiag, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
+import { startProactive } from './hub/proactive'
 import { startAttention, attentionBusy, attentionPulse } from './hub/attention'
 import * as sfx from './lib/sfx'
 import * as music from './lib/music'
@@ -29,6 +30,7 @@ import {
   watchUi,
   watchConnection,
   watchFeed,
+  watchProactive,
   watchRemote,
   watchSync,
   connectedLabels,
@@ -167,6 +169,7 @@ export default function App() {
   /** The start-up hello has been said (or deliberately skipped) on this page. */
   const greeted = useRef(false)
   const announcer = useRef<(() => void) | null>(null)
+  const proactive = useRef(false)
   const chimer = useRef<(() => void) | null>(null)
   const voice = useRef<Voice | null>(null)
   /** Bumped on every mute/unmute, so a slow start-up can tell it has been overtaken. */
@@ -1231,15 +1234,19 @@ export default function App() {
     chimer.current ??= startAttention({ speaking: () => store.getState().phase === 'speaking' || Boolean(speakingNow()) })
 
     // Important things, said out loud as they land — only while he's idle, and after the chime.
-    announcer.current ??= startAnnouncer({
-      idle: () => store.getState().phase === 'dormant' && !store.getState().soundLocked && !speakingNow() && !attentionBusy(),
-      say: (text) => {
-        const line = createSpeaker()
-        takeVoice(line)
-        line.say(text)
-        void line.end()
-      },
-    })
+    const idle = () => store.getState().phase === 'dormant' && !store.getState().soundLocked && !speakingNow() && !attentionBusy()
+    const say = (text: string) => {
+      const line = createSpeaker()
+      takeVoice(line)
+      line.say(text)
+      void line.end()
+    }
+    announcer.current ??= startAnnouncer({ idle, say })
+    // The bridge speaks up first (finished, failed, stuck, needs you): it sends the line, this page says it if he is here.
+    if (!proactive.current) {
+      proactive.current = true
+      watchProactive(startProactive({ idle, say, soundReady: () => !store.getState().soundLocked }))
+    }
   }
 
   // -- clap to start --------------------------------------------------------

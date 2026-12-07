@@ -169,7 +169,7 @@ function onStatusLine(s) {
   hub.observeStatusLine({ at, model: s?.model?.display_name ?? null, version: s?.version ?? null, hasRateLimits: Boolean(s?.rate_limits) })
 }
 
-export function startHub({ runner, phone, code } = {}) {
+export function startHub({ runner, phone, code, proactive } = {}) {
   const token = hub.apiToken()
   let cfg = loadConfig()
   const sources = {
@@ -579,6 +579,11 @@ export function startHub({ runner, phone, code } = {}) {
         } catch (err) {
           return json(res, cors, err.status ?? 400, { error: err.message })
         }
+      }
+
+      if (req.method === 'POST' && path === '/api/proactive/ack') {
+        const body = JSON.parse((await readBody(req)) || '{}')
+        return json(res, cors, 200, { ok: proactive?.()?.ack({ id: String(body.id ?? ''), result: body.result }) === true })
       }
 
       m = path.match(/^\/api\/phone\/(pair|unpair|settings|test)$/)

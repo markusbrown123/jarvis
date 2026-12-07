@@ -134,7 +134,7 @@ type HubStore = {
   setPrefs: (p: Partial<Prefs>) => void
   go: (v: View) => void
   setPalette: (open: boolean) => void
-  say: (msg: string | null) => void
+  say: (msg: string | null, ms?: number) => void
 }
 
 export const useHub = create<HubStore>((set, get) => ({
@@ -163,9 +163,9 @@ export const useHub = create<HubStore>((set, get) => ({
   },
   go: (view) => get().setPrefs({ view, immersive: false }),
   setPalette: (paletteOpen) => set({ paletteOpen }),
-  say: (toast) => {
+  say: (toast, ms = 4000) => {
     set({ toast })
-    if (toast) setTimeout(() => get().toast === toast && set({ toast: null }), 4000)
+    if (toast) setTimeout(() => get().toast === toast && set({ toast: null }), ms)
   },
 }))
 
@@ -415,6 +415,7 @@ export const hubActions = {
   phoneUnpair: () => post('/api/phone/unpair'),
   phoneSettings: (p: Record<string, unknown>) => post('/api/phone/settings', p),
   phoneTest: (channel: 'telegram' | 'pushover' | 'pushover-urgent') => post('/api/phone/test', { channel }),
+  proactiveAck: (id: string, result: 'shown' | 'away') => post('/api/proactive/ack', { id, result }),
 }
 
 /**
@@ -439,6 +440,9 @@ export function trackPresence() {
 export const markPresent = () => {
   lastInput = Date.now()
 }
+
+/** Milliseconds since the last pointer, key, wheel or voice activity on this page. */
+export const idleMs = () => Date.now() - lastInput
 
 // Development only: lets the render and behaviour tests drive hub state.
 if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __hub?: typeof useHub }).__hub = useHub

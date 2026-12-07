@@ -319,7 +319,15 @@ export function Settings() {
           </label>
           <label className="check">
             <input type="checkbox" checked={prefs.announce} onChange={(e) => setPrefs({ announce: e.target.checked })} />
-            Say important things out loud when they land — a new P1 for you, a job you gave him finishing or failing (not mid-conversation, not in quiet hours)
+            Say important things out loud when they land — a new P1 for you, a job you gave him finishing or failing (not mid-conversation, not in quiet hours; only used while Proactive talk below is off)
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={s?.phone?.proactive !== false}
+              onChange={(e) => void hubActions.phoneSettings({ proactive: e.target.checked }).catch(() => {})}
+            />
+            Proactive talk — he speaks up first when a job, desk session or cloud build finishes, fails, gets stuck or needs you: one short line aloud with a small toast when you are here, a text to your phone when you are away (a call only for a real blocker). Never more than one line every 30 seconds, never in the phone's quiet hours (Phone)
           </label>
           <label className="check">
             <input type="checkbox" checked={prefs.attentionChime} onChange={(e) => setPrefs({ attentionChime: e.target.checked })} />

@@ -81,8 +81,8 @@ export function startAnnouncer({ say, idle }: { say: (text: string) => void; idl
   const timer = window.setInterval(() => {
     if (!pending.length) return
     const { state, prefs } = useHub.getState()
-    // Quiet hours, or switched off: let it go (the phone has it, silently).
-    if (!prefs.announce || quietNow(state?.phone?.quiet)) {
+    // Quiet hours, switched off, or the bridge speaks up first (hub/proactive.ts): let it go (the phone has it, silently).
+    if (!prefs.announce || state?.phone?.proactive !== false || quietNow(state?.phone?.quiet)) {
       pending = []
       return
     }

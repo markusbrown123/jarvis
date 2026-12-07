@@ -80,6 +80,11 @@ export function watchFeed(fn: (epoch: string, item: bridge.FeedItem) => void): v
   if (usingBridge) bridge.watchFeed(fn)
 }
 
+/** A line the bridge speaks up with: something finished, failed, got stuck or needs him. Bridge-only. */
+export function watchProactive(fn: (p: bridge.Proactive) => void): void {
+  if (usingBridge) bridge.watchProactive(fn)
+}
+
 /** What this page missed if it opened mid-conversation. */
 export function watchSync(fn: (c: bridge.Catchup) => void): void {
   if (usingBridge) bridge.watchSync(fn)

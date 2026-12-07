@@ -66,6 +66,7 @@ const DEFAULTS = {
   pairing: null,
   quiet: { enabled: true, start: '22:30', end: '07:30' },
   awayMinutes: 10,
+  proactive: true,
   reportWhen: 'away',
   reports: { jobs: true, needs: true, studio: true },
   reported: [],
@@ -154,6 +155,7 @@ export function startPhone({ makeChat, transcribe, speak }) {
       pushover: { configured: Boolean(poUser() && poApp()) },
       quiet: cfg.quiet,
       awayMinutes: cfg.awayMinutes,
+      proactive: cfg.proactive !== false,
       reportWhen: cfg.reportWhen,
       reports: cfg.reports,
       inQuietHours: inQuietHours(),
@@ -497,6 +499,7 @@ export function startPhone({ makeChat, transcribe, speak }) {
     settings(p) {
       if (p.quiet) cfg.quiet = { enabled: Boolean(p.quiet.enabled), start: /^\d{1,2}:\d{2}$/.test(p.quiet.start) ? p.quiet.start : cfg.quiet.start, end: /^\d{1,2}:\d{2}$/.test(p.quiet.end) ? p.quiet.end : cfg.quiet.end }
       if (Number.isFinite(p.awayMinutes)) cfg.awayMinutes = Math.min(240, Math.max(1, p.awayMinutes))
+      if (typeof p.proactive === 'boolean') cfg.proactive = p.proactive
       if (['away', 'always'].includes(p.reportWhen)) cfg.reportWhen = p.reportWhen
       if (p.reports) cfg.reports = { ...cfg.reports, ...p.reports }
       save()
