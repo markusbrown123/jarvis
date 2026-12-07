@@ -13,6 +13,15 @@ import { DATA_DIR } from './store.mjs'
 const FILE = join(DATA_DIR, 'projects.json')
 
 const DEFAULTS = {
+  // JARVIS phones Markus (voicecall.mjs): this one number and no other, ever.
+  voicecall: {
+    number: '+13473041258',
+    provider: 'elevenlabs', // or 'twilio' (speaks only, takes no answer)
+    dryRun: false, // true: log the call instead of dialling
+    maxPerDay: 4,
+    retryMinutes: 5,
+    quiet: { start: '23:00', end: '08:00' }, // New York time; urgent calls ignore it
+  },
   roblox: {
     repo: 'https://github.com/markusbrown123/traderedge',
     branch: 'claude/new-session-z8d9d8',

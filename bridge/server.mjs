@@ -38,6 +38,7 @@ import { start as startWalkthroughs } from './hub/walkthroughs.mjs'
 import { start as startSiteKit } from './hub/sitekit.mjs'
 import { isSignedPage, start as startLeadEngine } from './hub/leadengine.mjs'
 import { startPhone } from './hub/phone.mjs'
+import { startVoiceCall } from './hub/voicecall.mjs'
 import { createRoom, serveRoom } from './room.mjs'
 import * as hub from './hub/store.mjs'
 import * as memory from './hub/memory.mjs'
@@ -607,6 +608,11 @@ Markus's command center:
   line; never guess an amount. "What did I spend…" is expense_report.
 - He can be reached on his phone with phone_notify when he asks to be texted
   or reminded; urgent only for real emergencies or when he says urgent.
+- phone_call rings him (his own number only) when he must come back or decide
+  something that cannot wait for a text: one or two short sentences, what is
+  needed and the single next step, never a secret or a link. "Call me when X
+  is done" means job_start with notify "call". Non-urgent calls are held at
+  night and capped per day by the tool itself; do not try to work around it.
 
 Memory:
 - You remember across restarts. Your saved facts and the recent conversation
@@ -959,7 +965,7 @@ function makePhoneChat() {
   const session = query({
     prompt: prompts(),
     options: {
-      mcpServers: { ...MCP_SERVERS, jarvis_hub: hubServer({ emit: () => {}, runner, phone: phoneLink(), sources: hubApi.sources, code }) },
+      mcpServers: { ...MCP_SERVERS, jarvis_hub: hubServer({ emit: () => {}, runner, phone: phoneLink(), voice: voiceLink(), sources: hubApi.sources, code }) },
       systemPrompt: PHONE_PROMPT + priorities() + memory.promptBlock(),
       cwd: homedir(),
       settingSources: [],
@@ -1028,6 +1034,9 @@ function makePhoneChat() {
 let phone = null
 const phoneLink = () => phone
 phone = startPhone({ makeChat: makePhoneChat, transcribe: elevenTranscribe, speak: elevenSpeak })
+let voice = null
+const voiceLink = () => voice
+voice = startVoiceCall({ notify: (a) => phone.notify(a), elevenKey })
 
 const hubApi = startHub({ runner, phone, code })
 // Cloud builds of JARVIS himself: watch the issues he filed (builds.mjs).
@@ -1627,7 +1636,7 @@ function startSession() {
         // The camera, which unlike everything else here has to ask and wait.
         jarvis_eyes: visionServer(ask),
         // The command center: live project data, dashboard, background jobs.
-        jarvis_hub: hubServer({ emit: (op, args) => send({ type: 'ui', op, args }), runner, phone, sources: hubApi.sources, code }),
+        jarvis_hub: hubServer({ emit: (op, args) => send({ type: 'ui', op, args }), runner, phone, voice, sources: hubApi.sources, code }),
       },
       // A plain system prompt, not the claude_code preset. The preset is
       // tuned for a coding agent — verbose, file-oriented, and a large chunk

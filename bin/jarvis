@@ -10,7 +10,7 @@
 #   jarvis stop     shut him down
 #   jarvis logs     follow the log
 #   jarvis setup-claude [--remove]   forward Claude Code usage + activity
-#   jarvis setup-phone telegram|pushover|remove   phone tokens → Keychain
+#   jarvis setup-phone telegram|pushover|voice|twilio|remove   phone tokens → Keychain
 #   jarvis watch                     live terminal feed in this window
 #   jarvis remote [off]              talk to him from your iPhone over Tailscale
 #   jarvis update                    pull the newest version, install, restart
@@ -235,13 +235,25 @@ setup_phone() {
       keychain_put jarvis-pushover-user "Pushover User Key: " || return 1
       keychain_put jarvis-pushover-token "Pushover API token: " || return 1
       ;;
+    voice)
+      echo "The ElevenLabs agent that rings you: its Agent ID, and the ID of the phone number it calls from (typing is hidden)."
+      keychain_put jarvis-call-agent "ElevenLabs Agent ID: " || return 1
+      keychain_put jarvis-call-phone-id "ElevenLabs phone number ID (phnum_...): " || return 1
+      ;;
+    twilio)
+      echo "Plain Twilio calls (speaks only, takes no answer): Account SID and Auth Token from console.twilio.com, and your Twilio number."
+      keychain_put jarvis-twilio-sid "Twilio Account SID: " || return 1
+      keychain_put jarvis-twilio-token "Twilio Auth Token: " || return 1
+      keychain_put jarvis-twilio-from "Twilio number (+1...): " || return 1
+      echo "Also set \"provider\": \"twilio\" under \"voicecall\" in ~/.jarvis/projects.json."
+      ;;
     remove)
-      for s in jarvis-telegram jarvis-pushover-user jarvis-pushover-token; do
+      for s in jarvis-telegram jarvis-pushover-user jarvis-pushover-token jarvis-call-agent jarvis-call-phone-id jarvis-twilio-sid jarvis-twilio-token jarvis-twilio-from; do
         security delete-generic-password -a "$USER" -s "$s" >/dev/null 2>&1 && echo "Removed $s."
       done
       ;;
     *)
-      echo "usage: jarvis setup-phone telegram|pushover|remove"
+      echo "usage: jarvis setup-phone telegram|pushover|voice|twilio|remove"
       return 1
       ;;
   esac

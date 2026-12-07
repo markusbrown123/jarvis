@@ -323,6 +323,33 @@ Telegram is the two-way line; Pushover is the urgent line. Both are optional.
   app so it rings through Do Not Disturb / silent.
 - The bot long-polls from the Mac; no port is opened. State: `~/.jarvis/phone.json`.
 
+### Phone calls (JARVIS rings you)
+
+For when you are out and have to come back or decide something. `bridge/hub/voicecall.mjs`
+rings **your number only** (`voicecall.number` in `~/.jarvis/projects.json`, default in
+`bridge/hub/config.mjs`; nothing a tool or job says can change it). It says one or two short
+sentences, what is needed and the single next step, then listens for one short answer (yes, no,
+later, or a short instruction). The outcome (answered, voicemail, no answer) goes on the activity
+feed and your answer is texted back to you on Telegram.
+
+- **Triggers:** the `phone_call(reason, message, urgent)` tool; a Needs item with `urgent: true`;
+  a job started with `notify: "urgent"` that fails; a job started with `notify: "call"` ("call me
+  when X is done") that finishes or fails.
+- **Rules, enforced in the module:** no calls 11pm-8am New York unless urgent (it texts instead);
+  at most `maxPerDay` (4) a day, retries included; links, keys, tokens, passwords and long numbers
+  are scrubbed from what is spoken; never anyone but you.
+- **No answer or voicemail:** it falls back to `phone_notify` (a text, urgent if the call was), and
+  an urgent call is retried once after `retryMinutes` (5).
+- **Dry run:** `"dryRun": true` under `voicecall` in `projects.json`, or `JARVIS_CALL_DRY_RUN=1`,
+  logs "would phone Markus" with the words instead of dialling. `node --test bridge/test/voicecall.test.mjs`.
+- **Provider:** an ElevenLabs agent on a Twilio number (`provider: "elevenlabs"`, it listens, so the
+  answer comes back) or plain Twilio (`"twilio"`, speaks only). Until it is set up, a Needs item
+  lists the steps and the agent prompt to paste. Keys: the ElevenLabs key is already in the
+  Keychain (`elevenlabs`); `jarvis setup-phone voice` stores the agent and phone-number IDs and
+  `jarvis setup-phone twilio` the Twilio ones (Keychain only, never a file).
+- Phase two, JARVIS taking part in a meeting for him, is a separate design awaiting approval:
+  `docs/MEETING_PHASE2.md`.
+
 ## iPhone (live voice)
 
 Talk to him from the iPhone the way you do at the desk, over your own Tailscale

@@ -154,7 +154,7 @@ function project(name, detail) {
 
 const VIEWS = ['station', 'overview', 'projects', 'roblox', 'finance', 'automaton', 'needs', 'jobs', 'terminal', 'activity', 'settings']
 
-export function hubServer({ emit, runner, phone, sources, code }) {
+export function hubServer({ emit, runner, phone, voice, sources, code }) {
   return createSdkMcpServer({
     name: 'jarvis_hub',
     version: '1.0.0',
@@ -273,7 +273,7 @@ export function hubServer({ emit, runner, phone, sources, code }) {
           title: z.string().describe('Short title shown on the dashboard'),
           project: z.enum(['roblox', 'automaton', 'finance', ...streams.BASE_PROJECTS, 'other']),
           instructions: z.string().describe('Complete, standalone instructions for the job'),
-          notify: z.enum(['phone', 'urgent']).optional().describe('Text Markus\'s phone the result even if he is at the dashboard ("phone"), or also raise an urgent alert if it fails ("urgent"). Use when he asks to be told when it is done.'),
+          notify: z.enum(['phone', 'urgent', 'call']).optional().describe('Text Markus\'s phone the result even if he is at the dashboard ("phone"), or also raise an urgent alert and ring him if it fails ("urgent"), or text and ring him when it finishes or fails ("call"). Use "phone" when he asks to be told when it is done, and "call" when he says "call me when it is done".'),
         },
         async ({ notify, ...args }) => {
           try {
@@ -612,6 +612,18 @@ export function hubServer({ emit, runner, phone, sources, code }) {
           if (!phone) return ok('The phone link is not running.')
           const r = await phone.notify({ title: title ?? 'JARVIS', message, urgent: Boolean(urgent), force: true })
           return ok(r.sent.length ? `Sent via ${r.sent.join(' + ')}${r.silent ? ' (silently — quiet hours)' : ''}.` : 'Not sent: no phone channel is set up yet (Settings → Phone).')
+        },
+      ),
+      tool(
+        'phone_call',
+        'Ring Markus on his own phone (only his; the number is fixed in the config and cannot be changed here). Use when he asks to be called, or when he is out and must come back or decide something that cannot wait for a text. It says your `message` aloud and takes one short spoken answer (yes, no, later, or a short instruction); the outcome (answered, voicemail, no answer) goes on the activity feed and his answer is texted to him. If he does not pick up it falls back to a text, and an urgent call is retried once. `message`: one or two short sentences in your voice stating what is needed and the single next step. Never put a password, key, token, code or link in it. urgent=true only for a real emergency or when he says urgent: non-urgent calls are held 11pm to 8am New York (texted instead), and at most a few calls go out a day. Never for routine news. For "call me when X is done", start X with job_start notify "call" instead.',
+        { reason: z.string().describe('Why, in a few words (shown on the activity feed)'), message: z.string(), urgent: z.boolean().optional() },
+        async ({ reason, message, urgent }) => {
+          if (!voice) return ok('The phone link is not running.')
+          const r = await voice.call({ reason, message, urgent: Boolean(urgent) })
+          if (r.dryRun) return ok(`Dry run: logged the call instead of dialling. It would say: ${r.said}`)
+          if (r.placed) return ok('Ringing him now. The outcome goes on the activity feed, and if he does not pick up I will text him.')
+          return ok(`Not rung (${r.held}). ${r.held === 'nothing to say' ? '' : 'I texted him instead.'}`.trim())
         },
       ),
     ],
