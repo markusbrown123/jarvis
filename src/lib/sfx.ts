@@ -13,7 +13,7 @@
  * this file is only the fallback for when that file isn't there.
  */
 
-import { audioStart } from './audiolog'
+import { audioProbe, audioStart } from './audiolog'
 
 type Cue = 'boot' | 'wake' | 'listen' | 'tool' | 'done' | 'error'
 
@@ -318,6 +318,8 @@ export function startAmbient() {
   ambient = { source, gain }
   rampTo(gain.gain, BED, 3)
 }
+
+audioProbe('sfx:fallback-bed', () => (ambient && ctx?.state === 'running' ? 'looping room tone' : null))
 
 export function stopAmbient() {
   if (!ambient || !ctx) return

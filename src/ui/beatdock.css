@@ -67,3 +67,40 @@
   background: transparent;
   color: rgba(236, 241, 255, 0.62);
 }
+
+.bp-fine {
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgba(236, 241, 255, 0.55);
+}
+.bp-level {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.bp-level > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #30d158;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* The one-click "Sync to a tab" beside the Music pill, while no tab is being heard. */
+.station.station .st-mode .m-music-tab {
+  padding: 0 12px;
+  color: #fff;
+  background: rgba(10, 132, 255, 0.3);
+  white-space: nowrap;
+}
+.station.station .st-mode .m-music-tab:hover {
+  background: rgba(10, 132, 255, 0.5);
+}
+@media (max-width: 1320px) {
+  .station.station .st-mode .m-music-tab {
+    display: none;
+  }
+}

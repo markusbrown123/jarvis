@@ -19,7 +19,7 @@
  * play, and the synthesised bed in sfx.ts covers the ambient case.
  */
 
-import { audioStart } from './audiolog'
+import { audioProbe, audioStart } from './audiolog'
 
 type Cue = 'boot-music' | 'ambient' | 'work'
 
@@ -117,6 +117,12 @@ function track(cue: Cue): Track | null {
   }
   return t
 }
+
+for (const cue of ['boot-music', 'ambient', 'work'] as Cue[])
+  audioProbe(`music:${cue}`, () => {
+    const el = tracks.get(cue)?.el
+    return el && !el.paused && !el.ended && el.volume > 0 ? `file, volume ${el.volume.toFixed(2)}` : null
+  })
 
 /** Must be called from a user gesture — browsers block audio before one. */
 export function enable() {

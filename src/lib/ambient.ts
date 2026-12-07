@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useHub } from '../hub/client'
+import { audioProbe } from './audiolog'
 import { SKY, WEATHER } from '../station/sky'
 import { useStation } from '../station/stationStore'
 import { useStore } from '../store'
@@ -13,12 +14,13 @@ import { useMusicSync } from './musicsync'
  * slow swells in Web Audio, so there is nothing to download and nothing to pay.
  *
  * It has an AudioContext of its own that nothing else connects to: not the
- * microphone, not the beat-sync detector (musicsync.ts listens to the mic
- * stream only; it is the other way round: the detector's lock ducks this bed
- * by about 80 percent over a second while music plays), not the voice's output, so it cannot interrupt or colour
- * speech. It starts on the first click, key or touch (browsers refuse earlier),
- * drops further while JARVIS is speaking, and plays on in Clean view because
- * nothing here looks at the view.
+ * microphone, not the beat-sync detector, not the voice's output, so it cannot
+ * interrupt or colour speech. It starts on the first click, key or touch
+ * (browsers refuse earlier) and drops further while JARVIS is speaking. While
+ * the music sync hears music the whole bed fades out over about a second and
+ * its context is closed (every noise node stopped and disconnected, not just
+ * muted); it is built afresh a few seconds after the music is gone. It plays on
+ * in Clean view because nothing here looks at the view.
  *
  * Level and mute are kept in this browser only. The level is the gain itself:
  * 5 percent by default.
@@ -30,12 +32,14 @@ const DEFAULT_LEVEL = 0.05
 const MASTER_TRIM = 0.55
 /** How far it drops while he speaks. */
 const DUCK = 0.35
-/** Where the bed sits while the music sync hears music: down about 80 percent (Markus, Dec 7: hiss under the music). */
-const MUSIC_DUCK = 0.2
+/** Seconds the bed takes to fade out before it is stopped for music (Markus, Dec 7: hiss under the music). */
+const MUSIC_FADE = 0.9
 /** Seconds the music must be gone before the bed comes back, so a gap between tracks does not pump it. */
 const MUSIC_HOLD = 3
 /** Top of the whole bed: nothing in it needs more, and it takes the hiss off the noise voices. */
 const BED_LOWPASS = 6500
+/** Bottom of the whole bed: takes any offset or sub-bass rumble out of the looped noise. */
+const BED_HIGHPASS = 40
 
 type Setting = { level: number; muted: boolean }
 
@@ -81,8 +85,8 @@ function onAmbient(cb: () => void): () => void {
   return () => listeners.delete(cb)
 }
 
-/** For other small sounds in the room (the terrace's), which follow the same mute. */
-export const ambientMuted = (): boolean => current.muted
+/** For other small sounds in the room (the terrace's), which follow the same mute, and stay silent while music plays. */
+export const ambientMuted = (): boolean => current.muted || musicPlaying
 
 export function useAmbient(): Setting {
   return useSyncExternalStore(onAmbient, () => current)
@@ -96,7 +100,6 @@ type Rig = {
   ctx: AudioContext
   master: GainNode
   duck: GainNode
-  music: GainNode
   pink: AudioBuffer
   white: AudioBuffer
   waves: Wave[]
@@ -111,6 +114,9 @@ let rig: Rig | null = null
 let started = false
 let speaking = false
 let musicPlaying = false
+let unlocked = false
+let fading: ReturnType<typeof setTimeout> | undefined
+let tickTimer: ReturnType<typeof setInterval> | undefined
 let musicGoneAt: ReturnType<typeof setTimeout> | undefined
 let nextCar = 0
 let nextPlane = 0
@@ -187,11 +193,10 @@ function panner(ctx: AudioContext, pan: number): StereoPannerNode {
 function build(ctx: AudioContext): Rig {
   const master = gain(ctx, 0)
   const duck = gain(ctx, 1)
-  const music = gain(ctx, musicPlaying ? MUSIC_DUCK : 1)
-  duck.connect(music).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master).connect(ctx.destination)
+  duck.connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master).connect(ctx.destination)
   const pink = noiseBuffer(ctx, 6, true)
   const white = noiseBuffer(ctx, 4, false)
-  const r = { ctx, master, duck, music, pink, white } as Rig
+  const r = { ctx, master, duck, pink, white } as Rig
 
   // Waves: low-pass for distance, each a swell that rises, crests with a little
   // hiss where it breaks and sinks back. Two voices on either side drift about.
@@ -399,10 +404,9 @@ function apply() {
   const r = rig
   if (!r) return
   const quiet = current.muted || current.level === 0
-  r.master.gain.setTargetAtTime(quiet ? 0 : current.level * MASTER_TRIM, r.ctx.currentTime, 0.15)
+  // Music: the bed goes to nothing (and is then stopped, see hush) however the slider stands.
+  r.master.gain.setTargetAtTime(quiet || musicPlaying ? 0 : current.level * MASTER_TRIM, r.ctx.currentTime, musicPlaying ? MUSIC_FADE / 4 : 0.15)
   r.duck.gain.setTargetAtTime(speaking ? DUCK : 1, r.ctx.currentTime, 0.4)
-  // Time constants of 0.25 s down and 0.4 s up: a smooth ramp of about a second, no step, so no click.
-  r.music.gain.setTargetAtTime(musicPlaying ? MUSIC_DUCK : 1, r.ctx.currentTime, musicPlaying ? 0.25 : 0.4)
   // Nothing to compute while it can't be heard.
   if (quiet && r.ctx.state === 'running') {
     const ctx = r.ctx
@@ -414,6 +418,51 @@ function apply() {
   }
 }
 
+function open() {
+  if (rig) return
+  try {
+    const ctx = new AudioContext({ latencyHint: 'playback' })
+    rig = build(ctx)
+    // A new clock: the old schedule means nothing to it.
+    nextCar = nextPlane = nextHorn = 0
+    void ctx.resume().catch(() => {})
+    apply()
+    tickTimer = setInterval(tick, 1000)
+    tick()
+  } catch {
+    /* no Web Audio here: the room stays quiet */
+  }
+}
+
+/** Fade the bed out, then close its context: every noise, wave, wind, hum and rain node is stopped and disconnected, not just muted. */
+function hush() {
+  const r = rig
+  if (!r || fading !== undefined) return
+  apply()
+  clearInterval(tickTimer)
+  fading = setTimeout(() => {
+    fading = undefined
+    if (rig !== r) return
+    rig = null
+    void r.ctx.close().catch(() => {})
+  }, MUSIC_FADE * 1000 + 200)
+}
+
+/** Bring the bed to where the music says it should be: gone while music plays, built afresh once it has gone. */
+function settle() {
+  if (!unlocked) return
+  if (musicPlaying) hush()
+  else if (fading !== undefined) {
+    // Music came back to nothing mid-fade: keep the bed that is still there.
+    clearTimeout(fading)
+    fading = undefined
+    tickTimer = setInterval(tick, 1000)
+    apply()
+  } else if (!rig) open()
+}
+
+audioProbe('ambient:bed', () => (rig && rig.ctx.state !== 'closed' ? `waves, wind, hum${SKY.uRain.value > 0.05 ? ', rain' : ''}; context ${rig.ctx.state}, master ${rig.master.gain.value.toFixed(3)}` : null))
+
 /**
  * Begin once, from the first click, key or touch. Safe to call again.
  * Until a gesture the browser would refuse, so nothing is created before it.
@@ -423,17 +472,9 @@ export function startAmbient(): void {
   started = true
   const events = ['pointerdown', 'keydown', 'touchstart'] as const
   const go = () => {
-    try {
-      const ctx = new AudioContext({ latencyHint: 'playback' })
-      rig = build(ctx)
-      void ctx.resume().catch(() => {})
-      for (const e of events) window.removeEventListener(e, go, true)
-      apply()
-      setInterval(tick, 1000)
-      tick()
-    } catch {
-      /* no Web Audio here: the room stays quiet */
-    }
+    for (const e of events) window.removeEventListener(e, go, true)
+    unlocked = true
+    settle()
   }
   for (const e of events) window.addEventListener(e, go, true)
   useStore.subscribe((s) => {
@@ -442,21 +483,21 @@ export function startAmbient(): void {
     speaking = now
     apply()
   })
-  // Music heard by the sync (a locked tempo, so typing and speech do not count) ducks the bed; it returns once the music has been gone a while.
+  // Music heard by the sync (a locked tempo, or sound from a shared tab; typing and speech do not count) stops the bed; it is built again once the music has been gone a while.
   useMusicSync.subscribe((s) => {
-    const now = s.on && s.locked
+    const now = s.on && s.music
     if (now) {
       clearTimeout(musicGoneAt)
       musicGoneAt = undefined
       if (!musicPlaying) {
         musicPlaying = true
-        apply()
+        settle()
       }
     } else if (musicPlaying && musicGoneAt === undefined) {
       musicGoneAt = setTimeout(() => {
         musicGoneAt = undefined
         musicPlaying = false
-        apply()
+        settle()
       }, MUSIC_HOLD * 1000)
     }
   })

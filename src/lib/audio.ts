@@ -4,6 +4,8 @@
  * the earlier stream, so everything that needs audio goes through here.
  */
 
+import { audioProbe } from './audiolog'
+
 let stream: MediaStream | null = null
 let ctx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
@@ -178,3 +180,7 @@ export function attachOutputAnalyser(el: HTMLAudioElement): () => number {
     return Math.min(1, sum / (b.length - 2) / 255 * 3)
   }
 }
+
+// Both microphone streams only feed analysers and the recogniser; neither is connected to the speakers.
+audioProbe('mic:voice', () => (peekMic() ? `${micName()} (voice processing on) -> recogniser and analysers only` : null))
+audioProbe('mic:music', () => (peekMusicMic() ? 'raw microphone -> beat analyser only' : null))

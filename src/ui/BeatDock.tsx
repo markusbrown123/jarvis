@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { floorBeat, shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
+import { floorBeat, openSpotifyWeb, shareAudio, useMusicSync, type MusicStatus } from '../lib/musicsync'
 import './beatdock.css'
 
 /**
@@ -27,6 +27,7 @@ export function MusicButton() {
   const status = useMusicSync((s) => s.status)
   const setOn = useMusicSync((s) => s.setOn)
   const setHidden = useMusicSync((s) => s.setHidden)
+  const tab = useMusicSync((s) => s.tab)
   const dot = useRef<HTMLSpanElement>(null)
   const meter = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -46,6 +47,7 @@ export function MusicButton() {
   }, [on])
   const problem = on && Boolean(SAY[status])
   return (
+    <>
     <button
       className={`m-music${on ? ' on' : ''}${problem ? ' warn' : ''}`}
       onClick={() => {
@@ -64,20 +66,36 @@ export function MusicButton() {
         </span>
       )}
     </button>
+    {on && !tab && (
+      <button className="m-music-tab" onClick={() => void shareAudio()} title="Share the browser tab the music is playing in (for Spotify: the web player, open.spotify.com)">
+        Sync to a tab
+      </button>
+    )}
+    </>
   )
 }
 
-/** The prompt: only while music sync is on and no sound is arriving. */
+const TAB_HELP = 'Choose the Spotify tab and tick "Share tab audio".'
+
+/** The prompt: while no sound is arriving, or after "Sync to a tab" is clicked, until it is hearing the music. */
 export function BeatDock() {
   const on = useMusicSync((s) => s.on)
   const hidden = useMusicSync((s) => s.hidden)
   const status = useMusicSync((s) => s.status)
   const note = useMusicSync((s) => s.note)
+  const share = useMusicSync((s) => s.share)
+  const guide = useMusicSync((s) => s.guide)
+  const tab = useMusicSync((s) => s.tab)
+  const music = useMusicSync((s) => s.music)
+  const input = useMusicSync((s) => s.input)
+  const setGuide = useMusicSync((s) => s.setGuide)
   const setMic = useMusicSync((s) => s.setMic)
   const [seen, setSeen] = useState<MusicStatus | null>(null)
   const [at, setAt] = useState<{ top: number; left: number } | null>(null)
+  const meter = useRef<HTMLSpanElement>(null)
   const say = SAY[status]
-  const shown = on && !hidden && Boolean(say) && seen !== status
+  const shareProblem = share === 'no-audio' || share === 'unsupported' || share === 'ended' || share === 'failed'
+  const shown = on && (guide || (!hidden && Boolean(say) && seen !== status))
   // Hangs under the Music pill it is about, kept on screen.
   useLayoutEffect(() => {
     if (!shown) return
@@ -98,25 +116,75 @@ export function BeatDock() {
   useEffect(() => {
     if (say) setSeen((was) => (was === status ? was : null))
   }, [status, say])
-  if (!shown || !say) return null
+  // The live level, so he can see it hears the music.
+  useEffect(() => {
+    if (!shown) return
+    let raf = 0
+    const draw = () => {
+      raf = requestAnimationFrame(draw)
+      if (meter.current) meter.current.style.transform = `scaleX(${floorBeat.level})`
+    }
+    draw()
+    return () => cancelAnimationFrame(raf)
+  }, [shown])
+  // Once the shared tab is plainly being heard, the card has done its job.
+  useEffect(() => {
+    if (!guide || !tab || !music) return
+    const t = window.setTimeout(() => setGuide(false), 4000)
+    return () => window.clearTimeout(t)
+  }, [guide, tab, music, setGuide])
+  if (!shown) return null
+  let head: string
+  let body: string
+  if (guide && tab) {
+    head = music ? 'Hearing the tab: the beat is locked to it' : 'Tab shared: waiting for the music'
+    body = music ? 'The floor pads and lights follow the kick.' : 'Press play in the shared tab. The meter below moves when it hears sound.'
+  } else if (guide || shareProblem) {
+    head = share === 'asking' ? 'Pick the tab in the browser window' : shareProblem ? 'No tab sound yet' : 'Sync to a tab'
+    body = note || TAB_HELP
+  } else {
+    head = say?.head ?? ''
+    body = note || (say?.body ?? '')
+  }
   return (
     <aside className="beatprompt" role="status" aria-label="Music sync" style={at ? { top: at.top, left: at.left } : undefined}>
       <div className="bp-text">
-        <b>{say.head}</b>
-        <span>{note || say.body}</span>
+        <b>{head}</b>
+        <span>{body}</span>
+        {(guide || shareProblem) && !tab && (
+          <span className="bp-fine">
+            The Spotify desktop app cannot be shared as a tab. Use the Spotify web player at open.spotify.com in Chrome, or let the microphone hear it.
+          </span>
+        )}
       </div>
+      {on && status !== 'blocked' && (
+        <div className="bp-level" title={input ? `Hearing: ${input}` : 'Live level'}>
+          <span ref={meter} />
+        </div>
+      )}
       <div className="bp-actions">
-        {status === 'muted' && (
-          <button className="bp-primary" onClick={() => setMic(true)} title="Let music listen through the microphone while JARVIS's own mic is muted">
+        {status !== 'blocked' && (
+          <button className="bp-primary" onClick={() => void shareAudio()} title="Share the tab the music is playing in">
+            Sync to a tab
+          </button>
+        )}
+        {(guide || shareProblem) && !tab && (
+          <button onClick={openSpotifyWeb} title="Spotify in a browser tab, which can be shared">
+            Open Spotify web player
+          </button>
+        )}
+        {(status === 'muted' || guide || shareProblem) && !tab && (
+          <button onClick={() => setMic(true)} title="Let music listen through the microphone, with echo cancelling, noise suppression and auto gain off">
             Use the microphone
           </button>
         )}
-        {status !== 'blocked' && (
-          <button className={status === 'muted' ? '' : 'bp-primary'} onClick={() => void shareAudio()} title="Share the tab the music is playing in">
-            Share a tab
-          </button>
-        )}
-        <button className="bp-quiet" onClick={() => setSeen(status)}>
+        <button
+          className="bp-quiet"
+          onClick={() => {
+            setGuide(false)
+            setSeen(status)
+          }}
+        >
           Dismiss
         </button>
       </div>

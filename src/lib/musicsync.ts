@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { closeMusicMic, openMusicMic, peekMic, peekMusicMic } from './audio'
+import { audioProbe, logActiveSources } from './audiolog'
 import { BeatTracker } from './beat'
 import { useStore } from '../store'
 
@@ -31,6 +32,11 @@ import { useStore } from '../store'
  */
 
 export type MusicStatus = 'off' | 'muted' | 'opening' | 'denied' | 'blocked' | 'paused' | 'listening' | 'quiet'
+
+/** Where "Sync to a tab" stands: `tab` is a live share with sound; `no-audio` is a share that came without any. */
+export type ShareState = 'idle' | 'asking' | 'tab' | 'no-audio' | 'cancelled' | 'ended' | 'failed' | 'unsupported'
+
+const TAB_STEPS = 'Choose the Chrome Tab, pick the Spotify tab and tick "Share tab audio".'
 
 const KEY = 'jarvis.musicSync.v4'
 const FFT = 1024
@@ -66,6 +72,14 @@ interface MusicSync extends Saved {
   input: string
   /** Why it can't hear anything, when it can't. */
   note: string
+  share: ShareState
+  /** A tab's sound is flowing into the analyser right now. */
+  tab: boolean
+  /** The "Sync to a tab" card is open: instructions, the level meter, the fallbacks. */
+  guide: boolean
+  /** Music is being heard: a locked tempo, or sound arriving from a shared tab. The ambient bed stands down on this. */
+  music: boolean
+  setGuide: (guide: boolean) => void
   setOn: (on: boolean) => void
   setHidden: (hidden: boolean) => void
   /** Allow (or stop allowing) the microphone for music while JARVIS's own mic is muted. Call it from a click. */
@@ -94,6 +108,11 @@ export const useMusicSync = create<MusicSync>((set, get) => ({
   engine: 'none',
   input: '',
   note: '',
+  share: 'idle',
+  tab: false,
+  guide: false,
+  music: false,
+  setGuide: (guide) => set({ guide }),
   setOn: (on) => {
     set({ on, note: '' })
     persist(get())
@@ -210,24 +229,48 @@ function dropShare() {
 }
 
 /**
- * Ask the browser for a tab's or the system's audio. Must be called from a
- * click. The picture is not wanted and is stopped at once.
+ * Ask the browser for a tab's audio (the Chrome Tab choice is preselected).
+ * Must be called from a click. The picture is not wanted and is stopped at
+ * once; the sound goes to the analyser and nowhere else, never to the speakers.
  */
 export async function shareAudio(): Promise<void> {
   const set = useMusicSync.setState
-  try {
-    // Chrome will not share audio alone; a one-pixel picture is asked for and dropped. Music must reach the analyser untouched.
-    const opts = {
-      video: { width: 1, height: 1, frameRate: 1 },
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    set({ share: 'unsupported', guide: true, note: "This browser cannot share a tab's sound. Use Chrome, or the microphone." })
+    return
+  }
+  prime()
+  set({ share: 'asking', guide: true, note: '' })
+  // Chrome will not share audio alone; a one-pixel picture is asked for and dropped. Music must reach the analyser untouched.
+  const ask = (video: MediaTrackConstraints | boolean) =>
+    navigator.mediaDevices.getDisplayMedia({
+      video,
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
       selfBrowserSurface: 'exclude',
       systemAudio: 'include',
-    } as DisplayMediaStreamOptions
-    const s = await navigator.mediaDevices.getDisplayMedia(opts)
+    } as DisplayMediaStreamOptions)
+  try {
+    let s: MediaStream
+    try {
+      s = await ask({ displaySurface: 'browser', width: 1, height: 1, frameRate: 1 } as MediaTrackConstraints)
+    } catch (err) {
+      // A browser that dislikes the picture hints is asked again plainly.
+      const name = (err as { name?: string } | null)?.name
+      if (name !== 'OverconstrainedError' && name !== 'TypeError') throw err
+      s = await ask(true)
+    }
+    const surface = (s.getVideoTracks()[0]?.getSettings() as { displaySurface?: string } | undefined)?.displaySurface
     s.getVideoTracks().forEach((t) => t.stop())
     if (!s.getAudioTracks().length) {
       s.getTracks().forEach((t) => t.stop())
-      set({ note: 'No sound was shared (tick "Also share tab audio"): listening through the microphone.' })
+      set({
+        share: 'no-audio',
+        guide: true,
+        note:
+          surface === 'window' || surface === 'monitor'
+            ? `That was a ${surface === 'window' ? 'window' : 'screen'}, and Chrome only shares sound from a tab. ${TAB_STEPS}`
+            : `That share had no sound. ${TAB_STEPS}`,
+      })
       return
     }
     dropShare()
@@ -236,15 +279,25 @@ export async function shareAudio(): Promise<void> {
       if (shared !== s) return
       shared = null
       unbind()
-      set({ note: 'Tab audio stopped: listening through the microphone.' })
+      set({ share: 'ended', tab: false, guide: true, note: 'The shared tab stopped (closed, or sharing was ended). Sync to a tab again to carry on.' })
     })
-    set({ note: '' })
+    set({ share: 'tab', tab: true, note: '' })
     unbind()
     prime()
   } catch (err) {
     // Closing the picker is a choice, not a failure.
-    set({ note: err instanceof DOMException && err.name === 'NotAllowedError' ? 'No tab audio shared: listening through the microphone.' : 'The browser would not share audio: listening through the microphone.' })
+    const cancelled = err instanceof DOMException && err.name === 'NotAllowedError'
+    set({
+      share: cancelled ? 'cancelled' : 'failed',
+      guide: true,
+      note: cancelled ? `No tab was shared. ${TAB_STEPS}` : 'The browser would not share a tab. Try again, or use the microphone.',
+    })
   }
+}
+
+/** The Spotify desktop app is not a tab and cannot be captured; its web player is. Call from a click. */
+export function openSpotifyWeb(): void {
+  window.open('https://open.spotify.com', '_blank', 'noopener')
 }
 
 // ---------------------------------------------------------------- loop
@@ -260,6 +313,8 @@ let heardAt = -10
 let openingMic = false
 let graceUntil = 0
 let flatFor = 0
+let musicWas = false
+let lastSources = 0
 /** The music microphone is being opened afresh because it went dead: still "no audio heard", not "opening". */
 let reopening = false
 /** How strongly each count of the bar lands, from the one. */
@@ -359,6 +414,7 @@ function step(now: number) {
   let status: MusicStatus = heard
   let bpm = 0
   let locked = false
+  let hearing = false
 
   if (!stream && bound) unbind()
   if (stream && heard === 'listening') {
@@ -405,7 +461,7 @@ function step(now: number) {
     tracker.sensitivity = SENSITIVITY
     const f = tracker.push(spectrum, t, t - typedAt < TYPING_HOLD)
     if (level > 0.08 && !f.silent) heardAt = t
-    const hearing = t - heardAt < 1.5
+    hearing = t - heardAt < 1.5
     locked = f.locked && hearing
     bpm = f.bpm
 
@@ -451,13 +507,25 @@ function step(now: number) {
   floorBeat.pulse = env
   floorBeat.live = env > 0.004
 
+  // Sound from a shared tab is the music itself (the bed is not in it), so hearing it is enough; from the microphone only a locked tempo counts, since the room's own sound would otherwise be heard back.
+  const tab = stream !== null && stream === liveShare()
+  const music = wasListening && (locked || (tab && hearing))
+  if (music) {
+    // While music plays: say which audio sources are alive, once on arrival and then every 20 seconds.
+    if (!musicWas || t - lastSources > 20) {
+      lastSources = t
+      logActiveSources(musicWas ? 'music still playing' : 'music started')
+    }
+  }
+  musicWas = music
+
   // The panels show this; they do not need it sixty times a second.
   if (t - lastNote > 0.25 || status !== st.status) {
     lastNote = t
     const rounded = Math.round(bpm)
     const state = ctx?.state ?? 'none'
-    if (status !== st.status || rounded !== st.bpm || locked !== st.locked || state !== st.engine) {
-      useMusicSync.setState({ status, bpm: rounded, locked, engine: state })
+    if (status !== st.status || rounded !== st.bpm || locked !== st.locked || state !== st.engine || tab !== st.tab || music !== st.music) {
+      useMusicSync.setState({ status, bpm: rounded, locked, engine: state, tab, music })
     }
   }
 }
@@ -495,8 +563,16 @@ function stop() {
   floorBeat.pulse = floorBeat.level = 0
   floorBeat.live = false
   reopening = false
+  musicWas = false
   beatLog.length = 0
-  useMusicSync.setState({ status: 'off', bpm: 0, locked: false, engine: 'none', input: '', note: '' })
+  useMusicSync.setState({ status: 'off', bpm: 0, locked: false, engine: 'none', input: '', note: '', share: 'idle', tab: false, guide: false, music: false })
 }
 
 if (useMusicSync.getState().on) start()
+
+// The music analysis only listens: whatever it is fed ends at the analyser, which is connected to nothing.
+audioProbe('musicsync:analyser', () => {
+  if (!node || !bound) return null
+  const kind = bound === shared ? 'tab capture' : bound === peekMusicMic() ? 'microphone (raw)' : 'voice microphone'
+  return `${kind} "${useMusicSync.getState().input}" -> analyser only, not connected to the speakers`
+})

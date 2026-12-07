@@ -1,4 +1,5 @@
 import { ambientMuted } from '../lib/ambient'
+import { audioProbe } from '../lib/audiolog'
 import type { Beat } from './balconystate'
 
 /**
@@ -7,12 +8,16 @@ import type { Beat } from './balconystate'
  * that climbs in pitch as the glass fills, the lighter, a cigar cutter, a
  * drag's crackle and the breath out, an ash tap, a flicked butt, and the
  * item wheel's ticks. Its own AudioContext, like the ambient bed (which it
- * follows for mute): never the microphone or the voice.
+ * follows for mute and for music: silent while music plays): never the
+ * microphone or the voice. Everything goes through a 40 Hz high-pass and an
+ * 8 kHz low-pass.
  */
 
 let ctx: AudioContext | null = null
 let out: GainNode | null = null
 let hiss: AudioBuffer | null = null
+/** Until when (context time) a sound already scheduled is still playing. */
+let busyUntil = 0
 
 const MASTER = 0.9
 
@@ -29,7 +34,13 @@ function ac(): { c: AudioContext; o: GainNode; n: AudioBuffer } | null {
     const soft = ctx.createDynamicsCompressor()
     soft.threshold.value = -18
     soft.ratio.value = 3
-    out.connect(soft).connect(ctx.destination)
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 40
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 8000
+    out.connect(soft).connect(hp).connect(lp).connect(ctx.destination)
     hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
     const d = hiss.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -68,6 +79,7 @@ function noise(r: Rig, at: number, dur: number, type: BiquadFilterType, f0: numb
   }
   src.start(at, Math.random() * 1.5)
   src.stop(at + dur + 0.05)
+  busyUntil = Math.max(busyUntil, at + dur + 0.05)
 }
 
 /** A ringing tone that dies away, with an optional pitch slide. */
@@ -83,6 +95,7 @@ function tone(r: Rig, at: number, f0: number, f1: number, dur: number, peak: num
   o.connect(g).connect(r.o)
   o.start(at)
   o.stop(at + dur + 0.02)
+  busyUntil = Math.max(busyUntil, at + dur + 0.02)
 }
 
 const jitter = (v: number, k = 0.02) => v * (1 + (Math.random() - 0.5) * 2 * k)
@@ -204,3 +217,5 @@ export function sfx(beat: Beat, v?: number): void {
       break
   }
 }
+
+audioProbe('terrace:sfx', () => (ctx && ctx.state === 'running' && ctx.currentTime < busyUntil ? 'one-shot sound playing' : null))
