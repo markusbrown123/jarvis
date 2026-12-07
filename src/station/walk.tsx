@@ -8,6 +8,7 @@ import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwh
 import { CAR_SPOTS, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, TABLE, wadeDepth, ZONES } from './layout'
 import { canStand, CLEAN_WALK, stepWalker } from './walkphys'
+import { canSit, couchSeat, SEAT_EYE, seatLook, SIT_SECONDS, sitEase } from './couchseat'
 import { SCREENS, useStation } from './stationStore'
 
 /**
@@ -79,6 +80,9 @@ export function WalkControls() {
   const act = useRef<(() => void) | null>(null)
   /** The thing in front takes E and the click even with something in hand (the beaker's table). */
   const actWins = useRef(false)
+  /** Sitting in the gorilla couch (couchseat.ts): `on` while seated, `k` the view's way down into the seat (0 to 1). */
+  const seat = useRef({ on: false, k: 0, from: 0 })
+  const seatAt = useMemo(couchSeat, [])
 
   // Development: stand anywhere, facing any way (render tests and screenshots).
   useEffect(() => {
@@ -226,6 +230,19 @@ export function WalkControls() {
     const k = keys.current
     const ahead = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0)
     const side = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0)
+    // In the couch a move key stands you up where you were; seated, the view turns to face out into the room
+    // and looks round within a comfortable range of it.
+    const sat = seat.current.on
+    if (sat && (ahead !== 0 || side !== 0) && !wheelOpen()) seat.current.on = false
+    seat.current.k = Math.max(0, Math.min(1, seat.current.k + ((seat.current.on ? 1 : -1) * d) / SIT_SECONDS))
+    if (seat.current.on) {
+      // On the way down the view turns with the move, on the same slow ease; seated, it is yours within the range.
+      if (seat.current.k < 1) {
+        const turn = Math.atan2(Math.sin(seatAt.yaw - seat.current.from), Math.cos(seatAt.yaw - seat.current.from))
+        look.current.yaw = seat.current.from + turn * sitEase(seat.current.k)
+        look.current.pitch *= 1 - Math.min(1, d * 2)
+      } else look.current = seatLook(seatAt.yaw, look.current.yaw, look.current.pitch)
+    }
     const yaw = look.current.yaw
     const fx = -Math.sin(yaw)
     const fz = -Math.cos(yaw)
@@ -235,7 +252,7 @@ export function WalkControls() {
     const running = k.has('shift')
     // Wading is slow; walls, glass, rail, pool edge, furniture and posts stop you, sliding along them (walkphys.ts).
     const wade = wadeDepth(pos.x, pos.z)
-    if (len > 0) {
+    if (len > 0 && !sat) {
       const step = (((running ? RUN : WALK) * (1 - 0.5 * (wade / SHELF.max))) * d) / len
       // Clean view hides the work floor; walk where it stood (walkphys.ts).
       CLEAN_WALK.on = useStation.getState().clean && useStation.getState().intro === 'done'
@@ -249,7 +266,8 @@ export function WalkControls() {
     const still = useHub.getState().prefs.reducedMotion
     bob.current += len > 0 && !still ? d * (running ? 11 : 7.5) : 0
     const sway = len > 0 && !still ? Math.sin(bob.current) * 0.022 : 0
-    camera.position.set(pos.x, ground.current + EYE + sway, pos.z)
+    const e = sitEase(seat.current.k)
+    camera.position.set(pos.x + (seatAt.x - pos.x) * e, ground.current + EYE + sway + (SEAT_EYE - ground.current - EYE - sway) * e, pos.z + (seatAt.z - pos.z) * e)
     camera.rotation.set(look.current.pitch, yaw, 0, 'YXZ')
 
     // What E does from here: whatever's in the middle of the view — one of
@@ -268,7 +286,14 @@ export function WalkControls() {
     const td = Math.hypot(tdx, tdz)
     // An unlit cigarette or cigar is lit as anywhere else; the table is for the bottle, the glass and the ashtray.
     const unlit = (HAND.smoke === 'cigarette' || HAND.smoke === 'cigar') && !HAND.lit
-    if (td < BAR_REACH && (tdx * fx + tdz * fz) / td > 0.6 && !unlit) {
+    if (seat.current.on) {
+      // Seated: what is in hand keeps working (E is the right hand's when it holds something); else E stands you up.
+      hint = HAND.equipped && handOf(HAND.equipped) === 'right' ? 'W A S D  ·  stand up' : 'E  ·  stand up'
+      act.current = () => void (seat.current.on = false)
+    } else if (seat.current.k === 0 && canSit(pos.x, pos.z, fx, fz)) {
+      hint = 'E  ·  sit'
+      act.current = () => Object.assign(seat.current, { on: true, from: look.current.yaw })
+    } else if (td < BAR_REACH && (tdx * fx + tdz * fz) / td > 0.6 && !unlit) {
       // The terrace bar table: E or a click pours a glass from the Johnnie Walker, sips the one in hand, or taps
       // a lit smoke's ash into the ashtray and then puts it out there (balconystate.ts barTable).
       actWins.current = true
