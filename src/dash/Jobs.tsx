@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useHub, hubActions } from '../hub/client'
 import type { Job } from '../hub/types'
 import { ago, elapsed, JOB_LABEL, tone } from '../hub/format'
@@ -21,6 +21,41 @@ const GROUPS: { source: string; title: string; note: string }[] = [
 
 const DONE = new Set(['completed', 'canceled', 'failed'])
 
+/** A title in plain words: no code ticks, no stray whitespace. */
+const plainTitle = (t: string) => t.replace(/`/g, '').replace(/\s+/g, ' ').trim()
+
+/** The bridge keeps the first 400 characters of the brief; one cut off there ends on a whole word and an ellipsis. */
+const BRIEF_CAP = 400
+const wholeWords = (t: string) => (t.length >= BRIEF_CAP ? `${t.slice(0, t.lastIndexOf(' ') > 0 ? t.lastIndexOf(' ') : t.length).trimEnd()}…` : t)
+
+/** The task text, three lines at most, with a clear More / Less when there is more. */
+function TaskText({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState(false)
+  const [more, setMore] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setMore(open || el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [text, open])
+  return (
+    <div className="job-line">
+      <span ref={ref} className={`job-task ${open ? 'open' : ''}`}>
+        <b>Task:</b> {wholeWords(text)}
+      </span>
+      {more && (
+        <button type="button" className="job-more" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? 'Less' : 'More'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function JobCard({ job }: { job: Job }) {
   const [open, setOpen] = useState(job.source === 'jarvis' && !DONE.has(job.state))
   const [busy, setBusy] = useState(false)
@@ -31,8 +66,8 @@ export function JobCard({ job }: { job: Job }) {
       <header className="jobcard-head" onClick={() => setOpen(!open)}>
         <span className="job-dot" />
         <div className="jobcard-main">
-          <div className="job-title">
-            {job.taskId && <span className="mono job-id">{job.taskId}</span>} {job.title}
+          <div className="job-title" title={plainTitle(job.title)}>
+            {job.taskId && <span className="mono job-id">{job.taskId}</span>} {plainTitle(job.title)}
           </div>
           <div className="job-sub">
             <Chip tone={t}>{JOB_LABEL[job.state] ?? job.state}</Chip>
@@ -42,6 +77,11 @@ export function JobCard({ job }: { job: Job }) {
               {job.state === 'running' && ` · running ${elapsed(job.lease?.claimedAt ?? job.createdAt)}`} · updated {ago(job.heartbeatAt ?? job.updatedAt)}
             </span>
           </div>
+          {job.stage && !DONE.has(job.state) && (
+            <div className="job-now">
+              <b>Now:</b> {job.stage}
+            </div>
+          )}
         </div>
         {canCancel && (
           <button
@@ -66,10 +106,10 @@ export function JobCard({ job }: { job: Job }) {
       </header>
       {open && (
         <div className="jobcard-body">
-          {job.stage && <div className="job-line"><b>Now:</b> {job.stage}</div>}
+          {job.stage && DONE.has(job.state) && <div className="job-line"><b>Last step:</b> {job.stage}</div>}
           {job.nextStep && <div className="job-line"><b>Next:</b> {job.nextStep}</div>}
           {job.blocker && <div className="job-line warn"><b>Blocked:</b> {job.blocker}</div>}
-          {job.summary && <div className="job-line"><b>Task:</b> {job.summary}</div>}
+          {job.summary && <TaskText text={job.summary} />}
           {job.cwd && <div className="job-line mono small">{job.cwd}</div>}
           {job.revision && <div className="job-line small">Revision {job.revision}</div>}
           {job.output && (

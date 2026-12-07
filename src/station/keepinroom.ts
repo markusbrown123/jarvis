@@ -5,11 +5,13 @@ import { HOUSE } from './layout'
  * Inside the house (Talk and Cinematic) the camera stays in the room: never
  * up through the ceiling, out through the wall or the glass, or down into
  * the floor. Past any of them it's drawn in along its line to what it looks
- * at — the way zooming in would — until it's clear.
+ * at — the way zooming in would — until it's clear. The wall's margin leaves the framed
+ * pictures and the plinths in front of it (wallart.tsx) out of reach; the ceiling's, the
+ * downlights and the light cove along it.
  */
-const ROOM_R = HOUSE.r - 0.9
-const ROOM_TOP = HOUSE.ceiling - 0.4
-const ROOM_FLOOR = 0.7
+const ROOM_R = HOUSE.r - 1.6
+const ROOM_TOP = HOUSE.ceiling - 0.7
+const ROOM_FLOOR = 0.9
 const fromTarget = new THREE.Vector3()
 export function keepInRoom(pos: THREE.Vector3, target: THREE.Vector3) {
   const d = fromTarget.copy(pos).sub(target)

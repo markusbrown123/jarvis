@@ -111,6 +111,7 @@ body.dash-mode::after {
 
 .topbar {
   grid-area: top;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -132,6 +133,7 @@ body.dash-mode::after {
 }
 .topbar-mid {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -139,11 +141,24 @@ body.dash-mode::after {
 .crumb {
   font-family: var(--head);
   color: var(--muted);
+  white-space: nowrap;
+}
+.topbar .mr-bar {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .topbar-right {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .topbar-right .muted,
+  .topbar-right .usage-chip {
+    display: none;
+  }
 }
 .link-dot {
   width: 8px;
@@ -764,8 +779,9 @@ body.dash-mode::after {
 /* conversation bar */
 .convo {
   grid-area: convo;
+  min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr);
   gap: 20px;
   align-items: center;
   padding: 8px 16px;
@@ -774,15 +790,19 @@ body.dash-mode::after {
   min-height: 84px;
 }
 .convo-center {
-  min-width: 300px;
+  width: 300px;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   justify-content: center;
 }
+/* The input keeps its place; the buttons wrap under it when the bar runs out of room. */
 .convo-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 6px 10px;
   min-width: 0;
 }
 .convo-right .convo-input {
@@ -823,13 +843,33 @@ body.dash-mode::after {
 .line-error {
   color: #fca5a5;
 }
+.convo-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .convo-input .input {
+  flex: 1;
   width: 100%;
+  min-width: 0;
 }
 .convo-controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+}
+@media (max-width: 1500px) {
+  .convo-center {
+    width: 220px;
+  }
+}
+@media (max-width: 1100px) {
+  .convo-center {
+    width: 140px;
+  }
 }
 
 /* ------------------------------------------------------------- overview */
@@ -1847,9 +1887,6 @@ kbd {
   .pipeline {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .convo-right .convo-input {
-    display: none;
-  }
 }
 @media (max-width: 1050px) {
   .dash {
@@ -2092,6 +2129,43 @@ kbd {
 }
 .jobcard-body {
   padding: 0 12px 12px 31px;
+}
+.jobcard .job-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.job-now {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: #d9d5ea;
+  overflow-wrap: anywhere;
+}
+.job-task {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.job-task.open {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+.job-more {
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet, #a78bfa);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.job-more:hover {
+  text-decoration: underline;
 }
 .job-output {
   margin: 8px 0 0;
@@ -2811,13 +2885,13 @@ body.dash-mode .bl {
 
 /* ------------------------------------------------------------ the phone */
 
-/* The send button by the line to type on (the Mac sends with Enter). */
+/* The send button by the line to type on (Enter sends too). */
 .convo-send {
-  display: none;
+  display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 50%;
   background: var(--violet);

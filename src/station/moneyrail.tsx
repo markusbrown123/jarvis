@@ -1,5 +1,5 @@
 import { useHub, type View } from '../hub/client'
-import { useTick } from '../dash/state'
+import { useNeedQueue, useTick } from '../dash/state'
 import { useStation } from './stationStore'
 import './moneyrail.css'
 import './rhythm.css'
@@ -18,9 +18,10 @@ const OPEN = new Set(['open', 'in_progress'])
 function useChips(): Chip[] {
   useTick(30000)
   const s = useHub((x) => x.state)
+  const queue = useNeedQueue()
   if (!s) return []
   const need = s.need
-  const top = need?.id ? s.items[need.id] : undefined
+  const top = queue[0]
   const callsOpen = Object.values(s.items).filter((i) => i.id.startsWith('leads:call:') && OPEN.has(i.state)).length
   const held = need?.held.calls ?? 0
   const sites = s.projects.automaton?.sites ?? null
@@ -39,7 +40,7 @@ function useChips(): Chip[] {
       value: top ? top.title : 'All clear',
       tone: top ? 'warn' : 'ok',
       view: 'needs',
-      title: top ? `${need?.waiting ?? 1} waiting. Open the top step` : 'Nothing is waiting on you',
+      title: top ? `${queue.length} waiting. Open the top step` : 'Nothing is waiting on you',
     },
     { id: 'calls', label: 'Calls', view: 'needs', ...calls },
     {

@@ -207,7 +207,7 @@ export function Controls() {
       enableDamping
       dampingFactor={0.07}
       minDistance={3.5}
-      maxDistance={mode === 'command' ? 32 : 14}
+      maxDistance={mode === 'command' ? 32 : 11}
       minPolarAngle={0.45}
       maxPolarAngle={1.42}
       minAzimuthAngle={limits.min}

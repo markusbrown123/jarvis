@@ -5,6 +5,7 @@ import { noteCopied } from '../lib/sendguard'
 import type { Item } from '../hub/types'
 import { useStore } from '../store'
 import { bridgeLink } from '../config'
+import { useNeedQueue } from './state'
 import './needsfeed.css'
 
 export type Group = 'calls' | 'bookings' | 'saving' | 'golive' | 'keys' | 'photos' | 'other' | 'paused'
@@ -394,11 +395,11 @@ export function heldNote(held: { calls: number; keys: number }): string {
 
 /** The one next step, from the bridge's ranking (needsfocus.mjs). Null when nothing is waiting. */
 export function useNextCard(): { card: Card | null; waiting: number; held: { calls: number; keys: number }; testingFinished: boolean } {
-  const items = useHub((x) => x.state?.items)
   const need = useHub((x) => x.state?.need)
-  const item = need?.id ? items?.[need.id] : undefined
+  const queue = useNeedQueue()
+  const item = queue[0]
   const card = useMemo(() => (item ? cardsOf([item])[0] : null), [item])
-  return { card, waiting: need?.waiting ?? 0, held: need?.held ?? { calls: 0, keys: 0 }, testingFinished: need?.testingFinished ?? false }
+  return { card, waiting: queue.length, held: need?.held ?? { calls: 0, keys: 0 }, testingFinished: need?.testingFinished ?? false }
 }
 
 /** Calls to businesses stay hidden until he says testing is finished; this is that word, and taking it back. */

@@ -9,14 +9,14 @@
  * ...", lead batch calls) always comes last and stays hidden until Markus
  * says testing is finished. An item with `after: <id>` is a later step of a
  * sequence: it stays out of the way until that item is done. Steps for paused
- * streams (Roblox, finance, the influencer) never show, and two items with the
+ * streams (Roblox, finance, the influencer, YouTube) never show, and two items with the
  * same title count once. Pure: the store feeds it items and his choices.
  */
 
 const OPEN = new Set(['open', 'in_progress', 'verifying'])
 const PRIORITY = { P1: 0, P2: 1, P3: 2 }
 /** Streams Markus has paused (bases/PRIORITIES.md): no steps listed for them until he says otherwise. */
-export const PAUSED_PROJECTS = new Set(['roblox', 'finance', 'influencer'])
+export const PAUSED_PROJECTS = new Set(['roblox', 'finance', 'influencer', 'youtube'])
 const titleKey = (i) => String(i.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 /** A skipped item goes behind the rest for this long, then competes on its merits again. */
 export const SKIP_MS = 12 * 3600000

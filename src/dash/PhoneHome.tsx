@@ -4,7 +4,7 @@ import { useStreamsLive } from '../hub/streams'
 import { useStore } from '../store'
 import { ago } from '../hub/format'
 import { BuildTower, colorOf, nextIndex } from './progress'
-import { inputState, openItems, useTick } from './state'
+import { inputState, useNeedQueue, useTick } from './state'
 
 /**
  * The phone's Home: how things are moving, at a glance. JARVIS and his state;
@@ -61,7 +61,7 @@ export function PhoneHome() {
   useStore((x) => x.phase)
   const st = inputState()
   const jobs = Object.values(s?.jobs ?? {})
-  const needs = openItems(s?.items).length
+  const needs = useNeedQueue().length
 
   const projects = useMemo(
     () =>

@@ -216,6 +216,16 @@ export const ESTATE = {
   lawn: { x: 24, z: 46, rx: 60, rz: 48, y: -0.25 },
 }
 
+/**
+ * The two companion sculptures on plinths against the back wall (wallart.tsx), at house angles
+ * either side of the garage portal, 14.1 m out so the camera's limit (keepinroom.ts) stays clear.
+ */
+export const SCULPTURE_R = 14.1
+export const SCULPTURES = [245.4, 294.4].map((deg) => {
+  const a = (deg * Math.PI) / 180
+  return { deg, x: +(SCULPTURE_R * Math.cos(a)).toFixed(3), z: +(-SCULPTURE_R * Math.sin(a)).toFixed(3) }
+})
+
 /** A floor point's angle, the house's way (see HOUSE). */
 export const houseAngle = (x: number, z: number) => Math.atan2(-z, x)
 
@@ -238,6 +248,7 @@ export const OBSTACLES: [number, number, number][] = [
   [FOUNDRY[0], FOUNDRY[2], FOUNDRY_R],
   [DUME[0], DUME[2], 0.42],
   [TABLE.x, TABLE.z, TABLE.r],
+  ...SCULPTURES.map((p): [number, number, number] => [p.x, p.z, 0.5]),
   // The six drone docks in the floor behind the build bay (drones.tsx DOCK_R, DOCK_DEG).
   ...[-27, -16, -5, 5, 16, 27].map((d): [number, number, number] => [7.25 * Math.sin((d * Math.PI) / 180), -7.25 * Math.cos((d * Math.PI) / 180), 0.45]),
 ]

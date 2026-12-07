@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useHub, type View } from '../hub/client'
 import { useStore } from '../store'
-import { openItems } from './state'
+import { useNeedQueue } from './state'
 
 /**
  * The phone's way round, where a thumb reaches: Home, Projects, a big Talk
@@ -74,7 +74,7 @@ export function PhoneTabBar() {
   const immersive = useHub((s) => s.prefs.immersive)
   const setPrefs = useHub((s) => s.setPrefs)
   const go = useHub((s) => s.go)
-  const needs = openItems(useHub((s) => s.state?.items)).length
+  const needs = useNeedQueue().length
   const phase = useStore((s) => s.phase)
   const c = useStore((s) => s.controls)
   const [more, setMore] = useState(false)

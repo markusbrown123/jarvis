@@ -29,7 +29,7 @@ import { MoneyRail } from '../station/moneyrail'
 import { UsageChip } from './Usage'
 import { VoiceWave } from './VoiceWave'
 import { NeedsFeed } from './NeedsFeed'
-import { inputState, openItems, useMedia, useTick } from './state'
+import { inputState, openItems, useMedia, useNeedQueue, useTick } from './state'
 import './dash.css'
 import './phone.css'
 
@@ -124,7 +124,7 @@ function NavRail() {
   const go = useHub((s) => s.go)
   const setPrefs = useHub((s) => s.setPrefs)
   const s = useHub((x) => x.state)
-  const needs = openItems(s?.items).length
+  const needs = useNeedQueue().length
   const running = Object.values(s?.jobs ?? {})
     .filter((j) => j.state === 'running' || j.state === 'needs_markus' || j.state === 'cancel_requested')
     .sort((a, b) => b.updatedAt - a.updatedAt)
@@ -182,13 +182,13 @@ function NeedsPanel() {
   const collapsed = narrow ? !drawer : saved
   const open = (on: boolean) => (narrow ? setDrawer(on) : setPrefs({ needsCollapsed: !on }))
   const s = useHub((x) => x.state)
-  const items = openItems(s?.items)
+  const queue = useNeedQueue()
   const critical = (s?.activity ?? []).filter((a) => a.level === 'error' && Date.now() - a.ts < 6 * 3600000).slice(-4).reverse()
   if (collapsed) {
     return (
       <aside className="needs collapsed">
         <button className="needs-open" onClick={() => open(true)} title="Show Needs Markus ( ] )">
-          <span className="badge">{items.length}</span>
+          <span className="badge">{queue.length}</span>
           <span className="vertical">Needs Markus</span>
         </button>
       </aside>
@@ -198,7 +198,7 @@ function NeedsPanel() {
     <aside className="needs needs-chat" aria-label="Needs Markus">
       <header className="needs-head">
         <h2>Needs Markus</h2>
-        <span className="badge">{items.length}</span>
+        <span className="badge">{queue.length}</span>
         <button className="btn btn-quiet" onClick={() => open(false)} title="Collapse ( ] )" aria-label="Collapse Needs Markus">
           ›
         </button>

@@ -32,6 +32,7 @@ import { LabelProjector } from './labels'
 import { IntroFlight } from './intro'
 import { Estate, Grounds } from './estate'
 import { Garage } from './garageroom'
+import { WallArt } from './wallart'
 import { useStation } from './stationStore'
 
 /**
@@ -198,10 +199,11 @@ function FrameProbe() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
+  const get = useThree((s) => s.get)
   useEffect(() => {
     gl.info.autoReset = false
-    ;(window as unknown as { __three?: object }).__three = { gl, scene, camera, THREE }
-  }, [gl, scene, camera])
+    ;(window as unknown as { __three?: object }).__three = { gl, scene, camera, THREE, get }
+  }, [gl, scene, camera, get])
   useFrame(() => {
     const w = window as unknown as { __stationFrames?: number; __gl?: { calls: number; triangles: number } }
     w.__stationFrames = (w.__stationFrames ?? 0) + 1
@@ -377,6 +379,9 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
       <Rain count={q.rain} />
       <BarTable />
+      <ConsoleGuard what="wall art">
+        <WallArt graphics={graphics} />
+      </ConsoleGuard>
       {mode === 'walk' && (
         <>
           <WalkControls />

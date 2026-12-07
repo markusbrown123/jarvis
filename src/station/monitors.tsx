@@ -115,7 +115,8 @@ function row(g: CanvasRenderingContext2D, y: number, state: string, label: strin
  */
 function Monitor({ mount, tex, slotKey, accent, pinned }: { mount: THREE.Object3D; tex: THREE.Texture; slotKey: string; accent: string; pinned: boolean }) {
   // Writes depth so depth of field knows the screen is here, not the room behind it.
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, side: THREE.DoubleSide }), [tex])
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }), [tex])
+  const casing = useMemo(() => new THREE.MeshStandardMaterial({ color: '#0a1119', metalness: 0.6, roughness: 0.45 }), [])
   const frame = useMemo(() => new THREE.MeshBasicMaterial({ color: '#8cdcff', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
   const sweep = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
   const bar = useRef<THREE.Mesh>(null)
@@ -184,6 +185,10 @@ function Monitor({ mount, tex, slotKey, accent, pinned }: { mount: THREE.Object3
       </mesh>
       <mesh position-z={-0.004} material={frame} renderOrder={2}>
         <planeGeometry args={[SCREEN_W + 0.05, sh + 0.05]} />
+      </mesh>
+      {/* Seen from behind (Cinematic drifts round the desk), a screen is its casing and not the page read backwards. */}
+      <mesh position-z={-0.017} material={casing}>
+        <boxGeometry args={[SCREEN_W + 0.03, sh + 0.03, 0.022]} />
       </mesh>
     </group>
   )

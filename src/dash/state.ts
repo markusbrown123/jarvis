@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { diag as voiceDiag } from '../lib/voice'
 import { hasStarted } from '../lib/keepalive'
 import { useHub } from '../hub/client'
-import type { Item } from '../hub/types'
+import type { HubState, Item } from '../hub/types'
 
 /** Re-render on a timer, for countdowns and polled voice state. */
 export function useTick(ms: number) {
@@ -83,3 +83,24 @@ export function openItems(items: Record<string, Item> | undefined, all = false):
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || b.updatedAt - a.updatedAt)
 }
 
+
+/** Streams Markus has paused (bases/PRIORITIES.md); their steps never show. Mirrors bridge/hub/needsfocus.mjs. */
+export const PAUSED_PROJECTS = new Set(['roblox', 'finance', 'influencer', 'youtube'])
+
+/**
+ * Needs Markus as he sees it: the bridge's ranked queue (held calls, keys and later steps are
+ * not in it), minus paused streams. The nav badge, the page's count, the next-step card and the
+ * top-bar chip all read this, so they cannot disagree.
+ */
+export function needQueue(state: Pick<HubState, 'items' | 'need'> | null | undefined): Item[] {
+  const items = state?.items ?? {}
+  const ids = state?.need?.queue
+  const list = ids ? ids.map((id) => items[id]).filter((i): i is Item => Boolean(i)) : openItems(items)
+  return list.filter((i) => !PAUSED_PROJECTS.has(i.project))
+}
+
+export function useNeedQueue(): Item[] {
+  const items = useHub((x) => x.state?.items)
+  const need = useHub((x) => x.state?.need)
+  return useMemo(() => needQueue({ items: items ?? {}, need }), [items, need])
+}
