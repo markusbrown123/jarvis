@@ -5,7 +5,7 @@ import { useHub } from '../hub/client'
 import { activate, barTable, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
-import { CAR_SPOTS, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
+import { CAR_SPOTS, COLLECTION, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, TABLE, wadeDepth, ZONES } from './layout'
 import { canStand, CLEAN_WALK, stepWalker } from './walkphys'
 import { canSit, couchSeat, SEAT_EYE, seatLook, SIT_SECONDS, sitEase } from './couchseat'
@@ -347,6 +347,10 @@ export function WalkControls() {
         }
       }
     }
+    // At the garage's portal, while the car scans are still coming in: say so, so the stand-ins read as loading.
+    const { want, have } = COLLECTION
+    if (!hint && have.size < want.size && Math.abs(pos.x) < GARAGE.portal.half + 2 && pos.z > GARAGE.z0 - 6 && pos.z < GARAGE.z0 + 8)
+      hint = `loading the collection  ·  ${have.size} of ${want.size}`
     st.setWalk({ hint: wheelOpen() ? null : hint })
   })
   return null

@@ -1,9 +1,9 @@
-import { Component, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BUILT_IN, GLOW, isGlb, noSun, type CarEntry, type Finish } from './garage'
+import { BUILT_IN, COLLECTION, GLOW, isGlb, noSun, type CarEntry, type Finish } from './garage'
 import type { Glows, Zone } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
 
@@ -736,6 +736,7 @@ function floorRoughness(m: THREE.Material, min: number) {
 /** A model from a file (glTF faces +z, like the placeholders), standing on the floor and lit by the hall's probe. Matte cars keep their baked finish; the glossy ones get a clear coat. Its reflections follow the main lights like the placeholders'. */
 function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; finish: Finish }) {
   const { scene } = useGLTF(url, false)
+  useEffect(() => void COLLECTION.have.add(url), [url])
   const { model, mats } = useMemo(() => {
     const c = scene.clone(true)
     const mats: { m: THREE.MeshStandardMaterial; base: number }[] = []
@@ -819,6 +820,7 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   const url = entry.file || (isGlb(entry.model) ? entry.model : '')
+  if (url && detail > 0 && seen) COLLECTION.want.add(url)
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={url ? entry.scale : 1}>
       {url && detail > 0 && seen ? (
