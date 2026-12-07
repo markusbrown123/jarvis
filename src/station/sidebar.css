@@ -635,16 +635,7 @@
   }
 }
 
-/* Focus mode: the same cards as a plain column beside the conversation. */
-.tk-focus {
-  position: relative;
-  top: auto;
-  right: auto;
-  z-index: auto;
-  width: auto;
-  max-height: none;
-  min-height: 0;
-}
+/* Focus mode: the same cards as a plain column beside the conversation (placed by .st-focus in station.css). */
 .tk-focus .tk-count {
   font-size: 13px;
   color: var(--tk-dim);

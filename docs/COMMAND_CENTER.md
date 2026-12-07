@@ -118,7 +118,7 @@ scatter, look-dev turntables, asset QA). With a checkout of them:
 It opens in **Talk** mode (`J`): sat at the console, seen over the chair,
 looking out across the desk and its monitors to the room and the sea (with
 a gentle depth of field on High and Ultra), and the whole conversation on the left
-with a line to type to him. **Walk** (`F`) gets you up: first person,
+with a line to type to him. **Walk** (`Shift+F`) gets you up: first person,
 `W A S D` and the mouse, `E` to sit back down at the console or open the
 zone you're facing.
 
@@ -128,7 +128,7 @@ To rebuild the console's model and textures, see `tools/blender/console.py`.
 
 Click anything (or a panel row) to focus it; hover for a tooltip. Camera
 presets, Reset (`R`), Connections View (`L`), and **Talk / Command /
-Cinematic / Walk** (`J` / `C` / `F`) sit under the clock. Cinematic pulls the camera back and drifts round the
+Cinematic / Walk** (`J` / `C` / `Shift+F`) sit under the clock, with **Focus** (`F`: just the chat and what is running; STATION.md). Cinematic pulls the camera back and drifts round the
 whole station with a live caption strip — the same data, not a screensaver.
 The full element-by-element mapping is in [STATION.md](STATION.md).
 
@@ -165,7 +165,7 @@ Colours mean one thing everywhere: violet working, amber needs you, red
 failed, cyan healthy, grey dashed not connected.
 
 Keys (never while typing): `0` station · `1`–`9` sections · `[` `]` collapse panels · `I`
-voice view · in the station `J` talk, `F` walk (then `W A S D`, `E`), `C` cinematic, `R` reset view, `L` connections ·
+voice view · in the station `J` talk, `F` focus, `Shift+F` walk (then `W A S D`, `E`), `C` cinematic, `R` reset view, `L` connections ·
 `⌘K` command palette · `Space` talk · `Enter` finish speaking ·
 `M` mic on/off · `Esc` stand down · `D` diagnostics · `T` audio test.
 

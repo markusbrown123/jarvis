@@ -495,7 +495,7 @@ function TalkPanel() {
                   <>
                     Say “Hey Jarvis”, hold Space, or type below.
                     <br />
-                    <span>F to get up and walk the station.</span>
+                    <span>Shift+F to get up and walk the station.</span>
                   </>
                 )}
               </p>
@@ -552,8 +552,7 @@ export function Station() {
         if (st.mode === 'walk') st.setMode('talk')
         else if (e.shiftKey) st.setMode('walk')
         else st.toggleFocus()
-      }
-      else if (e.key === 'r') {
+      } else if (e.key === 'r') {
         st.select(null, false)
         st.fly('overview')
       } else if (e.key === 'l') st.toggleConnections()

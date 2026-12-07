@@ -78,8 +78,8 @@ export function IntroFlight() {
   // With reduced motion there's no flight: straight to the desk.
   useEffect(() => {
     const st = useStation.getState()
-    // Nor on a phone: it opens with its own lock screen (ui/PhoneLock.tsx).
-    if (useHub.getState().prefs.reducedMotion || TOUCH) setIntro('done')
+    // Nor on a phone: it opens with its own lock screen (ui/PhoneLock.tsx). Nor in Focus, which has no room to fly through.
+    if (useHub.getState().prefs.reducedMotion || TOUCH || st.focus) setIntro('done')
     else if (st.intro !== 'done' && st.mode !== 'talk') st.setMode('talk')
   }, [setIntro])
 

@@ -2143,24 +2143,57 @@
 
 /* ------------------------------------------------------------- focus */
 
-/* Focus: the chat on the left, what is running on the right, a slim top bar, and nothing else. */
+/* Focus: the chat on the left, what is running on the right, a slim top bar, and nothing else.
+   Every rule is scoped to .station.is-focus so it wins over the panels' own placement. */
 .station.is-focus {
   background: #0c0d10;
 }
 .station.is-focus .station-canvas {
   visibility: hidden;
 }
-.is-focus .st-top {
+.station.is-focus .st-top {
   padding: 10px 24px;
   background: #0c0d10;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.is-focus .st-sub,
-.is-focus .st-quality,
-.is-focus .st-mode button:not(.m-focus) {
+.station.is-focus .st-sub,
+.station.is-focus .st-quality,
+.station.is-focus .st-mode button:not(.m-focus) {
   display: none;
 }
-.st-focus {
+.station.is-focus .st-top {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+.station.is-focus .st-nav {
+  min-width: 0;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.station.is-focus .st-nav > * {
+  flex: none;
+}
+.station.is-focus .st-nav > :first-child {
+  margin-left: auto;
+}
+/* However narrow, the voice volume stays in view at the right end of the menus. */
+.station.is-focus .st-nav > .st-vol {
+  position: sticky;
+  right: 0;
+  padding-left: 8px;
+  background: #0c0d10;
+}
+.station.is-focus .st-clock {
+  display: flex;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .station.is-focus .st-clock span:last-child {
+    display: none;
+  }
+}
+.station.is-focus .st-focus {
   position: absolute;
   z-index: 20;
   top: 68px;
@@ -2169,9 +2202,10 @@
   bottom: 24px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 400px);
+  grid-template-rows: minmax(0, 1fr);
   gap: 24px;
 }
-.st-focus .st-talk {
+.station.is-focus .st-focus .st-talk {
   position: relative;
   inset: auto;
   width: auto;
@@ -2184,12 +2218,15 @@
   box-shadow: none;
   backdrop-filter: none;
 }
-.st-focus .tk-focus {
+.station.is-focus .st-focus .tk-focus {
+  position: relative;
+  inset: auto;
+  width: auto;
   align-self: start;
   max-height: 100%;
 }
 @media (max-width: 900px) {
-  .st-focus {
+  .station.is-focus .st-focus {
     left: 12px;
     right: 12px;
     bottom: 12px;
@@ -2197,16 +2234,16 @@
     grid-template-rows: minmax(0, 1fr) minmax(0, auto);
     gap: 12px;
   }
-  .st-focus .st-talk {
+  .station.is-focus .st-focus .st-talk {
     max-width: none;
   }
-  .st-focus .tk-focus {
+  .station.is-focus .st-focus .tk-focus {
     align-self: stretch;
     max-height: 38vh;
   }
 }
 @media (max-width: 640px) {
-  .st-focus {
+  .station.is-focus .st-focus {
     top: 118px;
   }
 }

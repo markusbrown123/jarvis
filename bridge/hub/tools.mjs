@@ -301,6 +301,15 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
         },
       ),
       tool(
+        'focus_mode',
+        'Focus mode: a clean work layout. The room, reactor and decorative panels go away, leaving the conversation on the left, what is running now on the right and a slim top bar. Use when Markus says "focus mode on" / "let me work" / "clean view" (enabled true) or "focus mode off" / "bring the room back" (enabled false). It never leaves the conversation.',
+        { enabled: z.boolean() },
+        async ({ enabled }) => {
+          emit('focusmode', { enabled })
+          return ok(enabled ? 'Focus mode is on: just the conversation and what is running.' : 'Focus mode is off: the room is back.')
+        },
+      ),
+      tool(
         'job_list',
         'List background and project jobs with their state, stage and last update.',
         { include_finished: z.boolean().optional() },

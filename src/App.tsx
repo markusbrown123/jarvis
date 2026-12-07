@@ -988,6 +988,9 @@ export default function App() {
         case 'updatemode':
           setUpdateMode(Boolean(a.enabled))
           break
+        case 'focusmode':
+          useStation.getState().setFocus(Boolean(a.enabled))
+          break
         default:
           console.warn('[jarvis] unknown ui op:', op, args)
       }
