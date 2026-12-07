@@ -22,6 +22,7 @@ import { FeedList } from './livefeed'
 import { TaskSidebar } from './sidebar'
 import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
+import { WisprFlow } from './wispr'
 import './station.css'
 
 /**
@@ -325,6 +326,7 @@ function TopHud() {
         <span>{now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</span>
       </div>
       <nav className="st-nav">
+        <WisprFlow />
         {(
           [
             ['overview', 'Overview'],
