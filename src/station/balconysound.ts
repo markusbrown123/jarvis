@@ -1,6 +1,7 @@
 import { ambientMuted } from '../lib/ambient'
-import { masterMuted, onVoiceVolume } from '../lib/voicevolume'
+import { ambientBus } from '../lib/ambientbus'
 import { audioProbe } from '../lib/audiolog'
+import { loopNoise } from '../lib/noisebuf'
 import type { Beat } from './balconystate'
 
 /**
@@ -21,10 +22,9 @@ let hiss: AudioBuffer | null = null
 let busyUntil = 0
 
 const MASTER = 0.9
-
-onVoiceVolume(() => {
-  if (ctx && out) out.gain.setTargetAtTime(masterMuted() ? 0 : MASTER, ctx.currentTime, 0.015)
-})
+/** The ambient bus is the slider's level times this: the default level (2.5%) is unity, as these sounds always were, and a louder slider lifts them by 3.5 dB at most. */
+const BUS_TRIM = 40
+const BUS_CAP = 1.5
 
 function ac(): { c: AudioContext; o: GainNode; n: AudioBuffer } | null {
   if (typeof AudioContext === 'undefined' || ambientMuted()) return null
@@ -45,16 +45,22 @@ function ac(): { c: AudioContext; o: GainNode; n: AudioBuffer } | null {
     const lp = ctx.createBiquadFilter()
     lp.type = 'lowpass'
     lp.frequency.value = 8000
-    out.connect(soft).connect(hp).connect(lp).connect(ctx.destination)
-    hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-    const d = hiss.getChannelData(0)
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+    out.connect(soft).connect(hp).connect(lp).connect(ambientBus(ctx, BUS_TRIM, BUS_CAP))
+    hiss = loopNoise(ctx, 'white', 2)
   }
   if (ctx.state === 'suspended') void ctx.resume()
   return out && hiss ? { c: ctx, o: out, n: hiss } : null
 }
 
 type Rig = { c: AudioContext; o: GainNode; n: AudioBuffer }
+
+/** The depth of a wobble follows the sound's own shape (up, hold, down to nothing), so the wobble can't carry on past the end of the sound and be cut off mid-wave. */
+function swellEnv(p: AudioParam, at: number, dur: number, peak: number, attack: number, release: number) {
+  p.setValueAtTime(0, at)
+  p.linearRampToValueAtTime(peak, at + attack)
+  p.setValueAtTime(peak, at + Math.max(attack, dur - release))
+  p.linearRampToValueAtTime(0, at + dur)
+}
 
 /** A burst or swell of filtered noise: [from, to] is the filter sweep in Hz, gain shaped attack / hold / release. */
 function noise(r: Rig, at: number, dur: number, type: BiquadFilterType, f0: number, f1: number, q: number, peak: number, attack = 0.02, release = 0.08, wobble = 0) {
@@ -77,7 +83,7 @@ function noise(r: Rig, at: number, dur: number, type: BiquadFilterType, f0: numb
     const lfo = r.c.createOscillator()
     const depth = r.c.createGain()
     lfo.frequency.value = wobble
-    depth.gain.value = peak * 0.55
+    swellEnv(depth.gain, at, dur, peak * 0.55, attack, release)
     lfo.connect(depth).connect(g.gain)
     lfo.start(at)
     lfo.stop(at + dur + 0.05)
@@ -160,7 +166,7 @@ export function sfx(beat: Beat, v?: number): void {
       const lfo = r.c.createOscillator()
       const depth = r.c.createGain()
       lfo.frequency.value = 8
-      depth.gain.value = 0.02
+      swellEnv(depth.gain, t, d, 0.02, 0.3, 0.25)
       lfo.connect(depth).connect(g.gain)
       o.connect(g).connect(r.o)
       o.start(t)

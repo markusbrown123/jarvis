@@ -1,5 +1,7 @@
-import { ambientMuted } from '../lib/ambient'
+import { ambientLevel, ambientMuted } from '../lib/ambient'
+import { ambientBus } from '../lib/ambientbus'
 import { audioProbe } from '../lib/audiolog'
+import { loopNoise } from '../lib/noisebuf'
 import { HOUSE, SLIDER } from './layout'
 
 /**
@@ -7,27 +9,18 @@ import { HOUSE, SLIDER } from './layout'
  * for) in a context of its own, like the ambient bed and the terrace's small
  * sounds: water lapping at the edge, a thin trickle where it spills over the
  * far side, and splashes when you wade. It is only heard on foot, louder the
- * nearer you are, dull behind the glass, and it follows the ambient slider and
- * mute; while music plays (ambientMuted) the context is closed so no node is
- * left running. Never the microphone or the voice.
+ * nearer you are, dull behind the glass, and it ends in an ambient bus, so the
+ * ambient slider and mute scale and silence all of it, a splash in flight
+ * included; while music plays (ambientMuted) the context is closed so no node
+ * is left running. Never the microphone or the voice.
  */
 
-const KEY = 'jarvis.ambient.v1'
+/** The bus is the slider's level times this: what the water's own gains used to be multiplied by. */
+const BUS_TRIM = 1.5
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a))
   return t * t * (3 - 2 * t)
-}
-
-/** The slider's level (0..1), read from where the ambient bed keeps it. */
-function level(): number {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { level?: number } | null
-    const v = Number(raw?.level ?? 0.05)
-    return Number.isFinite(v) ? clamp01(v) : 0.05
-  } catch {
-    return 0.05
-  }
 }
 
 /** How far a floor point is outside the pool's outline (0 over the water). */
@@ -54,7 +47,7 @@ type Rig = {
 let rig: Rig | null = null
 let failed = false
 let lastCheck = 0
-let level01 = 0.05
+let level01 = 0
 let splashAt = 0
 
 function build(): Rig | null {
@@ -66,14 +59,8 @@ function build(): Rig | null {
     failed = true
     return null
   }
-  const noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)
-  const d = noise.getChannelData(0)
-  let last = 0
-  // Slightly brown noise, so the water has body and no hiss.
-  for (let i = 0; i < d.length; i++) {
-    last = (last + (Math.random() * 2 - 1) * 0.12) / 1.02
-    d[i] = last * 3.2
-  }
+  // Slightly brown noise, so the water has body and no hiss; it loops without a seam (a cut-off loop ticked once a lap).
+  const noise = loopNoise(c, 'brown', 3)
   const out = c.createGain()
   out.gain.value = 0
   const tone = c.createBiquadFilter()
@@ -82,7 +69,7 @@ function build(): Rig | null {
   const hp = c.createBiquadFilter()
   hp.type = 'highpass'
   hp.frequency.value = 50
-  out.connect(tone).connect(hp).connect(c.destination)
+  out.connect(tone).connect(hp).connect(ambientBus(c, BUS_TRIM))
   const stops: (() => void)[] = []
   // One voice: noise through a filter, a slow swell, then its level.
   const loop = (type: BiquadFilterType, f: number, q: number, offset: number, rate: number, swellHz: number) => {
@@ -148,8 +135,15 @@ function build(): Rig | null {
 
 /** Close everything: leaving walk mode, or music taking over. */
 export function poolSoundStop() {
-  rig?.stop()
+  const r = rig
   rig = null
+  if (!r) return
+  // Fade out first: stopping the voices at their level is a pop.
+  const t = r.c.currentTime
+  r.out.gain.cancelScheduledValues(t)
+  r.out.gain.setValueAtTime(r.out.gain.value, t)
+  r.out.gain.linearRampToValueAtTime(0, t + 0.15)
+  setTimeout(r.stop, 250)
 }
 
 /** One splash: a wet burst, `v` 0..1 for how hard (a step, a stride). */
@@ -168,7 +162,8 @@ export function poolSplash(v = 0.6) {
   f.frequency.setValueAtTime(500 + Math.random() * 300, now)
   f.frequency.exponentialRampToValueAtTime(2600, now + 0.22)
   const g = c.createGain()
-  const peak = 0.55 * v * Math.max(0.4, level01 * 12)
+  // Louder than the lap by a fixed amount at low levels (the bus already carries the slider).
+  const peak = 0.55 * v * Math.max(8, 0.4 / BUS_TRIM / Math.max(level01, 0.001))
   g.gain.setValueAtTime(0.0001, now)
   g.gain.linearRampToValueAtTime(peak, now + 0.025)
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42)
@@ -185,7 +180,7 @@ export function poolSoundStep(x: number, z: number, wade: number, nowMs: number)
   }
   if (nowMs - lastCheck < 250 && rig) return
   lastCheck = nowMs
-  level01 = level()
+  level01 = ambientLevel()
   if (level01 <= 0) {
     if (rig) poolSoundStop()
     return
@@ -203,15 +198,14 @@ export function poolSoundStep(x: number, z: number, wade: number, nowMs: number)
   const wading = 1 + wade * 2.2
   const t = c.currentTime
   const to = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.3)
-  const base = level01 * 1.5
   to(rig.out.gain, 1)
-  to(rig.lap.gain, base * 0.9 * gain * wading)
-  to(rig.slosh.gain, base * 0.7 * gain * wading)
+  to(rig.lap.gain, 0.9 * gain * wading)
+  to(rig.slosh.gain, 0.7 * gain * wading)
   // The spill over the far edge carries further and stays steady; it's heard where the far edge is near.
   const p = HOUSE.pool
   const far = Math.max(0, Math.hypot(x, z) - p.r1)
   const spill = 1 - smooth(0, 14, Math.hypot(far, poolDistance(x, z) * 0.5))
-  to(rig.edge.gain, base * 0.18 * spill * room * (1 - 0.6 * wade))
+  to(rig.edge.gain, 0.18 * spill * room * (1 - 0.6 * wade))
   to(rig.tone.frequency, inside ? 700 + 2500 * SLIDER.open : 5200)
 }
 

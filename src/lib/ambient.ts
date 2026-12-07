@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { audioProbe } from './audiolog'
+import { ambientBus, setAmbientBus } from './ambientbus'
+import { loopNoise } from './noisebuf'
 import { SKY, WEATHER } from '../station/sky'
 import { useStore } from '../store'
 import { useMusicSync } from './musicsync'
@@ -88,6 +90,9 @@ function onAmbient(cb: () => void): () => void {
 /** For other small sounds in the room (the terrace's), which follow the same mute, and stay silent while music plays. */
 export const ambientMuted = (): boolean => current.muted || musicPlaying || masterMuted()
 
+/** The slider's level, 0..1, for ambient sounds that scale themselves from it. */
+export const ambientLevel = (): number => current.level
+
 export function useAmbient(): Setting {
   return useSyncExternalStore(onAmbient, () => current)
 }
@@ -106,7 +111,14 @@ type Rig = {
   airGain: GainNode
   windGain: GainNode
   rainGain: GainNode
+  /** The glass's drop voices, built the first time it rains (see glassDrops). */
+  drops?: DropVoice[]
+  /** Drops let fall so far: __jarvisSources() shows it, so a click can be matched to the rain. */
+  dropCount: number
 }
+
+/** One long-lived voice for drops on the glass: noise that never stops, behind a gain that is opened for each drop. */
+type DropVoice = { band: BiquadFilterNode; soft: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode; free: number }
 
 type Gust = { gain: GainNode; whistle: GainNode; tone: BiquadFilterNode; pan: StereoPannerNode; next: number }
 
@@ -120,34 +132,6 @@ let tickTimer: ReturnType<typeof setInterval> | undefined
 let musicGoneAt: ReturnType<typeof setTimeout> | undefined
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
-
-function noiseBuffer(ctx: AudioContext, seconds: number, pink: boolean): AudioBuffer {
-  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate)
-  const d = buf.getChannelData(0)
-  let b0 = 0
-  let b1 = 0
-  let b2 = 0
-  let b3 = 0
-  let b4 = 0
-  let b5 = 0
-  let b6 = 0
-  for (let i = 0; i < d.length; i++) {
-    const w = Math.random() * 2 - 1
-    if (!pink) {
-      d[i] = w * 0.3
-      continue
-    }
-    b0 = 0.99886 * b0 + w * 0.0555179
-    b1 = 0.99332 * b1 + w * 0.0750759
-    b2 = 0.969 * b2 + w * 0.153852
-    b3 = 0.8665 * b3 + w * 0.3104856
-    b4 = 0.55 * b4 + w * 0.5329522
-    b5 = -0.7616 * b5 - w * 0.016898
-    d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.09
-    b6 = w * 0.115926
-  }
-  return buf
-}
 
 /** A looping noise voice from a random point in the buffer, so two voices never match. */
 function noise(r: Rig, buffer: AudioBuffer): AudioBufferSourceNode {
@@ -188,12 +172,12 @@ function panner(ctx: AudioContext, pan: number): StereoPannerNode {
 }
 
 function build(ctx: AudioContext): Rig {
-  const master = gain(ctx, 0)
+  const master = ambientBus(ctx, MASTER_TRIM)
   const duck = gain(ctx, 1)
-  duck.connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master).connect(ctx.destination)
-  const pink = noiseBuffer(ctx, 6, true)
-  const white = noiseBuffer(ctx, 4, false)
-  const r = { ctx, master, duck, pink, white } as Rig
+  duck.connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master)
+  const pink = loopNoise(ctx, 'pink', 6)
+  const white = loopNoise(ctx, 'white', 4, 0.3)
+  const r = { ctx, master, duck, pink, white, dropCount: 0 } as Rig
 
   // Thin mountain air: a wide, soft hush that breathes slowly.
   r.airGain = gain(ctx, 0.0001)
@@ -243,31 +227,49 @@ function gust(g: Gust, at: number) {
   g.next = at + rise + fall * 0.7 + rand(1, 6)
 }
 
+/** Drop voices: each is a steady noise through its filters, silent until a drop opens its gain, so nothing is created per drop and no filter is ever started cold. */
+const DROP_VOICES = 5
+
+function dropVoices(r: Rig): DropVoice[] {
+  return (r.drops ??= Array.from({ length: DROP_VOICES }, () => {
+    const band = filter(r.ctx, 'bandpass', 1200, 0.35)
+    const soft = filter(r.ctx, 'lowpass', 3000)
+    const g = gain(r.ctx, 0)
+    const pan = panner(r.ctx, 0)
+    noise(r, r.white).connect(band).connect(soft).connect(g).connect(pan).connect(r.duck)
+    return { band, soft, gain: g, pan, free: 0 }
+  }))
+}
+
 /**
- * Drops landing on the glass. Each is a tiny burst of filtered noise, not a tone:
- * a dull tap of water on pane (a few hundred hertz to two kilohertz, wide band,
- * very short) with now and then a heavier splat, so nothing rings or chimes.
+ * Drops landing on the glass. Each is a short soft burst of filtered noise, not a tone:
+ * a dull tap of water on pane (a few hundred hertz to two kilohertz, wide band) with now and
+ * then a heavier splat, so nothing rings or chimes. A few a second, spread out rather than
+ * dropped in a clump, each fading in over a few milliseconds and out on a curve, so none of
+ * them is a click.
  */
 function glassDrops(r: Rig, rain: number) {
-  const count = Math.round(5 + rain * 26)
+  const voices = dropVoices(r)
+  const count = Math.round(2 + rain * 9)
   const t0 = r.ctx.currentTime
   for (let i = 0; i < count; i++) {
-    const at = t0 + Math.random() * 1.0
+    const at = t0 + (i + Math.random() * 0.8) / count
+    // A voice still ringing out its last drop is left alone: a drop is skipped rather than stacked.
+    const v = voices.find((x) => x.free <= at)
+    if (!v) continue
     const heavy = Math.random() < 0.12
-    const src = r.ctx.createBufferSource()
-    src.buffer = r.white
-    const body = filter(r.ctx, 'bandpass', heavy ? rand(350, 700) : rand(700, 2100), 0.35)
-    const soft = filter(r.ctx, 'lowpass', heavy ? 1600 : 3000)
-    const g = gain(r.ctx, 0.0001)
-    const p = panner(r.ctx, rand(-0.9, 0.9))
-    src.connect(body).connect(soft).connect(g).connect(p).connect(r.duck)
-    const peak = (heavy ? rand(0.25, 0.5) : rand(0.08, 0.26)) * (0.5 + rain)
-    const len = heavy ? rand(0.05, 0.1) : rand(0.015, 0.045)
-    g.gain.setValueAtTime(0.0001, at)
-    g.gain.linearRampToValueAtTime(peak, at + 0.003)
-    g.gain.exponentialRampToValueAtTime(0.0001, at + len)
-    src.start(at, Math.random() * 3)
-    src.stop(at + len + 0.02)
+    v.band.frequency.setValueAtTime(heavy ? rand(350, 700) : rand(700, 2100), at)
+    v.soft.frequency.setValueAtTime(heavy ? 1600 : 3000, at)
+    v.pan.pan.setValueAtTime(rand(-0.9, 0.9), at)
+    const peak = (heavy ? rand(0.2, 0.4) : rand(0.06, 0.2)) * (0.5 + rain)
+    const attack = heavy ? 0.014 : 0.008
+    const len = heavy ? rand(0.05, 0.1) : rand(0.02, 0.045)
+    const g = v.gain.gain
+    g.setValueAtTime(0, at)
+    g.linearRampToValueAtTime(peak, at + attack)
+    g.setTargetAtTime(0, at + attack, len / 3)
+    v.free = at + attack + len * 2.5
+    r.dropCount++
   }
 }
 
@@ -284,26 +286,27 @@ function tick() {
   if (rain > 0) glassDrops(r, rain)
 }
 
-/** Put the master and the ducking where the setting and the voice want them. */
+/** Put every ambient bus (this bed's, the pool's, the terrace's) and the ducking where the setting and the voice want them. */
 function apply() {
-  const r = rig
-  if (!r) return
   const quiet = current.muted || current.level === 0 || masterMuted()
   // Music: the bed goes to nothing (and is then stopped, see hush) however the slider stands.
-  r.master.gain.setTargetAtTime(quiet || musicPlaying ? 0 : current.level * MASTER_TRIM, r.ctx.currentTime, musicPlaying ? MUSIC_FADE / 4 : 0.15)
+  setAmbientBus(current.level, quiet || musicPlaying, musicPlaying ? MUSIC_FADE / 4 : undefined)
+  const r = rig
+  if (!r) return
   r.duck.gain.setTargetAtTime(speaking ? DUCK : 1, r.ctx.currentTime, 0.4)
   // Nothing to compute while it can't be heard.
   if (quiet && r.ctx.state === 'running') {
     const ctx = r.ctx
     setTimeout(() => {
       if (current.muted || current.level === 0 || masterMuted()) void ctx.suspend().catch(() => {})
-    }, 600)
+    }, 1500)
   } else if (!quiet && r.ctx.state === 'suspended') {
     void r.ctx.resume().catch(() => {})
   }
 }
 
 onVoiceVolume(apply)
+apply()
 
 function open() {
   if (rig) return
@@ -346,7 +349,7 @@ function settle() {
   } else if (!rig) open()
 }
 
-audioProbe('ambient:bed', () => (rig && rig.ctx.state !== 'closed' ? `mountain air, wind${SKY.uRain.value > 0.05 ? ', rain' : ''}; context ${rig.ctx.state}, master ${rig.master.gain.value.toFixed(3)}` : null))
+audioProbe('ambient:bed', () => (rig && rig.ctx.state !== 'closed' ? `mountain air, wind${SKY.uRain.value > 0.05 ? `, rain (${rig.dropCount} drops on the glass)` : ''}; context ${rig.ctx.state}, master ${rig.master.gain.value.toFixed(3)}` : null))
 
 /**
  * Begin once, from the first click, key or touch. Safe to call again.
