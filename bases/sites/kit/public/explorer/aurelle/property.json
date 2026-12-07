@@ -1249,8 +1249,8 @@
       "residences": {
         "eyebrow": "Residences",
         "title": "Choose your floor",
-        "body": "Every residence is a whole floor. Select one on the drawing to see its plan, size, outdoor space and price where it is released.",
-        "caption": "From the tower to the drawing: every floor, one residence."
+        "body": "Every residence is a whole floor. Choose one on the façade to see its plan, size, outdoor space and price where it is released.",
+        "caption": "Every floor, one residence."
       },
       "inside": {
         "eyebrow": "Inside",

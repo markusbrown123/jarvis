@@ -29,6 +29,8 @@ export const TOUR_COPY = {
   inquire: 'Inquire',
   outdoor: 'Outdoor',
   keyFacts: 'Key dimensions',
+  lowerFloor: 'Lower floor',
+  higherFloor: 'Higher floor',
   unitsLabel: 'Units',
   compareTitle: 'Compare the available residences',
   compareLede: 'Sort by bedrooms, area or outdoor space. Select a row to make it your residence for the rest of the tour.',
@@ -178,7 +180,8 @@ export function renderElevation(m, tm, selectedId) {
       return `<button type="button" class="t-fl" data-s="${esc(u.status)}" data-unit="${esc(u.id)}" data-act="t-pick" style="${style}" aria-pressed="${on}" aria-label="${esc(label)}" tabindex="${on ? 0 : -1}"><span class="lv num">${esc(pad2(fl.level))}</span><span class="tip num">${esc(`${m.c.floor} ${u.level} · ${statusText(m, u)}`)}</span></button>`
     })
     .join('')
-  return `<div class="t-elev" role="group" aria-label="${esc(tm.c.floorsLabel)}" aria-describedby="t-elev-hint" style="--ar:${ar};--n:${n}"><div class="t-elev-lines" aria-hidden="true"></div>${rows}</div><p class="sr" id="t-elev-hint">${esc(tm.c.floorsHint)}</p>`
+  const crop = `--x0:${tw.x[0]};--xw:${(tw.x[1] - tw.x[0]).toFixed(4)};--e0:${e0};--sp:${span.toFixed(4)}`
+  return `<div class="t-elev" role="group" aria-label="${esc(tm.c.floorsLabel)}" aria-describedby="t-elev-hint" style="--ar:${ar};--n:${n};${crop}"><img class="t-elev-photo" src="${esc(m.asset(m.p.hero.image))}" alt="" aria-hidden="true" loading="lazy" decoding="async"><div class="t-elev-lines" aria-hidden="true"></div>${rows}</div><p class="sr" id="t-elev-hint">${esc(tm.c.floorsHint)}</p>`
 }
 
 /** The selected residence: what it is, its plan, and the three things to do next. */
@@ -195,7 +198,13 @@ export function renderSelection(m, tm, unitId) {
   const o = tm.outdoorOf(u)
   const open = u.status === 'available'
   const price = open ? (u.price != null ? `<p class="t-price num"><span>${esc(m.c.priceFrom)}</span> <b>${esc(m.f.price(u.price))}</b></p>` : `<p class="t-price"><b>${esc(m.c.priceOnRequest)}</b></p><p class="t-note">${esc(m.c.pendingNote)}</p>`) : `<p class="t-price"><span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span></p>`
-  return `<p class="eyebrow plain">${esc(c.selected)}</p>
+  const order = [...m.ix.units.values()].sort((a, b) => a.level - b.level)
+  const at = order.findIndex((x) => String(x.id) === String(u.id))
+  const lo = order[at - 1]
+  const hi = order[at + 1]
+  const stepBtn = (x, d, label, icon) => `<button type="button" class="t-step-btn" data-act="t-pick" data-d="${d}"${x ? ` data-unit="${esc(x.id)}" aria-label="${esc(`${label}: ${m.c.floor} ${x.level}`)}"` : ` disabled aria-label="${esc(label)}"`}>${icon}</button>`
+  const step = `<div class="t-step" role="group" aria-label="${esc(c.floorsLabel)}">${stepBtn(lo, -1, c.lowerFloor, '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>')}<p class="t-step-now"><b class="num">${esc(`${m.c.floor} ${u.level}`)}</b><span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span></p>${stepBtn(hi, 1, c.higherFloor, '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg>')}</div>`
+  return `${step}<p class="eyebrow plain">${esc(c.selected)}</p>
 <p class="t-sel-floor num">${esc(`${m.c.floor} ${u.level}`)}${m.full ? ` · ${esc(m.c.wholeFloor)}` : ''}${u.elevation != null ? ` · ${esc(m.c.elevation)} ${esc(m.f.elev(u.elevation))}` : ''}</p>
 <h3 class="t-sel-name">${esc(u.name)}</h3>
 ${price}
@@ -203,7 +212,7 @@ ${price}
 <dl class="t-spec num"><div><dt>${esc(c.colBeds)}</dt><dd>${esc(m.f.beds(u.beds))}</dd></div><div><dt>${esc(c.colBaths)}</dt><dd>${esc(m.f.baths(u.baths))}</dd></div><div><dt>${esc(c.colArea)}</dt><dd>${esc(m.f.area(u.area))}</dd></div><div><dt>${esc(c.outdoor)}</dt><dd>${esc(outdoorText(m, o))}</dd></div></dl>
 ${u.view ? `<p class="t-view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
 ${u.image ? `<a class="t-plan" href="${esc(enterHref(m, u.id))}" aria-label="${esc(`${c.enterFloor}: ${m.c.floor} ${u.level}, ${u.name}`)}"><img src="${esc(m.asset(u.image))}" alt="" loading="lazy" decoding="async"><span>${esc(/\.svg($|\?)/.test(u.image) ? c.illustrative : c.conceptRender)}</span><b class="t-enter">${esc(c.enterFloor)}</b></a>` : ''}
-<div class="cta"><a class="btn small" href="${esc(enterHref(m, u.id))}">${esc(c.enterFloor)}</a><a class="btn ghost small" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog">${esc(c.planDetails)}</a><a class="btn ghost small" href="#inside">${esc(c.seeInside)}</a>${u.status !== 'sold' ? `<a class="btn primary small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}</div>`
+<div class="cta"><a class="btn primary small" href="${esc(enterHref(m, u.id))}">${esc(c.enterFloor)}</a>${u.status !== 'sold' ? `<a class="btn ghost small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}${open ? '' : `<span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span>`}<a class="t-link" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog">${esc(c.planDetails)}</a></div>`
 }
 
 export const SORTS = ['level', 'beds', 'area', 'outdoor', 'price']
@@ -241,7 +250,7 @@ export function renderResidencesTour(m, tm) {
   const keys = r.keys ?? [
     { at: [0.5, 0.56], z: 1.3 },
     { at: [0.5, mid], z: 0.94 },
-    { at: [0.5, mid], z: 0.94, s: [0.3, 0.53], free: true },
+    { at: [0.5, mid], z: 0.98, s: [0.26, 0.565], free: true },
   ]
   const sel = tm.selected?.id
   return `<section class="t-ch t-res" data-sec="t-residences" aria-labelledby="t-res-title" data-tower="${esc(JSON.stringify({ x: tw.x, e0: tw.edges[0], eN: tw.edges.at(-1) }))}">

@@ -73,26 +73,30 @@
 .t-mat summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .t-mat p { padding: 0 44px 20px 0; color: color-mix(in srgb, var(--ink) 80%, var(--muted)); line-height: 1.6; }
 
-/* 3. residences: the photographed tower becomes a drawing you can choose from */
+/* 3. residences: the photographed tower settles into the view you choose a floor from */
 .t-res .t-stage { background: var(--bg); color: var(--ink); }
-/* the photo hands over to the page: shade and frame take the theme's own background, so a light theme stays light */
-.t-res .t-frame, .t-res .t-shade { background: var(--bg); }
+.t-res .t-frame { background: var(--bg); }
+/* the page comes in from the right and leaves the tower: a light wash over the façade, solid ground under the details */
+.t-res .t-shade { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 18%, transparent) 0 34%, color-mix(in srgb, var(--bg) 70%, transparent) 44%, var(--bg) 52%); }
 .t-res .t-stage::after { display: none; }
+.t-res .t-cap { color: #f7f2ea; }
 .t-res-ui { position: relative; z-index: 5; }
 .t-elev { position: relative; height: min(76vh, 720px); aspect-ratio: var(--ar); margin: 0 auto; }
-.t-elev-lines { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); pointer-events: none; }
-.t-fl { position: absolute; left: 0; right: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 26%, transparent); background: transparent; color: var(--ink); }
-.t-fl.amen { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--ink) 9%, transparent) 5px 6px); }
+.t-elev-photo { position: absolute; max-width: none; width: calc(100% / var(--xw)); left: calc(-100% * var(--x0) / var(--xw)); top: calc(-100% * var(--e0) / var(--sp)); pointer-events: none; user-select: none; }
+.t-elev-lines { display: none; }
+/* the floors are the façade itself: nothing drawn until one is hovered, focused or chosen */
+.t-fl { position: absolute; left: 0; right: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); }
 button.t-fl { cursor: pointer; transition: background .2s; }
-button.t-fl[data-s="available"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
-button.t-fl[data-s="reserved"] { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-button.t-fl[data-s="sold"] { background: transparent; }
-button.t-fl:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
-button.t-fl[aria-pressed="true"] { background: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 34px -4px var(--accent); z-index: 2; }
-button.t-fl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 3; }
-.t-fl .lv { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); font-size: 10.5px; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+button.t-fl:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+button.t-fl[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 58%, transparent); mix-blend-mode: multiply; box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); z-index: 2; }
+button.t-fl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 3; mix-blend-mode: normal; }
+/* availability on the floor line: a short tick beside the façade, never over it */
+button.t-fl::before { content: ""; position: absolute; right: calc(100% + 8px); top: 50%; width: 10px; height: 1px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+button.t-fl[data-s="available"]::before { background: var(--accent); height: 2px; margin-top: -.5px; }
+.t-fl .lv { position: absolute; right: calc(100% + 24px); top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--ink); opacity: 0; transition: opacity .2s; }
+button.t-fl:hover .lv, button.t-fl:focus-visible .lv, button.t-fl[aria-pressed="true"] .lv { opacity: 1; }
 button.t-fl[aria-pressed="true"] .lv { color: var(--accent); font-weight: 600; }
-.t-fl .tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 3px 9px; border-radius: var(--r-btn); background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.t-fl .tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 3px 9px; border-radius: var(--r-btn); background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; mix-blend-mode: normal; }
 button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-sel { display: grid; gap: 14px; align-content: start; }
 .t-sel .eyebrow { color: var(--accent); }
@@ -116,25 +120,40 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
 .t-plan span { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; font-size: 10.5px; letter-spacing: var(--track); text-transform: var(--case); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-btn); }
 .t-sel .cta { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* still (reduced motion, no script, narrow screens): the drawing and the selection side by side, or the selection alone */
+/* the floor stepper: where the façade is small, choose with two big arrows; the live view has the façade itself */
+.t-step { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.t-step-btn { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--surface); color: var(--ink); }
+.t-step-btn:not([disabled]):hover { border-color: var(--ink); }
+.t-step-btn[disabled] { opacity: .35; }
+.t-step-now { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.t-res.live .t-step { display: none; }
+.t-sel .cta { align-items: center; }
+.t-link { padding: 12px 4px; font-size: 13px; text-underline-offset: 4px; color: var(--ink); }
+
+/* still (reduced motion, no script, narrow screens): head, the façade, then the details beside or under it */
 .t-res:not(.live) .t-stage { height: auto; min-height: 0; overflow: visible; padding: clamp(80px, 10vw, 128px) var(--pad) clamp(32px, 4vw, 56px); color: var(--ink); }
 .t-res:not(.live) .t-stage::after, .t-res:not(.live) .t-frame, .t-res:not(.live) .t-shade { display: none; }
-.t-res:not(.live) .t-res-ui { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); grid-template-areas: "head head" "elev sel"; gap: clamp(24px, 4vw, 64px); max-width: var(--max); margin: 0 auto; }
+.t-res:not(.live) .t-res-ui { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head head" "elev sel"; gap: clamp(24px, 4vw, 64px); max-width: var(--max); margin: 0 auto; }
 .t-res:not(.live) .t-res-head { grid-area: head; display: grid; gap: 16px; max-width: 46rem; }
-.t-res:not(.live) .t-elev-wrap { grid-area: elev; padding: 6px 140px 6px 40px; border-radius: var(--r-card); background: radial-gradient(120% 80% at 50% 30%, #18223f, #0b1124); }
+.t-res:not(.live) .t-elev-wrap { grid-area: elev; align-self: start; position: sticky; top: 92px; overflow: hidden; display: grid; place-items: center; padding: 28px 0; background: var(--surface); border: 1px solid var(--line); }
 .t-res:not(.live) .t-sel { grid-area: sel; }
-.t-res:not(.live) .t-elev { height: min(70vh, 640px); }
+.t-res:not(.live) .t-elev { height: min(72vh, 660px); }
 
-/* live (wide screens): the drawing is positioned over the photographed tower by the script, then settles left */
-.t-res.live .t-res-ui { position: absolute; inset: 0; }
-.t-res.live .t-elev { position: absolute; height: auto; aspect-ratio: auto; margin: 0; opacity: var(--draw, 0); clip-path: inset(calc((1 - var(--draw, 0)) * 100%) -200px 0 -60px); }
-.t-res.live .t-res-head { position: absolute; left: 50%; right: var(--pad); top: clamp(88px, 13vh, 128px); display: grid; gap: 12px; opacity: var(--ui, 0); transform: translateY(calc((1 - var(--ui, 0)) * 18px)); }
+/* live (wide screens): the façade is placed over the photographed tower by the script; the details settle beside it */
+.t-res.live .t-res-ui { position: absolute; top: 76px; bottom: 0; left: 50%; right: var(--pad); max-width: 38rem; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding-bottom: 20px; }
+.t-res.live .t-elev-wrap { position: static; }
+.t-res.live .t-elev { position: absolute; height: auto; aspect-ratio: auto; margin: 0; opacity: var(--ui, 0); }
+.t-res.live .t-elev-photo { display: none; }
+.t-res.live .t-res-head { display: grid; gap: 10px; opacity: var(--ui, 0); transform: translateY(calc((1 - var(--ui, 0)) * 18px)); }
 .t-res.live .t-res-head h2 { font-size: clamp(30px, 3.2vw, 46px); }
-.t-res.live .t-res-head .lede { font-size: 15.5px; max-width: 34rem; }
-.t-res.live .t-sel { position: absolute; left: 50%; right: var(--pad); top: calc(clamp(88px, 13vh, 128px) + 150px); max-width: 36rem; opacity: var(--ui, 0); transform: translateY(calc((1 - var(--ui, 0)) * 26px)); color: var(--ink); }
+.t-res.live .t-res-head .lede { font-size: 15px; max-width: 34rem; }
+.t-res.live .t-sel { gap: 12px; opacity: var(--ui, 0); transform: translateY(calc((1 - var(--ui, 0)) * 26px)); color: var(--ink); }
 .t-res.live:not(.settled) .t-sel, .t-res.live:not(.settled) .t-res-head, .t-res.live:not(.settled) .t-fl { pointer-events: none; }
-.t-res.live .t-sel .t-plan img { aspect-ratio: 21 / 9; }
+.t-res.live .t-sel .t-plan img { aspect-ratio: 5 / 2; }
+.t-res.live .t-view { display: none; }
+@media (max-height: 940px) { .t-res.live .t-sel .t-plan img { aspect-ratio: 3 / 1; } }
 @media (max-height: 820px) { .t-res.live .t-sel .t-plan { display: none; } }
+@media (max-height: 700px) { .t-res.live .t-res-head .lede { display: none; } }
 
 /* compare: a table on wide screens, a simple list on a phone */
 .t-compare { grid-template-columns: 1fr; gap: 28px; padding-top: clamp(40px, 6vw, 80px); }
@@ -194,13 +213,13 @@ button.t-fl:hover .tip, button.t-fl:focus-visible .tip { opacity: 1; }
   /* Explore residences keeps its own width, so the chat button (lifted over the action bar) never sits on it. */
   .t-hero-copy .cta { display: flex; }
   .t-hero-copy { padding-bottom: 104px; }
-  .t-res:not(.live) .t-stage { padding-top: 0; }
-  .t-res:not(.live) .t-frame.key { display: block; position: relative; inset: auto; height: 58svh; margin: 0 calc(-1 * var(--pad)) 28px; }
-  .t-res:not(.live) .t-frame.key .t-world img { object-position: 50% 30%; }
+  .t-res:not(.live) .t-stage { padding-top: 88px; }
   .t-cap { bottom: 104px; font-size: 21px; }
   .t-cue { display: none; }
-  .t-res:not(.live) .t-res-ui { grid-template-columns: 1fr; grid-template-areas: "head" "sel"; }
-  .t-res:not(.live) .t-elev-wrap { display: none; }
+  .t-res:not(.live) .t-res-ui { grid-template-columns: 1fr; grid-template-areas: "head" "elev" "sel"; gap: 20px; }
+  .t-res:not(.live) .t-elev-wrap { position: relative; top: auto; margin: 0 calc(-1 * var(--pad)); padding: 20px 0; border-inline: 0; }
+  .t-res:not(.live) .t-elev { height: min(64svh, 560px); }
+  .t-res:not(.live) .t-sel { gap: 12px; }
   .t-spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .t-spec div:nth-child(3) { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
   .t-spec div:nth-child(4) { border-top: 1px solid var(--line); }

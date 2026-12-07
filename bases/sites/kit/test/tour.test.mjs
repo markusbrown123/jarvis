@@ -44,18 +44,31 @@ test('the elevation has one button per residence floor, placed on the photograph
   assert.equal(tm.selected.status, 'available', 'the tour opens on an available residence')
 })
 
-test('the selection shows size, outdoor space and the plan, and offers details, inside and inquire; a sold floor cannot be inquired about', () => {
+test('the selection shows size, outdoor space and the plan, one primary action into the floor, then inquire and details; a sold floor cannot be inquired about', () => {
   const m = model()
   const tm = tourModel(m)
   const u = tm.selected
   const html = renderSelection(m, tm, u.id)
   assert.match(html, /Loggia|balconies|terrace/)
   assert.match(html, /data-act="res"/)
-  assert.match(html, /href="#inside"/)
+  assert.equal((html.match(/class="btn primary/g) ?? []).length, 1, 'one primary action')
+  assert.match(html, /class="btn primary small" href="[^"]*from=tour#\/u\//)
+  // the floor stepper points at the real neighbouring floors
+  const lv = [...m.ix.units.values()].map((x) => x.level).sort((a, b) => a - b)
+  const i = lv.indexOf(u.level)
+  if (i > 0) assert.match(html, new RegExp(`data-d="-1" data-unit="[^"]+" aria-label="[^"]*${lv[i - 1]}"`))
+  if (i < lv.length - 1) assert.match(html, new RegExp(`data-d="1" data-unit="[^"]+" aria-label="[^"]*${lv[i + 1]}"`))
   assert.match(html, new RegExp(`data-act="inquire" data-unit="${u.id}"`))
   assert.match(html, /class="t-plan"/)
   const sold = [...m.ix.units.values()].find((x) => x.status === 'sold')
   assert.ok(!renderSelection(m, tm, sold.id).includes('data-act="inquire"'))
+  // a reserved floor can still be explored, and says so beside its actions
+  const reserved = [...m.ix.units.values()].find((x) => x.status === 'reserved')
+  if (reserved) {
+    const r = renderSelection(m, tm, reserved.id)
+    assert.match(r, /class="btn primary small" href=/)
+    assert.match(r, /<div class="cta">.*class="chip" data-s="reserved"/s)
+  }
 })
 
 test('compare lists only available residences and sorts by beds, area and outdoor space; a missing price reads Price on request', () => {

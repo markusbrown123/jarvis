@@ -171,14 +171,18 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     const tw = JSON.parse(s.ch.dataset.tower)
     const { x, y, z } = f.cam
     const el = $('.t-elev', s.el)
-    el.style.left = `${(x + tw.x[0] * f.box.W * z).toFixed(1)}px`
-    el.style.top = `${(y + tw.e0 * f.box.H * z).toFixed(1)}px`
+    // the drawing lives in the details column's box: place it in stage coordinates, less that box's offset
+    const o = el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    const st = s.el.querySelector('.t-stage').getBoundingClientRect()
+    el.style.left = `${(x + tw.x[0] * f.box.W * z - (o.left - st.left)).toFixed(1)}px`
+    el.style.top = `${(y + tw.e0 * f.box.H * z - (o.top - st.top)).toFixed(1)}px`
     el.style.width = `${((tw.x[1] - tw.x[0]) * f.box.W * z).toFixed(1)}px`
     el.style.height = `${((tw.eN - tw.e0) * f.box.H * z).toFixed(1)}px`
     s.ch.style.setProperty('--draw', smooth(0.3, 0.58, p).toFixed(3))
     s.ch.style.setProperty('--ui', smooth(0.62, 0.8, p).toFixed(3))
-    s.shade.style.opacity = String(0.86 * smooth(0.28, 0.56, p) + 0.14 * smooth(0.6, 0.78, p))
-    f.world.style.filter = `saturate(${(1 - 0.7 * smooth(0.3, 0.56, p)).toFixed(3)})`
+    // the tower stays photographed: the page settles in from the right and leaves the façade to choose from
+    s.shade.style.opacity = smooth(0.3, 0.62, p).toFixed(3)
+    f.world.style.filter = `saturate(${(1 - 0.2 * smooth(0.3, 0.62, p)).toFixed(3)})`
     s.ch.classList.toggle('settled', p > 0.7)
   }
 
@@ -270,6 +274,8 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     if (act === 't-pick') {
       // the table re-renders on select: hand focus to the chosen floor on the elevation the page scrolls to
       select(t.dataset.unit, { focus: !!t.dataset.scroll })
+      // the stepper re-renders too: keep focus on the same arrow, or on the other one at the top or bottom floor
+      if (t.dataset.d) ($(`#t-sel .t-step-btn[data-d="${t.dataset.d}"]:not([disabled])`) ?? $('#t-sel .t-step-btn:not([disabled])'))?.focus()
       if (t.dataset.scroll) $('#residences')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
     } else if (act === 't-sort') {
       sortKey = t.dataset.k
