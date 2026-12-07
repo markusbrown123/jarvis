@@ -164,6 +164,10 @@
     animation: none;
   }
 }
+.st-vols {
+  display: inline-flex;
+  align-items: center;
+}
 .st-vol {
   display: inline-flex;
   align-items: center;
@@ -196,6 +200,9 @@
   appearance: none;
   background: transparent;
   cursor: pointer;
+}
+.st-amb input {
+  width: 48px;
 }
 .st-vol input::-webkit-slider-runnable-track {
   height: 1px;
@@ -1789,7 +1796,7 @@
   .st-nav button,
   .st-wispr-live,
   .st-mic,
-  .st-vol,
+  .st-vols,
   .st-quality {
     flex: none;
   }
@@ -2178,7 +2185,7 @@
   margin-left: auto;
 }
 /* However narrow, the voice volume stays in view at the right end of the menus. */
-.station.is-focus .st-nav > .st-vol {
+.station.is-focus .st-nav > .st-vols {
   position: sticky;
   right: 0;
   padding-left: 8px;

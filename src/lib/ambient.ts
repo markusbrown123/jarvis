@@ -1,0 +1,361 @@
+import { useSyncExternalStore } from 'react'
+import { useHub } from '../hub/client'
+import { SKY, WEATHER } from '../station/sky'
+import { useStation } from '../station/stationStore'
+import { useStore } from '../store'
+
+/**
+ * The room's own sound, very quiet, made from what the view shows: waves
+ * lapping and breaking at a distance, wind past the glass, a faint city hum,
+ * the odd car or plane far off after dark (when the night view has them), and
+ * rain only while the scene is showing rain. All of it is filtered noise and
+ * slow swells in Web Audio, so there is nothing to download and nothing to pay.
+ *
+ * It has an AudioContext of its own that nothing else connects to: not the
+ * microphone, not the beat-sync detector (musicsync.ts listens to the mic
+ * stream only), not the voice's output, so it cannot interrupt or colour
+ * speech. It starts on the first click, key or touch (browsers refuse earlier),
+ * drops further while JARVIS is speaking, and plays on in Clean view because
+ * nothing here looks at the view.
+ *
+ * Level and mute are kept in this browser only. The level is the gain itself:
+ * 5 percent by default.
+ */
+
+const KEY = 'jarvis.ambient.v1'
+const DEFAULT_LEVEL = 0.05
+/** How far it drops while he speaks. */
+const DUCK = 0.35
+
+type Setting = { level: number; muted: boolean }
+
+function clamp(n: number, lo = 0, hi = 1): number {
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo
+}
+
+function load(): Setting {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Setting> | null
+    if (raw) return { level: clamp(Number(raw.level ?? DEFAULT_LEVEL)), muted: raw.muted === true }
+  } catch {
+    /* unreadable or blocked — start at the default */
+  }
+  return { level: DEFAULT_LEVEL, muted: false }
+}
+
+let current: Setting = load()
+const listeners = new Set<() => void>()
+
+function commit(next: Setting) {
+  current = next
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next))
+  } catch {
+    /* per-browser preference only */
+  }
+  for (const l of listeners) l()
+  apply()
+}
+
+export function setAmbientLevel(level: number): void {
+  // Moving the slider is a request to hear it again.
+  commit({ level: clamp(level), muted: false })
+}
+
+export function toggleAmbientMuted(): void {
+  commit({ ...current, muted: !current.muted })
+}
+
+function onAmbient(cb: () => void): () => void {
+  listeners.add(cb)
+  return () => listeners.delete(cb)
+}
+
+export function useAmbient(): Setting {
+  return useSyncExternalStore(onAmbient, () => current)
+}
+
+// ---------------------------------------------------------------------------
+// The sound
+// ---------------------------------------------------------------------------
+
+type Rig = {
+  ctx: AudioContext
+  master: GainNode
+  duck: GainNode
+  pink: AudioBuffer
+  white: AudioBuffer
+  waves: Wave[]
+  windGain: GainNode
+  humGain: GainNode
+  rainGain: GainNode
+}
+
+type Wave = { gain: GainNode; foam: GainNode; tone: BiquadFilterNode; next: number }
+
+let rig: Rig | null = null
+let started = false
+let speaking = false
+let nextCar = 0
+let nextPlane = 0
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a)
+
+function noiseBuffer(ctx: AudioContext, seconds: number, pink: boolean): AudioBuffer {
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate)
+  const d = buf.getChannelData(0)
+  let b0 = 0
+  let b1 = 0
+  let b2 = 0
+  let b3 = 0
+  let b4 = 0
+  let b5 = 0
+  let b6 = 0
+  for (let i = 0; i < d.length; i++) {
+    const w = Math.random() * 2 - 1
+    if (!pink) {
+      d[i] = w * 0.3
+      continue
+    }
+    b0 = 0.99886 * b0 + w * 0.0555179
+    b1 = 0.99332 * b1 + w * 0.0750759
+    b2 = 0.969 * b2 + w * 0.153852
+    b3 = 0.8665 * b3 + w * 0.3104856
+    b4 = 0.55 * b4 + w * 0.5329522
+    b5 = -0.7616 * b5 - w * 0.016898
+    d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.09
+    b6 = w * 0.115926
+  }
+  return buf
+}
+
+/** A looping noise voice from a random point in the buffer, so two voices never match. */
+function noise(r: Rig, buffer: AudioBuffer): AudioBufferSourceNode {
+  const src = r.ctx.createBufferSource()
+  src.buffer = buffer
+  src.loop = true
+  src.start(0, Math.random() * buffer.duration)
+  return src
+}
+
+function filter(ctx: AudioContext, type: BiquadFilterType, freq: number, q = 0.7): BiquadFilterNode {
+  const f = ctx.createBiquadFilter()
+  f.type = type
+  f.frequency.value = freq
+  f.Q.value = q
+  return f
+}
+
+function gain(ctx: AudioContext, value: number): GainNode {
+  const g = ctx.createGain()
+  g.gain.value = value
+  return g
+}
+
+/** A slow sine that moves a parameter by ±depth around the value it already has. */
+function lfo(ctx: AudioContext, hz: number, depth: number, target: AudioParam): OscillatorNode {
+  const o = ctx.createOscillator()
+  o.frequency.value = hz
+  o.connect(gain(ctx, depth)).connect(target)
+  o.start()
+  return o
+}
+
+function panner(ctx: AudioContext, pan: number): StereoPannerNode {
+  const p = ctx.createStereoPanner()
+  p.pan.value = pan
+  return p
+}
+
+function build(ctx: AudioContext): Rig {
+  const master = gain(ctx, 0)
+  const duck = gain(ctx, 1)
+  duck.connect(master).connect(ctx.destination)
+  const pink = noiseBuffer(ctx, 6, true)
+  const white = noiseBuffer(ctx, 4, false)
+  const r = { ctx, master, duck, pink, white } as Rig
+
+  // Waves: low-pass for distance, each a swell that rises, crests with a little
+  // hiss where it breaks and sinks back. Two voices on either side drift about.
+  r.waves = [-0.55, 0.55].map((side, i) => {
+    const tone = filter(ctx, 'lowpass', 380, 0.5)
+    const body = gain(ctx, 0.0001)
+    const pan = panner(ctx, side)
+    noise(r, pink).connect(tone).connect(body).connect(pan).connect(duck)
+    const foam = gain(ctx, 0.0001)
+    noise(r, pink).connect(filter(ctx, 'bandpass', 2000, 0.6)).connect(filter(ctx, 'lowpass', 3200)).connect(foam).connect(pan)
+    lfo(ctx, 0.031 + i * 0.012, 0.4, pan.pan)
+    return { gain: body, foam, tone, next: ctx.currentTime + i * 4 }
+  })
+
+  // Wind past the glass: band-passed noise that breathes in strength and pitch.
+  const windBand = filter(ctx, 'bandpass', 520, 0.55)
+  r.windGain = gain(ctx, 0.0001)
+  const windPan = panner(ctx, 0)
+  noise(r, pink).connect(windBand).connect(filter(ctx, 'lowpass', 1400)).connect(r.windGain).connect(windPan).connect(duck)
+  lfo(ctx, 0.083, 150, windBand.frequency)
+  lfo(ctx, 0.047, 0.04, r.windGain.gain)
+  lfo(ctx, 0.029, 0.5, windPan.pan)
+
+  // The city's hum: low and wide, with a slow wobble.
+  r.humGain = gain(ctx, 0.0001)
+  const hum = gain(ctx, 1)
+  noise(r, pink).connect(filter(ctx, 'bandpass', 120, 0.7)).connect(hum)
+  noise(r, pink).connect(filter(ctx, 'bandpass', 310, 0.5)).connect(gain(ctx, 0.5)).connect(hum)
+  hum.connect(r.humGain).connect(duck)
+  lfo(ctx, 0.05, 0.015, r.humGain.gain)
+
+  // Rain on the glass and the terrace: only while the scene shows rain.
+  r.rainGain = gain(ctx, 0.0001)
+  noise(r, white).connect(filter(ctx, 'highpass', 1500)).connect(filter(ctx, 'lowpass', 7000)).connect(r.rainGain).connect(duck)
+  return r
+}
+
+function swell(w: Wave, at: number) {
+  const rough = clamp(0.7 + WEATHER.wind / 18 + SKY.uRain.value * 0.2, 0.7, 1.3)
+  const rise = rand(3, 5.5)
+  const fall = rand(4, 7)
+  const peak = rand(0.55, 1) * rough
+  w.gain.gain.setTargetAtTime(peak, at, rise / 3)
+  w.gain.gain.setTargetAtTime(0.12, at + rise, fall / 3)
+  w.tone.frequency.setTargetAtTime(rand(520, 760), at, rise / 3)
+  w.tone.frequency.setTargetAtTime(340, at + rise, fall / 3)
+  // The break: a short hiss at the crest.
+  w.foam.gain.setTargetAtTime(peak * 0.28, at + rise * 0.7, 0.5)
+  w.foam.gain.setTargetAtTime(0.0001, at + rise + 0.4, 1.4)
+  w.next = at + rise + fall * 0.6 + rand(0.5, 3)
+}
+
+/** A bell of loudness over `dur` seconds, sweeping across the stereo field. */
+function pass(r: Rig, source: AudioNode, dur: number, peak: number, from: number, to: number, startIn = 0) {
+  const t = r.ctx.currentTime + startIn
+  const g = gain(r.ctx, 0.0001)
+  const p = panner(r.ctx, from)
+  source.connect(g).connect(p).connect(r.duck)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.linearRampToValueAtTime(peak, t + dur * 0.45)
+  g.gain.linearRampToValueAtTime(0.0001, t + dur)
+  p.pan.setValueAtTime(from, t)
+  p.pan.linearRampToValueAtTime(to, t + dur)
+  return { g, end: t + dur }
+}
+
+function car(r: Rig) {
+  const dir = Math.random() < 0.5 ? -1 : 1
+  const dur = rand(5, 8)
+  const src = noise(r, r.pink)
+  const band = filter(r.ctx, 'bandpass', 900, 1.4)
+  const t = r.ctx.currentTime
+  band.frequency.setValueAtTime(900, t)
+  band.frequency.linearRampToValueAtTime(560, t + dur)
+  src.connect(band)
+  const { end } = pass(r, band, dur, rand(0.35, 0.6), dir * 0.8, -dir * 0.8)
+  src.stop(end + 0.1)
+}
+
+function plane(r: Rig) {
+  const heli = Math.random() < 0.25
+  const dir = Math.random() < 0.5 ? -1 : 1
+  const dur = heli ? rand(35, 55) : rand(55, 80)
+  const src = noise(r, r.pink)
+  const t = r.ctx.currentTime
+  const band = filter(r.ctx, 'bandpass', heli ? 90 : 170, 0.8)
+  src.connect(band)
+  let node: AudioNode = band
+  let thump: OscillatorNode | null = null
+  if (heli) {
+    const beat = gain(r.ctx, 0.55)
+    thump = lfo(r.ctx, 11, 0.45, beat.gain)
+    band.connect(beat)
+    node = beat
+  } else {
+    const rumble = filter(r.ctx, 'lowpass', 700)
+    band.connect(rumble)
+    node = rumble
+    rumble.frequency.setValueAtTime(500, t)
+    rumble.frequency.linearRampToValueAtTime(260, t + dur)
+  }
+  const { end } = pass(r, node, dur, heli ? 0.45 : 0.4, dir * 0.85, -dir * 0.85)
+  src.stop(end + 0.1)
+  thump?.stop(end + 0.1)
+}
+
+/** The night view's lights, as the coast and the aircraft decide them. */
+function night(): number {
+  return clamp((SKY.uExposure.value - 1.5) / 4)
+}
+
+function tick() {
+  const r = rig
+  if (!r || r.ctx.state !== 'running') return
+  const t = r.ctx.currentTime
+  for (const w of r.waves) if (w.next < t + 1.5) swell(w, Math.max(w.next, t))
+  const dusk = night()
+  const wind = clamp(0.3 + WEATHER.wind / 12, 0.3, 1.3)
+  r.windGain.gain.setTargetAtTime(0.5 * wind, t, 3)
+  r.humGain.gain.setTargetAtTime(0.35 + 0.35 * dusk, t, 3)
+  const rain = SKY.uRain.value > 0.05 ? clamp(SKY.uRain.value) : 0
+  r.rainGain.gain.setTargetAtTime(rain * 0.4, t, 4)
+  if (dusk > 0.6) {
+    if (nextCar === 0) nextCar = t + rand(8, 25)
+    if (t > nextCar) {
+      car(r)
+      nextCar = t + rand(20, 50)
+    }
+    // Planes are in the sky only where the room is drawn (not Focus, not reduced motion).
+    const shown = !useStation.getState().focus && !useHub.getState().prefs.reducedMotion
+    if (nextPlane === 0) nextPlane = t + rand(20, 60)
+    if (shown && t > nextPlane) {
+      plane(r)
+      nextPlane = t + rand(80, 150)
+    }
+  }
+}
+
+/** Put the master and the ducking where the setting and the voice want them. */
+function apply() {
+  const r = rig
+  if (!r) return
+  const quiet = current.muted || current.level === 0
+  r.master.gain.setTargetAtTime(quiet ? 0 : current.level, r.ctx.currentTime, 0.15)
+  r.duck.gain.setTargetAtTime(speaking ? DUCK : 1, r.ctx.currentTime, 0.4)
+  // Nothing to compute while it can't be heard.
+  if (quiet && r.ctx.state === 'running') {
+    const ctx = r.ctx
+    setTimeout(() => {
+      if (current.muted || current.level === 0) void ctx.suspend().catch(() => {})
+    }, 600)
+  } else if (!quiet && r.ctx.state === 'suspended') {
+    void r.ctx.resume().catch(() => {})
+  }
+}
+
+/**
+ * Begin once, from the first click, key or touch. Safe to call again.
+ * Until a gesture the browser would refuse, so nothing is created before it.
+ */
+export function startAmbient(): void {
+  if (started) return
+  started = true
+  const events = ['pointerdown', 'keydown', 'touchstart'] as const
+  const go = () => {
+    try {
+      const ctx = new AudioContext({ latencyHint: 'playback' })
+      rig = build(ctx)
+      void ctx.resume().catch(() => {})
+      for (const e of events) window.removeEventListener(e, go, true)
+      apply()
+      setInterval(tick, 1000)
+      tick()
+    } catch {
+      /* no Web Audio here: the room stays quiet */
+    }
+  }
+  for (const e of events) window.addEventListener(e, go, true)
+  useStore.subscribe((s) => {
+    const now = s.phase === 'speaking'
+    if (now === speaking) return
+    speaking = now
+    apply()
+  })
+}

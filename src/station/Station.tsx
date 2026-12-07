@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
 import { useStore, sourceLabel } from '../store'
+import { setAmbientLevel, startAmbient, toggleAmbientMuted, useAmbient } from '../lib/ambient'
 import { setVoiceLevel, toggleVoiceMuted, useVoiceVolume } from '../lib/voicevolume'
 import { ago, clock, until } from '../hub/format'
 import { TerminalFeed, type TermFocus } from '../dash/Terminal'
@@ -290,18 +291,17 @@ function StationTerminal({ go }: { go: (v: View) => void }) {
 
 const QUALITIES: Graphics[] = ['low', 'high', 'ultra']
 
-function VoiceVolume() {
-  const { level, muted } = useVoiceVolume()
+function VolumeControl({ cls, name, level, muted, onLevel, onMute, off, on }: { cls: string; name: string; level: number; muted: boolean; onLevel: (v: number) => void; onMute: () => void; off: string; on: string }) {
   const shown = muted ? 0 : Math.round(level * 100)
   return (
-    <span className="st-vol" role="group" aria-label="JARVIS voice volume">
+    <span className={`st-vol${cls}`} role="group" aria-label={`${name} volume`}>
       <button
         type="button"
         className={muted || shown === 0 ? 'off' : ''}
-        onClick={toggleVoiceMuted}
+        onClick={onMute}
         aria-pressed={muted}
-        title={muted ? 'Unmute JARVIS' : 'Mute JARVIS (the transcript keeps going)'}
-        aria-label={muted ? 'Unmute JARVIS voice' : 'Mute JARVIS voice'}
+        title={muted ? off : on}
+        aria-label={muted ? off : on}
       >
         <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z" />
@@ -321,10 +321,40 @@ function VoiceVolume() {
         max={100}
         step={1}
         value={shown}
-        onChange={(e) => setVoiceLevel(Number(e.target.value) / 100)}
-        aria-label="JARVIS voice volume"
+        onChange={(e) => onLevel(Number(e.target.value) / 100)}
+        aria-label={`${name} volume`}
         aria-valuetext={`${shown} percent`}
-        title={`JARVIS voice ${shown}%`}
+        title={`${name} ${shown}%`}
+      />
+    </span>
+  )
+}
+
+/** JARVIS's voice, and beside it the room's own quiet sound (lib/ambient.ts). */
+function VoiceVolume() {
+  const voice = useVoiceVolume()
+  const ambient = useAmbient()
+  return (
+    <span className="st-vols">
+      <VolumeControl
+        cls=""
+        name="JARVIS voice"
+        level={voice.level}
+        muted={voice.muted}
+        onLevel={setVoiceLevel}
+        onMute={toggleVoiceMuted}
+        off="Unmute JARVIS voice"
+        on="Mute JARVIS (the transcript keeps going)"
+      />
+      <VolumeControl
+        cls=" st-amb"
+        name="Ambient"
+        level={ambient.level}
+        muted={ambient.muted}
+        onLevel={setAmbientLevel}
+        onMute={toggleAmbientMuted}
+        off="Unmute ambient room sound"
+        on="Mute ambient room sound (waves, wind, city)"
       />
     </span>
   )
@@ -536,6 +566,8 @@ export function Station() {
   const screen = useStation((s) => s.screen?.phase ?? null)
   // The projects he's building, for their pads (projectpads.tsx).
   useStreamsLive()
+  // The room's quiet sound, from the first click or key; it plays in every view.
+  useEffect(startAmbient, [])
   // J: Talk. F: Focus. Shift+F: Walk (F again sits back down). C: Cinematic / Command. R: reset the view. L: Connections View.
   // In the Talk chat a plain F is typed into the message box (see Composer), so there the button does it.
   useEffect(() => {
