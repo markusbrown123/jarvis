@@ -4,7 +4,7 @@ import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
-import { BENCH, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry, type GarageQuality } from './garage'
+import { BENCH, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry, type GarageQuality } from './garage'
 import { Car, Suit } from './garagecars'
 import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehall'
 import { applyLevels, LIGHT, LV, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
@@ -448,65 +448,85 @@ function SwitchLabels() {
 
 // ---------------------------------------------------------------- blue LED parking outlines
 
-const SLOT_W = 2.5
-const SLOT_L = 5.4
-
-/** One glowing blue outline on the floor under each car in cars.json, like the slots in a private car gallery. */
-function Slots({ cars }: { cars: CarEntry[] }) {
+/** One glowing blue outline on the floor under each car in cars.json, sized to the vehicle (a bike gets a small bay), like the slots in a private car gallery. */
+function Slot({ list, w, l }: { list: CarEntry[]; w: number; l: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const haloRef = useRef<THREE.InstancedMesh>(null)
   const parts = useMemo(() => {
     const t = 0.07
     const shape = new THREE.Shape()
-    shape.moveTo(-SLOT_W / 2, -SLOT_L / 2)
-    shape.lineTo(SLOT_W / 2, -SLOT_L / 2)
-    shape.lineTo(SLOT_W / 2, SLOT_L / 2)
-    shape.lineTo(-SLOT_W / 2, SLOT_L / 2)
+    shape.moveTo(-w / 2, -l / 2)
+    shape.lineTo(w / 2, -l / 2)
+    shape.lineTo(w / 2, l / 2)
+    shape.lineTo(-w / 2, l / 2)
     const hole = new THREE.Path()
-    hole.moveTo(-SLOT_W / 2 + t, -SLOT_L / 2 + t)
-    hole.lineTo(-SLOT_W / 2 + t, SLOT_L / 2 - t)
-    hole.lineTo(SLOT_W / 2 - t, SLOT_L / 2 - t)
-    hole.lineTo(SLOT_W / 2 - t, -SLOT_L / 2 + t)
+    hole.moveTo(-w / 2 + t, -l / 2 + t)
+    hole.lineTo(-w / 2 + t, l / 2 - t)
+    hole.lineTo(w / 2 - t, l / 2 - t)
+    hole.lineTo(w / 2 - t, -l / 2 + t)
     shape.holes.push(hole)
     const frame = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2)
     const pad = 0.9
-    const halo = new THREE.PlaneGeometry(SLOT_W + 2 * pad, SLOT_L + 2 * pad).rotateX(-Math.PI / 2)
-    const tex = canvasTexture(Math.round((SLOT_W + 2 * pad) * 100), Math.round((SLOT_L + 2 * pad) * 100), (g) => {
+    const halo = new THREE.PlaneGeometry(w + 2 * pad, l + 2 * pad).rotateX(-Math.PI / 2)
+    const tex = canvasTexture(Math.round((w + 2 * pad) * 100), Math.round((l + 2 * pad) * 100), (g) => {
       g.strokeStyle = '#3d74ff'
       g.shadowColor = '#2f66ff'
       g.lineWidth = 5
       for (const blur of [34, 18]) {
         g.shadowBlur = blur
-        g.strokeRect(pad * 100, pad * 100, SLOT_W * 100, SLOT_L * 100)
+        g.strokeRect(pad * 100, pad * 100, w * 100, l * 100)
       }
     })
     const line = new THREE.MeshBasicMaterial({ color: LIGHT.blue.clone().multiplyScalar(4.2), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
     const glow = new THREE.MeshBasicMaterial({ map: tex, color: LIGHT.blue.clone().multiplyScalar(0.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })
     return { frame, halo, tex, line, glow }
-  }, [])
+  }, [w, l])
   useEffect(() => () => (parts.frame.dispose(), parts.halo.dispose(), parts.tex.dispose(), parts.line.dispose(), parts.glow.dispose()), [parts])
-  useLevels((_, l) => {
-    parts.line.color.copy(LIGHT.blue).multiplyScalar(4.2 * (0.01 + 0.99 * l))
-    parts.glow.color.copy(LIGHT.blue).multiplyScalar(0.9 * l)
+  useLevels((_, lv) => {
+    parts.line.color.copy(LIGHT.blue).multiplyScalar(4.2 * (0.01 + 0.99 * lv))
+    parts.glow.color.copy(LIGHT.blue).multiplyScalar(0.9 * lv)
   })
   useEffect(() => {
-    // The hero's turntable is round: no rectangle round it.
-    const list = cars.filter((c) => Math.hypot(c.pos[0] - HERO[0], c.pos[1] - HERO[1]) > 1.2)
     for (const m of [ref.current, haloRef.current]) {
       if (!m) continue
       m.count = list.length
       list.forEach((c, i) => {
         const [x, z] = hallToWorld(c.pos[0], c.pos[1])
         const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (-c.rotation * Math.PI) / 180)
-        m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, m === ref.current ? 0.032 : 0.03, z), q, new THREE.Vector3(c.scale, 1, c.scale)))
+        m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, m === ref.current ? 0.032 : 0.03, z), q, new THREE.Vector3(1, 1, 1)))
       })
       m.instanceMatrix.needsUpdate = true
     }
-  }, [cars])
+  }, [list])
   return (
     <>
       <instancedMesh ref={haloRef} args={[parts.halo, parts.glow, 24]} frustumCulled={false} renderOrder={2} />
       <instancedMesh ref={ref} args={[parts.frame, parts.line, 24]} frustumCulled={false} renderOrder={3} />
+    </>
+  )
+}
+
+/** The slots, one group per distinct vehicle footprint. The hero's turntable is round: no rectangle round it. */
+function Slots({ cars }: { cars: CarEntry[] }) {
+  const groups = useMemo(() => {
+    const by = new Map<string, { w: number; l: number; list: CarEntry[] }>()
+    for (const c of cars) {
+      if (Math.hypot(c.pos[0] - HERO[0], c.pos[1] - HERO[1]) <= 1.2) continue
+      const [fw, fl] = footprint(c)
+      const w = Math.round((fw + 0.16) * 20) / 20
+      const l = Math.round((fl + 0.24) * 20) / 20
+      const key = `${w}x${l}`
+      const g = by.get(key) ?? { w, l, list: [] }
+      g.list.push(c)
+      by.set(key, g)
+    }
+    return [...by.entries()]
+  }, [cars])
+  return (
+    <>
+      {groups.map(([key, g]) => (
+        <Slot key={key} list={g.list} w={g.w} l={g.l} />
+      ))}
     </>
   )
 }
