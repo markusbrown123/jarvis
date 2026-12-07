@@ -8,6 +8,7 @@ import {
 } from '../config'
 import * as kokoro from './kokoro'
 import { caps } from './capabilities'
+import { onVoiceVolume, voiceGain } from './voicevolume'
 
 /**
  * Speech output.
@@ -316,10 +317,21 @@ if (typeof speechSynthesis !== 'undefined') {
  * caught and ignored.
  */
 let outCtx: AudioContext | null = null
+/** Every generated sentence plays through this, so the volume control reaches
+ *  speech that is already coming out. */
+let outGain: GainNode | null = null
 
 function outputContext(): AudioContext | null {
   try {
-    if (!outCtx) outCtx = new AudioContext()
+    if (!outCtx) {
+      outCtx = new AudioContext()
+      outGain = outCtx.createGain()
+      outGain.gain.value = voiceGain()
+      outGain.connect(outCtx.destination)
+      onVoiceVolume(() => {
+        if (outGain && outCtx) outGain.gain.setTargetAtTime(voiceGain(), outCtx.currentTime, 0.015)
+      })
+    }
     if (outCtx.state === 'suspended') void outCtx.resume()
     return outCtx
   } catch {
@@ -518,6 +530,9 @@ export function createSpeaker(): Speaker {
         // clarity-weighted rather than chest-weighted; dropping it further reads
         // as a film-trailer voiceover, which is the wrong character entirely.
         x.pitch = 0.95
+        // The system voice cannot change loudness mid-sentence; a new setting
+        // takes hold from the next one.
+        x.volume = voiceGain()
         return x
       }
       // The utterance whose events count. The un-wedge below replaces it, and
@@ -646,13 +661,14 @@ export function createSpeaker(): Speaker {
       diag.voice = diag.engine === 'kokoro' ? KOKORO_VOICE : 'ElevenLabs'
 
       let read: (() => number) | null = null
+      let unwatchVolume: (() => void) | null = null
       const ctx = outputContext()
-      if (ctx) {
+      if (ctx && outGain) {
         try {
           const analyser = ctx.createAnalyser()
           analyser.fftSize = 256
           ctx.createMediaElementSource(audio).connect(analyser)
-          analyser.connect(ctx.destination)
+          analyser.connect(outGain)
           const bins = new Uint8Array(analyser.frequencyBinCount)
           read = () => {
             analyser.getByteFrequencyData(bins as Uint8Array<ArrayBuffer>)
@@ -663,6 +679,13 @@ export function createSpeaker(): Speaker {
         } catch {
           /* the analyser is a nice-to-have */
         }
+      }
+      if (!read) {
+        // Not routed through the gain node, so the element itself carries the volume.
+        audio.volume = voiceGain()
+        unwatchVolume = onVoiceVolume(() => {
+          audio.volume = voiceGain()
+        })
       }
 
       let raf = 0
@@ -677,6 +700,7 @@ export function createSpeaker(): Speaker {
         if (done) return
         done = true
         cancelAnimationFrame(raf)
+        unwatchVolume?.()
         outLevel = 0.12
         URL.revokeObjectURL(url)
         if (currentAudio === audio) currentAudio = null

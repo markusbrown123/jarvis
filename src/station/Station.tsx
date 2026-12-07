@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TOUCH, useHub, type Graphics, type View } from '../hub/client'
 import { useStore } from '../store'
+import { setVoiceLevel, toggleVoiceMuted, useVoiceVolume } from '../lib/voicevolume'
 import { ago, clock, until } from '../hub/format'
 import { TerminalFeed, type TermFocus } from '../dash/Terminal'
 import { VoiceWave } from '../dash/VoiceWave'
@@ -262,6 +263,46 @@ function StationTerminal({ go }: { go: (v: View) => void }) {
 
 const QUALITIES: Graphics[] = ['low', 'high', 'ultra']
 
+function VoiceVolume() {
+  const { level, muted } = useVoiceVolume()
+  const shown = muted ? 0 : Math.round(level * 100)
+  return (
+    <span className="st-vol" role="group" aria-label="JARVIS voice volume">
+      <button
+        type="button"
+        className={muted || shown === 0 ? 'off' : ''}
+        onClick={toggleVoiceMuted}
+        aria-pressed={muted}
+        title={muted ? 'Unmute JARVIS' : 'Mute JARVIS (the transcript keeps going)'}
+        aria-label={muted ? 'Unmute JARVIS voice' : 'Mute JARVIS voice'}
+      >
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z" />
+          {muted || shown === 0 ? (
+            <path d="M10.5 6l3 4M13.5 6l-3 4" />
+          ) : (
+            <>
+              <path d="M10.3 6.3a2.6 2.6 0 0 1 0 3.4" />
+              {shown > 50 && <path d="M12 4.7a5 5 0 0 1 0 6.6" />}
+            </>
+          )}
+        </svg>
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={shown}
+        onChange={(e) => setVoiceLevel(Number(e.target.value) / 100)}
+        aria-label="JARVIS voice volume"
+        aria-valuetext={`${shown} percent`}
+        title={`JARVIS voice ${shown}%`}
+      />
+    </span>
+  )
+}
+
 function TopHud() {
   useTick(1000)
   const link = useHub((s) => s.link)
@@ -300,6 +341,7 @@ function TopHud() {
         <button className={needs ? 'st-need' : ''} onClick={() => go('needs')}>
           Needs {needs ? <b>{needs}</b> : null}
         </button>
+        <VoiceVolume />
         <span className="st-quality" role="group" aria-label="Graphics quality">
           {QUALITIES.map((g) => (
             <button key={g} className={graphics === g ? 'on' : ''} onClick={() => setPrefs({ graphics: g })} title={`Graphics: ${g}`}>

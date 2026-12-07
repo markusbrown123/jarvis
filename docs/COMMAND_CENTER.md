@@ -429,6 +429,13 @@ says whether it's held.
 
 ## Voice behaviour
 
+- **His volume** has its own control on the Station's top bar: a speaker
+  icon and a 0-100 slider that set only his spoken voice, apart from the
+  system volume (so music can stay loud). Clicking the icon mutes and unmutes
+  him; the transcript carries on either way. It is kept in this browser
+  (`jarvis.voiceVolume.v1`) and applies at once to the ElevenLabs and Kokoro
+  voices; the system voice picks it up from the next sentence
+  (`src/lib/voicevolume.ts`).
 - **He speaks up** when something important lands while you're at the station:
   a new P1 on Needs Markus ("Sir, something needs you: …"), and a background
   job you gave him finishing or failing. Once each (remembered across
