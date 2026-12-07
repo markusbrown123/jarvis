@@ -1,0 +1,75 @@
+{
+ "4": {
+  "transition": 4,
+  "score": 6,
+  "pair_geometry_agrees": true,
+  "issues": [
+   {
+    "time_s": 17.5,
+    "end_time_s": 18.7,
+    "type": "spawn",
+    "object": "second sofa",
+    "what_changed": "A second sofa appears while the camera sweeps right; the room re-lays out after 2.6 s of the clip.",
+    "severity": "high",
+    "confidence": "high"
+   },
+   {
+    "time_s": 18.0,
+    "end_time_s": 19.2,
+    "type": "morph",
+    "object": "fireplace wall",
+    "what_changed": "The fireplace wall shrinks from a third of the frame to a distant element while the camera does not move away.",
+    "severity": "medium",
+    "confidence": "medium"
+   }
+  ],
+  "clean_windows": [
+   {
+    "start_s": 14.9,
+    "end_s": 17.4
+   }
+  ],
+  "summary": "Hand audit (TRANSITION_AUDIT.md): clean sweep past the sofa to about 2.6 s, then the layout jumps."
+ },
+ "5": {
+  "transition": 5,
+  "score": 5,
+  "pair_geometry_agrees": true,
+  "issues": [
+   {
+    "time_s": 21.2,
+    "end_time_s": 21.6,
+    "type": "spawn",
+    "object": "dark doorway",
+    "what_changed": "A tall dark doorway appears from nothing right of the cabinet stack, grows, and is gone by 3.0 s.",
+    "severity": "high",
+    "confidence": "high"
+   },
+   {
+    "time_s": 21.8,
+    "end_time_s": 22.6,
+    "type": "smear",
+    "object": "dining chairs and window wall",
+    "what_changed": "The whole frame smears for about 0.8 s.",
+    "severity": "high",
+    "confidence": "high"
+   },
+   {
+    "time_s": 21.8,
+    "end_time_s": 22.6,
+    "type": "count_change",
+    "object": "pendant lights",
+    "what_changed": "Three pendants over the island become two.",
+    "severity": "high",
+    "confidence": "high"
+   }
+  ],
+  "clean_windows": [
+   {
+    "start_s": 19.9,
+    "end_s": 21.1
+   }
+  ],
+  "summary": "Hand audit (TRANSITION_AUDIT.md): smooth glide to 1.3 s, then a doorway spawns, a 0.8 s smear and the pendant count changes."
+ }
+}
