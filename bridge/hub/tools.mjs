@@ -22,6 +22,7 @@ import * as streams from './streams.mjs'
 import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
 import * as leads from './leadengine.mjs'
+import * as realestate from './reengine.mjs'
 import * as paper from './papertrade.mjs'
 import * as pulse from './pulse.mjs'
 import * as tradeReview from './tradereview.mjs'
@@ -250,19 +251,20 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
       ),
       tool(
         'leads_status',
-        'Automaton\'s lead engine: how many businesses were found, the shortlist, the open call batch (who, whether now is a good time to call them), who is interested, and the Google spend so far. Use for "who do I call", "how are the leads", "what\'s the batch".',
+        'Automaton\'s lead engines, the trade businesses and the luxury real estate agents: how many were found, the shortlist, the open call batch (who, whether now is a good time to call them), who is interested, and the Google spend so far. Use for "who do I call", "how are the leads", "what\'s the batch".',
         {},
-        async () => ok(leads.summary()),
+        async () => ok(`${leads.summary()}\n\n${realestate.summary()}`),
       ),
       tool(
         'leads_outcome',
         `Record how a call to a business went, when Markus tells you ("Garcia said yes", "no answer at Ace", "they said don't call again"). business: its name or part of it. outcome: ${OUTCOMES.join(' | ')}. note: what they said, and where they agreed to receive the preview link. callback_at: for a callback, the agreed time as an ISO date-time with offset. "Don't call" is final: record do_not_call straight away.`,
         { business: z.string(), outcome: z.enum(OUTCOMES), note: z.string().optional(), callback_at: z.string().optional() },
         async ({ business, outcome, note, callback_at }) => {
-          const l = leads.findLead(business)
-          if (!l) return ok(`No business matches "${business}". leads_status lists the open batch.`)
+          const engine = leads.findLead(business) ? leads : realestate.findLead(business) ? realestate : null
+          const l = engine?.findLead(business)
+          if (!l) return ok(`No business matches "${business}". leads_status lists the open batches.`)
           try {
-            const after = leads.outcome(l.id, outcome, { note: note ?? '', callbackAt: callback_at ?? null })
+            const after = engine.outcome(l.id, outcome, { note: note ?? '', callbackAt: callback_at ?? null })
             return ok(`Recorded for ${after.name}: ${outcome.replace(/_/g, ' ')}${after.outcome && after.outcome !== outcome ? ` (now ${after.outcome})` : ''}.`)
           } catch (e) {
             return ok(`Couldn't record that: ${e.message}`)
@@ -271,10 +273,22 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
       ),
       tool(
         'leads_setup',
-        `Where the lead engine searches: towns (each like "Trenton, NJ") and trades (${Object.keys(TRADES).join(', ')}). Optional max_requests caps each weekly Google search (default 30, about $1). Use when Markus says where or what kind of businesses to look for.`,
-        { towns: z.array(z.string()).min(1), trades: z.array(z.enum(Object.keys(TRADES))).min(1), max_requests: z.number().int().min(1).max(100).optional() },
-        async ({ towns, trades, max_requests }) => {
-          const cfg = leads.setConfig({ areas: towns, trades, ...(max_requests ? { maxRequests: max_requests } : {}) })
+        `Where the lead engines search. For the trade businesses (the default engine): towns (each like "Trenton, NJ") and trades (${Object.keys(TRADES).join(', ')}). For luxury real estate agents and brokerages (engine "realestate"): towns only, starting with ${realestate.STARTING_TOWNS.join('; ')} when none are given; this is also what starts that engine searching, so use it only when Markus says to start or change it. Optional max_requests caps each weekly Google search (default 30, about $1). Use when Markus says where or what kind of businesses to look for.`,
+        {
+          engine: z.enum(['trades', 'realestate']).optional(),
+          towns: z.array(z.string()).optional(),
+          trades: z.array(z.enum(Object.keys(TRADES))).optional(),
+          max_requests: z.number().int().min(1).max(100).optional(),
+        },
+        async ({ engine, towns, trades, max_requests }) => {
+          const cap = max_requests ? { maxRequests: max_requests } : {}
+          if (engine === 'realestate') {
+            const cfg = realestate.setConfig({ armed: true, ...(towns?.length ? { areas: towns } : {}), ...cap })
+            void realestate.tick()
+            return ok(`Searching ${cfg.areas.join('; ')} for luxury real estate agents and brokerages, at most ${cfg.maxRequests} Google requests a week.`)
+          }
+          if (!towns?.length || !trades?.length) return ok('The trade engine needs at least one town and one trade. For real estate, say engine "realestate".')
+          const cfg = leads.setConfig({ areas: towns, trades, ...cap })
           void leads.tick()
           return ok(`Searching ${cfg.areas.join('; ')} for ${cfg.trades.join(', ')}, at most ${cfg.maxRequests} Google requests a week.`)
         },
@@ -296,9 +310,9 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
       ),
       tool(
         'leads_search_now',
-        'Run the lead engine\'s Google search now instead of waiting for the weekly one (spends Google Places requests, never more than the cap), then score, shortlist, build previews and open a batch. Use when Markus asks to find leads now.',
-        {},
-        async () => ok((await leads.tick({ discover: true })).detail),
+        'Run a lead engine\'s Google search now instead of waiting for the weekly one (spends Google Places requests, never more than the cap), then score, shortlist, build previews and open a batch. engine: "trades" (default) or "realestate" (only once it has been set up with leads_setup). Use when Markus asks to find leads now.',
+        { engine: z.enum(['trades', 'realestate']).optional() },
+        async ({ engine }) => ok((await (engine === 'realestate' ? realestate : leads).tick({ discover: true })).detail),
       ),
       tool(
         'needs_done',

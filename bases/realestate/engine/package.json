@@ -1,0 +1,8 @@
+{
+  "name": "automaton-realestate-lead-engine",
+  "private": true,
+  "type": "module",
+  "description": "Find, score, preview and batch luxury real estate agents and brokerages for Automaton. No dependencies.",
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "engines": { "node": ">=20" }
+}

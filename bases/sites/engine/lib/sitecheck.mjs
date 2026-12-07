@@ -74,7 +74,7 @@ async function fetchPage(url, { fetchImpl, resolve, timeoutMs }) {
   throw new Error('too many redirects')
 }
 
-export async function checkSite(website, { fetchImpl = fetch, resolve = (h) => lookup(h, { all: true }), timeoutMs = 12000, now = new Date() } = {}) {
+export async function checkSite(website, { fetchImpl = fetch, resolve = (h) => lookup(h, { all: true }), timeoutMs = 12000, now = new Date(), onPage } = {}) {
   const checkedAt = now.toISOString()
   if (!website) return { checkedAt, status: 'none', notes: ['No website listed on their Google profile.'] }
   let url
@@ -96,6 +96,7 @@ export async function checkSite(website, { fetchImpl = fetch, resolve = (h) => l
   if (page.status >= 400) return { checkedAt, status: 'broken', url: page.finalUrl, notes: [`Their website (${final.hostname}) answers with an error (${page.status}).`] }
 
   const html = page.html
+  onPage?.(html, page.finalUrl)
   const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
   if (PARKED.test(html.slice(0, 50000)) && text.trim().split(/\s+/).length < 400)
     return { checkedAt, status: 'parked', url: page.finalUrl, notes: [`${final.hostname} shows a parked or "coming soon" page, not their business.`] }

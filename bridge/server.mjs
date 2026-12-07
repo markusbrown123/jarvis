@@ -37,6 +37,7 @@ import { start as startAutopilot } from './hub/autopilot.mjs'
 import { start as startWalkthroughs } from './hub/walkthroughs.mjs'
 import { start as startSiteKit } from './hub/sitekit.mjs'
 import { isSignedPage, start as startLeadEngine } from './hub/leadengine.mjs'
+import { start as startRealEstateEngine } from './hub/reengine.mjs'
 import { start as startPaper } from './hub/papertrade.mjs'
 import { start as startPulse } from './hub/pulse.mjs'
 import { start as startTradeReview } from './hub/tradereview.mjs'
@@ -431,7 +432,12 @@ THE STREAMS OF WORK. You are part of six things he's building, each with a base
   businesses that need a site (Google Places, capped and logged), keeps the
   best 25 with a preview site each, and gives him 2–3 at a time to call, each
   a Needs item with its call sheet (leads_status, leads_outcome when he says
-  how a call went, leads_setup for towns and trades, leads_search_now). He
+  how a call went, leads_setup for towns and trades, leads_search_now). A
+  second engine does the same for luxury real estate agents and brokerages
+  (scored on price tier, active listings and weak marketing; its preview is a
+  sample walkthrough and the building explorer, demo material only; towns set
+  with leads_setup engine "realestate", starting NJ, NYC and Philadelphia, and
+  nothing is searched or spent until he says so). He
   makes every call himself: you never call, text or email a business, and
   "don't call" is recorded at once. Nothing is ever sent for him. When he tells you something about one of
   them (a choice, an answer to what it needed), put it in its brief with
@@ -1071,6 +1077,7 @@ startAutopilot({ runner, writes: ALLOW_WRITES })
 startWalkthroughs()
 startSiteKit({ runner })
 startLeadEngine()
+startRealEstateEngine()
 // Axiom's Pulse watched from public data, and the paper-trading tournament that
 // learns from it with pretend money. Neither holds a key or can place an order.
 startPulse()

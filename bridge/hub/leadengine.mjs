@@ -46,7 +46,7 @@ export function setConfig(patch) {
   writeFileSync(cfgFile(), JSON.stringify(next, null, 2), { mode: 0o600 })
   return next
 }
-const placesKey = () => secret('GOOGLE_PLACES_API_KEY', 'GOOGLE_PLACES_API_KEY') ?? secret('GOOGLE_MAPS_API_KEY', 'GOOGLE_MAPS_API_KEY')
+export const placesKey = () => secret('GOOGLE_PLACES_API_KEY', 'GOOGLE_PLACES_API_KEY') ?? secret('GOOGLE_MAPS_API_KEY', 'GOOGLE_MAPS_API_KEY')
 
 // ---- signed links
 const sign = (leadId) => createHmac('sha256', hub.apiToken()).update(`lead:${leadId}`).digest('hex').slice(0, 32)
@@ -54,7 +54,7 @@ export const sheetUrl = (id) => `/api/leads/${sign(id)}/${encodeURIComponent(id)
 export const previewUrl = (id) => `/api/leads/${sign(id)}/${encodeURIComponent(id)}/preview/`
 
 /** A call sheet, preview or close page link: the 32-hex signature in the path is its credential. */
-export const isSignedPage = (url) => /^\/api\/(leads|close)\/[0-9a-f]{32}\//.test(url ?? '')
+export const isSignedPage = (url) => /^\/api\/(leads|relead|close)\/[0-9a-f]{32}\//.test(url ?? '')
 
 // ---- Needs items
 const trade = (l) => TRADES[l.trade]?.label ?? l.category ?? 'trade'
