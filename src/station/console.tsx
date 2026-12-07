@@ -32,6 +32,8 @@ import { cycleSeconds, getDeskRgb } from '../lib/deskrgb'
  */
 
 const MODEL = '/station/console.glb'
+/** The desk light's own level; the beat only adds to it. */
+const DESK_BASE = 16
 const BEAT_TINT = new THREE.Color('#ffffff')
 const KEYS_DEFAULT = new THREE.Color('#7cc8ff')
 const BAKED = ['desk', 'dais', 'chair'] as const
@@ -185,7 +187,7 @@ export function Console({ graphics }: { graphics: Graphics }) {
     glass.emissiveIntensity = 0.04 + v.level * 0.1
     if (light.current) {
       light.current.color.copy(deskCol).lerp(BEAT_TINT, beat * 0.25)
-      light.current.intensity = 6 + v.level * 18 + (st.busy ? 4 : 0) + beat * 30
+      light.current.intensity = DESK_BASE + v.level * 18 + (st.busy ? 4 : 0) + beat * 30
     }
     // Needs input: the desk's two holo pads go amber and pulse.
     const model = useStation.getState().model
@@ -213,7 +215,7 @@ export function Console({ graphics }: { graphics: Graphics }) {
       <Blob radius={2.9} position={[0, 0, 0]} opacity={0.8} />
       <primitive object={scene} />
       {/* JARVIS's own light over the desk. */}
-      <pointLight ref={light} position={[0, 2.3, -0.5]} distance={7} decay={2} intensity={6} />
+      <pointLight ref={light} position={[0, 2.3, -0.5]} distance={7} decay={2} intensity={DESK_BASE} />
       <mesh rotation-x={Math.PI / 2} position-y={0.125} material={errMat}>
         <torusGeometry args={[BASE - 0.12, 0.02, 6, 48, Math.PI / 3]} />
       </mesh>

@@ -119,10 +119,15 @@ function KeyLight({ q }: { q: (typeof QUALITY)[Graphics] }) {
  */
 function applySky() {
   updateSky()
+/** The coolest the room's sky light ever gets (the lightmaps' blue). */
+const ROOM_COOL = new THREE.Color(0.1, 0.14, 0.22)
+
   // Indoors the eye adjusts too: daylight through the glass fills the room.
-  ROOM.roomSky.value.copy(SKY_STATE.ambient).multiplyScalar(3.5)
+  // The sky's own light goes near zero at night and under thick cloud; the room keeps a cool base so it never reads as unlit.
+  const sky = ROOM.roomSky.value.copy(SKY_STATE.ambient).multiplyScalar(3.5)
+  sky.setRGB(Math.max(sky.r, ROOM_COOL.r), Math.max(sky.g, ROOM_COOL.g), Math.max(sky.b, ROOM_COOL.b))
   const day = Math.min(1, Math.max(0, (SKY_STATE.sunAlt + 4) / 14))
-  ROOM.roomWarm.value.setRGB(1, 0.74, 0.5).multiplyScalar(0.85 - 0.35 * day)
+  ROOM.roomWarm.value.setRGB(1, 0.74, 0.5).multiplyScalar(1.4 - 0.5 * day)
 }
 
 function SkyDriver() {
