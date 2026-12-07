@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { getMusicVolume, onMusicVolume } from '../lib/musicvolume'
+import { musicPlaying } from '../lib/musicsync'
 import { OPTION_RESTORE_MS } from '../lib/optionmute'
 import { useStore } from '../store'
 
@@ -225,11 +226,13 @@ export function playRecord() {
   triedLive = false
   set({ playing: true, status: 'loading' })
   mount()
+  musicPlaying(true)
 }
 
 export function stopRecord() {
   unmount()
   set({ playing: false, status: 'idle' })
+  musicPlaying(false)
 }
 
 export const toggleRecord = () => (state.playing ? stopRecord() : playRecord())

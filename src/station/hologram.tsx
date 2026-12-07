@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { DECK_TOP } from './layout'
+import { beatPulse } from './beatdrive'
 import { motion, reactorState } from './shared'
 
 /**
@@ -171,7 +172,7 @@ export function Hologram() {
     dustMat.opacity = 0.3 + v.energy * 0.6
     heartMat.opacity = 0.5 + v.energy * 0.5
 
-    coreRef.current?.scale.setScalar(1 + breathe + v.level * 0.1)
+    coreRef.current?.scale.setScalar(1 + breathe + v.level * 0.1 + beatPulse() * 0.06)
     if (nucleus.current) {
       nucleus.current.rotation.x += dt * v.spin * 0.7 * motion()
       nucleus.current.rotation.y += dt * v.spin * motion()

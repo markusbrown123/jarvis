@@ -395,6 +395,14 @@ let barLocked = false
 let peak = 0
 let env = 0
 const SENSITIVITY = 0.5
+/** Nothing is shown until the tempo has held this long (seconds), then it eases in; a brief loss is ridden out before it eases away. No flash while the BPM is being found. */
+const GATE_AFTER = 1.5
+const GATE_HOLD = 1
+const GATE_IN = 1.2
+const GATE_OUT = 0.5
+let lockedAt = -1
+let lostAt = -10
+let gate = 0
 /** How long nothing may be heard before it is called out, and how long a stream may be digital silence before it is opened afresh. */
 const TYPING_HOLD = 0.25
 const QUIET_AFTER = 3
@@ -570,6 +578,8 @@ function step(now: number) {
     bpm = f.bpm
 
     if (locked) {
+      if (lockedAt < 0) lockedAt = t
+      lostAt = -10
       const period = 60 / bpm
       if (!barLocked) {
         barLocked = true
@@ -602,6 +612,10 @@ function step(now: number) {
       barLocked = false
       pulser.reset()
       peak *= Math.exp(-dt * 6)
+      if (lockedAt >= 0) {
+        lockedAt = -1
+        lostAt = t
+      }
     }
     if (!hearing && t > graceUntil) status = 'quiet'
   } else {
@@ -609,12 +623,21 @@ function step(now: number) {
     pulser.reset()
     peak *= Math.exp(-dt * 6)
     floorBeat.level *= Math.exp(-dt * 4)
+    if (lockedAt >= 0) {
+      lockedAt = -1
+      lostAt = t
+    }
   }
+
+  // Held at nothing until the tempo is steady, then eased in; a short dropout keeps what is shown, a long one eases it away.
+  const open = lockedAt >= 0 && t - lockedAt > GATE_AFTER
+  const holding = lockedAt < 0 && t - lostAt < GATE_HOLD
+  if (!holding) gate += ((open ? 1 : 0) - gate) * (1 - Math.exp(-dt / (open ? GATE_IN : GATE_OUT)))
 
   // Up in a few frames, down as smoothly as the beat's own fall: never a jump, never a flicker; at most 1, added on top of the room's own light.
   env = peak > env ? env + (peak - env) * (1 - Math.exp(-dt / ATTACK)) : peak
-  floorBeat.pulse = Math.min(1, env)
-  floorBeat.live = env > 0.004
+  floorBeat.pulse = Math.min(1, env) * gate
+  floorBeat.live = floorBeat.pulse > 0.004
 
   // Sound from a shared tab is the music itself (the bed is not in it; the Mac's whole output is not that clean, so it needs a locked tempo like the microphone), so hearing it is enough; from the microphone only a locked tempo counts, since the room's own sound would otherwise be heard back.
   const tab = stream !== null && stream === liveShare()
@@ -637,6 +660,14 @@ function step(now: number) {
       useMusicSync.setState({ status, bpm: rounded, locked, engine: state, tab, music })
     }
   }
+}
+
+/** A record starts or stops on the turntable. The sync is already on unless he switched it off (that stays his choice); starting the record wakes the audio engine and has the source picked again now, and stopping it needs nothing: with no music the pulse eases out by itself. */
+export function musicPlaying(playing: boolean): void {
+  if (!playing || !useMusicSync.getState().on) return
+  micFailedUntil = micRetryAt = 0
+  prime()
+  start()
 }
 
 /** A tap on the one count (the Music popover): the clock takes `bpm` (0 keeps the tempo found) and counts this moment as the one. False when nothing is listening yet. */
@@ -689,7 +720,9 @@ function stop() {
   wantSysAudio(false)
   boundSys = false
   altDown = false
-  peak = env = 0
+  peak = env = gate = 0
+  lockedAt = -1
+  lostAt = -10
   barLocked = false
   floorBeat.pulse = floorBeat.level = 0
   floorBeat.live = false
