@@ -3,6 +3,7 @@ import { useHub } from '../hub/client'
 import { SKY, WEATHER } from '../station/sky'
 import { useStation } from '../station/stationStore'
 import { useStore } from '../store'
+import { useMusicSync } from './musicsync'
 
 /**
  * The room's own sound, very quiet, made from what the view shows: waves
@@ -13,7 +14,8 @@ import { useStore } from '../store'
  *
  * It has an AudioContext of its own that nothing else connects to: not the
  * microphone, not the beat-sync detector (musicsync.ts listens to the mic
- * stream only), not the voice's output, so it cannot interrupt or colour
+ * stream only; it is the other way round: the detector's lock ducks this bed
+ * by about 80 percent over a second while music plays), not the voice's output, so it cannot interrupt or colour
  * speech. It starts on the first click, key or touch (browsers refuse earlier),
  * drops further while JARVIS is speaking, and plays on in Clean view because
  * nothing here looks at the view.
@@ -28,6 +30,12 @@ const DEFAULT_LEVEL = 0.05
 const MASTER_TRIM = 0.55
 /** How far it drops while he speaks. */
 const DUCK = 0.35
+/** Where the bed sits while the music sync hears music: down about 80 percent (Markus, Dec 7: hiss under the music). */
+const MUSIC_DUCK = 0.2
+/** Seconds the music must be gone before the bed comes back, so a gap between tracks does not pump it. */
+const MUSIC_HOLD = 3
+/** Top of the whole bed: nothing in it needs more, and it takes the hiss off the noise voices. */
+const BED_LOWPASS = 6500
 
 type Setting = { level: number; muted: boolean }
 
@@ -88,6 +96,7 @@ type Rig = {
   ctx: AudioContext
   master: GainNode
   duck: GainNode
+  music: GainNode
   pink: AudioBuffer
   white: AudioBuffer
   waves: Wave[]
@@ -101,6 +110,8 @@ type Wave = { gain: GainNode; foam: GainNode; tone: BiquadFilterNode; next: numb
 let rig: Rig | null = null
 let started = false
 let speaking = false
+let musicPlaying = false
+let musicGoneAt: ReturnType<typeof setTimeout> | undefined
 let nextCar = 0
 let nextPlane = 0
 let nextHorn = 0
@@ -176,10 +187,11 @@ function panner(ctx: AudioContext, pan: number): StereoPannerNode {
 function build(ctx: AudioContext): Rig {
   const master = gain(ctx, 0)
   const duck = gain(ctx, 1)
-  duck.connect(master).connect(ctx.destination)
+  const music = gain(ctx, musicPlaying ? MUSIC_DUCK : 1)
+  duck.connect(music).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master).connect(ctx.destination)
   const pink = noiseBuffer(ctx, 6, true)
   const white = noiseBuffer(ctx, 4, false)
-  const r = { ctx, master, duck, pink, white } as Rig
+  const r = { ctx, master, duck, music, pink, white } as Rig
 
   // Waves: low-pass for distance, each a swell that rises, crests with a little
   // hiss where it breaks and sinks back. Two voices on either side drift about.
@@ -213,7 +225,7 @@ function build(ctx: AudioContext): Rig {
 
   // Rain on the glass and the terrace: only while the scene shows rain.
   r.rainGain = gain(ctx, 0.0001)
-  noise(r, white).connect(filter(ctx, 'highpass', 1500)).connect(filter(ctx, 'lowpass', 7000)).connect(r.rainGain).connect(duck)
+  noise(r, white).connect(filter(ctx, 'highpass', 1500)).connect(filter(ctx, 'lowpass', 6000)).connect(r.rainGain).connect(duck)
   return r
 }
 
@@ -389,6 +401,8 @@ function apply() {
   const quiet = current.muted || current.level === 0
   r.master.gain.setTargetAtTime(quiet ? 0 : current.level * MASTER_TRIM, r.ctx.currentTime, 0.15)
   r.duck.gain.setTargetAtTime(speaking ? DUCK : 1, r.ctx.currentTime, 0.4)
+  // Time constants of 0.25 s down and 0.4 s up: a smooth ramp of about a second, no step, so no click.
+  r.music.gain.setTargetAtTime(musicPlaying ? MUSIC_DUCK : 1, r.ctx.currentTime, musicPlaying ? 0.25 : 0.4)
   // Nothing to compute while it can't be heard.
   if (quiet && r.ctx.state === 'running') {
     const ctx = r.ctx
@@ -427,5 +441,23 @@ export function startAmbient(): void {
     if (now === speaking) return
     speaking = now
     apply()
+  })
+  // Music heard by the sync (a locked tempo, so typing and speech do not count) ducks the bed; it returns once the music has been gone a while.
+  useMusicSync.subscribe((s) => {
+    const now = s.on && s.locked
+    if (now) {
+      clearTimeout(musicGoneAt)
+      musicGoneAt = undefined
+      if (!musicPlaying) {
+        musicPlaying = true
+        apply()
+      }
+    } else if (musicPlaying && musicGoneAt === undefined) {
+      musicGoneAt = setTimeout(() => {
+        musicGoneAt = undefined
+        musicPlaying = false
+        apply()
+      }, MUSIC_HOLD * 1000)
+    }
   })
 }
