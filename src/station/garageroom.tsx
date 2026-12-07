@@ -100,6 +100,68 @@ function schematic(seed: number, w = 512, h = 288) {
   })
 }
 
+/** The arcade machine's attract screen: a neon road racing to a sunset over a grid, a score line and a blinking coin prompt's lit frame. */
+function arcadeScreen(w = 320, h = 256) {
+  return canvasTexture(w, h, (g) => {
+    const sky = g.createLinearGradient(0, 0, 0, h * 0.55)
+    sky.addColorStop(0, '#0a0420')
+    sky.addColorStop(1, '#3a0a4a')
+    g.fillStyle = sky
+    g.fillRect(0, 0, w, h)
+    // A banded sun on the horizon.
+    const hz = h * 0.55
+    g.fillStyle = '#ff6a3d'
+    g.beginPath()
+    g.arc(w / 2, hz, 56, Math.PI, 0)
+    g.fill()
+    g.fillStyle = '#3a0a4a'
+    for (let i = 0; i < 5; i++) g.fillRect(w / 2 - 60, hz - 8 - i * 9, 120, 2 + i * 0.6)
+    // The ground: a magenta grid running to the horizon, a road up its middle.
+    g.fillStyle = '#07020f'
+    g.fillRect(0, hz, w, h - hz)
+    g.strokeStyle = '#e03cff'
+    g.lineWidth = 1.5
+    for (let i = -10; i <= 10; i++) {
+      g.beginPath()
+      g.moveTo(w / 2 + i * 6, hz)
+      g.lineTo(w / 2 + i * 70, h)
+      g.stroke()
+    }
+    for (let k = 1; k < 9; k++) {
+      const y = hz + (h - hz) * (k / 8) ** 2
+      g.beginPath()
+      g.moveTo(0, y)
+      g.lineTo(w, y)
+      g.stroke()
+    }
+    g.fillStyle = '#18e6ff'
+    for (let k = 0; k < 6; k++) {
+      const t = k / 6
+      const y = hz + (h - hz) * t ** 2
+      g.fillRect(w / 2 - 1 - t * 3, y, 2 + t * 6, 2 + t * 10)
+    }
+    // The player's car: a low wedge with two tail lights.
+    g.fillStyle = '#18e6ff'
+    g.beginPath()
+    g.moveTo(w / 2 - 34, h - 26)
+    g.lineTo(w / 2 + 34, h - 26)
+    g.lineTo(w / 2 + 24, h - 44)
+    g.lineTo(w / 2 - 24, h - 44)
+    g.closePath()
+    g.fill()
+    g.fillStyle = '#ff2a4a'
+    g.fillRect(w / 2 - 30, h - 34, 12, 5)
+    g.fillRect(w / 2 + 18, h - 34, 12, 5)
+    g.font = '700 16px "IBM Plex Mono", monospace'
+    g.fillStyle = '#ffe14a'
+    g.fillText('1UP  04120', 12, 22)
+    g.fillText('HI  98600', w - 112, 22)
+    g.fillStyle = '#ffffff'
+    g.textAlign = 'center'
+    g.fillText('INSERT COIN', w / 2, h * 0.2)
+  })
+}
+
 // ---------------------------------------------------------------- light shafts
 
 const shaftVert = /* glsl */ `
@@ -746,6 +808,8 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   useEffect(() => () => sign?.dispose(), [sign])
   const screens = useMemo(() => [2, 3, 4].map((i) => schematic(i)), [])
   useEffect(() => () => screens.forEach((t) => t.dispose()), [screens])
+  const arcade = useMemo(() => arcadeScreen(), [])
+  useEffect(() => () => arcade.dispose(), [arcade])
 
   return (
     <group ref={group} visible={!focus}>
@@ -784,6 +848,15 @@ export function Garage({ graphics }: { graphics: Graphics }) {
         )
       })}
 
+      {(() => {
+        const [x, z] = hallToWorld(ARCADE.right, ARCADE.deep + 0.44)
+        return (
+          <mesh position={[x, 1.56, z]}>
+            <planeGeometry args={[0.56, 0.44]} />
+            <meshBasicMaterial map={arcade} toneMapped={false} color={new THREE.Color(1.3, 1.3, 1.3)} />
+          </mesh>
+        )
+      })()}
       {data.cases.map((c, i) => {
         const [x, z] = hallToWorld(CASES[i].right, CASES[i].deep + 0.55)
         return (

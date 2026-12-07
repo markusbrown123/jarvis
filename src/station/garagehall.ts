@@ -553,9 +553,15 @@ export function hallSolids() {
   line(-HW + 0.4, TOOLS.deep - 1.1, -HW + 0.4, TOOLS.deep + 1.1, 0.45)
   line(-(HW - 0.45), 1.1, -(HW - 0.45), 1.95, 0.5)
   line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42)
-  at(ARCADE.right, ARCADE.deep + 0.1, 0.55)
-  // The lift's posts; its lowered arms can be stepped over.
-  for (const k of [-1, 1]) at(WORKBAY.lift[0] + k * 1.75, WORKBAY.lift[1], 0.4)
+  // A box (rounded by `r`) round a footprint `wr` across by `wd` deep, so its corners stop you where they are seen.
+  const box = (right: number, deep: number, wr: number, wd: number, r: number) => {
+    const [x, z] = hallToWorld(right, deep)
+    out.push([x, z, 1, 0, wr / 2 - r, wd / 2 - r, r])
+  }
+  // The arcade cabinet from its back to the front of its control deck; you stand at the deck to play.
+  box(ARCADE.right, ARCADE.deep + 0.175, 0.84, 1.15, 0.05)
+  // The lift's posts, to the edge of their base plates; its lowered arms can be stepped over.
+  for (const k of [-1, 1]) box(WORKBAY.lift[0] + k * 1.75, WORKBAY.lift[1], 0.7, 0.7, 0.05)
   line(-(HW - 1.3), 7.8, -(HW - 0.5), 8.5, 0.45)
   for (const [right, deep] of TYRE_STACKS) at(right, deep, 0.5)
   for (const [right, deep] of DRUMS) at(right, deep, 0.45)
