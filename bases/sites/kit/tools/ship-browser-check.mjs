@@ -9,7 +9,7 @@
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,11 +90,11 @@ const BOOKING = 'https://cal.com/example/hvac-estimate'
 const business = join(KIT, 'tools/example-business.json')
 
 // One shipped client per package: create the record, build the site against it, post what ship wrote, publish.
-async function shipClient(pkg) {
-  const c = await admin({ name: `Example Heating ${pkg}`, plan: 'launch', oneTimeCents: 120000, monthlyCents: 7900 })
-  const out = join(OUT, `ship-${pkg}`)
+async function shipClient(pkg, businessFile = business, tag = pkg) {
+  const c = await admin({ name: `Example Heating ${tag}`, plan: 'launch', oneTimeCents: 120000, monthlyCents: 7900 })
+  const out = join(OUT, `ship-${tag}`)
   rmSync(out, { recursive: true, force: true })
-  const args = ['tools/ship.mjs', '--business', business, '--package', pkg, '--kit', KITURL, '--client', c.id, '--out', out]
+  const args = ['tools/ship.mjs', '--business', businessFile, '--package', pkg, '--kit', KITURL, '--client', c.id, '--out', out]
   if (pkg !== 'site') args.push('--booking', BOOKING)
   execFileSync('node', args, { cwd: KIT, stdio: 'pipe' })
   const body = JSON.parse(readFileSync(join(out, 'admin.json'), 'utf8'))
@@ -217,6 +217,88 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', 
   const priv = await page.textContent('body')
   ok(/assistant/i.test(priv) && /Cal\.com/i.test(priv), 'bot privacy page says what the assistant and Cal.com do')
   await page.screenshot({ path: join(OUT, 'bot-phone-privacy.png') })
+  await ctx.close()
+}
+
+// The instant quote page and the missed-call switch, on three businesses that should not look alike.
+{
+  const base = JSON.parse(readFileSync(business, 'utf8'))
+  const VARIANTS = [
+    { id: 'pl_q4', trade: 'roofing', name: 'Ridgeline Roofing Co.', layout: 'q-steps', ranges: { 'Roof repair': '$350 to $1,800' } },
+    { id: 'pl_q1', trade: 'plumbing', name: 'Cedar Street Plumbing', layout: 'q-panel' },
+    { id: 'pl_q3', trade: 'electrical', name: 'Brightwire Electric', layout: 'q-ladder' },
+  ]
+  const seen = new Set()
+  for (const v of VARIANTS) {
+    const file = join(OUT, `${v.id}.json`)
+    const { services, ...rest } = base
+    const svc = v.trade === 'plumbing' ? ['Drain cleaning', 'Water heater replacement'] : v.trade === 'electrical' ? ['Panel upgrades', 'EV charger installs'] : ['Roof repair', 'Roof replacement']
+    writeFileSync(file, JSON.stringify({ ...rest, id: v.id, trade: v.trade, name: v.name, services: svc.map((name) => ({ name, description: `${name}, done properly.` })), ...(v.ranges ? { quote: { ranges: v.ranges } } : {}) }))
+    const sh = await shipClient('followup', file, v.id)
+    ok(sh.posted.features?.textback === true, `${v.name}: the text-back switch is on in what ship wrote`)
+    for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]]) {
+      const ctx = await browser.newContext({ viewport: vp })
+      await stub(ctx)
+      const page = await ctx.newPage()
+      const errs = []
+      page.on('pageerror', (e) => errs.push(e.message))
+      page.on('console', (m) => m.type() === 'error' && errs.push(m.text()))
+      page.on('requestfailed', (r) => errs.push('request failed ' + r.url()))
+      const tag = `${v.id} ${label}`
+      await page.goto(sh.origin + '/')
+      ok((await page.locator('a[href="/quote/"]').count()) >= 2, `${tag}: home links to the quote page (header and buttons)`)
+      ok((await page.locator('a[href^="https://cal.com/"]').count()) >= 1, `${tag}: home carries the booking link`)
+      await page.goto(sh.origin + '/quote/')
+      await page.waitForTimeout(500)
+      ok(await page.locator(`.quote.${v.layout}`).count() === 1, `${tag}: quote page uses the ${v.layout} layout`)
+      seen.add(v.layout)
+      ok((await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, `${tag}: quote page has no sideways scroll`)
+      await page.screenshot({ path: join(OUT, `quote-${v.id}-${label}-1.png`) })
+      const stepped = v.layout === 'q-steps'
+      const next = async () => {
+        if (stepped) await page.click('.q-next')
+      }
+      await page.locator('input[name=job]').first().check()
+      if (v.ranges) ok(/\$350 to \$1,800/.test(await page.textContent('.q-opts')), `${tag}: the owner's own range shows on its job`)
+      await next()
+      if (stepped) ok(await page.locator('.q-step:visible').count() === 1, `${tag}: one question at a time`)
+      await page.locator('input[name=timing]').nth(1).check()
+      await next()
+      await page.fill('input[name=where]', '08610')
+      await page.fill('textarea[name=details]', 'Water stain on the ceiling')
+      await next()
+      if (v.layout === 'q-panel') ok(/08610/.test(await page.textContent('.q-sum')), `${tag}: the summary follows the answers`)
+      // Nothing is sent until the form is complete.
+      await page.fill('input[name=name]', 'Quinn Tester')
+      await page.click('.q-send')
+      ok(/phone/i.test(await page.textContent('.form-status')), `${tag}: a missing phone is asked for, nothing sent`)
+      await page.fill('input[name=phone]', '609-555-0177')
+      await page.screenshot({ path: join(OUT, `quote-${v.id}-${label}-2.png`) })
+      await page.click('.q-send')
+      await page.locator('.q-done:visible').waitFor()
+      ok(/call you back|got your/i.test(await page.textContent('.q-done-msg')), `${tag}: the done message shows`)
+      if (v.ranges) ok(/Typical range for this job: \$350 to \$1,800/.test(await page.textContent('.q-done-range')), `${tag}: the done message repeats the owner's range, "confirmed once we've seen it"`)
+      ok((await page.locator('.q-done a[href^="https://cal.com/"]').count()) === 1, `${tag}: the done message offers the booking link`)
+      await page.screenshot({ path: join(OUT, `quote-${v.id}-${label}-3.png`) })
+      const feed = await fetch(`${KITURL}/api/feed?since=0`, { headers: { authorization: `Bearer ${ADMIN}` } }).then((r) => r.json())
+      const lead = (feed.events ?? []).find((e) => e.type === 'lead' && e.site === sh.id && /QUOTE REQUEST/.test(JSON.stringify(e)))
+      ok(Boolean(lead), `${tag}: the quote request reached the feed as a lead for the client`)
+      const csp = errs.filter((e) => /Content Security Policy|Refused to/i.test(e))
+      ok(csp.length === 0 && errs.length === 0, `${tag}: no CSP refusals or console errors${errs.length ? ': ' + errs[0] : ''}`)
+      await ctx.close()
+    }
+    await page_contact(sh, v)
+    sh.srv.close()
+  }
+  ok(seen.size === 3, 'three businesses, three different quote layouts')
+}
+async function page_contact(sh, v) {
+  const ctx = await browser.newContext({ viewport: { width: 1000, height: 800 } })
+  const page = await ctx.newPage()
+  await page.goto(sh.origin + '/contact/')
+  ok(/Missed us\?/.test(await page.textContent('main')), `${v.id}: contact page tells people about the text-back`)
+  await page.goto(sh.origin + '/privacy/')
+  ok(/one text message/.test(await page.textContent('main')), `${v.id}: privacy page says what the text-back uses the number for`)
   await ctx.close()
 }
 

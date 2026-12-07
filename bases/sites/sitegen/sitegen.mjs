@@ -342,7 +342,6 @@ ${header(m, '/about/')}
 <div class="prose">
   ${m.about ? m.about.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('\n  ') : gap(m, `${m.name}'s story goes here, in the owner's words: how long they've been doing this, who does the work, what they're proud of. We write it together on a short call.`)}
   ${m.areaText ? `<h2>${esc(voice(m, m.look).words.area)}</h2><p>${esc(m.areaText)}${m.areas.length ? ' and nearby' : ''}.</p>` : ''}
-  ${m.kit?.features.textback ? `<h2>Missed us?</h2><p>If we can't pick up, we may follow up with one text to the number you called from.</p>` : ''}
     ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
 </div>
 <div class="about-art">${art(m)}</div>
@@ -371,6 +370,7 @@ ${header(m, '/contact/')}
   <div>
     <h2>Call</h2><p><a class="big-tel" href="tel:${esc(m.tel)}">${esc(m.phone)}</a></p>
     ${bookLink(m, 'btn btn-call') ? `<h2>Book a time</h2><p>Pick a time that suits you and ${esc(m.name.replace(/\.+$/, ''))} will call you then.</p><p>${bookLink(m, 'btn btn-call')}</p>` : ''}
+    ${m.kit?.features.textback ? `<h2>Missed us?</h2><p>If we can't pick up, we may follow up with one text to the number you called from.</p>` : ''}
     ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
     ${m.areaText ? `<h2>Area</h2><p>${esc(m.areaText)}</p>` : ''}
   </div>
@@ -409,7 +409,7 @@ function quotePage(m, kit) {
   ]
   const lead = `Tell us the job, the timing and the address, and we call you back with a firm number. ${ranged ? 'Ranges shown are typical; the final price is confirmed once we have seen the job.' : 'We do not guess a price from a description: an honest quote needs a look at the job.'}`
   const summary = q === 'panel' ? `<aside class="q-side" aria-live="polite"><h2>Your quote request</h2><dl class="q-sum"><dt>Job</dt><dd data-sum="job">Not chosen yet</dd><dt>Timing</dt><dd data-sum="timing">Not chosen yet</dd><dt>Where</dt><dd data-sum="where">Not entered yet</dd></dl><h3>What happens next</h3><ol><li>You send this form.</li><li>We call you to confirm the details.</li><li>You get a firm quote, with no obligation.</li></ol></aside>` : ''
-  return `${head(m, { title: 'Get a quote', description: `Get a quote from ${m.name}: choose the job, tell us when and where, and we call you back with a firm number.`, path: '/quote/' })}
+  return `${head(m, { title: 'Get a quote', description: `Get a quote from ${m.name}: choose the job, tell us when and where, and we call you back with a firm number.`, path: '/quote/' }).replace('</head>', '<script src="/assets/quote.js" defer></script>\n</head>')}
 ${header(m, '/quote/')}
 <section class="page-head"><div class="wrap"><h1>Get a quote</h1><p class="lead">${esc(lead)}</p></div></section>
 <section class="band"><div class="wrap quote q-${q}">
@@ -652,6 +652,7 @@ p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.sm
 .form input,.form textarea{width:100%;font:inherit;padding:.7rem .8rem;border:1px solid var(--soft);border-radius:var(--r);min-height:48px;background:var(--bg);color:var(--ink)}
 .form button{margin-top:1.2rem}.trap{position:absolute;left:-9999px}.form-status{font-weight:600;margin-top:1rem}.big-tel{font:${f.weight} 1.9rem/1.1 var(--display)}
 /* quote page */
+.quote [hidden]{display:none!important}
 .q-form{position:relative}.q-step{border:0;margin:0 0 1.4rem;padding:0;min-width:0}.q-step legend{font:${f.weight} 1.35rem/1.2 var(--display);${caps}display:flex;align-items:center;gap:.7rem;margin-bottom:.9rem;padding:0}.q-n{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--btn);color:var(--on-btn);font:700 .95rem/1 var(--body)}
 .q-opts{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}.form .q-opt{position:relative;margin:0;display:block;font-weight:400}.q-opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;min-height:0}
 .q-opt-in{display:flex;flex-direction:column;gap:.15rem;justify-content:center;min-height:56px;padding:.7rem 1rem;border:2px solid var(--line);border-radius:var(--r);background:var(--bg);font-weight:600}.q-opt-s{font-weight:400;font-size:.9rem;color:var(--soft)}
