@@ -40,9 +40,10 @@ const bindInput = () => {
 export function useRenderCap(): number {
   const phase = useStore((s) => s.phase)
   const mode = useStation((s) => s.mode)
+  const film = useStation((s) => s.idleCine !== 'off')
   const [idle, setIdle] = useState(false)
-  // Cinematic is for watching, and walking needs every frame.
-  const watching = mode === 'cinematic' || mode === 'walk' || VOICE_BUSY.has(phase)
+  // Cinematic and the idle film are for watching (the film starts after no input, so it would otherwise hit this cap), and walking needs every frame.
+  const watching = mode === 'cinematic' || mode === 'walk' || film || VOICE_BUSY.has(phase)
   useEffect(() => {
     bindInput()
     const check = () => setIdle(!watching && Date.now() - lastInput > IDLE_AFTER_MS)

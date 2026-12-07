@@ -685,7 +685,14 @@ export function Station() {
     if (!idleCine || !root.current) return
     const els = [...root.current.children, ...document.querySelectorAll('.beatdock, .beatprompt')].filter((el) => !el.classList.contains('station-canvas') && !el.classList.contains('st-idle-fx'))
     const fades = els.map((el) => el.animate([{ opacity: 0 }], { duration: 700, easing: 'ease', fill: 'forwards' }))
+    // Once faded, take them out of paint and layout so the panels' own animations and blurs cost the film nothing.
+    let live = true
+    fades.forEach((f, i) => {
+      f.finished.then(() => live && ((els[i] as HTMLElement).style.visibility = 'hidden'), () => {})
+    })
     return () => {
+      live = false
+      for (const el of els) (el as HTMLElement).style.visibility = ''
       for (const f of fades) {
         f.reverse()
         f.finished.then(() => f.cancel(), () => {})

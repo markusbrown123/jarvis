@@ -110,13 +110,13 @@ export function ReflectionThrottle() {
   const frame = useRef(0)
   const calls = useRef(0)
   const moving = useRef(true)
-  const last = useRef<number[]>([])
+  const last = useRef(new Float64Array(16))
   useFrame((state) => {
     frame.current++
     calls.current = 0
     const e = state.camera.matrixWorld.elements
     moving.current = e.some((v, i) => v !== last.current[i])
-    last.current = Array.from(e)
+    last.current.set(e)
   }, -1000)
   useEffect(() => {
     const render = gl.render

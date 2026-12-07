@@ -448,6 +448,7 @@
   height: max(8vh, calc((100vh - 100vw / 2.39) / 2));
   background: #000;
   transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
 }
 .st-idle-bar.top {
   top: 0;
@@ -466,6 +467,7 @@
   background: #000;
   opacity: 0;
   transition: opacity 700ms ease;
+  will-change: opacity;
 }
 .station.idle-dip .st-idle-dip {
   opacity: 1;
