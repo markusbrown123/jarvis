@@ -14,11 +14,11 @@ The gallery wall is hung salon-style: every piece is a different size, the gaps 
 | Monogram (art1.jpg) | supplied collection | Gallery wall, 192.7°, 1.3 m, high | REAL_ART |
 | Crumpled $100 canvas (`money-crumpled.jpg`) | M0_e4a2f309….avif | Gallery wall, 206.5°, 5 m wide: the main piece | REAL_ART |
 | KAWS Comfort over Head (kaws-comfort.jpg, art2.jpeg) | supplied collection | Gallery wall, 219.8°, a stacked pair | REAL_ART |
-| Eagle (art3.jpeg) | supplied collection | Gallery wall, 226.5°, 1.7 m | REAL_ART |
-| Pop-art $100 (`money-pop.jpg`) | il_1588xN.7113562222….avif | Gallery wall, 237°, 3 m wide | REAL_ART |
+| Eagle (art3.jpeg) | supplied collection | Gallery wall, 226.5°, 1.7 m, high | REAL_ART |
+| Pop-art $100 (`money-pop.jpg`) | il_1588xN.7113562222….avif | Gallery wall, 237°, 3 m wide, above the couch | REAL_ART |
 | KAWS Tension No. 2 | supplied collection | Garage far wall, right of the roll-up door | REAL_ART |
-| Gorilla couch | gorilla-sofa-….webp, as the existing model `public/station/hf/gorilla.glb` | Gallery floor at 218°, facing the art wall, 1.85 m tall | `decor.tsx` COUCH |
-| "KEEP OFF" rug (`rug-keepoff.jpg`) | il_1588xN.6457907482….webp | Under the gorilla couch's front edge | `decor.tsx` RUG |
+| Gorilla couch | gorilla-sofa-….webp, as the existing model `public/station/hf/gorilla.glb` | Gallery floor at 231.5°, backed to the art wall and facing into the room towards the console, 1.85 m tall | `decor.tsx` COUCH |
+| "KEEP OFF" rug (`rug-keepoff.jpg`) | il_1588xN.6457907482….webp | In front of the gorilla couch, square to it and centred on it. The texture is the photo unwarped flat from the rug's four fitted edges, with the two corners outside the photo filled with the rug's own pile | `decor.tsx` RUG |
 | Bearbricks | images (21).jpeg | On two walnut plinths beside the couch: a 72 cm and a 30 cm figure on each, wearing his own pictures (money pop, monogram, ghost, Comfort) | `decor.tsx` PLINTHS |
 | Beaker | s-l1200 (1).jpg | The bong at the side table by the sliding door | `beaker.ts` |
 
