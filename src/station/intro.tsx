@@ -17,8 +17,8 @@ import { useStation } from './stationStore'
  * through the open glass; round the stage to settle behind the chair at the
  * desk, where Talk mode takes over. Each shot is a slow push, two or three
  * seconds; a brief flash marks each cut. Letterbox bars, the title and the
- * real place, time and weather over it; any key, a click, a clap or a finger
- * snap skips it.
+ * real place, time and weather over it; any key, a click, a double clap or a
+ * double finger snap skips it.
  *
  * JARVIS says hello once the camera is inside (the store's `home`), not over
  * the sea — and straight away if the opening is skipped.
@@ -266,15 +266,22 @@ export function IntroOverlay() {
       window.addEventListener('keydown', skip, true)
       window.addEventListener('pointerdown', skip, true)
     }
-    // ...and so does a clap or a finger snap, on the Mac, once the microphone's
-    // already allowed (the opening never asks for it). Lower than a clap to
-    // start him: a snap is quieter, and its shape is just as sharp.
+    // ...and so does a double clap or a double finger snap, on the Mac, once the
+    // microphone's already allowed (the opening never asks for it). Lower than a
+    // clap to start him: a snap is quieter, and its shape is just as sharp. It
+    // also lets his name unmute him for a moment (App.tsx).
     let clap: ClapListener | null = null
     let gone = false
     if (on && !TOUCH)
       void micAllowed().then(async (ok) => {
         if (!ok || gone) return
-        const l = await listenForClap(() => setIntro('done'), { minPeak: 0.02 })
+        const l = await listenForClap(
+          () => {
+            useStore.getState().markClapWake()
+            setIntro('done')
+          },
+          { minPeak: 0.02 },
+        )
         if (gone) return l.stop()
         clap = l
         setHears(l.listening)
@@ -319,7 +326,7 @@ export function IntroOverlay() {
           </p>
         </div>
       ) : (
-        <p className="cine-skip">{hears ? 'Any key, clap or snap to skip' : 'Any key to skip'}</p>
+        <p className="cine-skip">{hears ? 'Any key, double clap or double snap to skip' : 'Any key to skip'}</p>
       )}
     </div>
   )

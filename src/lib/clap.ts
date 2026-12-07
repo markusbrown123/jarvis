@@ -15,6 +15,10 @@ import { getMic } from './audio'
  * Almost nothing else in a room does both. So this looks for three things in
  * order — quiet before, a near-instant rise, and a fast collapse — and refuses
  * anything that fails one of them. Loudness alone is not evidence.
+ *
+ * One strike does nothing. A knock, a dropped mug or a single snap is a sharp
+ * sound too, so the wake needs two in quick succession: a double clap or a
+ * double snap, the second within about a second of the first.
  */
 
 /** How far above the running floor counts as a candidate transient. */
@@ -45,8 +49,10 @@ const DECAY_MS = 100
 /** A candidate that has not decayed by now was something sustained. */
 const GIVE_UP_MS = 260
 
-/** Nothing counts for this long after a clap, so one strike is one event. */
-const COOLDOWN_MS = 1200
+/** Nothing counts for this long after a strike, so one strike is one event (and the room's ring is not a second one). */
+const COOLDOWN_MS = 150
+/** The second strike must follow the first within this long, or it is only a new first. */
+const DOUBLE_MS = 1100
 
 /** Runs in the audio thread: the level of every WINDOW samples, sent to the page. */
 const LEVELS = `registerProcessor('clap-level', class extends AudioWorkletProcessor {
@@ -80,14 +86,15 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * Listen until told to stop. Resolves once the microphone is actually open, so
+ * Listen until told to stop; `onDouble` fires on the second of two strikes in
+ * quick succession, never on one. Resolves once the microphone is actually open, so
  * a caller can tell "not listening" from "listening and hearing nothing".
  *
  * Never throws for a refused microphone — clapping is an alternative to the
  * button, not a requirement, and an interface that reports an error about a
  * feature the user never asked for is worse than one that quietly does without.
  */
-export async function listenForClap(onClap: () => void, { minPeak = MIN_PEAK }: { minPeak?: number } = {}): Promise<ClapListener> {
+export async function listenForClap(onDouble: () => void, { minPeak = MIN_PEAK }: { minPeak?: number } = {}): Promise<ClapListener> {
   let stream: MediaStream
   try {
     stream = await getMic()
@@ -118,6 +125,8 @@ export async function listenForClap(onClap: () => void, { minPeak = MIN_PEAK }: 
   let floor = 0.01
   let stopped = false
   let lastClap = -Infinity
+  /** When a first strike is waiting for its second. */
+  let firstAt = -Infinity
 
   /** A transient under examination, waiting to prove it decays. */
   let candidate: { at: number; peak: number; low: number } | null = null
@@ -149,9 +158,15 @@ export async function listenForClap(onClap: () => void, { minPeak = MIN_PEAK }: 
         candidate = null
         lastClap = now
         diag.claps++
-        diag.rejected = ''
         diag.lastLevels = history.map((v) => Math.round(v * 1000) / 1000)
-        onClap()
+        if (now - firstAt <= DOUBLE_MS) {
+          firstAt = -Infinity
+          diag.rejected = ''
+          onDouble()
+        } else {
+          firstAt = now
+          diag.rejected = 'one strike — waiting for a second'
+        }
       } else if (now - candidate.at > GIVE_UP_MS) {
         // Still going. A voice, a chair, music — something with a body to it.
         diag.rejected = 'too sustained to be a clap'

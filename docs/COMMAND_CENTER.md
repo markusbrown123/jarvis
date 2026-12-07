@@ -25,13 +25,23 @@ bridge, brain (model, effort, read-only or write access), voice (ElevenLabs or
 browser), microphone, command center, phone link, graphics card — with a short
 briefing beside it (what needs you, what's running, spend this month, Claude
 allowance). Then any of these brings him up: say **"Jarvis"** (or "wake up"),
-**any key**, a **click**, a **double clap** — or nothing: with *Start by himself*
+**any key**, a **click**, a **double clap or double snap** (two within about a
+second; one does nothing) — or nothing: with *Start by himself*
 on (default) he counts down 3-2-1 and boots on his own whenever Chrome allows the
 page to make sound, which it does once the microphone is allowed for it. Esc holds
 the countdown. While he powers up, the intro shows the real steps (sound, brain
 link, microphone, voice loop), then fades into the station. If he was started
 hands-free and Chrome still holds his voice, a notice asks for one key press and
 he greets you right after it.
+
+**The microphone starts muted.** Every load, he comes up with the mic off, and
+only these turn it on by themselves: a first load or a refresh by hand (during
+the intro), saying **"Hey Jarvis"** during the intro, or saying it right after a
+double clap or snap woke him (for about 20 seconds). A reload the dev server
+does, a reconnect, an auto-resume or a restarted voice loop never unmutes him,
+and never mutes one that is listening. `M`, Space and the Mic button still turn
+it on and off by hand; Wispr Flow keeps it fully off, and turning that off puts
+the mic back as it was.
 
 **One command.** `jarvis` is the only thing to run. It starts him in **write mode**
 (he can act: files, shell, browser, phone, sending; `jarvis --safe` for read-only,

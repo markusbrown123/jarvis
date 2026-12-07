@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useHub } from '../hub/client'
 import { isCardText } from '../lib/sendguard'
 import { useStore } from '../store'
@@ -51,10 +51,13 @@ export function WisprFlow() {
     return () => document.removeEventListener('paste', onPaste)
   }, [on])
 
+  // Turning Wispr Flow off puts the mic back as it was: it never unmutes a muted JARVIS.
+  const wasArmed = useRef(false)
   const setOn = (next: boolean) => {
     const st = useStore.getState()
+    if (next) wasArmed.current = st.micArmed
     st.setWispr(next)
-    st.controls.setMicArmed(!next)
+    st.controls.setMicArmed(next ? false : wasArmed.current)
   }
 
   const toggle = () => {

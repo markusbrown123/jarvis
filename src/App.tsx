@@ -98,11 +98,52 @@ const GATE_STUCK_TICKS = 8
 
 /** Set once he has been up in this tab, so a reload brings him straight back. */
 const RESUME_KEY = 'jarvis.resume'
+/** Set just before the dev server reloads the page by itself, so that reload is not mistaken for a refresh by hand. */
+const AUTO_RELOAD_KEY = 'jarvis.autoReload'
+/** After a double clap or snap wakes him muted, his name opens the microphone for this long. */
+const CLAP_NAME_MS = 20000
+
+if (import.meta.hot) {
+  import.meta.hot.on('vite:beforeFullReload', () => {
+    try {
+      sessionStorage.setItem(AUTO_RELOAD_KEY, '1')
+    } catch {
+      /* private mode: that reload counts as a refresh */
+    }
+  })
+}
+
+/**
+ * He comes up muted. Only a first load or a refresh by hand opens the
+ * microphone on its own; a reload the dev server did, a restored tab or a
+ * back-navigation stays muted, as do reconnects and restarts of the voice loop.
+ */
+function loadOpensMic(): boolean {
+  let resumed = false
+  let auto = false
+  try {
+    resumed = sessionStorage.getItem(RESUME_KEY) === '1'
+    auto = sessionStorage.getItem(AUTO_RELOAD_KEY) === '1'
+    sessionStorage.removeItem(AUTO_RELOAD_KEY)
+  } catch {
+    /* no storage: treat as a first load */
+  }
+  if (auto) return false
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  return !resumed || nav?.type === 'reload'
+}
 
 export default function App() {
   const store = useStore
   const phase = useStore((s) => s.phase)
   const wispr = useStore((s) => s.wispr)
+  const micArmed = useStore((s) => s.micArmed)
+  const clapAt = useStore((s) => s.clapAt)
+  const intro = useStation((s) => s.intro)
+  /** Whether this page load opens the microphone (decided once, on the first look). */
+  const loadMic = useRef<boolean | null>(null)
+  /** How he was woken, when that decides the microphone: his name opens it, a double clap leaves it muted. */
+  const wakeMic = useRef<boolean | null>(null)
   const history = useRef<Msg[]>([])
   const speaker = useRef<ReturnType<typeof createSpeaker> | null>(null)
   const announcer = useRef<(() => void) | null>(null)
@@ -650,12 +691,13 @@ export default function App() {
       return
     }
     st.setMicArmedFlag(true)
+    // Still powering up: the boot sequence opens the microphone itself when it gets there.
+    if (!handlers.current) return
     try {
       await startAnalyser()
     } catch {
       /* the reactor just won't pulse with your voice */
     }
-    if (!handlers.current) return
     const v = await startVoice(handlers.current)
     // Muted again (or muted and unmuted) while the mic was opening: don't
     // leave a recogniser running, or two of them.
@@ -1025,18 +1067,29 @@ export default function App() {
     store.getState().setVoice(currentVoiceName())
     store.getState().setBootStage('microphone')
 
+    // He comes up muted unless this load or the way he was woken opens the
+    // microphone; a muted start opens no stream at all. A retry of a failed
+    // boot never changes what an earlier one (or Markus) already decided.
+    loadMic.current ??= loadOpensMic()
+    if (!store.getState().micArmed && !store.getState().wispr && (wakeMic.current ?? loadMic.current)) {
+      store.getState().setMicArmedFlag(true)
+    }
+
     // The analyser is what makes the reactor pulse with your voice. It needs a
     // getUserMedia stream; speech recognition does not, and gets its own. So a
     // failure here costs the animation and nothing else — saying "voice input
     // is unavailable" was both alarming and untrue.
-    try {
-      await startAnalyser()
-    } catch {
-      console.warn(
-        '[jarvis] no microphone stream — the reactor will not pulse with your ' +
-          'voice. Speech recognition is unaffected.',
-      )
+    const openAnalyser = async () => {
+      try {
+        await startAnalyser()
+      } catch {
+        console.warn(
+          '[jarvis] no microphone stream — the reactor will not pulse with your ' +
+            'voice. Speech recognition is unaffected.',
+        )
+      }
     }
+    if (store.getState().micArmed) await openAnalyser()
 
     // Ask the bridge which speech engines exist before the loop starts, so the
     // first turn already uses ElevenLabs when a key is present and the browser
@@ -1055,7 +1108,17 @@ export default function App() {
       onError: onVoiceError,
       onWarn: onVoiceWarn,
     }
-    voice.current = await startVoice(handlers.current)
+    // Muted by default: no voice loop until his name or the mic button opens it.
+    // His name may have opened it while he powered up, hence the second look.
+    if (store.getState().micArmed) {
+      await openAnalyser()
+      const v = await startVoice(handlers.current)
+      if (store.getState().micArmed) voice.current = v
+      else {
+        v.stop()
+        releaseMic()
+      }
+    }
     store.getState().setControls({
       stopTalking,
       cancelReply,
@@ -1082,7 +1145,7 @@ export default function App() {
     }, 1000)
 
     // Wispr Flow was switched on before he booted: the mic he just opened goes off again.
-    if (store.getState().wispr) void setMicArmed(false)
+    if (store.getState().wispr && store.getState().micArmed) void setMicArmed(false)
 
     store.getState().setPhase('dormant')
     store.getState().setBootStage('ready')
@@ -1161,12 +1224,18 @@ export default function App() {
       if (gone) l.stop()
       else live.push(l)
     }
+    // Two claps or snaps bring him up muted; "Hey Jarvis" right after opens the mic.
     void listenForClap(() => {
-      if (!gone) void powerOn()
+      if (gone) return
+      wakeMic.current = false
+      store.getState().markClapWake()
+      void powerOn()
     }).then(keep)
-    // ...and so does saying his name.
+    // ...and saying his name brings him up listening.
     void listenForName(() => {
-      if (!gone) void powerOn()
+      if (gone) return
+      wakeMic.current = true
+      void powerOn()
     }).then(keep)
     return () => {
       gone = true
@@ -1174,6 +1243,41 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, wispr])
+
+  // -- "Hey Jarvis" to unmute -------------------------------------------------
+
+  /**
+   * Muted, he still hears his name, but only through the opening (intro) and
+   * for a short while after a double clap or snap woke him. Nothing else
+   * unmutes him by itself: not a reconnect, a restarted voice loop or a reload
+   * of the page. The recogniser here is the browser's own and is gone before
+   * the real voice loop starts.
+   */
+  useEffect(() => {
+    if (micArmed || wispr || phase === 'offline') return
+    const left = clapAt + CLAP_NAME_MS - Date.now()
+    if (intro === 'done' && left <= 0) return
+    let gone = false
+    let gate: { stop: () => void } | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const close = () => {
+      gone = true
+      clearTimeout(timer)
+      gate?.stop()
+      gate = null
+    }
+    if (intro === 'done') timer = setTimeout(close, left)
+    void listenForName(() => {
+      if (gone) return
+      close()
+      void setMicArmed(true)
+    }).then((g) => {
+      if (gone) g.stop()
+      else gate = g
+    })
+    return close
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [micArmed, wispr, phase, intro, clapAt])
 
   // -- autostart ------------------------------------------------------------
 
@@ -1187,6 +1291,7 @@ export default function App() {
     // A reload of a tab that was already running (a rebuild, a crash, a
     // refresh) comes straight back up; if the browser still wants a gesture
     // for sound, the one "press any key or click" hint covers it.
+    loadMic.current ??= loadOpensMic()
     let resume = false
     try {
       resume = sessionStorage.getItem(RESUME_KEY) === '1'
