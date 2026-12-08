@@ -81,7 +81,7 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
       fonts: [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family),
       // Clipped text: a visible box that hides or overflows its own text (decorative and scrolling parts excepted)
       clipped: [...document.querySelectorAll('h1,h2,h3,p,a,span,b,small,li,figcaption,button,label,dd')].filter((el) => {
-        if (el.closest('[aria-hidden="true"], .marquee, .hz-track, .ch, .loader, .follow, .cursor')) return false
+        if (el.closest('[aria-hidden="true"], .sr, .marquee, .hz-track, .ch, .loader, .follow, .cursor')) return false
         if (el.closest('.acc > :not(.is-open) .bd') && !el.matches('h3') && getComputedStyle(el.closest('.bd > *')).opacity === '0') return false // a closed accordion panel's text is hidden on purpose
         const r = el.getBoundingClientRect(); if (!r.width || !r.height || !el.textContent.trim()) return false
         if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') return true
