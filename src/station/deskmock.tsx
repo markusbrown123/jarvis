@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
+import { RoundedBox, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { useStore } from '../store'
 import { useHub } from '../hub/client'
@@ -8,7 +8,8 @@ import { ago } from '../hub/format'
 import { reactorState, useCanvasTex } from './shared'
 import { useStation } from './stationStore'
 import { Blob } from './floor'
-import { DECK_TOP, DESK_A_LOUNGE, DESK_MOCK, DESK_MOCK_PLAN } from './layout'
+import type { Graphics } from '../hub/client'
+import { DECK_TOP, DESK_A_LOUNGE, DESK_A_SCAN, DESK_MOCK, DESK_MOCK_PLAN } from './layout'
 import { AMBER, DeskScreens, DIM, fileUrl, fit, H, INK, message, MUTED, screen, STEEL, W, wrap, type Draw } from './monitors'
 
 /**
@@ -552,6 +553,158 @@ function Tumbler({ m, at }: { m: MatsA; at: [number, number, number] }) {
 
 const DESK_TOP_Y = 0.74
 const DAIS_H = 0.08
+
+/**
+ * Desk A's desk and chair as real models: Higgsfield product shots from the approved concept
+ * (renders/desk/desk-a-concept-1.png) made 3D with Hunyuan3D v3, polished in Blender, smoothed,
+ * JPEG textures (renders/hf_models/desk_a*, public/station/hf). The desk keeps the scan's width
+ * and plan and is set so its inner edge is where the drawn desk's is (0.98 m in front of the seat,
+ * layout.ts DESK_A_SCAN) with the top at desk height; the chair is 1.25 m tall, its seat about 0.48 m.
+ */
+const DESK_GLB = '/station/hf/desk_a.glb'
+const CHAIR_GLB = '/station/hf/desk_a_chair.glb'
+const CHAIR_H = 1.25
+
+/**
+ * A scan's texture split by what each pixel is: the scans come back with one colour map, metal baked
+ * in as pale grey or cream. `pick` sees each pixel's colour (0-255) and returns its new colour and
+ * whether it is metal; the result is a colour map and a metal-roughness map (G roughness, B metal).
+ */
+function splitTex(src: THREE.Texture, pick: (r: number, g: number, b: number) => [number, number, number, boolean], rough: [number, number]) {
+  const img = src.image as CanvasImageSource & { width: number; height: number }
+  const c = document.createElement('canvas')
+  c.width = img.width
+  c.height = img.height
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(img, 0, 0)
+  const px = g.getImageData(0, 0, c.width, c.height)
+  const mr = g.createImageData(c.width, c.height)
+  const d = px.data
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, gg, b, metal] = pick(d[i], d[i + 1], d[i + 2])
+    d[i] = r
+    d[i + 1] = gg
+    d[i + 2] = b
+    mr.data[i + 1] = metal ? rough[1] : rough[0]
+    mr.data[i + 2] = metal ? 255 : 0
+    mr.data[i + 3] = 255
+  }
+  g.putImageData(px, 0, 0)
+  const color = new THREE.CanvasTexture(c)
+  color.colorSpace = THREE.SRGBColorSpace
+  const c2 = document.createElement('canvas')
+  c2.width = c.width
+  c2.height = c.height
+  c2.getContext('2d')!.putImageData(mr, 0, 0)
+  const metal = new THREE.CanvasTexture(c2)
+  for (const t of [color, metal]) {
+    t.flipY = src.flipY
+    t.wrapS = src.wrapS
+    t.wrapT = src.wrapT
+    t.anisotropy = 8
+  }
+  return { color, metal }
+}
+
+/** Saturation and value of a pixel (0-255 in, 0-1 out). */
+const sv = (r: number, g: number, b: number) => {
+  const mx = Math.max(r, g, b)
+  const mn = Math.min(r, g, b)
+  return [mx ? (mx - mn) / mx : 0, mx / 255]
+}
+
+/** The desk: pale cream pixels are its brass edge (made gold), the rest walnut, a touch richer. */
+const deskPick = (r: number, g: number, b: number): [number, number, number, boolean] => {
+  const [s, v] = sv(r, g, b)
+  if (v > 0.55 && s < 0.45) return [206, 160, 92, true]
+  return [Math.min(255, r * 0.95), g * 0.85, b * 0.78, false]
+}
+/** The chair: grey and white pixels are its chrome, near-black its casters, the rest leather, from studio orange to a deeper cognac. */
+const chairPick = (r: number, g: number, b: number): [number, number, number, boolean] => {
+  const [s, v] = sv(r, g, b)
+  if (s < 0.22 && v > 0.35) return [215, 218, 222, true]
+  if (v < 0.2) return [r, g, b, false]
+  return [r * 0.62, g * 0.5, b * 0.45, false]
+}
+
+/** A scan's materials, made physical: its texture split into colour and metal, a clearcoat for the walnut's sheen or a soft leather sheen. */
+function useScan(url: string, pick: typeof deskPick, rough: [number, number], finish: (m: THREE.MeshPhysicalMaterial) => void) {
+  const { scene } = useGLTF(url, false)
+  const { model, mats } = useMemo(() => {
+    const model = scene.clone(true)
+    const mats: THREE.Material[] = []
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      const from = mesh.material as THREE.MeshStandardMaterial
+      const split = from.map ? splitTex(from.map, pick, rough) : null
+      const mat = new THREE.MeshPhysicalMaterial({ map: split?.color ?? null, metalnessMap: split?.metal ?? null, roughnessMap: split?.metal ?? null, normalMap: from.normalMap, metalness: 1, roughness: 1 })
+      finish(mat)
+      mesh.material = mat
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      mats.push(mat)
+    })
+    return { model, mats }
+  }, [scene, pick, rough, finish])
+  useEffect(
+    () => () =>
+      mats.forEach((x) => {
+        const m = x as THREE.MeshPhysicalMaterial
+        m.map?.dispose()
+        m.metalnessMap?.dispose()
+        m.dispose()
+      }),
+    [mats],
+  )
+  return model
+}
+
+const DESK_ROUGH: [number, number] = [110, 70]
+const CHAIR_ROUGH: [number, number] = [135, 35]
+const deskFinish = (m: THREE.MeshPhysicalMaterial) => {
+  m.clearcoat = 1
+  m.clearcoatRoughness = 0.1
+  m.envMapIntensity = 0.9
+}
+const chairFinish = (m: THREE.MeshPhysicalMaterial) => {
+  // Leather sheen (the colour is deepened in chairPick).
+  m.sheen = 0.35
+  m.sheenRoughness = 0.6
+  m.sheenColor.set('#6a4430')
+  m.clearcoat = 0.15
+  m.clearcoatRoughness = 0.5
+  m.envMapIntensity = 0.7
+}
+
+function ScanDesk() {
+  const model = useScan(DESK_GLB, deskPick, DESK_ROUGH, deskFinish)
+  const fitted = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(model)
+    const g = new THREE.Group()
+    g.add(model)
+    model.scale.set(1, DESK_TOP_Y / (box.max.y - box.min.y), 1)
+    model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y * model.scale.y, DESK_A_SCAN.dz)
+    return g
+  }, [model])
+  return <primitive object={fitted} />
+}
+
+function ScanChair({ at }: { at: [number, number, number] }) {
+  const model = useScan(CHAIR_GLB, chairPick, CHAIR_ROUGH, chairFinish)
+  const fitted = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(model)
+    const k = CHAIR_H / (box.max.y - box.min.y)
+    const g = new THREE.Group()
+    g.add(model)
+    model.scale.setScalar(k)
+    model.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k)
+    // The scan faces +z; the chair faces the screens (−z).
+    g.rotation.y = Math.PI
+    return g
+  }, [model])
+  return <primitive object={fitted} position={at} />
+}
 const STEP_R = DESK_A_LOUNGE.step
 
 /**
@@ -586,7 +739,7 @@ function Lounge({ m, a }: { m: Mats; a: MatsA }) {
   )
 }
 
-function DeskA() {
+function DeskA({ graphics }: { graphics: Graphics }) {
   const m = useMats()
   const a = useMatsA()
   const sit = useSit()
@@ -594,14 +747,14 @@ function DeskA() {
   const seat = plan.seat
   const eye = 1.22
   // The desk: a glossy walnut top with softened edges over a curved walnut body, a brass line along both edges of the top, warm light where the body meets the dais.
-  // Wide and deep enough to hold the middle of the stage: 2.12 m out at the front, wrapping ±122°.
-  const top = useMemo(() => softArc(0.98, 2.12, -122, 122, 0.06, 0.018), [])
-  const body = useMemo(() => softArc(1.06, 2.04, -118, 118, DESK_TOP_Y - 0.06, 0.012), [])
+  // (Drawn only on Low graphics and while the scanned desk loads.) 2.12 m out at the front, wrapping ±100°, so it ends where the scan's arms end.
+  const top = useMemo(() => softArc(0.98, 2.12, -100, 100, 0.06, 0.018), [])
+  const body = useMemo(() => softArc(1.06, 2.04, -96, 96, DESK_TOP_Y - 0.06, 0.012), [])
   // A brushed-brass band round the top's edges (outside the top's 1.8 cm bevel), a few millimetres proud of the walnut so it catches the light.
-  const brassIn = useMemo(() => softArc(0.944, 0.963, -122, 122, 0.066, 0.004), [])
-  const brassOut = useMemo(() => softArc(2.137, 2.156, -122, 122, 0.066, 0.004), [])
-  const glowIn = useMemo(() => arcSlab(1.04, 1.06, -118, 118, 0.006), [])
-  const glowOut = useMemo(() => arcSlab(2.04, 2.06, -118, 118, 0.006), [])
+  const brassIn = useMemo(() => softArc(0.944, 0.963, -100, 100, 0.066, 0.004), [])
+  const brassOut = useMemo(() => softArc(2.137, 2.156, -100, 100, 0.066, 0.004), [])
+  const glowIn = useMemo(() => arcSlab(1.04, 1.06, -96, 96, 0.006), [])
+  const glowOut = useMemo(() => arcSlab(2.04, 2.06, -96, 96, 0.006), [])
   const dais = useMemo(() => softArc(0.001, plan.r, -180, 180, DAIS_H, 0.02), [plan.r])
   const trim = useMemo(() => softArc(plan.r - 0.012, plan.r + 0.004, -180, 180, DAIS_H - 0.01, 0.003), [plan.r])
   // A low travertine step ring round the dais, and warm light along the foot of each.
@@ -629,12 +782,20 @@ function DeskA() {
       <Blob radius={2.6} position={[seat[0], DAIS_H - 0.011, seat[1] - 0.9]} opacity={0.55} />
       <Blob radius={0.55} position={[seat[0], DAIS_H - 0.01, seat[1] + 0.18]} opacity={0.7} />
       <group position={[seat[0], DAIS_H, seat[1]]}>
-        <mesh geometry={body} material={a.walnutSide} castShadow receiveShadow />
-        <mesh geometry={top} material={a.walnut} position-y={DESK_TOP_Y - 0.06} castShadow receiveShadow />
-        <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.062} />
-        <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.062} />
-        <mesh geometry={glowIn} material={a.warm} position-y={0.002} />
-        <mesh geometry={glowOut} material={a.warm} position-y={0.002} />
+        {/* the desk itself: the scanned one (High and Ultra), the drawn one on Low and while the scan loads */}
+        {(() => {
+          const drawn = (
+            <group>
+              <mesh geometry={body} material={a.walnutSide} castShadow receiveShadow />
+              <mesh geometry={top} material={a.walnut} position-y={DESK_TOP_Y - 0.06} castShadow receiveShadow />
+              <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.062} />
+              <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.062} />
+              <mesh geometry={glowIn} material={a.warm} position-y={0.002} />
+              <mesh geometry={glowOut} material={a.warm} position-y={0.002} />
+            </group>
+          )
+          return graphics === 'low' ? drawn : <Suspense fallback={drawn}><ScanDesk /></Suspense>
+        })()}
         {/* on the desk: a stitched leather pad, the lamp, a tumbler; the orb's walnut plinth with a brass ring */}
         <group position={[polar([0, 0], 1.36, -28)[0], DESK_TOP_Y + 0.003, polar([0, 0], 1.36, -28)[1]]} rotation-y={rad(28)}>
           <RoundedBox args={[0.72, 0.006, 0.4]} radius={0.003} material={a.pad} receiveShadow />
@@ -653,7 +814,13 @@ function DeskA() {
           </mesh>
         </group>
       </group>
-      <ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />
+      {graphics === 'low' ? (
+        <ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />
+      ) : (
+        <Suspense fallback={<ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />}>
+          <ScanChair at={[seat[0], DAIS_H, seat[1] + 0.12]} />
+        </Suspense>
+      )}
       <pointLight position={[seat[0], 3.0, seat[1] - 0.8]} color="#ffd2a0" intensity={7} distance={6} decay={2} />
       <spotLight position={[seat[0], 3.6, seat[1] + 1.6]} target-position={[seat[0], 0.8, seat[1] - 1.2]} angle={0.75} penumbra={0.8} color="#ffcf9e" intensity={14} distance={9} decay={2} />
       <DeskScreens mounts={mounts} width={LOW_W} bezel={0.012} />
@@ -733,6 +900,6 @@ function DeskB() {
 }
 
 /** The mock-up asked for in the address bar, in the console's place. */
-export function DeskMock() {
-  return DESK_MOCK === 'b' ? <DeskB /> : <DeskA />
+export function DeskMock({ graphics }: { graphics: Graphics }) {
+  return DESK_MOCK === 'b' ? <DeskB /> : <DeskA graphics={graphics} />
 }

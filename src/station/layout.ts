@@ -112,6 +112,16 @@ export const DESK_MOCK_PLAN = {
   a: { seat: [0, -0.2] as [number, number], r: 3.3 },
   b: { seat: [0, 5.6] as [number, number], r: 0 },
 }
+/**
+ * Desk A's scanned desk (deskmock.tsx ScanDesk): `dz` moves the scan (front at -z, its open side
+ * towards the chair) so its inner edge is 0.98 m in front of the seat, as on the drawn desk; `foot`
+ * is its plan, as 0.3 m circles relative to the seat, fitted to the mesh's own footprint seen from
+ * above (covers 99.9% of it, overreach a few cm at the curved edges).
+ */
+export const DESK_A_SCAN = {
+  dz: -0.7798,
+  foot: [[-1.85, -0.95], [-1.85, -0.7], [-1.85, -0.45], [-1.85, -0.2], [-1.85, 0.05], [-1.6, -1.2], [-1.6, -0.95], [-1.6, -0.7], [-1.6, -0.45], [-1.6, -0.2], [-1.6, 0.05], [-1.35, -1.45], [-1.35, -1.2], [-1.35, -0.95], [-1.35, -0.7], [-1.35, -0.45], [-1.35, -0.2], [-1.1, -1.45], [-1.1, -1.2], [-1.1, -0.95], [-1.1, -0.7], [-0.85, -1.7], [-0.85, -1.45], [-0.85, -1.2], [-0.85, -0.95], [-0.6, -1.7], [-0.6, -1.45], [-0.6, -1.2], [-0.35, -1.7], [-0.35, -1.45], [-0.35, -1.2], [-0.1, -1.7], [-0.1, -1.45], [-0.1, -1.2], [0.15, -1.7], [0.15, -1.45], [0.15, -1.2], [0.4, -1.7], [0.4, -1.45], [0.4, -1.2], [0.65, -1.7], [0.65, -1.45], [0.65, -1.2], [0.65, -0.95], [0.9, -1.45], [0.9, -1.2], [0.9, -0.95], [1.15, -1.45], [1.15, -1.2], [1.15, -0.95], [1.15, -0.7], [1.15, -0.45], [1.4, -1.2], [1.4, -0.95], [1.4, -0.7], [1.4, -0.45], [1.4, -0.2], [1.65, -0.95], [1.65, -0.7], [1.65, -0.45], [1.65, -0.2], [1.65, 0.05], [1.9, -0.7], [1.9, -0.45], [1.9, -0.2], [1.9, 0.05]] as [number, number][],
+}
 /** Desk A's surroundings: a low travertine step ring round the dais out to `step` from the seat, and a lounge corner (a low table, two chairs) on the stage to its right and behind. */
 export const DESK_A_LOUNGE = (() => {
   const [sx, sz] = DESK_MOCK_PLAN.a.seat
@@ -124,8 +134,8 @@ export const DESK_A_LOUNGE = (() => {
 export const DESK_SOLIDS: [number, number, number][] =
   DESK_MOCK === 'a'
     ? [
-        // A: the desk's curve (circles along the C, its open back left free to walk in to the chair), the screens' stands behind it, and the lounge corner.
-        ...[-112, -94, -75, -56, -37, -19, 0, 19, 37, 56, 75, 94, 112].map((d): [number, number, number] => [1.55 * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - 1.55 * Math.cos((d * Math.PI) / 180), 0.58]),
+        // A: the scanned desk's plan (its open back left free to walk in to the chair), the screens' stands behind it, and the lounge corner.
+        ...DESK_A_SCAN.foot.map(([x, z]): [number, number, number] => [DESK_MOCK_PLAN.a.seat[0] + x, DESK_MOCK_PLAN.a.seat[1] + z, 0.3]),
         [DESK_A_LOUNGE.table[0], DESK_A_LOUNGE.table[1], 0.5],
         ...DESK_A_LOUNGE.chairs.map(([x, z]): [number, number, number] => [x, z, 0.5]),
         ...([[50, 2.43], [20, 2.43], [-20, 2.43], [-50, 2.43], [0, 2.65], [40, 2.58], [-40, 2.58]] as const).map(([d, r]): [number, number, number] => [r * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - r * Math.cos((d * Math.PI) / 180), 0.14]),

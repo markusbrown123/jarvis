@@ -95,7 +95,7 @@ function keyboardTexture() {
 
 /** Desk A by default (deskmock.tsx); the old console with `?desk=classic`, the lounge mock-up with `?desk=b` (dev). */
 export function Console({ graphics }: { graphics: Graphics }) {
-  return DESK_MOCK ? <DeskMock /> : <ConsoleModel graphics={graphics} />
+  return DESK_MOCK ? <DeskMock graphics={graphics} /> : <ConsoleModel graphics={graphics} />
 }
 
 function ConsoleModel({ graphics }: { graphics: Graphics }) {
