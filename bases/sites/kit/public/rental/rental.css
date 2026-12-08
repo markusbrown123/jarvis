@@ -4,6 +4,9 @@
 @font-face { font-family: "Hanken Grotesk"; src: url(/rental/fonts/hanken.woff2) format("woff2"); font-weight: 300 800; font-display: swap; }
 :root {
   --bg: #0b0c0e; --panel: rgba(14,15,18,.78); --ink: #f2efe9; --muted: #9a968e; --accent: #c9a46a; --line: rgba(242,239,233,.14); --field: #656d6d;
+  /* the booking panel is opaque graphite (dates and prices read cleanly over any part of the garage); the viewer's
+     controls sit on smoked glass, with --graphite as its fallback */
+  --graphite: #16181b; --smoke: rgba(22,24,27,.52); --smoke-edge: rgba(242,239,233,.18);
   --display: "Didot", "Bodoni 72", "Times New Roman", serif; --body: "Avenir Next", "Helvetica Neue", Arial, sans-serif; --mark: var(--display);
   --r: 2px; --ease: cubic-bezier(.2,.7,.1,1);
 }
@@ -71,7 +74,7 @@ body.holding .loader { display: none; }
 .hover-tag span { color: var(--accent); }
 
 /* the panel's top lines up with the viewer's car row (.carnav) and it ends above the view controls' line (.viewbar) */
-.panel { position: fixed; z-index: 4; right: clamp(16px, 3vw, 44px); top: calc(max(18px, env(safe-area-inset-top)) + 64px); width: min(410px, 34vw); max-height: calc(100vh - max(18px, env(safe-area-inset-top)) - 64px - max(54px, calc(env(safe-area-inset-bottom) + 44px))); overflow: auto; padding: clamp(20px, 2vw, 30px); background: var(--panel); border: 1px solid var(--line); animation: panelIn .7s var(--ease) both; font-size: 16px; }
+.panel { position: fixed; z-index: 4; right: clamp(16px, 3vw, 44px); top: calc(max(18px, env(safe-area-inset-top)) + 64px); width: min(410px, 34vw); max-height: calc(100vh - max(18px, env(safe-area-inset-top)) - 64px - max(54px, calc(env(safe-area-inset-bottom) + 44px))); overflow: auto; padding: clamp(20px, 2vw, 30px); background: var(--graphite); border: 1px solid var(--line); animation: panelIn .7s var(--ease) both; font-size: 16px; }
 @keyframes panelIn { from { opacity: 0; transform: translateX(24px); } }
 .panel.swap { animation: none; opacity: 0; transition: opacity .25s; }
 .sheet-grip { display: none; }
@@ -121,7 +124,7 @@ body.holding .loader { display: none; }
 .vopts summary { list-style: none; display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--field); border-radius: var(--r); cursor: pointer; font-size: 15px; font-weight: 500; }
 .vopts summary::-webkit-details-marker { display: none; }
 .vopts[open] summary { border-color: var(--ink); }
-.vopts-menu { position: absolute; left: 0; bottom: calc(100% + 6px); display: grid; gap: .4rem; padding: .5rem; min-width: 16rem; white-space: nowrap; background: #191c1e; border: 1px solid var(--field); }
+.vopts-menu { position: absolute; left: 0; bottom: calc(100% + 6px); display: grid; gap: .4rem; padding: .5rem; min-width: 16rem; white-space: nowrap; background: var(--graphite); border: 1px solid var(--smoke-edge); border-radius: 6px; }
 .vopts-menu .zoom { gap: .4rem; }
 .vopts-menu .zoom button { flex: 1; }
 .vopts-menu button { background: none; text-align: left; }
@@ -231,6 +234,23 @@ body.shot .top, body.shot .panel, body.shot .demo-badge, body.shot .loader, body
 /* the 3D model is a generated preview until the owner's photos confirm the wheels and cabin (model3dVerified) */
 .vb-note { flex-basis: 100%; margin: 0; }
 .vb-note span { display: inline-block; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.3; padding: .3rem .6rem; }
+/* the viewer's controls on one smoked surface, like a Mac material panel: the garage blurred through it, a fine
+   edge, the controls on it without boxes of their own, and the 3D disclosure as its footnote. Where the browser
+   can't blur, or the visitor asks for less transparency, it is solid graphite. The car names (carnav) wear the same. */
+.viewbar, .carnav .pill, .carnav .step { background: var(--smoke); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--smoke-edge); border-radius: 6px; box-shadow: inset 0 1px rgba(255,255,255,.07), 0 10px 28px rgba(0,0,0,.28); }
+.viewbar { padding: 5px; gap: 4px; }
+.carnav .step { overflow: hidden; }
+.viewbar .views button, .viewbar .angle-pick, .viewbar .vopts summary, .carnav .step button, .carnav .step span { background: transparent; border-color: transparent; }
+.viewbar .views button:hover, .viewbar .vopts summary:hover, .viewbar .angle-pick:hover, .carnav .step button:hover { border-color: rgba(242,239,233,.4); }
+.viewbar .views button[aria-pressed="true"] { background: rgba(242,239,233,.1); border-color: transparent; }
+.viewbar .vb-note span { background: none; padding: .1rem .55rem .2rem; }
+.viewbar .vb-note { contain: inline-size; }   /* the footnote wraps to the controls' width rather than setting it */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .viewbar, .carnav .pill, .carnav .step { background: var(--graphite); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .viewbar, .carnav .pill, .carnav .step { background: var(--graphite); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .view-note { position: fixed; z-index: 4; left: clamp(16px, 3vw, 44px); bottom: calc(max(54px, env(safe-area-inset-bottom) + 44px) + 56px); margin: 0; max-width: min(460px, 60vw); background: var(--panel); border: 1px solid var(--line); padding: .55rem .8rem; font-size: 15px; backdrop-filter: blur(10px); }
 @media (max-width: 860px) { .view-note { top: calc(max(18px, env(safe-area-inset-top)) + 104px); bottom: auto; left: 16px; right: 16px; max-width: none; } }
 input[type=color] { height: 42px; padding: 3px; }
@@ -394,16 +414,9 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .p-more { flex-wrap: wrap; gap: 0 1.4rem; }
   .p-more .linkish { min-height: 44px; }
 }
-@media (max-width: 359px) {
-  .p-dates { grid-template-columns: 1fr; }
-  .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
-  /* the narrowest phones: a tighter header and fleet row, so the car gets the height they gave up */
-  .top { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
-  .carnav { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
-  .carnav .pill { padding: 0 .75rem; }
-  .step span { min-width: 0; padding: 0 .55rem; }
-  /* one Views button holds outside/inside, the angle, zoom and after hours (lot.mjs folds them in);
-     the 3D disclosure sits beside it */
+/* phones: one Views button on the smoked bar holds outside/inside, the angle, zoom and after hours (lot.mjs
+   folds them in), and the 3D disclosure sits beside it, so the car keeps the height a second row would take */
+@media (max-width: 860px) {
   .viewbar { flex-wrap: nowrap; align-items: center; }
   .viewbar .vopts { margin-left: 0; flex: none; }
   .vopts .vo-short { display: none; }
@@ -413,18 +426,29 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .vopts summary::after { content: ""; width: 6px; height: 6px; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
   .vopts[open] summary::after { transform: translateY(2px) rotate(-135deg); }
   /* it opens downward, over the sheet: there is no room above on a short screen (it would slide under the
-     header and its logo link), and the car stays in sight while a view is chosen */
-  .vopts-menu { left: 0; right: auto; top: calc(100% + 6px); bottom: auto; min-width: calc(100vw - 32px); white-space: normal; }
-  /* the cabin card is short here: its note and button scroll rather than being cut off */
-  .cabin { overflow-y: auto; }
-  .cabin.empty { place-items: safe center; }
+     header and its logo link), and the car stays in sight while a view is chosen; it lines up with the bar */
+  .vopts-menu { left: -6px; right: auto; top: calc(100% + 11px); bottom: auto; min-width: calc(100vw - 32px); white-space: normal; }
   .vopts-menu .views button { flex: 1; }
   .vopts-menu .angle-pick select { flex: 1; }
+  .viewbar.no-car { left: auto; }   /* the lot without a car in focus: only the options button, at the right */
   .viewbar.no-car .vo-views, .viewbar.no-car .vopts summary::after { display: none; }
   .viewbar.no-car .vopts .vo-short, .viewbar.no-car .vopts .vo-long { display: inline; }
+  .viewbar.no-car .vopts .vo-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .viewbar.no-car .vopts summary { width: 44px; padding: 0; }
   .vb-note { flex: 1 1 auto; min-width: 0; }
   .vb-note span { display: block; padding: .25rem .5rem; }
+}
+@media (max-width: 359px) {
+  .p-dates { grid-template-columns: 1fr; }
+  .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
+  /* the narrowest phones: a tighter header and fleet row, so the car gets the height they gave up */
+  .top { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
+  .carnav { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
+  .carnav .pill { padding: 0 .75rem; }
+  .step span { min-width: 0; padding: 0 .55rem; }
+  /* the cabin card is short here: its note and button scroll rather than being cut off */
+  .cabin { overflow-y: auto; }
+  .cabin.empty { place-items: safe center; }
   /* the collapsed sheet: the car, its rate, availability, the dates (label beside the field) and Reserve;
      the trip length, deposit and mileage come with the sheet pulled up */
   .panel:not(.open) .p-dates label { grid-template-columns: 4.4rem minmax(0, 1fr); align-items: center; gap: .5rem; }

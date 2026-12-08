@@ -1353,9 +1353,9 @@ function pickAngle(name) {
 }
 // View options closes when the visitor clicks or tabs away from it
 const vopts = $('#vopts')
-// on the narrowest phones (under 360 px) the outside/inside buttons and the angle fold into the one
+// on phones (860 px and under) the outside/inside buttons and the angle fold into the one
 // Views menu, beside the 3D disclosure; the same elements move, so their state and handlers stay
-const compact = matchMedia('(max-width: 359px)')
+const compact = matchMedia('(max-width: 860px)')
 function foldViews() {
   const sides = $('.views.sides')
   const pick = $('#angle-pick')
