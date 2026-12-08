@@ -1,0 +1,147 @@
+// Exotic car rental: server pricing, holds and double-booking, the staff API.
+// npm test
+import { test, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, DAY, HOUR } from '../lib/rental.mjs'
+import rental, { deps as rdeps } from '../netlify/functions/rental.mjs'
+import admin from '../netlify/functions/rental-admin.mjs'
+import demo from '../rental/companies/demo.mjs'
+
+const KEY = 'r'.repeat(32)
+const NOW = Date.parse('2027-03-01T12:00:00Z')
+const at = (d, h = 10) => new Date(Date.parse(`2027-03-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00:00-05:00`)).toISOString()
+
+beforeEach(() => {
+  globalThis.__kitMemory = {}
+  process.env.RENTAL_ADMIN_KEY_DEMO = KEY
+  delete process.env.RENTAL_STRIPE_KEY_DEMO
+  rdeps.now = () => NOW
+})
+
+const post = (path, body, headers = {}) => new Request(`https://kit.example${path}`, {
+  method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+const get = (path, headers = {}) => new Request(`https://kit.example${path}`, { headers })
+const call = async (fn, req) => { const r = await fn(req); return { status: r.status, body: await r.json() } }
+const booking = (o = {}) => ({ action: 'reserve', c: 'demo', car: 'porsche-911', from: at(10), to: at(13), delivery: 'pickup',
+  name: 'Test Customer', email: 'test@example.com', phone: '305 555 0199', age: 30, agree: true, ...o })
+
+test('days: an hour of grace, then a new day', () => {
+  assert.equal(rentalDays(Date.parse(at(10)), Date.parse(at(11))), 1)
+  assert.equal(rentalDays(Date.parse(at(10)), Date.parse(at(11)) + 50 * 60_000), 1)
+  assert.equal(rentalDays(Date.parse(at(10)), Date.parse(at(11)) + 90 * 60_000), 2)
+})
+
+test('price: weekly rate caps a long rental, multi-day discount, delivery both ways, tax', () => {
+  const q = quote(demo, { car: 'porsche-911', from: at(2), to: at(9), delivery: 'hotel', address: 'Hotel X' }, NOW)
+  assert.equal(q.days, 7)
+  assert.equal(q.lines[0].amount, 5995)                       // one week, not 7 x 995
+  assert.ok(!q.lines.some((l) => l.id === 'discount'))        // 10% tier skipped with a weekly rate
+  assert.ok(q.lines.some((l) => l.id === 'discount') === false)
+  assert.equal(q.lines.filter((l) => l.id === 'delivery' || l.id === 'collection').reduce((s, l) => s + l.amount, 0), 200)
+  assert.equal(q.tax, Math.round(q.subtotal * 7) / 100)
+  assert.equal(q.securityDeposit, 5000)
+  const three = quote(demo, { car: 'bmw-m5cs', from: at(2), to: at(5) }, NOW)
+  assert.equal(three.lines.find((l) => l.id === 'discount').amount, -Math.round(595 * 3 * 5) / 100)
+})
+
+test('price: weekend package only when it is cheaper and Friday-to-Monday', () => {
+  const fri = quote(demo, { car: 'bmw-m5cs', from: at(5, 12), to: at(8, 11) }, NOW)    // 5 Mar 2027 is a Friday
+  assert.match(fri.lines[0].label, /Weekend package/)
+  assert.equal(fri.lines[0].amount, Math.round(595 * 3 * 0.85 * 100) / 100)
+  const tue = quote(demo, { car: 'bmw-m5cs', from: at(2), to: at(5) }, NOW)
+  assert.doesNotMatch(tue.lines[0].label, /Weekend/)
+})
+
+test('price: refuses what it cannot honestly price', () => {
+  assert.throws(() => quote(demo, { car: 'nope', from: at(2), to: at(3) }, NOW), /not in the fleet/)
+  assert.throws(() => quote(demo, { car: 'porsche-911', from: at(3), to: at(2) }, NOW), /after the pickup/)
+  assert.throws(() => quote(demo, { car: 'porsche-911', from: new Date(NOW + HOUR).toISOString(), to: at(4) }, NOW), /12 hours ahead/)
+  assert.throws(() => quote(demo, { car: 'porsche-911', from: at(2), to: at(3), delivery: 'airport' }, NOW), /flight number/)
+  assert.throws(() => quote(demo, { car: 'koenigsegg-cc850', from: at(2), to: at(3) }, NOW), /at least 2 days/)
+  assert.throws(() => quote(demo, { car: 'porsche-911', from: at(2), to: at(3), extras: ['jetpack'] }, NOW), /not offered/)
+})
+
+test('overlap with a turnaround buffer', () => {
+  const a = { from: at(10), to: at(12) }
+  assert.ok(overlaps(a, { from: at(11), to: at(14) }))
+  assert.ok(!overlaps(a, { from: at(12, 11), to: at(14) }))
+  assert.ok(overlaps(a, { from: at(12, 11), to: at(14) }, 4 * HOUR))
+})
+
+test('public company hides staff-only fields; dashboard changes merge over the base', () => {
+  const c = mergeCompany({ ...demo, admin: { x: 1 } }, { brand: { name: 'Other' }, taxRate: 0 })
+  assert.equal(c.brand.name, 'Other')
+  assert.equal(c.brand.colors.accent, demo.brand.colors.accent)
+  assert.equal(c.taxRate, 0)
+  assert.equal(publicCompany(c).admin, undefined)
+})
+
+test('reserve: a request, clearly not confirmed, priced on the server', async () => {
+  const r = await call(rental, post('/api/rental', booking({ total: 1 })))
+  assert.equal(r.status, 200)
+  assert.equal(r.body.status, 'requested')
+  assert.match(r.body.label, /not confirmed/)
+  assert.ok(r.body.quote.total > 2000)
+  const s = await call(rental, get(`/api/rental?action=status&c=demo&ref=${r.body.ref}&email=test@example.com`))
+  assert.equal(s.body.status, 'requested')
+  const wrong = await call(rental, get(`/api/rental?action=status&c=demo&ref=${r.body.ref}&email=other@example.com`))
+  assert.equal(wrong.status, 404)
+})
+
+test('reserve: no double booking while a request holds the car; a declined request frees it', async () => {
+  const first = await call(rental, post('/api/rental', booking()))
+  const clash = await call(rental, post('/api/rental', booking({ from: at(12), to: at(15), email: 'b@example.com' })))
+  assert.equal(clash.status, 409)
+  const other = await call(rental, post('/api/rental', booking({ car: 'bmw-m5cs', from: at(12), to: at(15) })))
+  assert.equal(other.status, 200)
+  const av = await call(rental, get(`/api/rental?action=availability&c=demo&car=porsche-911&from=${at(11)}&to=${at(12)}`))
+  assert.equal(av.body.available, false)
+  const no = await call(admin, post('/api/rental-admin', { c: 'demo', action: 'status', ref: first.body.ref, status: 'declined' }))
+  assert.equal(no.status, 401)
+  const ok = await call(admin, post('/api/rental-admin', { c: 'demo', action: 'status', ref: first.body.ref, status: 'declined' }, { authorization: `Bearer ${KEY}` }))
+  assert.equal(ok.body.status, 'declined')
+  const again = await call(rental, post('/api/rental', booking({ from: at(12), to: at(15), email: 'b@example.com' })))
+  assert.equal(again.status, 200)
+})
+
+test('reserve: checks the driver, the terms and the bot trap', async () => {
+  assert.equal((await call(rental, post('/api/rental', booking({ age: 21 })))).status, 422)
+  assert.equal((await call(rental, post('/api/rental', booking({ agree: false })))).status, 422)
+  assert.equal((await call(rental, post('/api/rental', booking({ email: 'x' })))).status, 422)
+  const bot = await call(rental, post('/api/rental', booking({ website: 'spam' })))
+  assert.equal(bot.status, 200)
+  const ov = await call(admin, get('/api/rental-admin?c=demo&action=overview', { authorization: `Bearer ${KEY}` }))
+  assert.equal(ov.body.reservations.length, 0)
+})
+
+test('a request lapses after the hold window and stops holding the car', () => {
+  assert.ok(isLapsed({ status: 'requested', created: NOW - 49 * HOUR }, demo, NOW))
+  assert.ok(!isLapsed({ status: 'requested', created: NOW - 47 * HOUR }, demo, NOW))
+  assert.ok(!isLapsed({ status: 'confirmed', created: NOW - 9 * DAY }, demo, NOW))
+})
+
+test('staff: confirm, analytics, fleet edits checked, settings limited, uploads', async () => {
+  const auth = { authorization: `Bearer ${KEY}` }
+  const r = await call(rental, post('/api/rental', booking()))
+  await call(admin, post('/api/rental-admin', { c: 'demo', action: 'status', ref: r.body.ref, status: 'confirmed' }, auth))
+  const ov = await call(admin, get('/api/rental-admin?c=demo&action=overview', auth))
+  assert.equal(ov.body.analytics.confirmed, 1)
+  assert.equal(ov.body.analytics.revenue, r.body.quote.total)
+  assert.equal(ov.body.reservations[0].label, 'Confirmed')
+  const fleet = structuredClone(demo.fleet)
+  fleet[0].daily = 1095
+  assert.equal((await call(admin, post('/api/rental-admin', { c: 'demo', action: 'fleet', fleet }, auth))).status, 200)
+  const pub = await call(rental, get('/api/rental?action=company&c=demo'))
+  assert.equal(pub.body.fleet[0].daily, 1095)
+  fleet[1].daily = 'free'
+  const bad = await call(admin, post('/api/rental-admin', { c: 'demo', action: 'fleet', fleet }, auth))
+  assert.equal(bad.status, 422)
+  assert.equal((await call(admin, post('/api/rental-admin', { c: 'demo', action: 'settings', patch: { id: 'x' } }, auth))).status, 422)
+  assert.equal((await call(admin, post('/api/rental-admin', { c: 'demo', action: 'settings', patch: { brand: { name: 'Northshore' } } }, auth))).status, 200)
+  assert.equal((await call(rental, get('/api/rental?action=company&c=demo'))).body.brand.name, 'Northshore')
+  const up = await call(admin, post('/api/rental-admin', { c: 'demo', action: 'upload', name: 'Front 1.JPG', data: Buffer.from('jpegdata').toString('base64') }, auth))
+  assert.equal(up.status, 200)
+  const file = await rental(get(up.body.url))
+  assert.equal(file.headers.get('content-type'), 'image/jpeg')
+  assert.equal((await call(admin, post('/api/rental-admin', { c: 'demo', action: 'upload', name: 'x.exe', data: 'AA==' }, auth))).status, 422)
+})

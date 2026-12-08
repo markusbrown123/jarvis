@@ -36,7 +36,7 @@ if (process.env.KIT_FAKE_MODEL) {
 }
 
 const routes = {}
-for (const name of ['chat', 'lead', 'booking', 'feed', 'site', 'admin', 'missed-call']) {
+for (const name of ['chat', 'lead', 'booking', 'feed', 'site', 'admin', 'missed-call', 'rental', 'rental-admin']) {
   const mod = await import(`./netlify/functions/${name}.mjs`)
   routes[mod.config.path] = mod.default
 }
@@ -52,6 +52,8 @@ const TYPES = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4',
+  '.glb': 'model/gltf-binary',
+  '.webp': 'image/webp',
   '.txt': 'text/plain',
 }
 

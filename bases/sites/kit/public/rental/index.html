@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exotic car rental</title>
+<meta name="description" content="Explore the fleet in 3D, check availability and request a reservation.">
+<link rel="stylesheet" href="/rental/rental.css">
+<link rel="modulepreload" href="/rental/vendor/three.module.min.js">
+<script type="importmap">{ "imports": { "three": "/rental/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/rental/" id="mark" aria-label="Home">—</a>
+  <nav class="topnav" aria-label="Site">
+    <button type="button" data-open="fleet-list">Fleet</button>
+    <button type="button" data-open="info" data-section="services">Services</button>
+    <button type="button" data-open="info" data-section="faq">FAQ</button>
+    <a id="call-top" href="#">Call</a>
+    <button type="button" class="solid" data-reserve="">Reserve</button>
+  </nav>
+  <button type="button" class="menu-btn" data-open="info" aria-label="Menu"><span></span><span></span></button>
+</header>
+
+<p class="demo-badge" id="demo-badge" hidden>Demonstration site: sample fleet, prices and reviews</p>
+
+<section class="hero" id="hero" aria-labelledby="hero-title">
+  <p class="eyebrow" id="hero-eyebrow"></p>
+  <h1 id="hero-title"></h1>
+  <p class="hero-sub" id="hero-sub"></p>
+  <p class="hint"><span class="hint-desk">Scroll to explore</span><span class="hint-touch">Swipe up to explore</span></p>
+</section>
+
+<div class="loader" id="loader" role="status" aria-live="polite"><span class="bar"><i id="loader-bar"></i></span><span id="loader-text">Preparing the lot</span></div>
+
+<div class="hover-tag" id="hover-tag" hidden></div>
+
+<aside class="panel" id="panel" aria-live="polite" hidden>
+  <button type="button" class="sheet-grip" id="sheet-grip" aria-label="Show more"></button>
+  <p class="p-make" id="p-make"></p>
+  <h2 class="p-model" id="p-model"></h2>
+  <p class="p-meta" id="p-meta"></p>
+  <div class="p-price"><div><b id="p-daily"></b><span>per day</span></div><div><b id="p-weekly"></b><span>per week</span></div></div>
+  <p class="p-avail" id="p-avail"></p>
+  <dl class="p-specs" id="p-specs"></dl>
+  <p class="p-desc" id="p-desc"></p>
+  <div class="p-actions">
+    <button type="button" class="solid" id="btn-reserve">Reserve now</button>
+    <button type="button" id="btn-details">View details</button>
+    <button type="button" id="btn-contact">Contact us</button>
+  </div>
+</aside>
+
+<div class="viewbar" id="viewbar" hidden>
+  <button type="button" id="btn-fleet" class="pill">← Fleet</button>
+  <div class="views" role="group" aria-label="Views">
+    <button type="button" data-view="front">Front</button>
+    <button type="button" data-view="side">Side</button>
+    <button type="button" data-view="rear">Rear</button>
+    <button type="button" data-view="three">¾</button>
+    <button type="button" data-view="interior">Interior</button>
+  </div>
+  <div class="zoom" role="group" aria-label="Zoom"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button></div>
+  <div class="step"><button type="button" id="prev" aria-label="Previous car">‹</button><span id="count"></span><button type="button" id="next" aria-label="Next car">›</button></div>
+  <button type="button" id="btn-light" class="pill" aria-pressed="false">Night</button>
+</div>
+
+<section class="lite" id="lite" hidden aria-label="Fleet">
+  <div class="lite-track" id="lite-track"></div>
+</section>
+
+<dialog class="sheet" id="dlg-reserve" aria-labelledby="r-title"></dialog>
+<dialog class="sheet" id="dlg-details" aria-labelledby="d-title"></dialog>
+<dialog class="sheet" id="dlg-contact" aria-labelledby="c-title"></dialog>
+<dialog class="sheet wide" id="dlg-info" aria-label="About"></dialog>
+<dialog class="sheet" id="dlg-fleet-list" aria-labelledby="f-title"></dialog>
+<dialog class="sheet" id="dlg-photos" aria-label="Photos"></dialog>
+
+<noscript><p class="noscript">This site needs JavaScript for the 3D fleet and booking. Call us to reserve.</p></noscript>
+<script type="module" src="/rental/app.mjs"></script>
+</body>
+</html>

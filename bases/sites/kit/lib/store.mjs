@@ -29,9 +29,14 @@ function memoryStore(all, name) {
     async setJSON(key, value) {
       m.set(key, JSON.stringify(value))
     },
+    async set(key, value) {
+      m.set(key, value)
+    },
     async get(key, opts) {
       const v = m.get(key)
-      return v === undefined ? null : opts?.type === 'json' ? JSON.parse(v) : v
+      if (v === undefined) return null
+      if (opts?.type === 'arrayBuffer') return typeof v === 'string' ? new TextEncoder().encode(v).buffer : v
+      return opts?.type === 'json' ? JSON.parse(v) : v
     },
     async list({ prefix = '' } = {}) {
       return {

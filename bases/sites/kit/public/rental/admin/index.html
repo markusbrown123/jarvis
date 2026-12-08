@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rental dashboard</title>
+<link rel="stylesheet" href="/rental/rental.css">
+<link rel="stylesheet" href="/rental/admin/admin.css">
+</head>
+<body class="admin">
+<header class="a-top">
+  <b class="a-mark" id="a-name">Rental dashboard</b>
+  <nav class="a-tabs" id="a-tabs" hidden aria-label="Sections">
+    <button type="button" data-tab="bookings" aria-pressed="true">Reservations</button>
+    <button type="button" data-tab="analytics">Analytics</button>
+    <button type="button" data-tab="fleet">Fleet</button>
+    <button type="button" data-tab="settings">Branding &amp; pricing</button>
+  </nav>
+  <div class="a-right"><a id="a-site" href="/rental/" target="_blank" rel="noopener">View site ↗</a><button type="button" id="a-out" hidden>Sign out</button></div>
+</header>
+
+<main class="a-main">
+  <form id="a-login" class="a-card a-login">
+    <h1>Staff sign-in</h1>
+    <p class="note">Your staff key is kept in this browser tab only and is forgotten when you close it.</p>
+    <label class="f" for="a-c">Company</label><input id="a-c" name="c" value="demo" autocomplete="organization" required>
+    <label class="f" for="a-key">Staff key</label><input id="a-key" name="key" type="password" autocomplete="current-password" required>
+    <button type="submit" class="solid" style="margin-top:1rem;width:100%">Open dashboard</button>
+    <p class="err" id="a-login-err" role="alert"></p>
+  </form>
+  <section id="tab-bookings" hidden></section>
+  <section id="tab-analytics" hidden></section>
+  <section id="tab-fleet" hidden></section>
+  <section id="tab-settings" hidden></section>
+</main>
+<div class="a-toast" id="a-toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/rental/admin/admin.mjs"></script>
+</body>
+</html>
