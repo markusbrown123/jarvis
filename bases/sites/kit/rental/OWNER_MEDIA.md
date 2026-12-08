@@ -54,6 +54,18 @@ It is not safe on grey or silver paint, or on chrome wheels (the Escalade).
   are in `rental/glass/amg-g63.json`. They were measured from depth maps of the mesh: the glass sits
   1 cm or more behind the pillars, so each window is the region behind its frame, with a plane fitted
   to it and lifted just clear of the ripples. The streaks are gone and the glass reads as glass.
+- **Doors.** The doors' lumps are in the mesh, not the textures: the normal map is flat there, but
+  the faces tilt a median 16 to 18° off the side. `tools/glb_flat_panels.py` fits one plane per side
+  to the panel between the sill and the belt line, clear of the arches, and points those faces'
+  normals along it. Handles, shut lines and arch lips keep their own. The outline is unchanged.
+  Reflections now run straight across the doors. In the studio the doors still read charcoal
+  rather than black (door median 56 out of 255 at front ¾, against 10.6 in the press photo):
+  the studio's soft boxes sit at door height, so a flat door reflects one head-on. Raising them to
+  the shoulder line takes the door to 26 (front ¾) and 14 (profile); that change is in the viewer.
+- **Wheels: a stand-in.** The model's wheels are matte black twin-spokes on thick tyres. The real
+  G 63 runs multi-spoke wheels with a machined face on low-profile tyres. They can't be brought
+  close without new geometry, so the sample's wheels are a stand-in until the owner's photos or a
+  better model replace them. The model also sits higher and squarer at the rear quarter than the car.
 - **No cabin.** The model has no interior behind the glass (it was generated from one exterior
   photo), so there is no dashboard or headrest depth to check. The cabin is shown with photos only,
   and the page says cabin photos are on their way until the owner's are approved.
