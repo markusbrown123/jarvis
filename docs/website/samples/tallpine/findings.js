@@ -18,5 +18,20 @@
     text.innerHTML = MEANS[i]
     panel.classList.add('swap')
   }
-  controls.forEach((c) => c.addEventListener('click', () => select(+c.dataset.f)))
+  // Signature brush stroke around finding 1 (EFFECTS_STANDARD.md): draws once when the photo comes into view,
+  // again when finding 1 is selected. ?fx=off turns it off for the on/off review.
+  const mark = document.querySelector('.stroke-mark')
+  const draw = () => { if (!mark) return; mark.classList.remove('drawn'); void mark.getBoundingClientRect(); mark.classList.add('drawn') }
+  if (new URLSearchParams(location.search).get('fx') === 'off') document.documentElement.classList.add('fx-off')
+  else if (mark) {
+    try {
+      const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { draw(); io.disconnect() } }, { threshold: 0.5 })
+      io.observe(mark)
+    } catch (err) { mark.classList.add('drawn') }
+  }
+  // The report's request button carries the selected finding's concern into the form (the leak is a leak, not hail)
+  const cta = document.querySelector('.report .btn[data-concern]')
+  const CONCERN = [['leak', 'A leak'], ['hail', 'Hail or wind damage'], ['repair', 'A repair'], ['repair', 'A repair']]
+  const carry = (i) => { if (!cta || !CONCERN[i]) return; cta.dataset.concern = CONCERN[i][1]; cta.setAttribute('href', `?concern=${CONCERN[i][0]}#request`) }
+  controls.forEach((c) => c.addEventListener('click', () => { const i = +c.dataset.f; select(i); carry(i); if (i === 0) draw() }))
 })()

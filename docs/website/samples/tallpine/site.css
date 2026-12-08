@@ -13,6 +13,18 @@ body { --band-bg: #142019; --band-shade: linear-gradient(90deg, rgba(20,32,25,.9
 .pin:hover { box-shadow: 0 0 0 6px rgba(196,236,116,.3), 0 4px 14px rgba(0,0,0,.4); }
 .pin[aria-pressed="true"] { outline-color: var(--pop); box-shadow: 0 0 0 10px rgba(196,236,116,.28), 0 4px 14px rgba(0,0,0,.4); }
 .pin:focus-visible { outline-color: #fff; }
+/* Signature effect: a brush stroke circles the damaged flashing (see docs/web-design/EFFECTS_STANDARD.md).
+   Drawn by default; JS hides it until the photo is in view, then draws it once. ?fx=off removes it. */
+.stroke-mark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.stroke-mark path { fill: none; stroke: var(--pop); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+.stroke-note { position: absolute; left: 2%; bottom: 3%; margin: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(15,24,19,.86); color: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.3; border-radius: 2px; pointer-events: none; }
+.stroke-note span { width: 14px; height: 10px; flex: none; border: 2.5px solid var(--pop); border-radius: 50%; }
+.fx-off .stroke-mark, .fx-off .stroke-note { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .stroke-mark:not(.drawn) path { stroke-dashoffset: 1; }
+  .stroke-mark.drawn path { animation: strokeDraw .9s cubic-bezier(.45,.05,.3,1) both; }
+  @keyframes strokeDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
 .report figcaption { font-size: 13px; color: rgba(238,242,236,.62); margin-top: 10px; }
 .f-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid rgba(255,255,255,.18); }
 .f-item { width: 100%; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; text-align: left; padding: 14px 4px; color: inherit; background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.18); font: inherit; cursor: pointer; min-height: 44px; }
@@ -76,6 +88,15 @@ body { --band-bg: #142019; --band-shade: linear-gradient(90deg, rgba(20,32,25,.9
 @media (max-width: 600px) {
   .job-wide img { aspect-ratio: 4 / 3; }
   .pin { width: 32px; height: 32px; font-size: 14px; border-width: 2px; }
+  /* Phone: the photo is ~0.18x, so the stroke is set thicker in photo units (about 5.5px on screen), and the ring
+     opens around its own centre and drops a little so pin 1's selected glow never touches it */
+  .stroke-mark path { stroke-width: 31; transform-box: view-box; transform-origin: 322px 662px; transform: translate(30px, 50px) scale(1.3); }
+  /* Pins stay 32px to show, but take a 44px tap */
+  .pin::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+  /* On a phone the note sits under the photo, clear of the pins */
+  .stroke-note { top: calc(100% + 8px); bottom: auto; left: 0; background: none; padding: 0; color: #eef2ec; }
+  .report .report-photo figcaption { margin-top: 38px; }
+  .fx-off .report-photo figcaption { margin-top: 10px; }
   .f-panel { min-height: 0; }
   .report .btn { width: 100%; justify-content: center; }
 }

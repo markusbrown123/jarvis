@@ -29,6 +29,23 @@ node docs/website/service/server.mjs   # http://127.0.0.1:8787/samples/brightwat
 - **Tallpine (inspection receipt):**
   - The request is a ruled sheet in the report's style: property and concern first (carried from `a[data-concern]` links or `?concern=`), then an open inspection time or "Let us arrange it" with a preferred time, then contact.
   - The confirmation is a receipt: property, concern, reference, status, the time only once reserved, the next step, and a short history on the status page.
+  - **Signature effect** (record per `docs/web-design/EFFECTS_STANDARD.md`):
+    - Treatment: a brush stroke from the library. A roofer circles what they found, and this page's job is to show the evidence.
+    - Reference: the sample inspection photo (`media/samples/tallpine-inspection.jpg`), whose chalk circles on the hail hits are the inspector's own marks.
+    - Borrowed: the hand-drawn circle, in the brand lime so it reads as ours, not the chalk.
+    - Surface: the report section photo, around the open gap in the chimney flashing (pin 1), with a note "The leak: flashing pulled away from the brick". It draws once when the photo is half in view, and again when finding 1 is picked from the pin or the list.
+    - Touch: the stroke is about 7px on a phone against 5px on desktop. The ring opens 1.3x around its centre so pin 1's selected glow stays clear of it. The note moves under the photo so it never sits on a pin. The stroke and note pass taps through, and pin 1 stays the hit target. Pins take a 44px tap.
+    - Reduced motion: the stroke is already drawn, with no animation.
+    - Off switch: `?fx=off`. Without JS, the stroke shows drawn.
+    - Route: open the report, pick finding 1, then "Request an inspection" through to the receipt.
+    - Review, 2026-12-07, round 1 (independent agent; recordings and measurements in `bases/sites/out/effects-review/tallpine/`): passed on contrast, tap targets, reduced motion, booking timing (on and off the same) and frame pacing (16.7 ms median, no drops). It failed on phone: the stroke cleared pin 1 by 2px, so the selected glow merged into a double ring, and the stroke was thinner on phone than on desktop.
+      - Fixed: the ring opens on phone (about 10px clear) and the phone stroke is thicker.
+      - Also fixed on the same route: picking the leak used to send "hail" into the request, and the phone pins were under 44px to tap.
+      - Round 2, 2026-12-07: passed all 8 checks in all 6 conditions.
+        - Phone: the ring clears pin 1 with a visible gap, and 64 of 64 off-centre taps hit the intended pin.
+        - Each finding carries its own concern through to the receipt.
+        - Booking is the same with the effect on and off (530 vs 531 ms desktop, 680 vs 681 ms phone), and frame pacing shows no drops.
+        - Recordings: `route-desktop-on-r2.mp4` and `route-phone-on-r2.mp4`.
 - **Status:**
   - **Booked** appears only after the server has reserved a real slot (`reserve()` in `service/core.mjs`). Otherwise the status is **Request received**.
   - Each confirmation comes from the saved record, so it doesn't change if form inputs change afterwards. It survives a reload and back navigation.
