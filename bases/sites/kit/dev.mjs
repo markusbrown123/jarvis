@@ -36,7 +36,7 @@ if (process.env.KIT_FAKE_MODEL) {
 }
 
 const routes = {}
-for (const name of ['chat', 'lead', 'booking', 'feed', 'site', 'admin', 'missed-call', 'rental', 'rental-admin']) {
+for (const name of ['chat', 'lead', 'booking', 'feed', 'site', 'admin', 'missed-call', 'rental', 'rental-admin', 'review-request']) {
   const mod = await import(`./netlify/functions/${name}.mjs`)
   routes[mod.config.path] = mod.default
 }

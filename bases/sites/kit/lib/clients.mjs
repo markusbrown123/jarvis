@@ -27,6 +27,8 @@ export function cleanSiteBlock(raw = {}) {
   if (raw.accent !== undefined) out.accent = /^#[0-9a-f]{6}$/i.test(raw.accent) ? raw.accent.toLowerCase() : ''
   if (raw.theme !== undefined) out.theme = raw.theme === 'light' ? 'light' : 'dark'
   if (raw.booking !== undefined) out.booking = { url: https(raw.booking?.url), label: one(raw.booking?.label, 40) || 'Book a call' }
+  // Only Google's own write-a-review links: the review request may point nowhere else.
+  if (raw.review !== undefined) out.review = { url: /^https:\/\/(search\.google\.com\/local\/writereview\?placeid=[A-Za-z0-9_-]{10,300}|g\.page\/r\/[A-Za-z0-9_-]{6,200}(\/review)?)$/.test(raw.review?.url ?? '') ? raw.review.url : '' }
   if (raw.reminder !== undefined) out.reminder = { call: one(raw.reminder?.call, 80), covers: one(raw.reminder?.covers, 300), bring: one(raw.reminder?.bring, 300), signoff: one(raw.reminder?.signoff, 80) }
   return out
 }

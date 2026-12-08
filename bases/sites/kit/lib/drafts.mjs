@@ -74,6 +74,28 @@ export function draftConfirmation(site, b, tz = ownerZone()) {
   return { subject: `Confirming our ${call}, ${when}`, body: lines.join('\n') }
 }
 
+/**
+ * The post-job review request, for the owner to send from their own email or phone. Every customer gets the same words:
+ * no asking only the happy ones, nothing offered for a review, and no review written or edited for them (FTC 2024
+ * fake-review rule; Google's review policy). Null when the site has no Google review link.
+ */
+export function draftReviewRequest(site, customer) {
+  const url = site?.review?.url
+  if (!url) return null
+  const lines = [
+    `Hi ${firstName(customer.name)},`,
+    '',
+    `Thank you for choosing ${site.name}${customer.job ? ` for ${customer.job}` : ''}.`,
+    '',
+    'If you have a minute, would you leave a review on Google about how it went? Honest feedback, good or bad, helps us and helps your neighbours choose.',
+    url,
+    '',
+    'Thanks,',
+    signoffOf(site),
+  ]
+  return { subject: `How did we do? ${site.name}`, body: lines.join('\n') }
+}
+
 const token = () => randomBytes(16).toString('hex')
 const S = () => store('drafts')
 
@@ -97,7 +119,7 @@ export async function createDraft({ site, kind, ref, to, subject, body, about, b
   return { draft: d, created: true }
 }
 
-const KIND = { lead: 'New enquiry', booking: 'Call booked', reminder: 'Reminder due', missedcall: 'Missed call' }
+const KIND = { lead: 'New enquiry', booking: 'Call booked', reminder: 'Reminder due', missedcall: 'Missed call', review: 'Review request' }
 export const publicBase = (req, env = process.env) => (env.KIT_PUBLIC_URL || env.URL || (req ? new URL(req.url).origin : '')).replace(/\/+$/, '')
 
 /** The email to the owner: what happened, the reply that is ready, and the link. Counts the try; true once Resend took it. */
@@ -123,6 +145,14 @@ export async function leadDraft(site, lead, ref) {
   const about = [lead.message && `They wrote: ${clip(lead.message, 600)}`, lead.page && `From the page: ${lead.page}`].filter(Boolean)
   const { draft, created } = await createDraft({ site, kind: 'lead', ref, to: { name: lead.name, email: lead.email, phone: lead.phone }, subject, body, about })
   return { draft, created }
+}
+
+/** A review request after a finished job; `ref` makes it once per job. Null when the site has no review link. */
+export async function reviewDraft(site, customer, ref) {
+  const d = draftReviewRequest(site, customer)
+  if (!d) return null
+  const about = [customer.job && `Job: ${clip(customer.job, 200)}`, 'Send this to every customer the same way, whatever you expect them to say. Offer nothing for a review, and never write or edit one for them.'].filter(Boolean)
+  return createDraft({ site, kind: 'review', ref, to: { name: customer.name, email: customer.email, phone: customer.phone }, subject: d.subject, body: d.body, about })
 }
 
 export async function bookingDraft(site, b, tz = ownerZone()) {

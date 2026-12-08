@@ -69,6 +69,8 @@ export function siteBlock(m, { bookingUrl } = {}) {
     accent: m.accent,
     theme: m.look.pal.theme === 'dusk' ? 'dark' : 'light',
     ...(bookingUrl ? { booking: { url: bookingUrl, label: bookingLabel } } : {}),
+    // The client's Google write-a-review link, for the post-job review request the owner approves (kit/lib/drafts.mjs).
+    ...(m.google?.reviewUrl ? { review: { url: m.google.reviewUrl } } : {}),
     reminder: {
       call: r.call || `call with ${m.name}`,
       signoff: r.signoff || m.ownerName || m.name,

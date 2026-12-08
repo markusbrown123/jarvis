@@ -7,7 +7,9 @@
  * sitemap.xml (live), _headers (Netlify security headers), the stylesheet, a small script for
  * the form and menu, and an SVG favicon. No fonts, images, analytics or scripts from anywhere
  * else, so the Content-Security-Policy can be strict: nothing on the page can talk to anything
- * but the site itself and the kit that receives its form.
+ * but the site itself and the kit that receives its form. The one exception is opt-in: a live
+ * site whose record carries the client's own GA4 ID (`analytics.ga4`) loads Google Analytics,
+ * and its policy and privacy page say so. The launch standard (`launch.mjs`) lists the rest.
  *
  * preview: a rough idea for a business we haven't spoken to yet. Built only from their public
  *   Google listing, marked as a preview on every page, not indexed, form switched off, and gaps
@@ -18,7 +20,7 @@
  * Every value from the business is escaped; JSON-LD has "<" escaped so it can't close its tag.
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { glyph, scene } from './art.mjs'
 import { accessibility, copyFor, privacyPolicy, STATES, terms } from './copy.mjs'
@@ -28,6 +30,7 @@ import { voice } from './voice.mjs'
 import { fxCss } from './fx/css.mjs'
 import { lightboxCss, wantsLightbox } from './fx/lightbox.mjs'
 import { premiumHome, usedModules } from './fx/modules.mjs'
+import { GA4, GSC, photoName } from './launch.mjs'
 
 const FX_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fx')
 
@@ -132,6 +135,9 @@ function model(b, mode, now, premium = true) {
     contactLine,
     date: now.toISOString().slice(0, 10),
     base: mode === 'live' ? b.url.replace(/\/?$/, '/') : null,
+    // Launch standard (live only): the client's own GA4 and Search Console IDs, never invented ones.
+    ga4: mode === 'live' && GA4.test(b.analytics?.ga4 ?? '') ? b.analytics.ga4 : null,
+    gsc: mode === 'live' && GSC.test(b.analytics?.searchConsole ?? '') ? b.analytics.searchConsole : null,
   }
 }
 
@@ -161,7 +167,8 @@ function schema(m) {
     ...(parseHours(m.hoursText).length
       ? { openingHoursSpecification: parseHours(m.hoursText).filter((d) => !d.closed).flatMap((d) => d.ranges.map(([opens, closes]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: d.day, opens, closes }))) }
       : {}),
-    ...(m.sameAs?.length ? { sameAs: m.sameAs } : {}),
+    ...(m.sameAs?.length || m.google?.url ? { sameAs: [...new Set([...(m.sameAs ?? []), ...(m.google?.url ? [m.google.url] : [])])] } : {}),
+    ...(m.google?.url ? { hasMap: m.google.url } : {}),
     makesOffer: m.services.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name } })),
   }
   return `<script type="application/ld+json">${JSON.stringify(node).replace(/</g, '\\u003c')}</script>`
@@ -183,13 +190,13 @@ ${m.preview ? '' : `<link rel="canonical" href="${esc(m.base + path.replace(/^\/
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">
 ${m.ogImage ? `<meta property="og:image" content="${esc(m.ogImage)}">` : ''}`}
-<meta name="theme-color" content="${esc(m.accent)}">
+${m.gsc ? `<meta name="google-site-verification" content="${esc(m.gsc)}">\n` : ''}<meta name="theme-color" content="${esc(m.accent)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
 ${m.fx && path === '/' ? `<link rel="preload" href="/assets/fonts/${m.look.fx.files[0].file}.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/cinematic.js" defer></script>
 ${wantsLightbox(m) ? '<script src="/assets/lightbox.js" defer></script>\n' : ''}` : ''}<script src="/assets/site.js" defer></script>
-${widget(m)}
+${m.ga4 ? `<script src="/assets/ga.js" data-ga="${esc(m.ga4)}" defer></script>\n` : ''}${widget(m)}
 ${schema(m)}
 </head>`
 }
@@ -239,6 +246,7 @@ function footer(m) {
       <li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/accessibility/">Accessibility</a></li>
     </ul>
   </div>
+  ${m.preview ? '' : `<div class="wrap"><p class="small foot-facts">${esc(plainFacts(m))} Call <a href="tel:${esc(m.tel)}">${esc(m.phone)}</a>.${m.google?.url ? ` <a href="${esc(m.google.url)}" rel="noopener noreferrer">Find us on Google</a>` : ''}</p></div>`}
   ${m.fx ? `<span class="foot-mark wrap" aria-hidden="true">${esc(m.name.replace(/\.+$/, ''))}</span>` : ''}
   <p class="wrap small">© ${m.date.slice(0, 4)} ${esc(m.name.replace(/\.+$/, ''))}. Website by Automaton.</p>
 </footer>
@@ -246,6 +254,14 @@ function footer(m) {
 </body>
 </html>
 `
+}
+
+/** Who, what, where and when, in one sentence (the footer adds the phone), on every live page (search engines and AI answers read text). */
+function plainFacts(m) {
+  const n = m.name.replace(/\.+$/, '')
+  const where = [m.address?.addressLocality || m.city, m.st].filter(Boolean).join(', ')
+  const hrs = m.hoursText?.length ? ` Hours: ${hoursSummary(m.hoursText).join('; ')}.` : ''
+  return `${n}: ${m.noun}${where ? ` in ${where}` : ''}${m.areaText && m.areaText !== m.city ? `, serving ${m.areaText}` : ''}.${hrs}`
 }
 
 const gap = (m, text) => (m.preview ? `<div class="gap" role="note"><strong>Preview:</strong> ${esc(text)}</div>` : '')
@@ -408,6 +424,7 @@ ${header(m, '/contact/')}
     ${m.kit?.features.textback ? `<h2>Missed us?</h2><p>If we can't pick up, we may follow up with one text to the number you called from.</p>` : ''}
     ${hours(m) ? `<h2>Hours</h2>${hours(m)}` : ''}
     ${m.areaText ? `<h2>Area</h2><p>${esc(m.areaText)}</p>` : ''}
+    ${!m.preview && m.google?.url ? `<h2>On Google</h2><p><a href="${esc(m.google.url)}" rel="noopener noreferrer">Find us on Google</a> for directions, hours and reviews.</p>${m.google.reviewUrl ? `<p>Worked with us? <a href="${esc(m.google.reviewUrl)}" rel="noopener noreferrer">Leave a Google review</a>.</p>` : ''}` : ''}
   </div>
 </div></section>
 ${footer(m)}`
@@ -535,14 +552,18 @@ const SECURITY = `  Strict-Transport-Security: max-age=31536000; includeSubDomai
 // and two policies would both apply, so the strict one is listed per path instead of as /*).
 const SITE_PATHS = ['/', '/index.html', '/services/*', '/about/*', '/quote/*', '/contact/*', '/privacy/*', '/terms/*', '/accessibility/*', '/404.html', '/assets/*', '/favicon.svg', '/robots.txt', '/sitemap.xml']
 
+// Google Analytics 4, only when the client's own measurement ID is set (gtag.js, its beacons and its pixel).
+const GA_SCRIPT = ' https://www.googletagmanager.com'
+const GA_CONNECT = ' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com'
+
 function headers(m, kit) {
   const kitOrigin = kit && !m.preview ? new URL(kit.url).origin : ''
   const csp = (style) => [
     "default-src 'self'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${m.ga4 ? GA_CONNECT : ''}`,
     `style-src ${style}`,
-    `script-src 'self'${kitOrigin && kit.features?.assistant ? ' ' + kitOrigin : ''}`,
-    `connect-src 'self'${kitOrigin ? ' ' + kitOrigin : ''}`,
+    `script-src 'self'${kitOrigin && kit.features?.assistant ? ' ' + kitOrigin : ''}${m.ga4 ? GA_SCRIPT : ''}`,
+    `connect-src 'self'${kitOrigin ? ' ' + kitOrigin : ''}${m.ga4 ? GA_CONNECT : ''}`,
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -569,6 +590,16 @@ ${robots}
   Cache-Control: public, max-age=604800
 `
 }
+
+// Live sites are open to search engines and to the crawlers that AI answers cite (named, so a later blanket rule can't shut them out).
+const CRAWLERS = ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'PerplexityBot']
+const robotsTxt = (m) => `${CRAWLERS.map((c) => `User-agent: ${c}\nAllow: /\n`).join('\n')}\nUser-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`
+
+/** GA4 from a file, not an inline script, so the policy stays 'self' + Google; the ID is the client's own, from the page's data-ga. */
+const GA_JS = `(function(){var s=document.currentScript,id=s&&s.getAttribute('data-ga');if(!/^G-[A-Z0-9]{4,16}$/.test(id||''))return;
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config',id);
+var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);document.head.appendChild(g)})()
+`
 
 const RADIUS = { grotesk: '.75rem', editorial: '.15rem', condensed: '.2rem', rounded: '1.4rem', slab: '.4rem' }
 
@@ -701,7 +732,7 @@ p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.sm
 .q-ladder .q-step{margin-bottom:2rem}.q-steps .q-opts{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}.q-steps .q-opt-in{min-height:76px;font-size:1.05rem}
 .cta-btns{display:flex;flex-wrap:wrap;gap:.7rem}.cta .btn-ghost{color:var(--on-deep);border-color:var(--on-deep)}
 .foot{background:var(--alt);border-top:1px solid var(--line);padding:2.6rem 0 1.5rem}.foot-name{font-family:var(--display);font-size:1.2rem}.foot-in{display:grid;gap:1.5rem}@media(min-width:48rem){.foot-in{grid-template-columns:1fr 1fr}}
-.foot address{font-style:normal;line-height:1.9}.foot address a{display:inline-block;padding:.3rem 0;min-height:32px}.foot-links{list-style:none;padding:0;margin:0;columns:2}.foot-links a{display:inline-block;padding:.35rem 0;min-height:32px}
+.foot address{font-style:normal;line-height:1.9}.foot-facts{margin:1.6rem 0 0;max-width:68ch}.foot-facts a{white-space:nowrap}.foot address a{display:inline-block;padding:.3rem 0;min-height:32px}.foot-links{list-style:none;padding:0;margin:0;columns:2}.foot-links a{display:inline-block;padding:.35rem 0;min-height:32px}
 ${m.fx ? fxCss(m) : ''}${wantsLightbox(m) ? lightboxCss() : ''}`
 }
 
@@ -771,6 +802,21 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     if (!kit?.url || !kit?.site) throw new Error('a live site needs its kit (url and site id) for the form')
   }
   const m = { ...model(business, mode, now, premium && business.premium !== false), kit: mode === 'live' ? kit : null, tour: tour ? { href: tour.href ?? '/tour/', label: tour.label ?? 'Tour' } : null }
+  // Photos given as local files (`file`, with `subject`: what the photo shows) are copied in under descriptive names on a
+  // live build: <business>-<subject>-<city>.jpg, never IMG_4382.jpg. Without a subject the original name stays and the launch check says so.
+  const copies = []
+  if (mode === 'live' && m.photos?.length) {
+    const used = {}
+    m.photos = m.photos.map((p) => {
+      if (!p.file) return p
+      const ext = (extname(p.file) || '.jpg').toLowerCase().replace('.jpeg', '.jpg')
+      const base = p.subject ? photoName(m, p.subject, 1, '') : p.file.split('/').pop().replace(/\.[^.]+$/, '')
+      used[base] = (used[base] ?? 0) + 1
+      const name = `${base}${used[base] > 1 ? `-${used[base]}` : ''}${ext}`
+      copies.push([p.file, `assets/photos/${name}`])
+      return { ...p, src: `/assets/photos/${name}` }
+    })
+  }
   const files = {
     'index.html': home(m),
     'services/index.html': servicesPage(m),
@@ -778,7 +824,7 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'contact/index.html': contact(m, kit),
     'quote/index.html': quotePage(m, kit),
     'assets/quote.js': quoteJs(m.quote?.ranges ?? {}),
-    'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, assistant: !!business.assistant || !!m.kit?.features.assistant, booking: !!m.kit?.features.booking, textback: !!m.kit?.features.textback }), 'What happens to the details you send us.'),
+    'privacy/index.html': legal(m, 'Privacy policy', '/privacy/', privacyPolicy(m, { date: m.date, analytics: !!m.ga4, assistant: !!business.assistant || !!m.kit?.features.assistant, booking: !!m.kit?.features.booking, textback: !!m.kit?.features.textback }), 'What happens to the details you send us.'),
     'terms/index.html': legal(m, 'Terms of use', '/terms/', terms(m, { date: m.date })),
     'accessibility/index.html': legal(m, 'Accessibility', '/accessibility/', accessibility(m, { date: m.date })),
     '404.html': notFound(m),
@@ -786,8 +832,9 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     'assets/site.js': js,
     'favicon.svg': favicon(m),
     _headers: headers(m, kit),
-    'robots.txt': m.preview || m.sample ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${m.base}sitemap.xml\n`,
+    'robots.txt': m.preview || m.sample ? 'User-agent: *\nDisallow: /\n' : robotsTxt(m),
   }
+  if (m.ga4) files['assets/ga.js'] = GA_JS
   if (!m.preview && !m.sample) {
     const pages = ['', 'services/', 'about/', 'quote/', 'contact/', 'privacy/', 'terms/', 'accessibility/', ...(m.tour ? [m.tour.href.replace(/^\//, '')] : [])]
     files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${esc(m.base + p)}</loc><lastmod>${m.date}</lastmod></url>`).join('\n')}\n</urlset>\n`
@@ -796,6 +843,11 @@ export function build(business, { mode = 'preview', outDir, kit: kitIn = null, t
     const f = join(outDir, rel)
     mkdirSync(dirname(f), { recursive: true })
     writeFileSync(f, body)
+  }
+  for (const [from, rel] of copies) {
+    mkdirSync(dirname(join(outDir, rel)), { recursive: true })
+    copyFileSync(from, join(outDir, rel))
+    files[rel] = true
   }
   if (m.fx) {
     mkdirSync(join(outDir, 'assets/fonts'), { recursive: true })
