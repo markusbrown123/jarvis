@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { MeshReflectorMaterial, useGLTF } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import { useKeptTextures } from './keptload'
 import * as THREE from 'three'
 import { TOUCH, type Graphics } from '../hub/client'
 import { SlidingDoor } from './balcony'
 import { reactorState } from './shared'
 import { useStation } from './stationStore'
-import { HOUSE, LAIR_V3, STAIR } from './layout'
+import { GARAGE, HOUSE, inGarageFootprint, LAIR_V3, STAIR } from './layout'
+import { Reflector } from './reflector'
+import { VAULT, VAULT_Z } from './portaldoor'
 import { ROOM, roomify, SKY_BASE } from './houselight'
 import { LAMP, naturalGain } from '../lib/roomlight'
 
@@ -81,6 +83,16 @@ function useMaps(graphics: Graphics) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tex])
   return { maps, warm }
+}
+
+const eye = new THREE.Vector3()
+/**
+ * Can the stone floor be seen at all? Not from inside the garage with the vault shut (its walls hide the
+ * house, though the floor is still in the view's frustum), so its mirrored pass is skipped there (reflector.tsx).
+ */
+function floorSeen(camera: THREE.Camera) {
+  eye.setFromMatrixPosition(camera.matrixWorld)
+  return !(VAULT.open === 0 && eye.z > VAULT_Z && eye.y < GARAGE.height && inGarageFootprint(eye.x, eye.z))
 }
 
 /** A node's own placement, for drawing its geometry with our materials. */
@@ -465,8 +477,9 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
     const m = maps[n]
     const common = { map: m.detail, lightMap: m.light, lightMapIntensity: LIGHT_SCALE, normalMap: m.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: n === 'stage' ? 0.26 : 0.32, metalness: 0.0, envMapIntensity: 0.45 }
     return reflector ? (
-      <MeshReflectorMaterial
+      <Reflector
         ref={(mat) => void (mat && roomify(mat))}
+        active={floorSeen}
         {...common}
         resolution={reflector}
         // Honed stone, not a mirror: a soft, faint reflection, so what stands on it sits on it.
