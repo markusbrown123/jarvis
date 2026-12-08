@@ -252,7 +252,7 @@ function field(ps: Prim[], boneInv: THREE.Matrix4[]): Field {
 
 // ------------------------------------------------------------------ the skin's mesh
 
-type SkinData = {
+export type SkinData = {
   position: Float32Array
   normal: Float32Array
   color: Float32Array
@@ -266,10 +266,18 @@ type SkinData = {
 }
 
 let cached: SkinData | null = null
+/** The skin, baked once: normally handed over by fpbake.ts (baked off the main thread), else here on first use. */
+const skinData = () => (cached ??= bakeSkin())
+export function setSkinData(d: SkinData) {
+  cached ??= d
+}
+export const skinReady = () => cached !== null
 
-/** Meshes the field (surface nets on a 2 mm grid, each vertex then pulled onto the surface) and skins it to the bones. */
-function skinData(): SkinData {
-  if (cached) return cached
+/**
+ * Meshes the field (surface nets on a 2 mm grid, each vertex then pulled onto the surface) and skins it to the
+ * bones. Pure and slow (a tenth of a second and more): fpbake.worker.ts runs it off the main thread.
+ */
+export function bakeSkin(): SkinData {
   const rig = buildRig()
   applyPose(rig, { curl: [0, 0, 0, 0], thumb: 0, spread: 0 }, FAN)
   rig.root.updateMatrixWorld(true)
@@ -495,7 +503,7 @@ function skinData(): SkinData {
   }
   const tipBones = [3, 6, 9, 12, 15]
   const jointBones = [2, 3, 5, 6, 8, 9, 11, 12, 15]
-  cached = {
+  return {
     position,
     normal,
     color,
@@ -506,7 +514,6 @@ function skinData(): SkinData {
     tipInv: tipBones.map((b) => boneInv[b]),
     jointInv: jointBones.map((b) => boneInv[b]),
   }
-  return cached
 }
 
 let sharedGeo: THREE.BufferGeometry | null = null

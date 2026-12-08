@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -22,6 +22,7 @@ import { glowDot } from "./coastland";
 import { buildBeaker } from "./beaker";
 import { buildHand, CIGAR, FIST, GLASS, GRIP, PINCH } from "./fphands";
 import { buildSmoke } from "./fpsmoke";
+import { firstPersonReady, prepareFirstPerson } from "./fpbake";
 import { airAt, EARS, HOUSE, SLIDER, TABLE } from "./layout";
 import { SKY } from "./sky";
 import { useStation } from "./stationStore";
@@ -1041,8 +1042,31 @@ function mount(wrap: THREE.Object3D, m: Mount) {
   wrap.position.set(m.at[0] - mv.x, m.at[1] - mv.y, m.at[2] - mv.z);
 }
 
-/** What is in your hands, drawn over the view, and the smoke it makes in the room. */
+// The hands' skin and the smoke's atlas are baked off the main thread from the moment the station loads (fpbake.ts).
+if (typeof window !== "undefined") void prepareFirstPerson();
+
+/** Is `o` drawn: it and everything above it up to `root` visible? */
+function shownIn(o: THREE.Object3D, root: THREE.Object3D) {
+  for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
+/** What is in your hands, once the hands are baked: walk mode that opens before then has them a moment later, never a stall. */
 export function HandProps() {
+  const [ready, setReady] = useState(firstPersonReady);
+  useEffect(() => {
+    if (ready) return;
+    let on = true;
+    void prepareFirstPerson().then(() => on && setReady(true));
+    return () => {
+      on = false;
+    };
+  }, [ready]);
+  return ready ? <HeldHands /> : null;
+}
+
+/** What is in your hands, drawn over the view, and the smoke it makes in the room. */
+function HeldHands() {
   const gl = useThree((s) => s.gl);
   // The cigar's scan burns down by a clipping plane (buildCigarette).
   useEffect(() => {
@@ -1127,7 +1151,20 @@ export function HandProps() {
       fall.add(mesh);
       return { mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), age: 9, floor: 0, s0: 1 };
     });
+    // Each hand and each thing held, in its own frame: the nearest of them to the eye is where the smoke drawn
+    // after the hands begins (fpsmoke.ts). A hand, a 12 cm ball round its wrist; a held thing, its measured box's corners.
+    const corners = (obj: THREE.Object3D) => {
+      obj.updateWorldMatrix(true, true);
+      const b = new THREE.Box3().setFromObject(obj).applyMatrix4(obj.matrixWorld.clone().invert());
+      return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => new THREE.Vector3(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z));
+    };
+    const fronts = [
+      { obj: left.group, pts: [new THREE.Vector3()], r: 0.12 },
+      { obj: right.group, pts: [new THREE.Vector3()], r: 0.12 },
+      ...[tumbler.group, cig.group, cigar.group, gear.cart, gear.bong, bottle.group].map((obj) => ({ obj, pts: corners(obj), r: 0 })),
+    ];
     return {
+      fronts,
       fall,
       fallM,
       flakeGeo,
@@ -1198,6 +1235,7 @@ export function HandProps() {
   useFrame(({ camera, clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const time = clock.elapsedTime;
+    const still = useHub.getState().prefs.reducedMotion;
     handStep(dt, camera.position.x, camera.position.z);
     const g = rig.current;
     if (!g) return;
@@ -1237,6 +1275,8 @@ export function HandProps() {
       );
       parts.swayE.set(w.pitch + breath * 0.0025 + Math.sin(w.phase * 2) * 0.004 * s, w.yaw, w.yaw * 0.5 + Math.sin(w.phase) * 0.006 * s);
       parts.swayM.compose(parts.swayV, parts.swayQ.setFromEuler(parts.swayE), parts.one);
+      // Reduced motion: the hands hold still in the view (walk.tsx drops the step's bob too).
+      if (still) parts.swayM.identity();
     }
     g.matrix.multiplyMatrices(camera.matrixWorld, parts.swayM);
     g.matrixWorldNeedsUpdate = true;
@@ -1526,13 +1566,13 @@ export function HandProps() {
     // Smoke: a thin wisp off the ember (less of it while it is drawn on: the draw takes it in), and the breath
     // out after each pull, starting as the hand comes away from the lips, as big as the draw was long.
     const fx = parts.smoke;
-    if (tipPos) {
+    if (tipPos && !still) {
       if (!parts.hadTip) parts.lastTip.copy(tipPos);
       fx.wisp(parts.lastTip, tipPos, 34 * (1 - 0.65 * dv.pull), dt);
       parts.lastTip.copy(tipPos);
     }
     parts.hadTip = !!tipPos;
-    if (dragging && dv.out > 0 && HAND.phase === "down") {
+    if (dragging && dv.out > 0 && HAND.phase === "down" && !still) {
       const env = dv.out * smooth(0, 0.12, HAND.t);
       const thick = (smoke === "bong" ? 1 : smoke === "vape" ? 0.7 : smoke === "cigar" ? 0.45 : 0.25) * (0.5 + 0.5 * dv.amount);
       // From the mouth, forward and a little down, then it slows and rises.
@@ -1546,7 +1586,15 @@ export function HandProps() {
     // Pale by day, dark at night.
     const night = clamp((SKY.uExposure.value - 1.5) / 4, 0, 1);
     const lum = 0.7 - 0.4 * night;
-    fx.step(dt, time, camera, airAt(camera.position.x, camera.position.y, camera.position.z), lum);
+    let front = Infinity;
+    for (const f of parts.fronts) {
+      if (!shownIn(f.obj, g)) continue;
+      for (const pt of f.pts) {
+        tmp.copy(pt).applyMatrix4(f.obj.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        front = Math.min(front, -tmp.z - f.r);
+      }
+    }
+    fx.step(dt, time, camera, airAt(camera.position.x, camera.position.y, camera.position.z), lum, front === Infinity ? 0 : Math.max(0, front), still);
   });
 
   return (

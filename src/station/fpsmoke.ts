@@ -6,21 +6,20 @@ import * as THREE from 'three'
  * rises and thins. Camera-facing soft sprites from a small noise atlas (no hard edges), moved through a
  * curl-noise field with buoyancy and a drift of air (stronger outdoors), sorted back to front every frame.
  *
- * Two draws keep it right against both the room and the hands (which are drawn after a depth clear): the
- * smoke further than arm's length is drawn with the room and tested against its depth, so the hands cover
- * it; the smoke nearer than that is drawn after the hands and tested against theirs, so a breath out
- * clouds over the fingers and a finger in front of a wisp still hides it. Everything fades out within
- * its life: nothing lingers.
+ * Two draws keep it right against both the room and the hands (which are drawn after a depth clear): smoke
+ * nearer than the front of the hands and what they hold (the caller's `nearCut`) is drawn after them, so a
+ * breath out clouds over the fingers; the rest is drawn with the room and tested against its depth, so a
+ * wall in front of it hides it and the hands cover it. Everything fades out within its life: nothing
+ * lingers. With Reduced motion on there is none.
  */
 
 const POOL = 288
-/** Nearer than this (view depth, m) the smoke is drawn after the hands. */
-const NEAR = 0.95
+const AW = 256
 
-/** A 2 x 2 atlas: two soft billows and two long, stringy wisps. */
-function atlas(): THREE.DataTexture {
-  const N = 128
-  const W = N * 2
+/** A 2 x 2 atlas's pixels (RGBA, AW x AW): two soft billows and two long, stringy wisps. Pure: fpbake.worker.ts makes it off the main thread. */
+export function atlasPixels(): Uint8Array {
+  const N = AW / 2
+  const W = AW
   const data = new Uint8Array(W * W * 4)
   const hash = (x: number, y: number, s: number) => {
     const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453
@@ -82,7 +81,19 @@ function atlas(): THREE.DataTexture {
         data[k + 3] = 255
       }
   }
-  const t = new THREE.DataTexture(data, W, W, THREE.RGBAFormat)
+  return data
+}
+
+/** The atlas's pixels, made once (or handed over by fpbake.ts) and kept for every later mount. */
+let atlasData: Uint8Array | null = null
+export function setAtlasPixels(data: Uint8Array) {
+  atlasData = data
+}
+export const atlasReady = () => atlasData !== null
+
+function atlas(): THREE.DataTexture {
+  atlasData ??= atlasPixels()
+  const t = new THREE.DataTexture(atlasData, AW, AW, THREE.RGBAFormat)
   t.magFilter = THREE.LinearFilter
   t.minFilter = THREE.LinearMipmapLinearFilter
   t.generateMipmaps = true
@@ -102,13 +113,16 @@ const vert = /* glsl */ `
   void main() {
     vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
     float c = cos(iData.z), s = sin(iData.z);
-    vec2 q = position.xy * vec2(iData.y, iData.y * iMisc.x);
+    // No wider than about a third of the view however close it comes, so walking into a cloud never stacks
+    // screen-filling quads.
+    float size = min(iData.y, -mv.z * 0.4);
+    vec2 q = position.xy * vec2(size, size * iMisc.x);
     mv.xy += vec2(c * q.x - s * q.y, s * q.x + c * q.y);
     gl_Position = projectionMatrix * mv;
     // Fade it as it comes close to the eye, so a cloud never fills the view or pops through the near plane;
-    // one faded right out is not drawn at all (the quad is collapsed off screen), which keeps a breath cheap.
+    // one all but faded out is not drawn at all (the quad is collapsed off screen), which keeps a breath cheap.
     vA = iData.x * smoothstep(0.1, 0.32, -mv.z);
-    if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    if (vA < 0.015) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vUv = uv;
     vCell = vec2(mod(iData.w, 2.0), floor(iData.w / 2.0)) * 0.5;
     vTint = iMisc.y;
@@ -148,7 +162,11 @@ export type Smoke = {
   wisp: (from: THREE.Vector3, to: THREE.Vector3, rate: number, dt: number) => void
   /** A breath out: from the mouth (world), along `dir`, `rate` per second; `thick` 0..1 (a cart or a bong's hit is thicker). */
   breath: (mouth: THREE.Vector3, dir: THREE.Vector3, rate: number, dt: number, thick: number) => void
-  step: (dt: number, time: number, camera: THREE.Camera, air: number, lum: number) => void
+  /**
+   * Moves it on and packs both draws. `nearCut`: the view depth of the front of the hands and what they hold
+   * (0 with nothing in hand). `still`: Reduced motion; none is made, and what there is goes at once.
+   */
+  step: (dt: number, time: number, camera: THREE.Camera, air: number, lum: number, nearCut: number, still: boolean) => void
   /** How many are alive (for tests). */
   live: () => number
   dispose: () => void
@@ -221,8 +239,12 @@ export function buildSmoke(): Smoke {
   }
   const spawn = (x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, s0: number, a0: number, puff: boolean, tint: number) => {
     const i = slot()
-    P.pos.set([x, y, z], i * 3)
-    P.vel.set([vx, vy, vz], i * 3)
+    P.pos[i * 3] = x
+    P.pos[i * 3 + 1] = y
+    P.pos[i * 3 + 2] = z
+    P.vel[i * 3] = vx
+    P.vel[i * 3 + 1] = vy
+    P.vel[i * 3 + 2] = vz
     P.age[i] = 0
     P.life[i] = life
     P.s0[i] = s0
@@ -318,7 +340,18 @@ export function buildSmoke(): Smoke {
         )
       }
     },
-    step(dt, time, camera, air, lum) {
+    step(dt, time, camera, air, lum, nearCut, still) {
+      if (still) {
+        P.age.fill(1)
+        P.life.fill(1)
+        carry.wisp = carry.breath = 0
+        order.length = 0
+        for (const L of [far, near]) {
+          L.g.instanceCount = 0
+          L.m.visible = false
+        }
+        return
+      }
       uniforms.uTime.value = time
       uniforms.uLit.value.setRGB(lum * 1.0, lum * 1.02, lum * 1.07)
       uniforms.uShade.value.setRGB(lum * 0.62, lum * 0.65, lum * 0.72)
@@ -383,11 +416,11 @@ export function buildSmoke(): Smoke {
           rot = along + (P.rot[i] - along) * 0.15 * (1 - young)
           stretch = 1 + 2.6 * young
         }
-        const L = depth[i] < NEAR ? near : far
+        const L = depth[i] < nearCut ? near : far
         const n = L === near ? nn++ : nf++
-        L.iPos.array.set([P.pos[i * 3], P.pos[i * 3 + 1], P.pos[i * 3 + 2]], n * 3)
-        L.iData.array.set([a, size, rot, P.cell[i]], n * 4)
-        L.iMisc.array.set([stretch, P.tint[i]], n * 2)
+        L.iPos.setXYZ(n, P.pos[i * 3], P.pos[i * 3 + 1], P.pos[i * 3 + 2])
+        L.iData.setXYZW(n, a, size, rot, P.cell[i])
+        L.iMisc.setXY(n, stretch, P.tint[i])
       }
       for (const [L, n] of [
         [far, nf],
