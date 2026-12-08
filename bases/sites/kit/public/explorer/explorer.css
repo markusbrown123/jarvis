@@ -379,6 +379,8 @@ html.enter-bridge body::after { content: ""; position: fixed; z-index: 100; left
 
 /* arriving straight in a room (enter.room): the clip's last frame is the room's photograph, laid over the screen as .room-img is */
 html.enter-bridge.enter-room, html.enter-bridge.enter-room body { background: #0a1110; }
+html.enter-bridge.enter-room { background: #0a1110 var(--enter-ph, none) center / cover no-repeat fixed; }
+html.enter-bridge.enter-room body { background: transparent; }
 html.enter-bridge.enter-room body::after { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; background: var(--enter-plate) center / cover no-repeat; -webkit-mask-image: none; mask-image: none; }
 
 /* a room shown by an illustrated stand-in until its photograph is approved */

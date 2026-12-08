@@ -17,6 +17,8 @@ try {
     document.documentElement.style.setProperty('--enter-plate', `url("${e.plate}")`)
     // a floor that enters straight into a room: the clip ended on that room's photograph, full screen
     if (e.room) document.documentElement.classList.add('enter-room')
+    // a small copy of the same photograph under the plate, ready for the first frame (tower/enter.mjs thumb)
+    if (e.ph && /^data:image\/jpeg;base64,[\w+/=]+$/.test(e.ph)) document.documentElement.style.setProperty('--enter-ph', `url("${e.ph}")`)
   }
 } catch {}
 </script>

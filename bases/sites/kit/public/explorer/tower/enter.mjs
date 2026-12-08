@@ -41,6 +41,25 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   }
   const clips = new Map()
   const stills = new Map()
+  // a small copy of the decoded room photograph, handed to the explorer with the plate: a large picture is not in the next
+  // page's first frame (it is still loading there), so that frame would show the bare page colour, a dark blink. A small
+  // data: image is ready at once, so the first frame is the room, softened for a moment until the full plate is in
+  const thumb = (src) => {
+    try {
+      const im = stills.get(src)
+      if (!im?.naturalWidth) return null
+      // the part of the photograph this screen shows (centred cover, as the plate and the room view lay it), at screen size
+      const W = innerWidth, H = innerHeight, k = Math.max(W / im.naturalWidth, H / im.naturalHeight)
+      const sw = W / k, sh = H / k
+      const c = document.createElement('canvas')
+      c.width = Math.round(Math.min(W * (devicePixelRatio || 1), 720))
+      c.height = Math.round((c.width * H) / W)
+      c.getContext('2d').drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, c.width, c.height)
+      return c.toDataURL('image/jpeg', 0.8)
+    } catch {
+      return null
+    }
+  }
   const floorOf = (id) => {
     const u = m.ix.units.get(String(id))
     const f = u && m.raw.floors?.find((x) => x.level === u.level)
@@ -287,7 +306,7 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     if (!busy) return true
     const url = target(a, fl)
     try {
-      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, room: true }))
+      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, ph: thumb(fl.still), room: true }))
     } catch {}
     location.href = url.href
     return true
@@ -317,7 +336,7 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     if (!busy) return true
     const url = target(a, fl)
     try {
-      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, room: true }))
+      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, ph: thumb(fl.still), room: true }))
     } catch {}
     location.href = url.href
     return true
