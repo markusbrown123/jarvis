@@ -126,7 +126,7 @@ existing feed; nothing is sent from here. In the browser the page loads the kit'
 
 ## Making a client's build
 
-1. Intake: plans, unit schedule, prices and availability, brand, photos or renders they own, who answers the calls.
+1. Intake: plans, unit schedule, prices and availability, brand, photos or renders they own, who answers the calls, and the visual reference for the signature effect (its record per `docs/web-design/EFFECTS_STANDARD.md`).
 2. Copy `public/explorer/` into the client's own site folder; replace `property.json` (types, plates, floors) and clear `img/`.
 3. Set `theme`, `copy`, `disclosure`, `booking.site`; change the `<title>` and description in `index.html` (`check` warns if the title lacks the name).
 4. Add `sites/<id>.mjs` (copy `calder.mjs`) and a line in `lib/sites.mjs`; set `BOOKING_URL_<ID>`; add the client's origin.

@@ -81,7 +81,7 @@ phases, per-floor renders, many types, a custom domain and integration work. Fea
 sold as included: live availability from the client's system, a prerendered page for search, scroll-scrubbed video,
 other languages.
 
-**How it is made.** Intake (plans, schedule, prices, brand), fill `property.json`, `check`, draw the placeholders so
+**How it is made.** Intake (plans, schedule, prices, brand, and the visual reference for the signature effect per `docs/web-design/EFFECTS_STANDARD.md`), fill `property.json`, `check`, draw the placeholders so
 the client sees a working explorer in the first sitting at no render cost, agree the layout, then render the slots in
 Higgsfield (hero, a cutaway per plate, a room view per room, using the placeholder cutaway as the structure reference),
 tune hotspots, label the imagery truthfully, test at phone, tablet and desktop widths, and Markus deploys. The

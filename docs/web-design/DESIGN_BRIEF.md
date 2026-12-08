@@ -1,6 +1,6 @@
 # Website design brief
 
-Use this brief for the existing Aurelle apartment website and the Lovable-based client kit. Read `REFERENCE_PLAYBOOK.md` before changing the visual direction and use `REVIEW_CHECKLIST.md` to close the pass.
+Use this brief for the existing Aurelle apartment website and the Lovable-based client kit. Read `REFERENCE_PLAYBOOK.md` before changing the visual direction, `EFFECTS_STANDARD.md` before adding any light, motion or texture effect, and use `REVIEW_CHECKLIST.md` to close the pass.
 
 ## Start with the current build
 
@@ -30,7 +30,7 @@ Use an existing Lovable template only when it solves a concrete page or componen
 
 Build the homepage around what the client does, for whom, and one next action. Show selected projects before a long service list when the projects explain the work better. Use real headlines and role descriptions on project cards. Each case study should show the brief, the work, the client’s role, and the outcome where it is documented. A good image caption, a real deliverable, or a measured result can carry that section.
 
-Choose one interaction that helps a visitor understand the work. Use a before-and-after slider only with real photos taken from the same position. Consider a project gallery, a process timeline, or a material comparison when those are a better fit. Keep all primary reading, links, and form actions available at small widths and without motion.
+Choose one signature treatment per key scene from the eight-effect library in `EFFECTS_STANDARD.md`, art-directed from the client's own material, and write its record in the client's brief before building. Choose one interaction that helps a visitor understand the work. Use a before-and-after slider only with real photos taken from the same position. Consider a project gallery, a process timeline, or a material comparison when those are a better fit. Keep all primary reading, links, and form actions available at small widths and without motion.
 
 Keep branding, approved images, copy, navigation, and inquiry destinations editable through `site.json` and existing project configuration. Verify the inquiry flow in the configured test environment. The handoff reports the studio sample form works locally and needs a kit redeploy. Treat production form activation and pricing deployment as pending approval.
 
