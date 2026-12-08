@@ -512,7 +512,11 @@ float sigSheen() {
   float door = 0.08 * exp(-pow((uSigBelt - 0.12 - y) / 0.09, 2.0)); // the soft box's lower edge, fading down the door
   float sweep = exp(-pow((s - uSigSweep) / 0.3, 2.0));
   float glance = 0.65 + 0.35 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vSigPos))), 1.5);
-  return sideways * body * arches * ends * (shoulder + door) * glance * (uSigRest + uSigOn * sweep * 1.5);
+  float pass = uSigOn * sweep * 1.5;
+  // at rest only the crease holds the light, cut off sharply below it; the door's soft fall-off belongs to the pass
+  float under = max(0.0, uSigBelt - 0.04 - y);
+  float crease = shoulder * exp(-pow(under / 0.012, 2.0));
+  return sideways * body * arches * ends * glance * (crease * uSigRest + (shoulder + door) * pass);
 }
 `
 function addSignature(n) {

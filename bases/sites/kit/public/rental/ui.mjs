@@ -116,6 +116,7 @@ export function applyBrand(c) {
     photo.src = b.heroImage
     photo.hidden = false
   }
+  $('#hero').classList.add('ready')
   const call = $('#call-top')
   call.href = `tel:${(c.contact?.phone ?? '').replace(/[^\d+]/g, '')}`
   $('#demo-badge').hidden = !c.demo

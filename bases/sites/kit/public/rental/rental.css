@@ -37,6 +37,7 @@ button.solid:hover { filter: brightness(1.08); }
 
 .hero { position: fixed; left: clamp(18px, 5vw, 80px); bottom: clamp(70px, 14vh, 150px); z-index: 4; max-width: min(620px, 46vw); transition: opacity .6s var(--ease), transform .8s var(--ease); pointer-events: none; text-shadow: 0 2px 30px #0008; }
 .hero.gone { opacity: 0; transform: translateY(-24px); }
+.hero:not(.ready) { visibility: hidden; }  /* until the brand has placed it: with a hero photo it sits high, so it would jump on load */
 .eyebrow { letter-spacing: .32em; text-transform: uppercase; font-size: .74rem; color: var(--accent); margin: 0 0 1rem; }
 .hero h1 { font: 400 clamp(2.2rem, 5vw, 4.6rem)/.98 var(--mark); letter-spacing: .02em; text-transform: uppercase; margin: 0; }
 .hero-sub { font: 400 clamp(1rem, 1.6vw, 1.3rem)/1.4 var(--mark); font-style: italic; margin: 1rem 0 0; color: #e8e3d9; }
