@@ -95,7 +95,7 @@ export function quote(company, req, now = Date.now()) {
 
   const handover = (company.delivery ?? []).find((d) => d.id === (req.delivery || 'pickup'))
   if (!handover) throw new Error('Choose pickup or a delivery option.')
-  if (handover.needsAddress && !String(req.address ?? '').trim()) throw new Error(`Add the ${handover.addressLabel ?? 'delivery address'}.`)
+  if (handover.needsAddress && !req.estimate && !String(req.address ?? '').trim()) throw new Error(`Add the ${handover.addressLabel ?? 'delivery address'}.`)
   if (handover.fee) lines.push({ id: 'delivery', label: handover.label, amount: handover.fee })
   if (handover.returnFee) lines.push({ id: 'collection', label: `${handover.label}: collection`, amount: handover.returnFee })
 
@@ -110,6 +110,13 @@ export function quote(company, req, now = Date.now()) {
     const n = x.per === 'day' ? days : 1
     lines.push({ id: `extra:${id}`, label: n > 1 ? `${x.label} × ${n}` : x.label, amount: r2(x.price * n) })
   }
+  // an estimate can add the miles the customer expects to drive beyond the included allowance
+  const included = car.mileagePerDay ? car.mileagePerDay * days : null
+  const mileRate = company.policies?.extraMileRate
+  if (req.estimate && included != null && mileRate && req.miles > included) {
+    const over = req.miles - included
+    lines.push({ id: 'miles', label: `Estimated extra miles: ${over} beyond the ${included} included`, amount: r2(over * mileRate) })
+  }
   for (const f of company.fees ?? []) {
     lines.push({ id: `fee:${f.id}`, label: f.label, amount: r2(f.pct ? base * f.pct / 100 : f.amount) })
   }
@@ -121,7 +128,7 @@ export function quote(company, req, now = Date.now()) {
   return {
     car: car.id, days, from: new Date(from).toISOString(), to: new Date(to).toISOString(), lines, subtotal, tax,
     taxRate: company.taxRate ?? 0, total, securityDeposit: deposit, dueNow, currency: company.currency ?? 'USD',
-    mileage: car.mileagePerDay ? car.mileagePerDay * days : null, minAge: car.minAge ?? company.policies?.minAge,
+    mileage: included, minAge: car.minAge ?? company.policies?.minAge,
   }
 }
 
@@ -213,7 +220,7 @@ export function checkVehicle(v) {
   if (!/^[a-z0-9-]{2,40}$/.test(v.id ?? '')) errs.push('id: 2-40 lowercase letters, digits or dashes')
   for (const k of ['make', 'model']) if (!String(v[k] ?? '').trim()) errs.push(`${k} is required`)
   if (!(+v.daily > 0)) errs.push('daily price is required')
-  for (const k of ['weekly', 'hp', 'seats', 'deposit', 'minAge', 'mileagePerDay', 'year', 'minDays']) num(k)
+  for (const k of ['weekly', 'hp', 'seats', 'deposit', 'minAge', 'mileagePerDay', 'year', 'minDays', 'length']) num(k)
   if (v.model3d && !/^(\/|https:\/\/)/.test(v.model3d)) errs.push('model3d must be a site path or https URL')
   if (v.interior360 && !/^(\/|https:\/\/)/.test(v.interior360)) errs.push('interior360 must be a site path or https URL')
   for (const b of v.blocks ?? []) if (!(Date.parse(b.from) < Date.parse(b.to))) errs.push('a blocked range ends before it starts')

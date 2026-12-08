@@ -61,6 +61,14 @@ export function applyBrand(c) {
   $('#hero-eyebrow').textContent = b.tagline ?? ''
   $('#hero-title').textContent = b.headline ?? b.name
   $('#hero-sub').textContent = b.sub ?? ''
+  const photo = $('#hero-photo')
+  if (b.heroImage) {
+    // the opening photo; the 3D garage fades in under it as you scroll (a smaller copy on phones when one exists)
+    if (/\.jpg$/.test(b.heroImage)) photo.srcset = `${b.heroImage.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroImage} 2560w`
+    photo.sizes = '100vw'
+    photo.src = b.heroImage
+    photo.hidden = false
+  }
   const call = $('#call-top')
   call.href = `tel:${(c.contact?.phone ?? '').replace(/[^\d+]/g, '')}`
   $('#demo-badge').hidden = !c.demo
@@ -182,11 +190,164 @@ export function contact(car = S.car) {
   d.showModal()
 }
 
+const photoOf = (v) => v.photos?.[0] ?? `/rental/posters/${v.id}.jpg`
+async function availText(v) {
+  const ranges = await busy(v)
+  if (!ranges) return ['', 'Availability: ask us']
+  const soon = Date.now() + (S.company.booking?.minLeadHours ?? 0) * 3.6e6
+  const now = ranges.find((r) => Date.parse(r.from) <= soon + 2 * 86400e3 && Date.parse(r.to) > soon)
+  return now ? ['busy', `Booked until ${fmtDay(now.to)}`] : ['ok', 'Available now']
+}
+
 export function fleetList() {
   const d = dlg('fleet-list')
-  d.innerHTML = `${head('The fleet', 'f-title')}<div class="sh-body"><ul class="fleet-list">${S.company.fleet
-    .map((v) => `<li><button type="button" data-car="${esc(v.id)}">${esc(carName(v))}<span>${money(v.daily)} / day</span></button></li>`).join('')}</ul></div>`
+  d.classList.add('wide')
+  d.innerHTML = `${head('In the garage', 'f-title')}<div class="sh-body">
+    <p class="note" style="margin-top:0">Every car with today's availability. Tick two to compare them side by side.</p>
+    <div class="cards">${S.company.fleet.map((v) => `<article class="card">
+      <img src="${esc(photoOf(v))}" alt="${esc(carName(v))}" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="card-body"><p class="p-make">${esc(v.make)}</p><h3>${esc(v.model)}</h3>
+      <p class="note">${esc(v.year)} · ${esc(v.color ?? '')}${v.seats ? ` · ${esc(v.seats)} seats` : ''}</p>
+      <div class="card-row"><span><b>${money(v.daily)}</b> / day</span><span class="p-avail" data-avail="${esc(v.id)}">…</span></div>
+      <div class="card-acts"><button type="button" class="solid" data-reserve="${esc(v.id)}">Reserve</button><button type="button" data-car="${esc(v.id)}">See it in 3D</button></div>
+      <label class="cmp"><input type="checkbox" value="${esc(v.id)}"> Compare</label></div></article>`).join('')}</div>
+    <div class="cmp-bar" hidden><span></span><button type="button" class="solid" data-go-compare>Compare these two</button></div>
+    ${S.company.demo ? '<p class="note">Sample photos made for the demonstration.</p>' : ''}</div>`
   d.showModal()
+  for (const v of S.company.fleet) availText(v).then(([cls, t]) => {
+    const el = d.querySelector(`[data-avail="${CSS.escape(v.id)}"]`)
+    if (el) { el.className = `p-avail ${cls}`; el.textContent = t }
+  })
+  const picked = () => [...d.querySelectorAll('.cmp input:checked')].map((x) => x.value)
+  d.onchange = (e) => {
+    if (!e.target.closest('.cmp')) return
+    let ids = picked()
+    if (ids.length > 2) { e.target.checked = false; ids = picked() }
+    const bar = $('.cmp-bar', d)
+    bar.hidden = ids.length === 0
+    $('span', bar).textContent = ids.length === 2 ? `${ids.map((id) => carName(S.company.fleet.find((v) => v.id === id))).join(' and ')}` : 'Pick one more car'
+    $('[data-go-compare]', d).disabled = ids.length !== 2
+  }
+  d.onclick = (e) => {
+    if (e.target.closest('[data-go-compare]')) compare(...picked())
+  }
+}
+
+/* ------------------------------------------------------------------ estimates: trip cost and compare */
+
+// An estimate is priced by the server like a booking (action=quote), for a pickup on the first
+// bookable morning; it may leave out the delivery address and adds the miles the customer expects.
+const trip = { days: 3, miles: 0, delivery: 'pickup', protection: null }
+function estimate(carId, t = trip) {
+  const bk = S.company.booking ?? {}
+  const v = S.company.fleet.find((x) => x.id === carId)
+  const days = Math.max(t.days, v?.minDays ?? bk.minDays ?? 1)
+  const fromD = localDate(Date.now() + ((bk.minLeadHours ?? 0) + 24) * 3.6e6)
+  const from = zonedISO(fromD, '10:00', tz())
+  const to = new Date(Date.parse(from) + days * 86400e3).toISOString()
+  return api.post({ action: 'quote', estimate: true, car: carId, from, to, delivery: t.delivery, protection: t.protection ?? S.company.protection?.[0]?.id ?? null, miles: t.miles })
+}
+
+export function tripCost(car = S.car ?? S.company.fleet[0]) {
+  const c = S.company
+  trip.protection ??= c.protection?.[0]?.id ?? null
+  let carId = car.id
+  const d = dlg('trip')
+  d.innerHTML = `${head('What a trip costs', 't-title')}<form class="sh-body" id="t-form">
+    <label class="f" for="t-car">Car</label>
+    <select id="t-car" name="car">${c.fleet.map((x) => `<option value="${esc(x.id)}" ${x.id === carId ? 'selected' : ''}>${esc(carName(x))} · ${money(x.daily)}/day</option>`).join('')}</select>
+    <label class="f" for="t-days">Days <output id="t-days-out"></output></label>
+    <input id="t-days" name="days" type="range" min="1" max="${c.booking?.maxDays ?? 30}" value="${trip.days}">
+    <label class="f" for="t-miles">Miles you expect to drive <output id="t-miles-out"></output></label>
+    <input id="t-miles" name="miles" type="range" min="0" max="3000" step="50" value="${trip.miles}">
+    <div class="row2"><div><label class="f" for="t-del">Pickup or delivery</label>
+    <select id="t-del" name="delivery">${c.delivery.map((x) => `<option value="${esc(x.id)}" ${x.id === trip.delivery ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
+    <div><label class="f" for="t-prot">Protection</label>
+    <select id="t-prot" name="protection">${(c.protection ?? []).map((x) => `<option value="${esc(x.id)}" ${x.id === trip.protection ? 'selected' : ''}>${esc(x.label)}${x.perDay ? ` (${money(x.perDay)}/day)` : ''}</option>`).join('')}</select></div></div>
+    <div class="est" id="t-out" aria-live="polite"></div>
+  </form><div class="sh-foot"><span class="note">An estimate, not a booking.</span><button type="button" class="solid" data-trip-reserve>Reserve these dates</button></div>`
+  const f = $('#t-form', d)
+  let seq = 0
+  const paint = async () => {
+    carId = f.elements.car.value
+    trip.days = +f.elements.days.value
+    trip.miles = +f.elements.miles.value
+    trip.delivery = f.elements.delivery.value
+    trip.protection = f.elements.protection.value || null
+    $('#t-days-out', d).textContent = `· ${trip.days}`
+    $('#t-miles-out', d).textContent = `· ${trip.miles ? trip.miles.toLocaleString('en-US') : 'not sure'}`
+    const n = ++seq
+    const out = $('#t-out', d)
+    try {
+      const q = await estimate(carId)
+      if (n !== seq) return
+      const extra = q.lines.find((l) => l.id === 'miles')
+      out.innerHTML = `<div class="est-top"><div><span class="note">Estimated total, tax included</span><b>${money(q.total)}</b></div>
+        <div><span class="note">Works out at</span><b class="per">${money(Math.round(q.total / q.days))}<small> / day</small></b></div></div>
+        <table class="lines">${q.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${money(l.amount)}</td></tr>`).join('')}<tr><td>Tax (${q.taxRate}%)</td><td>${money(q.tax)}</td></tr></table>
+        <p class="note">${q.days} days from ${fmtDay(q.from)}. ${q.mileage ? `${q.mileage.toLocaleString('en-US')} miles included${extra ? '' : trip.miles ? ', enough for your trip' : ''}.` : ''}
+        Security deposit ${money(q.securityDeposit)}, held on your card and released after the return.${q.days !== trip.days ? ` This car rents for at least ${q.days} days.` : ''}</p>`
+    } catch (e) {
+      if (n === seq) out.innerHTML = `<p class="err">${esc(e.message)}</p>`
+    }
+  }
+  d.oninput = paint
+  d.onclick = (e) => {
+    if (e.target.closest('[data-trip-reserve]')) {
+      d.close()
+      reserve(c.fleet.find((x) => x.id === carId), { ...trip })
+    }
+  }
+  paint()
+  if (!d.open) d.showModal()
+}
+
+export function compare(a, b) {
+  const c = S.company
+  const ids = [a ?? S.car?.id ?? c.fleet[0].id]
+  ids.push(b && b !== ids[0] ? b : c.fleet.find((v) => v.id !== ids[0]).id)
+  const d = dlg('compare')
+  document.querySelectorAll('dialog[open]').forEach((x) => x !== d && x.close())
+  const pol = c.policies ?? {}
+  const rows = [
+    ['Per day', (v) => money(v.daily), (v) => -v.daily], ['Per week', (v) => (v.weekly ? money(v.weekly) : 'On request'), (v) => -(v.weekly ?? 1e9)],
+    ['Power', (v) => (v.hp ? `${v.hp} hp` : '–'), (v) => v.hp ?? 0], ['Seats', (v) => v.seats ?? '–', (v) => v.seats ?? 0],
+    ['Gearbox', (v) => v.transmission ?? '–'], ['Miles a day included', (v) => v.mileagePerDay ?? '–', (v) => v.mileagePerDay ?? 0],
+    ['Security deposit', (v) => money(v.deposit ?? pol.deposit ?? 0), (v) => -(v.deposit ?? pol.deposit ?? 0)],
+    ['Minimum age', (v) => v.minAge ?? pol.minAge, (v) => -(v.minAge ?? pol.minAge)], ['Minimum rental', (v) => (v.minDays ? `${v.minDays} days` : '1 day'), (v) => -(v.minDays ?? 1)],
+  ]
+  const paint = () => {
+    const vs = ids.map((id) => c.fleet.find((v) => v.id === id))
+    d.innerHTML = `${head('Side by side', 'k-title')}<div class="sh-body"><div class="cmp-grid">
+      ${vs.map((v, i) => `<div class="cmp-col"><select data-slot="${i}" aria-label="Car ${i + 1}">${c.fleet.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(carName(x))}</option>`).join('')}</select>
+        <img src="${esc(photoOf(v))}" alt="${esc(carName(v))}"><p class="p-make">${esc(v.make)}</p><h3>${esc(v.model)}</h3><p class="note">${esc(v.description ?? '')}</p></div>`).join('')}</div>
+      <table class="cmp-table">${rows.map(([k, f, score]) => {
+        const sc = score ? vs.map(score) : null
+        const best = sc && sc[0] !== sc[1] ? (sc[0] > sc[1] ? 0 : 1) : -1
+        return `<tr><th scope="row">${k}</th>${vs.map((v, i) => `<td class="${i === best ? 'best' : ''}">${esc(f(v))}</td>`).join('')}</tr>`
+      }).join('')}
+      <tr class="trip"><th scope="row">${trip.days} days, estimated <button type="button" class="linkish" data-open-trip>change</button></th>${vs.map((v) => `<td data-est="${esc(v.id)}">…</td>`).join('')}</tr></table>
+      <p class="note">The better figure in each row is in gold. Estimates include tax and use your trip settings.</p></div>
+      <div class="sh-foot">${vs.map((v) => `<button type="button" class="${v === vs[0] ? 'solid' : ''}" data-reserve="${esc(v.id)}">Reserve the ${esc(v.model)}</button>`).join('')}</div>`
+    for (const v of vs) estimate(v.id).then((q) => {
+      const el = d.querySelector(`[data-est="${CSS.escape(v.id)}"]`)
+      if (el) el.textContent = money(q.total)
+    }).catch((e) => {
+      const el = d.querySelector(`[data-est="${CSS.escape(v.id)}"]`)
+      if (el) el.textContent = e.message
+    })
+  }
+  d.onchange = (e) => {
+    const slot = e.target.dataset.slot
+    if (slot == null) return
+    ids[+slot] = e.target.value
+    paint()
+  }
+  d.onclick = (e) => {
+    if (e.target.closest('[data-open-trip]')) { d.close(); tripCost(c.fleet.find((v) => v.id === ids[0])) }
+  }
+  paint()
+  if (!d.open) d.showModal()
 }
 
 export function info(section) {
@@ -197,6 +358,7 @@ export function info(section) {
   d.innerHTML = `${head(c.brand.name, 'i-title')}<div class="sh-body info">
     <nav class="row2" style="grid-template-columns:repeat(3,1fr);margin-bottom:.4rem">
       <button type="button" data-open="fleet-list">Fleet</button><button type="button" data-reserve="">Reserve</button><button type="button" data-contact>Contact</button>
+      <button type="button" data-open="trip">Trip cost</button><button type="button" data-open="compare">Compare</button>
     </nav>
     <h2 class="sec" id="sec-services">Services</h2>
     <div class="info-grid">${(c.services ?? []).map((s) => `<div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join('')}</div>
@@ -248,7 +410,7 @@ function statusCard(r) {
 
 const STEPS = ['When', 'Handover and extras', 'Driver', 'Review']
 
-export function reserve(car = S.car ?? S.company.fleet[0]) {
+export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   const c = S.company
   const bk = c.booking ?? {}
   const times = []
@@ -261,6 +423,11 @@ export function reserve(car = S.car ?? S.company.fleet[0]) {
   const st = {
     step: 0, car: car.id, fromD: first, fromT: '10:00', toD: addDays(first, Math.max(3, car.minDays ?? 1)), toT: '10:00',
     delivery: 'pickup', address: '', protection: c.protection?.[0]?.id ?? null, extras: [], quote: null, error: '',
+  }
+  if (pre) {                                         // from the trip-cost estimate: same length, handover and protection
+    st.toD = addDays(first, Math.max(pre.days, car.minDays ?? 1))
+    st.delivery = pre.delivery ?? st.delivery
+    st.protection = pre.protection ?? st.protection
   }
   const minDate = localDate(Date.now())
   const d = dlg('reserve')
@@ -524,9 +691,13 @@ export function wire({ select }) {
       return fleetList()
     }
     if (o === 'info') return info(t.dataset.section)
+    if (o === 'compare') return compare(S.car?.id)
+    if (o === 'trip') return tripCost(S.car ?? undefined)
   })
   $('#btn-reserve').onclick = () => reserve(S.car)
   $('#btn-details').onclick = () => details(S.car)
   $('#btn-contact').onclick = () => contact(S.car)
+  $('#btn-trip').onclick = () => tripCost(S.car)
+  $('#btn-compare').onclick = () => compare(S.car?.id)
   $('#sheet-grip').onclick = () => $('#panel').classList.toggle('open')
 }

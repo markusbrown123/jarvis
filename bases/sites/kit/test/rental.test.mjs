@@ -22,7 +22,7 @@ const post = (path, body, headers = {}) => new Request(`https://kit.example${pat
   method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 const get = (path, headers = {}) => new Request(`https://kit.example${path}`, { headers })
 const call = async (fn, req) => { const r = await fn(req); return { status: r.status, body: await r.json() } }
-const booking = (o = {}) => ({ action: 'reserve', c: 'demo', car: 'porsche-911', from: at(10), to: at(13), delivery: 'pickup',
+const booking = (o = {}) => ({ action: 'reserve', c: 'demo', car: 'amg-g63', from: at(10), to: at(13), delivery: 'pickup',
   name: 'Test Customer', email: 'test@example.com', phone: '305 555 0199', age: 30, agree: true, ...o })
 
 test('days: an hour of grace, then a new day', () => {
@@ -32,7 +32,7 @@ test('days: an hour of grace, then a new day', () => {
 })
 
 test('price: weekly rate caps a long rental, multi-day discount, delivery both ways, tax', () => {
-  const q = quote(demo, { car: 'porsche-911', from: at(2), to: at(9), delivery: 'hotel', address: 'Hotel X' }, NOW)
+  const q = quote(demo, { car: 'amg-g63', from: at(2), to: at(9), delivery: 'hotel', address: 'Hotel X' }, NOW)
   assert.equal(q.days, 7)
   assert.equal(q.lines[0].amount, 5995)                       // one week, not 7 x 995
   assert.ok(!q.lines.some((l) => l.id === 'discount'))        // 10% tier skipped with a weekly rate
@@ -40,25 +40,25 @@ test('price: weekly rate caps a long rental, multi-day discount, delivery both w
   assert.equal(q.lines.filter((l) => l.id === 'delivery' || l.id === 'collection').reduce((s, l) => s + l.amount, 0), 200)
   assert.equal(q.tax, Math.round(q.subtotal * 7) / 100)
   assert.equal(q.securityDeposit, 5000)
-  const three = quote(demo, { car: 'bmw-m5cs', from: at(2), to: at(5) }, NOW)
+  const three = quote(demo, { car: 'mercedes-s580', from: at(2), to: at(5) }, NOW)
   assert.equal(three.lines.find((l) => l.id === 'discount').amount, -Math.round(595 * 3 * 5) / 100)
 })
 
 test('price: weekend package only when it is cheaper and Friday-to-Monday', () => {
-  const fri = quote(demo, { car: 'bmw-m5cs', from: at(5, 12), to: at(8, 11) }, NOW)    // 5 Mar 2027 is a Friday
+  const fri = quote(demo, { car: 'mercedes-s580', from: at(5, 12), to: at(8, 11) }, NOW)    // 5 Mar 2027 is a Friday
   assert.match(fri.lines[0].label, /Weekend package/)
   assert.equal(fri.lines[0].amount, Math.round(595 * 3 * 0.85 * 100) / 100)
-  const tue = quote(demo, { car: 'bmw-m5cs', from: at(2), to: at(5) }, NOW)
+  const tue = quote(demo, { car: 'mercedes-s580', from: at(2), to: at(5) }, NOW)
   assert.doesNotMatch(tue.lines[0].label, /Weekend/)
 })
 
 test('price: refuses what it cannot honestly price', () => {
   assert.throws(() => quote(demo, { car: 'nope', from: at(2), to: at(3) }, NOW), /not in the fleet/)
-  assert.throws(() => quote(demo, { car: 'porsche-911', from: at(3), to: at(2) }, NOW), /after the pickup/)
-  assert.throws(() => quote(demo, { car: 'porsche-911', from: new Date(NOW + HOUR).toISOString(), to: at(4) }, NOW), /12 hours ahead/)
-  assert.throws(() => quote(demo, { car: 'porsche-911', from: at(2), to: at(3), delivery: 'airport' }, NOW), /flight number/)
-  assert.throws(() => quote(demo, { car: 'koenigsegg-cc850', from: at(2), to: at(3) }, NOW), /at least 2 days/)
-  assert.throws(() => quote(demo, { car: 'porsche-911', from: at(2), to: at(3), extras: ['jetpack'] }, NOW), /not offered/)
+  assert.throws(() => quote(demo, { car: 'amg-g63', from: at(3), to: at(2) }, NOW), /after the pickup/)
+  assert.throws(() => quote(demo, { car: 'amg-g63', from: new Date(NOW + HOUR).toISOString(), to: at(4) }, NOW), /12 hours ahead/)
+  assert.throws(() => quote(demo, { car: 'amg-g63', from: at(2), to: at(3), delivery: 'airport' }, NOW), /flight number/)
+  assert.throws(() => quote(demo, { car: 'rolls-cullinan', from: at(2), to: at(3) }, NOW), /at least 2 days/)
+  assert.throws(() => quote(demo, { car: 'amg-g63', from: at(2), to: at(3), extras: ['jetpack'] }, NOW), /not offered/)
 })
 
 test('overlap with a turnaround buffer', () => {
@@ -92,9 +92,9 @@ test('reserve: no double booking while a request holds the car; a declined reque
   const first = await call(rental, post('/api/rental', booking()))
   const clash = await call(rental, post('/api/rental', booking({ from: at(12), to: at(15), email: 'b@example.com' })))
   assert.equal(clash.status, 409)
-  const other = await call(rental, post('/api/rental', booking({ car: 'bmw-m5cs', from: at(12), to: at(15) })))
+  const other = await call(rental, post('/api/rental', booking({ car: 'mercedes-s580', from: at(12), to: at(15) })))
   assert.equal(other.status, 200)
-  const av = await call(rental, get(`/api/rental?action=availability&c=demo&car=porsche-911&from=${at(11)}&to=${at(12)}`))
+  const av = await call(rental, get(`/api/rental?action=availability&c=demo&car=amg-g63&from=${at(11)}&to=${at(12)}`))
   assert.equal(av.body.available, false)
   const no = await call(admin, post('/api/rental-admin', { c: 'demo', action: 'status', ref: first.body.ref, status: 'declined' }))
   assert.equal(no.status, 401)
@@ -150,4 +150,19 @@ test('a vehicle check: a 360 interior photo must be a site path or https, like t
   const ok = { ...demo.fleet[0], interior360: '/api/rental?action=file&key=demo/abc/cabin.jpg' }
   assert.deepEqual(checkVehicle(ok), [])
   assert.match(checkVehicle({ ...ok, interior360: 'javascript:alert(1)' }).join(), /interior360/)
+})
+
+test('an estimate (trip cost, compare): no address needed, expected miles priced past the allowance; a booking still needs both', async () => {
+  const base = { action: 'quote', c: 'demo', car: 'amg-g63', from: at(2), to: at(5), delivery: 'hotel' }
+  const plain = await call(rental, post('/api/rental', base))
+  assert.equal(plain.status, 422)                                      // a real quote still asks for the hotel
+  const est = await call(rental, post('/api/rental', { ...base, estimate: true, miles: 600 }))
+  assert.equal(est.status, 200)
+  const miles = est.body.lines.find((l) => l.id === 'miles')
+  assert.equal(miles.amount, (600 - 150 * 3) * demo.policies.extraMileRate) // 150 a day included for 3 days
+  const within = await call(rental, post('/api/rental', { ...base, estimate: true, miles: 300 }))
+  assert.ok(!within.body.lines.some((l) => l.id === 'miles'))
+  const r = await call(rental, post('/api/rental', booking({ delivery: 'hotel', estimate: true })))
+  assert.equal(r.status, 422)                                          // reserve ignores the estimate flag
+  assert.match(r.body.error, /hotel/)
 })

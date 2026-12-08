@@ -17,6 +17,7 @@ button.solid:hover { filter: brightness(1.08); }
 
 #stage { position: fixed; inset: 0; }
 #stage canvas { display: block; width: 100%; height: 100%; }
+.hero-photo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; z-index: 1; pointer-events: none; transition: opacity .25s linear; }
 
 .top { position: fixed; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: max(18px, env(safe-area-inset-top)) clamp(18px, 3vw, 44px) 18px; z-index: 5; background: linear-gradient(#0009, #0000); pointer-events: none; }
 .top > * { pointer-events: auto; }
@@ -180,3 +181,55 @@ input[type=color] { height: 42px; padding: 3px; }
 body.lite-mode .demo-badge { position: static; transform: none; margin: 84px auto 0; display: block; width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
 body.lite-mode .hero { margin-top: 28px; }
 @media (max-width: 860px) { .loader { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 36px); } }
+
+/* the opening photo: darker on the left (and the bottom on phones) so the headline reads */
+@media (min-width: 861px) { body:has(.hero-photo:not([hidden])) .hero { bottom: auto; top: clamp(96px, 17vh, 190px); } }  /* over the dark sky, clear of the sign */
+body:has(.hero-photo:not([hidden])) .hero h1 { font-size: clamp(2rem, 3.9vw, 3.7rem); text-shadow: 0 2px 40px #000c; }
+@media (max-width: 860px) {
+  .hero-photo { object-position: 74% 50%; }
+  body:has(.hero-photo:not([hidden])) .hero { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); }
+  /* the headline sits on the wet deck under the cars: a shade behind it */
+  body:has(.hero-photo:not([hidden])):not(.lite-mode) .hero::before { content: ""; position: fixed; inset: auto 0 0; height: 58vh; background: linear-gradient(#0000, #000d 45%); z-index: -1; }
+}
+body.lite-mode .hero-photo { position: relative; height: 62vh; z-index: 0; opacity: 1 !important; }
+
+/* trip cost, compare, the garage cards */
+.linkish { border: 0; padding: .3rem 0; text-transform: none; letter-spacing: 0; font-size: .82rem; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; background: none; }
+.p-more { display: flex; justify-content: space-between; gap: .8rem; margin: .8rem 0 0; }
+input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent); height: 28px; }
+label.f output { color: var(--ink); letter-spacing: .04em; }
+.est { margin-top: 1.2rem; }
+.est-top { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.est-top > div { padding: .9rem 0; } .est-top > div + div { border-left: 1px solid var(--line); padding-left: 1rem; }
+.est-top b { display: block; font: 400 clamp(1.8rem, 4vw, 2.4rem)/1.1 var(--display); }
+.est-top b.per { font-size: 1.5rem; } .est-top small { font: .8rem var(--body); color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+.card { background: #0c0d10; border: 1px solid var(--line); display: flex; flex-direction: column; }
+.card img { width: 100%; aspect-ratio: 3/2; object-fit: cover; display: block; background: #16181c; }
+.card-body { padding: .9rem 1rem 1rem; display: flex; flex-direction: column; flex: 1; }
+.card h3 { font: 400 1.4rem var(--display); margin: .1rem 0 .1rem; }
+.card .note { margin: 0; }
+.card-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: .7rem 0 .8rem; font-size: .85rem; }
+.card-row b { font: 400 1.25rem var(--display); }
+.card-row .p-avail { margin: 0; font-size: .78rem; }
+.card-acts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: auto; }
+.cmp { display: flex; gap: .5rem; align-items: center; font-size: .8rem; color: var(--muted); margin-top: .7rem; cursor: pointer; }
+.cmp input { width: auto; accent-color: var(--accent); }
+.cmp-bar { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .8rem 1rem; margin-top: 1rem; background: #16181c; border: 1px solid var(--accent); }
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.cmp-col img { width: 100%; aspect-ratio: 3/2; object-fit: cover; display: block; margin: .6rem 0 .7rem; background: #16181c; }
+.cmp-col h3 { font: 400 1.5rem var(--display); margin: .1rem 0 .3rem; }
+.cmp-col .note { margin: 0; }
+.cmp-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .9rem; }
+.cmp-table th { text-align: left; font-weight: 400; color: var(--muted); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; width: 28%; }
+.cmp-table th, .cmp-table td { padding: .6rem .4rem .6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cmp-table td { width: 36%; }
+.cmp-table td.best { color: var(--accent); }
+.cmp-table tr.trip td { font: 400 1.3rem var(--display); }
+.cmp-table tr.trip th { text-transform: none; letter-spacing: 0; font-size: .85rem; }
+@media (max-width: 860px) {
+  .cmp-grid { gap: .6rem; } .cmp-col h3 { font-size: 1.15rem; } .cmp-col .note { display: none; }
+  .cmp-table th { width: 30%; } .cmp-table { font-size: .82rem; }
+  .p-more { flex-direction: column; gap: 0; }
+  .sh-foot:has(> button + button) { flex-wrap: wrap; } .sh-foot > button { flex: 1; }
+}

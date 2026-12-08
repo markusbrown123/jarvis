@@ -11,11 +11,14 @@
 </head>
 <body>
 <div id="stage" aria-hidden="true"></div>
+<img class="hero-photo" id="hero-photo" alt="" hidden fetchpriority="high">
 
 <header class="top">
   <a class="mark" href="/rental/" id="mark" aria-label="Home">—</a>
   <nav class="topnav" aria-label="Site">
     <button type="button" data-open="fleet-list">Fleet</button>
+    <button type="button" data-open="compare">Compare</button>
+    <button type="button" data-open="trip">Trip cost</button>
     <button type="button" data-open="info" data-section="services">Services</button>
     <button type="button" data-open="info" data-section="faq">FAQ</button>
     <a id="call-top" href="#">Call</a>
@@ -51,6 +54,7 @@
     <button type="button" id="btn-details">View details</button>
     <button type="button" id="btn-contact">Contact us</button>
   </div>
+  <p class="p-more"><button type="button" class="linkish" id="btn-trip">What a trip costs</button><button type="button" class="linkish" id="btn-compare">Compare with another car</button></p>
 </aside>
 
 <div class="viewbar" id="viewbar" hidden>
@@ -77,6 +81,8 @@
 <dialog class="sheet wide" id="dlg-info" aria-label="About"></dialog>
 <dialog class="sheet" id="dlg-fleet-list" aria-labelledby="f-title"></dialog>
 <dialog class="sheet" id="dlg-photos" aria-label="Photos"></dialog>
+<dialog class="sheet" id="dlg-trip" aria-labelledby="t-title"></dialog>
+<dialog class="sheet wide" id="dlg-compare" aria-labelledby="k-title"></dialog>
 
 <noscript><p class="noscript">This site needs JavaScript for the 3D fleet and booking. Call us to reserve.</p></noscript>
 <script type="module" src="/rental/app.mjs"></script>

@@ -112,8 +112,10 @@ export default async (req) => {
     extras: Array.isArray(body.extras) ? body.extras.slice(0, 10).map((x) => clean(x, 40)) : [],
   }
   if (action === 'quote' && isPost) {
+    // an estimate (the trip-cost and compare tools) may leave out the delivery address and adds expected miles
+    const est = body.estimate === true ? { estimate: true, miles: Math.max(0, Math.min(20000, Math.round(+body.miles || 0))) } : {}
     try {
-      return json(200, quote(company, request, now))
+      return json(200, quote(company, { ...request, ...est }, now))
     } catch (e) {
       return json(422, { error: e.message })
     }

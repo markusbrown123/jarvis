@@ -1,7 +1,7 @@
-/** The 3D lot (loaded by app.mjs unless the page is in photo mode). */
+/** The 3D garage (loaded by app.mjs unless the page is in photo mode). */
 import * as THREE from 'three'
 import { GLTFLoader } from '/rental/vendor/addons/loaders/GLTFLoader.js'
-import { RoomEnvironment } from '/rental/vendor/addons/environments/RoomEnvironment.js'
+import { Reflector } from '/rental/vendor/addons/objects/Reflector.js'
 import * as UI from '/rental/ui.mjs'
 
 const $ = UI.$
@@ -28,17 +28,6 @@ stage.appendChild(renderer.domElement)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(touch && innerWidth < innerHeight ? 50 : 38, innerWidth / innerHeight, 0.05, 900)
 const pmrem = new THREE.PMREMGenerator(renderer)
-const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-scene.environment = env
-
-const sun = new THREE.DirectionalLight(0xffffff, 3)
-sun.castShadow = true
-sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096)
-Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 220 })
-sun.shadow.bias = -0.0004
-sun.shadow.normalBias = 0.02
-sun.shadow.radius = 4
-scene.add(sun, sun.target)
 const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x3a3128, 0.6)
 scene.add(hemi)
 
@@ -70,33 +59,6 @@ function speckle(g, w, h, base, n, spread, size = 1.4) {
     g.fillRect(rand() * w, rand() * h, s, s)
   }
 }
-const asphaltMap = canvasTex(512, 512, (g, w, h) => {
-  speckle(g, w, h, '#3c3d3f', 60000, 0.16, 1.1)
-}, { repeat: [14, 14] })
-const asphaltRough = canvasTex(256, 256, (g, w, h) => speckle(g, w, h, '#d8d8d8', 14000, 0.4), { repeat: [28, 28], color: false })
-const grassMap = canvasTex(256, 256, (g, w, h) => {
-  speckle(g, w, h, '#4a5d33', 30000, 0.26, 2)
-}, { repeat: [3, 3] })
-const lawnMap = canvasTex(512, 512, (g, w, h) => {
-  speckle(g, w, h, '#43552f', 60000, 0.22, 2)
-}, { repeat: [24, 24] })
-// one palm frond: a rib with leaflets, drawn once and cut out with alphaTest
-const frondTex = canvasTex(128, 512, (g, w, h) => {
-  g.clearRect(0, 0, w, h)
-  g.strokeStyle = '#6b6a3a'
-  g.lineWidth = 4
-  g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 6); g.stroke()
-  for (let y = h - 30; y > 10; y -= 7) {
-    const t = 1 - y / h
-    const len = (w / 2 - 4) * Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.95 + 6
-    for (const sd of [-1, 1]) {
-      g.strokeStyle = `hsl(${88 + rand() * 18}, ${32 + rand() * 12}%, ${22 + rand() * 12}%)`
-      g.lineWidth = 3.2
-      g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + sd * len * 0.5, y - 10, w / 2 + sd * len, y - 22 - rand() * 8); g.stroke()
-    }
-  }
-})
-const concreteMap = canvasTex(128, 128, (g, w, h) => speckle(g, w, h, '#b7b2a8', 5000, 0.18), { repeat: [1, 1] })
 const blob = canvasTex(128, 128, (g, w, h) => {
   const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2)
   r.addColorStop(0, 'rgba(0,0,0,0.85)')
@@ -114,95 +76,194 @@ const glow = canvasTex(64, 64, (g, w, h) => {
   g.fillRect(0, 0, w, h)
 })
 
-/* ------------------------------------------------------------------ the lot */
+/* ------------------------------------------------------------------ the garage */
 
-// A display lot: every car on its own stone pad, far enough from the next one that the camera can
-// circle it at 7 m (a full 360°) without passing through a neighbour. Rows of four, front row first.
-const COLS = 4
-const ROWS = Math.ceil(FLEET.length / COLS)
-const PITCH_X = 9.6                                   // centre to centre across a row
-const PITCH_Z = 13.5                                  // row to row, an aisle between
-const PAD_W = 5.0
-const PAD_D = 7.4
-const LOT_X = (COLS * PITCH_X) / 2
-const LOT_Z = ((ROWS - 1) * PITCH_Z) / 2 + PAD_D / 2
-const rowZ = (r) => ((ROWS - 1) * PITCH_Z) / 2 - r * PITCH_Z
-const colX = (c) => -LOT_X + (c + 0.5) * PITCH_X
-const SIDE = LOT_X + 3.6                              // the planting islands at both ends
-const paint = new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2 })
+// An underground garage under the showroom: one aisle down the middle and the cars parked nose to
+// it, half a side each, a whole empty bay between neighbours so the camera can circle every car at
+// about 7 m (a full 360°). Pillars that come between the camera and the car fade out of the way.
+const PER_SIDE = Math.ceil(FLEET.length / 2)
+const PITCH = 11                                      // car to car along the aisle
+const CX = 7.3                                        // car centres, either side of the aisle
+const PX = 4.1                                        // the pillar line along the aisle
+const BX = 11.4                                       // the second pillar line, behind the cars
+const WALL_X = 16
+const CEIL = 3.7
+const Z0 = ((PER_SIDE - 1) * PITCH) / 2               // the first pair of bays, nearest the ramp
+const Z_FRONT = Z0 + PITCH / 2 + 3.5                  // the end wall with the ramp opening
+const Z_BACK = -Z0 - PITCH / 2 - 5
+const bayZ = (k) => Z0 - k * PITCH
+const RAMP_W = 7.4
+const RAMP_L = 18
+const LEN = Z_FRONT - Z_BACK
+const MIDZ = (Z_FRONT + Z_BACK) / 2
 const lot = new THREE.Group()
 scene.add(lot)
-const kerbMatEarly = new THREE.MeshStandardMaterial({ map: concreteMap, color: 0xb4b0a8, roughness: 0.85 })
-const boxwoodMat = new THREE.MeshStandardMaterial({ map: grassMap, color: 0x8aa874, roughness: 1 })
 
-const back = LOT_Z + 4.6
-// the grounds: a lawn all round, the lot's asphalt, and a drive out to the road on the right
-const lawn = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: lawnMap, roughness: 1 }))
-lawn.rotation.x = -Math.PI / 2
-lawn.position.y = -0.02
-lawn.receiveShadow = true
-lot.add(lawn)
-const asphalt = new THREE.MeshStandardMaterial({ map: asphaltMap, roughnessMap: asphaltRough, roughness: 0.92 })
-const LOT_W = 2 * SIDE + 3
-const LOT_D = 2 * back + 3
-asphaltMap.repeat.set(LOT_W / 6, LOT_D / 6)
-asphaltRough.repeat.set(LOT_W / 3, LOT_D / 3)
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(LOT_W, LOT_D), asphalt)
-ground.rotation.x = -Math.PI / 2
-ground.receiveShadow = true
-lot.add(ground)
-const drive = new THREE.Mesh(new THREE.PlaneGeometry(200, 7), asphalt.clone())
-drive.material.map = asphaltMap.clone()
-drive.material.map.repeat.set(200 / 6, 7 / 6)
-drive.rotation.x = -Math.PI / 2
-drive.position.set(LOT_W / 2 + 100, -0.005, 0)
-drive.receiveShadow = true
-lot.add(drive)
-
-// the showroom behind the far row: a long glass pavilion under a thin roof, lit inside at dusk
-const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1b2127, metalness: 0.1, roughness: 0.06, envMapIntensity: 1.4, transparent: true, opacity: 0.82 })
-const roofMat = new THREE.MeshStandardMaterial({ color: 0xd9d4ca, roughness: 0.7 })
-const inside = new THREE.MeshStandardMaterial({ color: 0x2a2622, emissive: 0xffd2a0, emissiveIntensity: 0, roughness: 0.9 })
-const SHOW_W = LOT_W - 2
-const SHOW_D = 9
-const SHOW_H = 4.6
-const showZ = -(back + 1.6 + SHOW_D / 2)
-{
-  const core = new THREE.Mesh(new THREE.BoxGeometry(SHOW_W - 1.2, SHOW_H - 0.2, SHOW_D - 1.6), inside)
-  core.position.set(0, SHOW_H / 2, showZ - 0.3)
-  core.receiveShadow = true
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(SHOW_W - 0.6, SHOW_H, SHOW_D - 0.8), glassMat)
-  glass.position.set(0, SHOW_H / 2, showZ)
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(SHOW_W + 2.4, 0.45, SHOW_D + 2.4), roofMat)
-  roof.position.set(0, SHOW_H + 0.22, showZ)
-  roof.castShadow = roof.receiveShadow = true
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(SHOW_W + 2.4, 0.12, SHOW_D + 2.4), roofMat)
-  plinth.position.set(0, 0.06, showZ)
-  plinth.receiveShadow = true
-  lot.add(core, glass, roof, plinth)
-  const mull = new THREE.BoxGeometry(0.08, SHOW_H, 0.08)
-  const mullMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.4, metalness: 0.7 })
-  for (let x = -SHOW_W / 2 + 0.3; x <= SHOW_W / 2 - 0.3; x += 2.4) {
-    const m = new THREE.Mesh(mull, mullMat)
-    m.position.set(x, SHOW_H / 2, showZ + SHOW_D / 2 - 0.4)
-    m.castShadow = true
-    lot.add(m)
+const concreteTex = canvasTex(512, 512, (g, w, h) => {
+  speckle(g, w, h, '#8d8f8c', 26000, 0.16, 1.4)
+  for (let i = 0; i < 40; i++) {                      // shuttering stains
+    g.fillStyle = `rgba(0,0,0,${0.02 + rand() * 0.04})`
+    g.fillRect(rand() * w, rand() * h, 30 + rand() * 120, 6 + rand() * 50)
   }
-  // the company's name along the front of the roof
-  const sign = canvasTex(2048, 64, (g, w, h) => {
-    g.fillStyle = '#d9d4ca'
+}, { repeat: [1, 1] })
+const floorTex = canvasTex(1024, 1024, (g, w, h) => {
+  speckle(g, w, h, '#56625e', 120000, 0.09, 1.5)
+  for (let i = 0; i < 60; i++) {                      // the soft mottling of a sealed floor
+    const x = rand() * w
+    const y = rand() * h
+    const r = g.createRadialGradient(x, y, 0, x, y, 40 + rand() * 120)
+    r.addColorStop(0, `rgba(${rand() > 0.5 ? '255,255,255' : '0,0,0'},0.05)`)
+    r.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = r
     g.fillRect(0, 0, w, h)
-    g.fillStyle = '#26231f'
-    g.font = '500 44px Didot, "Bodoni 72", serif'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillText((company.brand.mark ?? company.brand.name).toUpperCase().split('').join(' '), w / 2, h / 2 + 3)
+  }
+}, { repeat: [(2 * WALL_X) / 8, LEN / 8] })
+const floorRough = canvasTex(256, 256, (g, w, h) => speckle(g, w, h, '#6a6a6a', 9000, 0.5, 3), { repeat: [(2 * WALL_X) / 5, LEN / 5], color: false })
+
+// the floor: sealed concrete with a sheen; on a desktop a mirror underneath shows through it
+const glossy = !touch && !params.has('nomirror')
+const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughnessMap: floorRough, roughness: 0.42, envMapIntensity: 0.7, transparent: glossy, opacity: 0.8 })
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * WALL_X, LEN), floorMat)
+floor.rotation.x = -Math.PI / 2
+floor.position.z = MIDZ
+floor.receiveShadow = true
+lot.add(floor)
+let mirror = null
+if (glossy) {
+  const dpr = renderer.getPixelRatio()
+  mirror = new Reflector(new THREE.PlaneGeometry(2 * WALL_X, LEN), {
+    textureWidth: Math.round(innerWidth * dpr * 0.5), textureHeight: Math.round(innerHeight * dpr * 0.5), color: 0x9aa2a0, clipBias: 0.002,
   })
-  const fascia = new THREE.Mesh(new THREE.PlaneGeometry(SHOW_W + 2.4, 0.45), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.7 }))
-  fascia.position.set(0, SHOW_H + 0.22, showZ + SHOW_D / 2 + 1.21)
-  lot.add(fascia)
+  mirror.rotation.x = -Math.PI / 2
+  mirror.position.set(0, -0.003, MIDZ)
+  lot.add(mirror)
 }
 
+// ceiling, beams, walls
+const ceilMat = new THREE.MeshStandardMaterial({ map: concreteTex, color: 0x6f7273, roughness: 0.95, emissive: 0x2a2c2d, emissiveMap: concreteTex })
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * WALL_X, LEN), ceilMat)
+ceil.rotation.x = Math.PI / 2
+ceil.position.set(0, CEIL, MIDZ)
+lot.add(ceil)
+const beamGeo = new THREE.BoxGeometry(2 * WALL_X, 0.42, 0.5)
+for (let z = Z_FRONT - PITCH / 2 + 1.5; z > Z_BACK; z -= PITCH / 2) {
+  const b = new THREE.Mesh(beamGeo, ceilMat)
+  b.position.set(0, CEIL - 0.21, z)
+  lot.add(b)
+}
+const wallTex = canvasTex(1024, 256, (g, w, h) => {
+  speckle(g, w, h, '#9a9c98', 30000, 0.14, 1.3)
+  const y = (m) => h - (m / CEIL) * h                // metres up the wall to pixels
+  g.fillStyle = '#7c1a1e'
+  g.fillRect(0, y(1.45), w, y(1.05) - y(1.45))
+  g.fillStyle = '#e8e6e0'
+  g.fillRect(0, y(1.05), w, y(0.9) - y(1.05))
+  g.fillStyle = 'rgba(0,0,0,0.25)'
+  g.fillRect(0, y(0.12), w, h - y(0.12))
+}, { repeat: [1, 1] })
+function wall(w, x, z, ry) {
+  const t = wallTex.clone()
+  t.wrapS = THREE.RepeatWrapping
+  t.repeat.set(w / 12, 1)
+  t.needsUpdate = true
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, CEIL), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }))
+  m.position.set(x, CEIL / 2, z)
+  m.rotation.y = ry
+  m.receiveShadow = true
+  lot.add(m)
+}
+wall(LEN, -WALL_X, MIDZ, Math.PI / 2)
+wall(LEN, WALL_X, MIDZ, -Math.PI / 2)
+wall(2 * WALL_X, 0, Z_BACK, 0)
+// the ramp end: wall either side of the opening, the ramp itself rising to the street
+const sideW = WALL_X - RAMP_W / 2
+wall(sideW, -(RAMP_W / 2 + sideW / 2), Z_FRONT, Math.PI)
+wall(sideW, RAMP_W / 2 + sideW / 2, Z_FRONT, Math.PI)
+const RAMP_H = CEIL + 0.3
+{
+  const slope = Math.atan2(RAMP_H, RAMP_L)
+  const len = Math.hypot(RAMP_H, RAMP_L)
+  const ramp = new THREE.Mesh(new THREE.PlaneGeometry(RAMP_W, len), new THREE.MeshStandardMaterial({ map: floorTex.clone(), roughness: 0.6 }))
+  ramp.material.map.repeat.set(RAMP_W / 8, len / 8)
+  ramp.rotation.x = -Math.PI / 2 - slope            // rising away from the garage, towards the street
+  ramp.position.set(0, RAMP_H / 2, Z_FRONT + RAMP_L / 2)
+  ramp.receiveShadow = true
+  lot.add(ramp)
+  for (const s of [-1, 1]) {                            // the ramp's side walls and a lid of ceiling over its lower half
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, RAMP_H + 1.4, RAMP_L), new THREE.MeshStandardMaterial({ map: concreteTex, color: 0x9c9e9a, roughness: 0.9 }))
+    w.position.set(s * (RAMP_W / 2 + 0.15), (RAMP_H + 1.4) / 2 - 0.4, Z_FRONT + RAMP_L / 2)
+    lot.add(w)
+  }
+  // the tunnel's roof, parallel to the ramp, with a line of warm lights down the middle
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(RAMP_W + 0.6, len), ceilMat)
+  roof.rotation.x = Math.PI / 2 - slope
+  roof.position.set(0, RAMP_H / 2 + CEIL - 0.05, Z_FRONT + RAMP_L / 2)
+  lot.add(roof)
+  const warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.3, 1.5) })
+  for (let f = 0.12; f < 1; f += 0.16) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.9), warm)
+    m.position.set(0, RAMP_H * f + CEIL - 0.1, Z_FRONT + RAMP_L * f)
+    m.rotation.x = -slope
+    lot.add(m)
+  }
+  const glowIn = new THREE.PointLight(0xffc98a, 14, 12, 1.5)
+  glowIn.position.set(0, RAMP_H * 0.5 + 2.6, Z_FRONT + RAMP_L * 0.5)
+  lot.add(glowIn)
+}
+const rampY = (z) => (RAMP_H * (z - Z_FRONT)) / RAMP_L
+
+// the company's name lit on the back wall, at the end of the aisle
+{
+  const t = canvasTex(2048, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h)
+    g.fillStyle = '#eef4f2'
+    g.font = '500 150px Didot, "Bodoni 72", serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText((company.brand.mark ?? company.brand.name).toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, h / 2 + 8, w - 60)
+  })
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 0.94), new THREE.MeshBasicMaterial({ map: t, transparent: true, color: new THREE.Color(2.2, 2.4, 2.35), toneMapped: true }))
+  sign.position.set(0, 2.35, Z_BACK + 0.03)
+  lot.add(sign)
+}
+
+// pillars: bare concrete to the knee, a white band, red to the ceiling (they fade when in the way)
+const PILLAR = 0.72
+const pillarMats = {
+  base: new THREE.MeshStandardMaterial({ map: concreteTex, color: 0xb4b6b2, roughness: 0.9 }),
+  band: new THREE.MeshStandardMaterial({ color: 0xe9e7e2, roughness: 0.6 }),
+  red: new THREE.MeshStandardMaterial({ color: 0x8a1a1f, roughness: 0.55 }),
+}
+const ghostMats = Object.fromEntries(Object.entries(pillarMats).map(([k, m]) => {
+  const g = m.clone()
+  g.transparent = true
+  g.opacity = 0.12
+  g.depthWrite = false
+  return [k, g]
+}))
+const pillars = []
+function pillar(x, z) {
+  const parts = [['base', 0, 1.05], ['band', 1.05, 1.3], ['red', 1.3, CEIL]]
+  const meshes = parts.map(([k, y0, y1]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(PILLAR, y1 - y0, PILLAR), pillarMats[k])
+    m.position.set(x, (y0 + y1) / 2, z)
+    m.castShadow = m.receiveShadow = true
+    m.userData.part = k
+    lot.add(m)
+    return m
+  })
+  pillars.push({ x, z, meshes, ghost: false })
+}
+for (let j = 0; j <= PER_SIDE; j++) {
+  const z = Z0 + PITCH / 2 - j * PITCH
+  for (const s of [-1, 1]) {
+    pillar(s * PX, z)
+    pillar(s * BX, z)
+  }
+}
+
+// paint on the floor: a bay outline round each car, a dashed line and arrows down the aisle
+const paint = new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })
 function strip(w, d, x, z, mat = paint, y = 0.004) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat)
   m.rotation.x = -Math.PI / 2
@@ -211,158 +272,82 @@ function strip(w, d, x, z, mat = paint, y = 0.004) {
   lot.add(m)
   return m
 }
-// the pads: polished stone, a little raised, with a warm LED line round the edge that comes up at dusk
-const padTex = canvasTex(256, 256, (g, w, h) => speckle(g, w, h, '#a8a39a', 9000, 0.08, 1.2))
-const padMat = new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.3, envMapIntensity: 0.9 })
-const ledMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffeedd, emissiveIntensity: 0.2 })
-const padGeo = new THREE.BoxGeometry(PAD_W, 0.08, PAD_D)
-const ledX = new THREE.BoxGeometry(PAD_W - 0.3, 0.012, 0.05)
-const ledZ = new THREE.BoxGeometry(0.05, 0.012, PAD_D - 0.3)
-const planterGeo = new THREE.BoxGeometry(1.3, 0.2, 3.4)
-const boxwoodGeo = (() => {
-  const g = new THREE.BoxGeometry(1.0, 0.5, 3.1, 6, 3, 12)
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.96 + (rand() - 0.5) * 0.03, p.getY(i) + (rand() - 0.5) * 0.03, p.getZ(i))
-  g.computeVertexNormals()
-  return g
-})()
-function pad(x, z) {
-  const m = new THREE.Mesh(padGeo, padMat)
-  m.position.set(x, 0.04, z)
-  m.receiveShadow = true
-  lot.add(m)
+const BAY_W = 4.4
+const BAY_D = 6.6
+for (let k = 0; k < PER_SIDE; k++) {
   for (const s of [-1, 1]) {
-    const a = new THREE.Mesh(ledX, ledMat)
-    a.position.set(x, 0.085, z + s * (PAD_D / 2 - 0.15))
-    const b = new THREE.Mesh(ledZ, ledMat)
-    b.position.set(x + s * (PAD_W / 2 - 0.15), 0.085, z)
-    lot.add(a, b)
+    const x = s * CX
+    const z = bayZ(k)
+    strip(BAY_D, 0.14, x, z - BAY_W / 2)
+    strip(BAY_D, 0.14, x, z + BAY_W / 2)
+    strip(0.14, BAY_W + 0.14, x + s * (BAY_D / 2), z)
+    const stop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 1.8), pillarMats.band)
+    stop.position.set(x + s * (BAY_D / 2 - 0.5), 0.06, z)
+    stop.castShadow = true
+    lot.add(stop)
   }
 }
-for (let r = 0; r < ROWS; r++) {
-  for (let c = 0; c < COLS; c++) pad(colX(c), rowZ(r))
-  // low clipped boxwood between the pads, towards the back, so the side of each car stays in view
-  for (let c = 1; c < COLS; c++) {
-    const x = -LOT_X + c * PITCH_X
-    const z = rowZ(r) - PAD_D / 2 + 1.9
-    const k = new THREE.Mesh(planterGeo, kerbMatEarly)
-    k.position.set(x, 0.1, z)
-    k.castShadow = k.receiveShadow = true
-    const b = new THREE.Mesh(boxwoodGeo, boxwoodMat)
-    b.position.set(x, 0.42, z)
-    b.castShadow = b.receiveShadow = true
-    lot.add(k, b)
-  }
-}
-// dashed lines down the middle of each aisle
-for (let r = 0; r < ROWS - 1; r++) {
-  const z = rowZ(r) - PITCH_Z / 2
-  for (let x = -LOT_X; x < LOT_X; x += 3) if (Math.abs(x + 0.7) > 6) strip(1.4, 0.12, x + 0.7, z)
-}
-const markTex = canvasTex(1024, 256, (g, w, h) => {
+for (let z = Z_FRONT - 2; z > Z_BACK + 2; z -= 3) strip(0.12, 1.4, 0, z)
+const arrowTex = canvasTex(128, 256, (g, w, h) => {
   g.clearRect(0, 0, w, h)
-  g.fillStyle = 'rgba(233,230,222,0.9)'
-  g.font = '500 150px Didot, "Bodoni 72", serif'
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  const t = (company.brand.mark ?? company.brand.name).toUpperCase().split('').join(String.fromCharCode(8202))
-  g.fillText(t, w / 2, h / 2 + 8, w - 40)
+  g.fillStyle = 'rgba(232,230,223,0.9)'
+  g.beginPath()
+  g.moveTo(w / 2, 6); g.lineTo(w - 8, 96); g.lineTo(w * 0.64, 96); g.lineTo(w * 0.64, h - 6); g.lineTo(w * 0.36, h - 6); g.lineTo(w * 0.36, 96); g.lineTo(8, 96)
+  g.closePath()
+  g.fill()
 })
-const markMat = new THREE.MeshStandardMaterial({ map: markTex, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 })
-for (let r = 0; r < ROWS - 1; r++) strip(9, 2.25, 0, rowZ(r) - PITCH_Z / 2, markMat, 0.005)
+const arrowMat = new THREE.MeshStandardMaterial({ map: arrowTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 })
+for (let k = 0; k < PER_SIDE; k++) strip(0.9, 1.8, -1.6, bayZ(k) + PITCH / 2, arrowMat, 0.005).rotation.z = 0
 
-// kerbed planting islands round the lot, palms and clipped hedges
-const kerbMat = kerbMatEarly
-const grassMat = new THREE.MeshStandardMaterial({ map: grassMap, roughness: 1 })
-const hedgeMat = new THREE.MeshStandardMaterial({ map: grassMap, color: 0x7f9a6a, roughness: 1 })
-function island(w, d, x, z) {
-  const k = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), kerbMat)
-  k.position.set(x, 0.08, z)
-  k.castShadow = k.receiveShadow = true
-  const g = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.17, d - 0.3), grassMat)
-  g.position.set(x, 0.09, z)
-  g.receiveShadow = true
-  lot.add(k, g)
-}
-const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7d7262, roughness: 1 })
-const frondMat = new THREE.MeshStandardMaterial({ map: frondTex, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide })
-const frondGeo = (() => {
-  // one frond: a long narrow leaf that arcs down from the crown
-  const g = new THREE.PlaneGeometry(1.5, 3.4, 1, 10)
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i) + 1.7                     // 0 … 3.4 along the leaf
-    p.setX(i, p.getX(i) * (0.35 + 0.65 * Math.sin(Math.min(1, (y / 3.4) * 1.15) * Math.PI)))
-    p.setZ(i, -0.09 * y * y)                     // droop
-    p.setY(i, y)
-  }
-  g.rotateX(-Math.PI / 2 + 0.35)
-  g.computeVertexNormals()
-  return g
-})()
-function palm(x, z, h = 7 + rand() * 2.5) {
-  const p = new THREE.Group()
-  const lean = (rand() - 0.5) * 0.12
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, h, 10, 6), trunkMat)
-  trunk.position.y = h / 2
-  trunk.castShadow = true
-  p.add(trunk)
-  const crown = new THREE.Group()
-  crown.position.y = h
-  for (let i = 0; i < 14; i++) {
-    const f = new THREE.Mesh(frondGeo, frondMat)
-    f.rotation.order = 'YXZ'
-    f.rotation.y = (i / 14) * Math.PI * 2 + rand() * 0.3
-    f.rotation.x = (rand() - 0.5) * 0.5 + (i % 2 ? -0.35 : 0.15)
-    f.castShadow = true
-    crown.add(f)
-  }
-  p.add(crown)
-  p.position.set(x, 0.17, z)
-  p.rotation.z = lean
-  p.rotation.y = rand() * 6
-  lot.add(p)
-}
-function hedge(w, x, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.9, 6, 2, 2), hedgeMat)
-  const pos = m.geometry.attributes.position
-  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + (rand() - 0.5) * 0.06)
-  m.geometry.computeVertexNormals()
-  m.position.set(x, 0.62, z)
-  m.castShadow = m.receiveShadow = true
-  lot.add(m)
-}
-for (const s of [-1, 1]) {
-  island(2 * SIDE + 2.6, 2.6, 0, s * back)
-  hedge(2 * SIDE, 0, s * (back + 0.5))
-  // palms along the showroom side; the near side keeps a hedge only, so nothing stands in front of the cars
-  if (s < 0) for (let x = -SIDE + 2; x <= SIDE - 2; x += 7.5) palm(x + (rand() - 0.5), s * (back - 0.4))
-  island(2.6, 2 * back + 2.6, s * SIDE, 0)
-  // side palms stand level with the aisles, not the cars, so an orbit round an end car stays clear
-  for (let r = 0; r <= ROWS; r++) palm(s * SIDE, rowZ(0) + PITCH_Z / 2 - r * PITCH_Z)
-}
-// beyond the near hedge: a loose line of palms on the lawn, for depth when looking across the lot
-for (let x = -55; x <= 55; x += 7 + rand() * 4) palm(x, back + 9 + rand() * 6, 8 + rand() * 3)
-for (let z = -40; z <= 40; z += 8 + rand() * 4) if (Math.abs(z) > 6) palm(-SIDE - 10 - rand() * 6, z, 8 + rand() * 3)
-// lamp posts: dark steel by day, lit at dusk
-const lampMat = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.5, metalness: 0.6 })
-const lampHead = new THREE.MeshStandardMaterial({ color: 0x222, emissive: 0xffd9a0, emissiveIntensity: 0 })
-const lamps = []
-// in the gaps between four pads, level with the aisles: clear of every orbit
-const lampAt = []
-for (let r = 0; r < ROWS - 1; r++) for (const x of [-PITCH_X, PITCH_X]) lampAt.push([x, rowZ(r) - PITCH_Z / 2])
-for (const [x, z] of lampAt) {
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 7.5, 8), lampMat)
-  pole.position.set(x, 3.75, z)
-  pole.castShadow = true
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.35), lampHead)
-  head.position.set(x, 7.5, z)
-  lot.add(pole, head)
-  const l = new THREE.SpotLight(0xffd6a0, 0, 34, 1.15, 0.7, 1.5)
-  l.position.set(x, 7.4, z)
+// strip lights: long fluorescent tubes in rows, over the aisle and over the bays
+const tubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.3, 3.4) })
+const tubeGeo = new THREE.BoxGeometry(0.13, 0.05, 1.5)
+const tubeAt = []
+for (const x of [-1.9, 1.9, -CX, CX, -(BX + 2.3), BX + 2.3]) for (let z = Z_FRONT - 1.6; z > Z_BACK + 1; z -= 3.3) tubeAt.push([x, z])
+const tubes = new THREE.InstancedMesh(tubeGeo, tubeMat, tubeAt.length)
+tubeAt.forEach(([x, z], i) => tubes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, CEIL - 0.03, z)))
+lot.add(tubes)
+// the light those tubes throw: a lamp over each bay (with shadows on a desktop) and a wash down the aisle
+const bayLamps = []
+const aisleLamps = []
+const bayLight = (x, z, shadow) => {
+  const l = new THREE.SpotLight(0xf2f6ff, 0, 16, 1.05, 0.85, 1.4)
+  l.position.set(x, CEIL - 0.1, z)
   l.target.position.set(x, 0, z)
+  if (shadow) {
+    l.castShadow = true
+    l.shadow.mapSize.set(touch ? 512 : 1024, touch ? 512 : 1024)
+    l.shadow.bias = -0.0006
+    l.shadow.normalBias = 0.03
+    l.shadow.radius = 5
+  }
   lot.add(l, l.target)
-  lamps.push(l)
+  return l
+}
+for (let k = 0; k < PER_SIDE; k++) for (const s of [-1, 1]) bayLamps.push(bayLight(s * (CX - 0.6), bayZ(k), true))
+for (let z = Z_FRONT - 3; z > Z_BACK + 2; z -= PITCH / 2) aisleLamps.push(bayLight(0, z, false))
+// the reflections in the paint: the same tubes, in a plain concrete box, for the environment map
+{
+  const s = new THREE.Scene()
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(2 * WALL_X, CEIL * 2, LEN), new THREE.MeshBasicMaterial({ color: 0x2e3233, side: THREE.BackSide })))
+  const floorBand = new THREE.Mesh(new THREE.PlaneGeometry(2 * WALL_X, LEN), new THREE.MeshBasicMaterial({ color: 0x1d2322 }))
+  floorBand.rotation.x = -Math.PI / 2
+  floorBand.position.y = -CEIL + 0.01
+  s.add(floorBand)
+  const red = new THREE.MeshBasicMaterial({ color: 0x5a1114 })
+  for (const x of [-PX, PX, -BX, BX]) for (let z = -LEN / 2 + 4; z < LEN / 2; z += PITCH) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(PILLAR, CEIL, PILLAR), red)
+    p.position.set(x, 0, z)
+    s.add(p)
+  }
+  const t = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 9.4) }))
+  for (const [x, z] of tubeAt) {
+    const m = t.clone()
+    m.scale.set(1.6, 1, 1)
+    m.position.set(x, CEIL - 0.03, z - MIDZ)
+    s.add(m)
+  }
+  scene.environment = pmrem.fromScene(s, 0.03).texture
 }
 
 /* ------------------------------------------------------------------ the cars */
@@ -409,12 +394,12 @@ const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.
 
 const cars = FLEET.map((v, i) => {
   const bay = (v.bay ?? i + 1) - 1
-  const row = Math.floor(bay / COLS)
-  const col = row % 2 ? COLS - 1 - (bay % COLS) : bay % COLS       // alternate rows run back the other way, so a tour snakes
-  const x = colX(col)
-  const z = rowZ(row)
+  const side = bay % 2 ? -1 : 1                      // first bay on the right as you come down the ramp, then across
+  const x = side * CX
+  const z = bayZ(Math.floor(bay / 2))
   const g = new THREE.Group()
-  g.position.set(x, 0.08, z)                  // on its pad, nose towards the arriving camera
+  g.position.set(x, 0, z)
+  g.rotation.y = -side * Math.PI / 2                 // nose out to the aisle
   scene.add(g)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.4), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.75 }))
   shadow.rotation.x = -Math.PI / 2
@@ -431,10 +416,14 @@ const cars = FLEET.map((v, i) => {
     cover.add(wh)
   }
   g.add(cover)
-  const num = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ map: bayNumber(bay + 1, !v.model3d), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }))
+  // the bay number painted at the mouth of the bay, read from the aisle
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ map: bayNumber(bay + 1, !v.model3d), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3 }))
   num.rotation.x = -Math.PI / 2
-  num.position.set(x, 0.086, z + PAD_D / 2 - 0.62)
-  lot.add(num)
+  const numAt = new THREE.Group()
+  numAt.position.set(side * (CX - BAY_D / 2 + 0.75), 0.005, z)
+  numAt.rotation.y = -side * Math.PI / 2
+  numAt.add(num)
+  lot.add(numAt)
   const hit = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.6, 4.9), new THREE.MeshBasicMaterial({ visible: false }))
   hit.position.y = 0.8
   hit.userData.index = i
@@ -536,7 +525,17 @@ function place(c, model) {
     o.castShadow = true
     o.receiveShadow = false
   })
-  const box = new THREE.Box3().setFromObject(model)
+  // a model faces +z (a fleet entry can turn it with modelYaw), sits centred on its bay, and is
+  // scaled to the car's real length when the fleet entry gives one
+  if (c.v.modelYaw) model.rotation.y = c.v.modelYaw
+  let box = new THREE.Box3().setFromObject(model)
+  if (c.v.length) {
+    model.scale.multiplyScalar(c.v.length / Math.max(0.01, box.max.z - box.min.z))
+    box = new THREE.Box3().setFromObject(model)
+  }
+  const mid = box.getCenter(new THREE.Vector3())
+  model.position.x -= mid.x
+  model.position.z -= mid.z
   model.position.y -= box.min.y
   box.getSize(c.size)
   c.model = model
@@ -602,17 +601,22 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 const portrait = () => innerWidth < innerHeight
 
 function aerial(t, pos, look) {
-  // from high above, turning slightly, down to a low look across the whole lot
+  // down the ramp from the street: from the top of the ramp, looking in, to a look down the aisle
   const e = ease(Math.min(1, Math.max(0, t)))
-  const a = (portrait() ? -0.22 : -0.5) * (1 - e)
-  const r = THREE.MathUtils.lerp(portrait() ? 50 : 62, portrait() ? 52 : 40, e)
-  const h = THREE.MathUtils.lerp(portrait() ? 140 : 108, portrait() ? 30 : 19, e)
-  pos.set(Math.sin(a) * r, h, Math.cos(a) * r)
-  // at the top the lot sits right of the title (on a phone, below it); it centres as the camera comes down
-  const off = (1 - e) * (portrait() ? 1 : 1)
-  look.set(portrait() ? -8 * off : -36 * off, THREE.MathUtils.lerp(0, 0.6, e), THREE.MathUtils.lerp(-3, 0, e) + (portrait() ? 36 * off : 0))
+  const top = [0, rampY(Z_FRONT + RAMP_L * 0.72) + 1.8, Z_FRONT + RAMP_L * 0.72]
+  const inside = [portrait() ? 0 : 0.8, 2.35, Z_FRONT - 2.2]
+  pos.set(...top.map((v, i) => THREE.MathUtils.lerp(v, inside[i], e)))
+  look.set(0, THREE.MathUtils.lerp(0.2, 0.9, e), THREE.MathUtils.lerp(Z0 - 2, bayZ(PER_SIDE - 1), e))
+  // a phone's narrow view would see only the aisle: turn towards the first car on the way down
+  if (portrait()) look.lerp(tmpB.set(CX, 0.8, bayZ(0) - 1), e * 0.75)
 }
-function carPose(c, pos, look, az = 0.6, polar = 1.22, dist = portrait() ? 9.8 : 7.4) {
+/** Keep the camera inside the garage once it is down the ramp: under the ceiling, off the walls. */
+function inside(pos) {
+  pos.x = Math.max(-WALL_X + 0.6, Math.min(WALL_X - 0.6, pos.x))
+  pos.z = Math.max(Z_BACK + 0.6, Math.min(Z_FRONT - 0.5, pos.z))
+  pos.y = Math.max(0.35, Math.min(CEIL - 0.45, pos.y))
+}
+function carPose(c, pos, look, az = 0.6, polar = 1.3, dist = portrait() ? 9.8 : 7.4) {
   const a = c.yaw + az
   look.copy(c.g.position)
   look.y = c.size.y * 0.42
@@ -635,7 +639,7 @@ function tourPose(k, pos, look) {
     carPose(cars[hi], p2, l2)
     pos.lerp(p2, f)
     look.lerp(l2, f)
-    pos.y += Math.sin(f * Math.PI) * 1.2               // rise a little between cars
+    pos.y += Math.sin(f * Math.PI) * 0.6               // rise a little between cars
   }
 }
 function desired(pos, look) {
@@ -655,7 +659,7 @@ function desired(pos, look) {
       return
     }
     carPose(c, pos, look, view.az, view.polar, view.dist)
-    return
+    return inside(pos)
   }
   const s = view.s
   if (s <= 1) return aerial(s, pos, look)
@@ -665,9 +669,10 @@ function desired(pos, look) {
     const f = ease(s - 1)
     pos.lerp(blendPos, f)
     look.lerp(blendLook, f)
-    return
+    return inside(pos)
   }
   tourPose(s - 2, pos, look)
+  inside(pos)
 }
 function focusCar() {
   if (view.mode === 'car') return cars[view.index]
@@ -676,7 +681,7 @@ function focusCar() {
 
 /* ------------------------------------------------------------------ input */
 
-const VIEWS = { front: [0, 1.13, 6.8], side: [Math.PI / 2, 1.3, 7.0], rear: [Math.PI, 1.28, 6.8], three: [0.62, 1.1, 7.4] }
+const VIEWS = { front: [0, 1.3, 6.8], side: [Math.PI / 2, 1.38, 8.6], rear: [Math.PI, 1.34, 6.8], three: [0.62, 1.28, 7.4] }
 function setView(name) {
   view.interior = name === 'interior'
   if (view.interior) {
@@ -885,14 +890,13 @@ $('#zoom-out').onclick = () => (view.distT = Math.min(16, view.distT * 1.25))
 
 /* ------------------------------------------------------------------ day and dusk */
 
-const DAY = { sun: [0xffe2b8, 3.1], dir: [-28, 30, 22], hemi: [0xdce6ff, 0x3a3128, 0.55], env: 0.55, bg: 0x9fa4a6, fog: [0x9fa4a6, 150, 480], exp: 1.0, lamps: 0, cars: false }
-const DUSK = { sun: [0xff9a5c, 0.55], dir: [-40, 8, 18], hemi: [0x34405e, 0x120e0c, 0.35], env: 0.16, bg: 0x141824, fog: [0x141824, 110, 340], exp: 1.15, lamps: 60, cars: true }
+// Lights on: every tube lit, a lamp over each bay. After hours: the aisle dark, the cars in pools of
+// light with their own lights on, the name on the back wall glowing.
+const ON = { hemi: [0xdfe8ef, 0x2a2e2e, 0.55], env: 0.9, bg: 0x0b0d0e, fog: [0x0b0d0e, 40, 110], exp: 1.0, bay: 70, aisle: 32, tubes: 3.3, cars: false }
+const AFTER = { hemi: [0x40506a, 0x101214, 0.14], env: 0.32, bg: 0x050607, fog: [0x050607, 26, 80], exp: 1.12, bay: 48, aisle: 4, tubes: 1.1, cars: true }
 let night = params.get('night') === '1'
 function lighting() {
-  const L = night ? DUSK : DAY
-  sun.color.set(L.sun[0])
-  sun.intensity = L.sun[1]
-  sun.position.set(...L.dir)
+  const L = night ? AFTER : ON
   hemi.color.set(L.hemi[0])
   hemi.groundColor.set(L.hemi[1])
   hemi.intensity = L.hemi[2]
@@ -900,13 +904,13 @@ function lighting() {
   scene.background = new THREE.Color(L.bg)
   scene.fog = new THREE.Fog(...L.fog)
   renderer.toneMappingExposure = L.exp
-  for (const l of lamps) l.intensity = L.lamps
-  lampHead.emissiveIntensity = night ? 3 : 0
-  ledMat.emissiveIntensity = night ? 2.4 : 0.15
-  inside.emissiveIntensity = night ? 0.9 : 0.05
+  for (const l of bayLamps) l.intensity = L.bay
+  for (const l of aisleLamps) l.intensity = L.aisle
+  tubeMat.color.setScalar(L.tubes)
+  ceilMat.emissiveIntensity = night ? 0.25 : 1
   for (const c of cars) c.lights.visible = L.cars && c.state !== 'pending'
   const b = $('#btn-light')
-  b.textContent = night ? 'Day' : 'Night'
+  b.textContent = night ? 'Lights on' : 'After hours'
   b.setAttribute('aria-pressed', String(night))
 }
 $('#btn-light').onclick = () => {
@@ -919,6 +923,7 @@ lighting()
 
 const timer = new THREE.Timer()
 const hero = $('#hero')
+const heroPhoto = $('#hero-photo:not([hidden])')
 const viewbar = $('#viewbar')
 let shown = null
 let first = true
@@ -961,15 +966,21 @@ function frame() {
     camera.fov += (fov - camera.fov) * k
     camera.updateProjectionMatrix()
   }
-  // the sun and its shadow follow what you look at, so shadows stay sharp close up
-  const L = night ? DUSK : DAY
-  const span = view.mode === 'car' || view.s > 1.6 ? 16 : 48     // a tight shadow close to a car, the whole lot from the air
-  if (sun.shadow.camera.right !== span) {
-    Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span })
-    sun.shadow.camera.updateProjectionMatrix()
+  // pillars between the camera and what it looks at fade out of the way
+  for (const p of pillars) {
+    const dx = camLook.x - camPos.x
+    const dz = camLook.z - camPos.z
+    const t = Math.max(0, Math.min(1, ((p.x - camPos.x) * dx + (p.z - camPos.z) * dz) / (dx * dx + dz * dz || 1)))
+    const d = Math.hypot(camPos.x + dx * t - p.x, camPos.z + dz * t - p.z)
+    const ghost = d < PILLAR * 0.5 + 0.55 && camPos.distanceTo(camLook) < 20
+    if (ghost !== p.ghost) {
+      p.ghost = ghost
+      for (const m of p.meshes) {
+        m.material = (ghost ? ghostMats : pillarMats)[m.userData.part]
+        m.castShadow = !ghost
+      }
+    }
   }
-  sun.target.position.set(camLook.x, 0, camLook.z)
-  sun.position.set(camLook.x + L.dir[0], L.dir[1], camLook.z + L.dir[2])
 
   for (const c of cars) {
     if (c.reveal == null) continue
@@ -986,6 +997,7 @@ function frame() {
   }
 
   hero.classList.toggle('gone', view.mode === 'car' || view.s > 0.12)
+  if (heroPhoto) heroPhoto.style.opacity = view.mode === 'car' ? 0 : Math.max(0, 1 - view.s / 0.45).toFixed(3)
   const f = focusCar()
   if (f !== shown) {
     shown = f
