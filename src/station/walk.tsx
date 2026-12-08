@@ -103,6 +103,8 @@ export function WalkControls() {
   const seatAt = useMemo(couchSeat, [])
   /** Where you stood and looked before stepping up to the arcade: put back when you leave it. */
   const arcadeFrom = useRef<{ x: number; z: number; yaw: number; pitch: number } | null>(null)
+  /** Stepping back from the arcade: a short glide from the deck towards where you stood (at most 1.2 m), not a jump. */
+  const arcadeBack = useRef<{ x0: number; z0: number; yaw0: number; pitch0: number; x1: number; z1: number; yaw1: number; pitch1: number; t: number } | null>(null)
 
   // Development: stand anywhere, facing any way (render tests and screenshots).
   useEffect(() => {
@@ -263,14 +265,30 @@ export function WalkControls() {
     const playing = useArcade.getState().active
     if (playing && !arcadeFrom.current) {
       arcadeFrom.current = { x: pos.x, z: pos.z, ...look.current }
+      arcadeBack.current = null
       k.clear()
       // The mouse is let go so the overlay's buttons can be clicked (and Escape reaches the page).
       if (document.pointerLockElement === gl.domElement) document.exitPointerLock()
     } else if (!playing && arcadeFrom.current) {
       const f = arcadeFrom.current
-      pos.set(f.x, 0, f.z)
-      look.current = { yaw: f.yaw, pitch: f.pitch }
+      const dx = f.x - pos.x
+      const dz = f.z - pos.z
+      const s = Math.min(1, 1.2 / Math.max(1e-6, Math.hypot(dx, dz)))
+      arcadeBack.current = { x0: pos.x, z0: pos.z, yaw0: look.current.yaw, pitch0: look.current.pitch, x1: pos.x + dx * s, z1: pos.z + dz * s, yaw1: f.yaw, pitch1: f.pitch, t: 0 }
       arcadeFrom.current = null
+      k.clear()
+    }
+    if (arcadeBack.current) {
+      const b = arcadeBack.current
+      b.t = Math.min(1, b.t + d / 0.7)
+      const e = b.t * b.t * (3 - 2 * b.t)
+      const turn = Math.atan2(Math.sin(b.yaw1 - b.yaw0), Math.cos(b.yaw1 - b.yaw0))
+      pos.set(b.x0 + (b.x1 - b.x0) * e, 0, b.z0 + (b.z1 - b.z0) * e)
+      look.current = { yaw: b.yaw0 + turn * e, pitch: b.pitch0 + (b.pitch1 - b.pitch0) * e }
+      camera.position.set(pos.x, ground.current + EYE, pos.z)
+      camera.rotation.set(look.current.pitch, look.current.yaw, 0, 'YXZ')
+      if (b.t >= 1) arcadeBack.current = null
+      return
     }
     if (playing) {
       const e = Math.min(1, d * 6)

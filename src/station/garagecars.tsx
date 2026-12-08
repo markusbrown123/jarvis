@@ -420,8 +420,8 @@ function buildRoadCar(kind: keyof typeof SPECS, detail: Detail): CarParts {
  */
 function buildTumbler(detail: Detail): CarParts {
   const seg = SEG[detail]
-  /** The turntable's deck stands 2 cm proud of the floor (garagehall.ts): the whole car is raised onto it, tyres on the deck. */
-  const TT = 0.02
+  /** The turntable's deck (Turntable below) is DECK.h thick: the whole car is raised onto it, tyres on the deck. */
+  const TT = DECK.h
   const tyre: THREE.BufferGeometry[] = []
   const chrome: THREE.BufferGeometry[] = []
   const brake: THREE.BufferGeometry[] = []
@@ -1003,6 +1003,46 @@ const LAST = new Map<string, string>()
  * a slow or failed upgrade, or the graphics stepping down, never empties a bay. The built-in shape shows only
  * if the light copy fails to load.
  */
+/** The Tumbler's turntable deck, inside the fixed steel rim (garagehall.ts): 7 m across, 4 cm thick. */
+export const DECK = { r: 3.5, h: 0.04, lap: 90 }
+
+/**
+ * The Tumbler's turntable: a carbon deck inside its fixed rim, with steel spokes and an LED ring on it so the turn
+ * is seen, turning a lap every 90 s with the car parented to it. It stops while the garage sleeps behind the
+ * vault door. The car's collider is the circle it sweeps (garageroom.tsx).
+ */
+function Turntable({ zone, glows, children }: { zone: Zone; glows: Glows; children: ReactNode }) {
+  const spin = useRef<THREE.Group>(null)
+  const geo = useMemo(() => {
+    const deck = new THREE.CylinderGeometry(DECK.r, DECK.r, DECK.h, 96, 1).translate(0, DECK.h / 2, 0)
+    const spokes: THREE.BufferGeometry[] = []
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2
+      spokes.push(new THREE.BoxGeometry(0.035, 0.004, DECK.r - 0.45).translate(0, DECK.h + 0.002, (DECK.r + 0.45) / 2 - 0.1).rotateY(a))
+    }
+    spokes.push(new THREE.CylinderGeometry(0.42, 0.42, 0.006, 48).translate(0, DECK.h + 0.003, 0))
+    spokes.push(new THREE.RingGeometry(DECK.r - 0.12, DECK.r - 0.04, 96).rotateX(-Math.PI / 2).translate(0, DECK.h + 0.002, 0))
+    const ring = new THREE.RingGeometry(DECK.r - 0.36, DECK.r - 0.3, 96).rotateX(-Math.PI / 2).translate(0, DECK.h + 0.003, 0)
+    // One short marker on the ring, so even a glance shows the deck moving.
+    const mark = new THREE.BoxGeometry(0.06, 0.004, 0.3).translate(0, DECK.h + 0.004, DECK.r - 0.2)
+    return { deck, steel: mergeGeometries(spokes.map((g) => (g.index ? g.toNonIndexed() : g)), false), ring, mark }
+  }, [])
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo])
+  useFrame((_, dt) => {
+    if (VAULT.asleep || !spin.current) return
+    spin.current.rotation.y += (Math.min(dt, 0.1) * 2 * Math.PI) / DECK.lap
+  })
+  return (
+    <group ref={spin}>
+      <mesh geometry={geo.deck} material={zone.carbon} receiveShadow />
+      <mesh geometry={geo.steel} material={zone.steel} />
+      <mesh geometry={geo.ring} material={glows.purple} />
+      <mesh geometry={geo.mark} material={glows.blue} />
+      {children}
+    </group>
+  )
+}
+
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={(entry.stand || (isGlb(entry.model) ? 'coupe' : entry.model)) as (typeof BUILT_IN)[number]} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
@@ -1020,8 +1060,8 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   const go = useGranted(target, x, z)
   // Its own light copy is the first thing a bay shows; the built-in shape only if that file fails (or a car has no file).
   const onScreen = shown ? <GlbCar url={shown} probe={probe} finish={entry.finish} /> : !full || failed.includes(light) ? placeholder : null
-  return (
-    <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={full ? entry.scale : 1}>
+  const body = (
+    <group rotation-y={(-entry.rotation * Math.PI) / 180} scale={full ? entry.scale : 1}>
       {target && go ? (
         <FileGuard key={target} fallback={onScreen} onFail={() => setFailed((f) => [...f, target])}>
           <Suspense fallback={onScreen}>
@@ -1030,6 +1070,17 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
         </FileGuard>
       ) : (
         onScreen
+      )}
+    </group>
+  )
+  return (
+    <group position={[x, entry.lift, z]}>
+      {entry.model === 'tumbler' ? (
+        <Turntable zone={zone} glows={glows}>
+          {body}
+        </Turntable>
+      ) : (
+        body
       )}
     </group>
   )
@@ -1050,96 +1101,124 @@ const suits = new Map<Detail, SuitParts>()
 function buildSuit(detail: Detail): SuitParts {
   const hit = suits.get(detail)
   if (hit) return hit
-  const seg = [10, 16, 24][detail]
+  const round = [10, 14, 20][detail]
   const body: THREE.BufferGeometry[] = []
   const accent: THREE.BufferGeometry[] = []
   const under: THREE.BufferGeometry[] = []
   const glow: THREE.BufferGeometry[] = []
-  const ball = (list: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => list.push(placed(new THREE.SphereGeometry(r, seg, seg).scale(sx, sy, sz), x, y, z))
-  /** A limb segment: a capsule from (x0,y0) to (x1,y1) in the body's plane, z forward. */
-  const limb = (list: THREE.BufferGeometry[], r: number, x0: number, y0: number, x1: number, y1: number, z = 0, flat = 1) => {
+  /** Flat facets: the armour reads as hard plates, not a smooth figure. */
+  const facets = (g: THREE.BufferGeometry) => {
+    const f = g.index ? g.toNonIndexed() : g
+    f.computeVertexNormals()
+    return f
+  }
+  /**
+   * A plate: an outline (x across, y up) cut from a sheet `t` thick with chamfered edges, curved round the body
+   * (z falls away by `bx`·x² and `by`·y², normals bent to match) and placed at (x, y, z) facing +z, then turned.
+   */
+  const plate = (list: THREE.BufferGeometry[], pts: [number, number][], t: number, bx: number, by: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: t, bevelEnabled: true, bevelThickness: t * 0.35, bevelSize: Math.min(0.008, t * 0.4), bevelSegments: 1 })
+    g.translate(0, 0, -t / 2)
+    const p = g.attributes.position
+    const n = g.attributes.normal
+    const v = new THREE.Vector3()
+    for (let i = 0; i < p.count; i++) {
+      const px = p.getX(i)
+      const py = p.getY(i)
+      p.setZ(i, p.getZ(i) - bx * px * px - by * py * py)
+      v.set(n.getX(i) + 2 * bx * px * n.getZ(i), n.getY(i) + 2 * by * py * n.getZ(i), n.getZ(i)).normalize()
+      n.setXYZ(i, v.x, v.y, v.z)
+    }
+    list.push(placed(g, x, y, z, rx, ry, rz))
+  }
+  /** A faceted limb section: an eight-sided prism from (x0, y0) to (x1, y1) in the body's plane, `r0` at its start and `r1` at its end, `flat` deep. */
+  const prism = (list: THREE.BufferGeometry[], r0: number, r1: number, x0: number, y0: number, x1: number, y1: number, z = 0, flat = 0.85) => {
     const len = Math.hypot(x1 - x0, y1 - y0)
-    const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - r), 4, seg).scale(1, 1, flat)
-    list.push(placed(g, (x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(x1 - x0, y0 - y1)))
+    const g = new THREE.CylinderGeometry(r1, r0, len, 8, 1).rotateY(Math.PI / 8).scale(1, 1, flat)
+    list.push(placed(facets(g), (x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(x1 - x0, y0 - y1)))
   }
-  const ring = (list: THREE.BufferGeometry[], r: number, t: number, x: number, y: number, z: number, rx = Math.PI / 2, rz = 0) => list.push(placed(new THREE.TorusGeometry(r, t, 6, seg), x, y, z, rx, 0, rz))
+  /** A faceted dome (a cap over a joint), `r` across, scaled, its open side down unless turned. */
+  const dome = (list: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rz = 0) =>
+    list.push(placed(facets(new THREE.SphereGeometry(r, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(sx, sy, sz)), x, y, z, 0, 0, rz))
+  const ball = (list: THREE.BufferGeometry[], r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => list.push(placed(new THREE.SphereGeometry(r, round, round).scale(sx, sy, sz), x, y, z))
+  const ring = (list: THREE.BufferGeometry[], r: number, t: number, x: number, y: number, z: number, rx = Math.PI / 2, rz = 0) => list.push(placed(new THREE.TorusGeometry(r, t, 6, round), x, y, z, rx, 0, rz))
+  const box = (list: THREE.BufferGeometry[], sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => list.push(placed(new THREE.BoxGeometry(sx, sy, sz), x, y, z, rx, ry, rz))
+  const mirror = (pts: [number, number][]): [number, number][] => [...pts, ...[...pts].reverse().map(([a, b]) => [-a, b] as [number, number])]
 
-  // Helmet: a tall rounded shell, a gold faceplate set into its front, a jaw, two narrow eye slits.
-  // The shell, with a gold face plate of our own shape set on its front (a flat brow, wide at the eyes, cheeks
-  // narrowing to a chin), a little proud of the red so a dark edge shows round it. A seam across the plate
-  // parts the jaw from the upper face, with a short mouth line under it.
-  ball(body, 0.112, 0, 1.73, -0.02, 0.96, 1.16, 1.0)
-  ball(body, 0.072, 0, 1.64, 0.0, 1.15, 0.7, 1.05)
-  const face = new THREE.Shape()
-  const fp: [number, number][] = [[0.052, 0.062], [0.066, 0.03], [0.068, 0.0], [0.058, -0.04], [0.04, -0.075], [0.018, -0.09]]
-  face.moveTo(-fp[0][0], fp[0][1])
-  for (const [x, y] of fp) face.lineTo(x, y)
-  for (const [x, y] of [...fp].reverse()) face.lineTo(-x, y)
-  const plate = new THREE.ExtrudeGeometry(face, { depth: 0.012, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.006, bevelSegments: 2 })
-  accent.push(placed(plate, 0, 1.718, 0.088, -0.06))
-  under.push(placed(new THREE.ShapeGeometry(face).scale(1.14, 1.1, 1).toNonIndexed(), 0, 1.716, 0.086, -0.06))
-  under.push(placed(new THREE.BoxGeometry(0.118, 0.005, 0.008), 0, 1.668, 0.115, -0.06))
-  under.push(placed(new THREE.BoxGeometry(0.044, 0.005, 0.008), 0, 1.65, 0.114, -0.06))
-  glow.push(placed(new THREE.BoxGeometry(0.04, 0.008, 0.006), -0.03, 1.735, 0.113, 0, 0.18, 0.1))
-  glow.push(placed(new THREE.BoxGeometry(0.04, 0.008, 0.006), 0.03, 1.735, 0.113, 0, -0.18, -0.1))
-  // Neck, under the collar.
-  limb(under, 0.055, 0, 1.6, 0, 1.52)
-  // Chest: a broad shell, the pectoral plates, a collar; the chest light sits in a dark recess.
-  ball(body, 0.25, 0, 1.34, 0, 1.12, 0.84, 0.66)
-  ball(body, 0.13, -0.095, 1.37, 0.06, 1.05, 0.82, 0.6)
-  ball(body, 0.13, 0.095, 1.37, 0.06, 1.05, 0.82, 0.6)
-  // Lats flaring out under the arms: the armour's V.
-  for (const s of [-1, 1]) ball(body, 0.1, s * 0.17, 1.22, -0.01, 0.8, 1.4, 0.8)
-  ring(under, 0.1, 0.018, 0, 1.53, 0.0, Math.PI / 2)
-  ring(accent, 0.046, 0.012, 0, 1.34, 0.17, 0)
-  ring(under, 0.036, 0.01, 0, 1.34, 0.168, 0)
-  glow.push(placed(new THREE.CylinderGeometry(0.028, 0.028, 0.02, seg).rotateX(Math.PI / 2), 0, 1.34, 0.162))
-  // Seams that part the plates: down the sternum under the light, and under each pectoral.
-  under.push(placed(new THREE.BoxGeometry(0.014, 0.14, 0.03), 0, 1.45, 0.14, -0.3))
-  for (const s of [-1, 1]) under.push(placed(new THREE.BoxGeometry(0.15, 0.012, 0.03), s * 0.1, 1.255, 0.125, 0.2, 0, s * -0.18))
-  // Abdomen: stacked plates with dark gaps between them, then the gold belt and the hips.
-  ball(under, 0.15, 0, 1.08, 0, 1, 1.1, 0.75)
-  for (const [y, w] of [[1.17, 0.16], [1.09, 0.15], [1.01, 0.145]] as const) list3(body, w, y)
-  function list3(list: THREE.BufferGeometry[], w: number, y: number) {
-    list.push(placed(new THREE.CylinderGeometry(w, w * 0.97, 0.062, seg, 1).scale(1, 1, 0.72), 0, y, 0.008))
-  }
-  list3(accent, 0.155, 0.93)
-  ball(body, 0.16, 0, 0.86, 0, 1.08, 0.62, 0.78)
+  // ---- the helmet: a sculpted shell (flat sides, a raised crown ridge), a full gold faceplate of our own shape
+  // with a jaw seam and two angled eye slits, and round ear plates.
+  const shell = new THREE.LatheGeometry([[0, -0.11], [0.07, -0.108], [0.094, -0.07], [0.106, -0.01], [0.104, 0.05], [0.088, 0.095], [0.055, 0.124], [0, 0.132]].map(([a, b]) => new THREE.Vector2(a, b)), 12)
+  body.push(placed(facets(shell.scale(0.92, 1, 1.06)), 0, 1.72, -0.01))
+  box(body, 0.03, 0.02, 0.2, 0, 1.845, -0.02, 0.25)
+  const face = mirror([[0.0, 0.085], [0.052, 0.078], [0.074, 0.04], [0.078, 0.0], [0.07, -0.045], [0.05, -0.085], [0.024, -0.105]])
+  plate(under, face.map(([a, b]) => [a * 1.1, b * 1.06] as [number, number]), 0.006, 3.2, 1.4, 0, 1.712, 0.08)
+  plate(accent, face, 0.014, 3.2, 1.4, 0, 1.712, 0.09)
+  box(under, 0.12, 0.006, 0.01, 0, 1.676, 0.1)
+  box(under, 0.046, 0.005, 0.01, 0, 1.652, 0.098)
   for (const s of [-1, 1]) {
-    // Shoulder: a domed pauldron over the joint.
-    ball(body, 0.125, s * 0.27, 1.47, 0, 1.2, 0.8, 1.05)
-    ball(accent, 0.09, s * 0.3, 1.5, 0, 1.1, 0.55, 0.95)
-    ball(under, 0.075, s * 0.29, 1.41, 0)
-    ring(under, 0.07, 0.012, s * 0.31, 1.385, 0, Math.PI / 2, s * 0.1)
-    // Upper arm, elbow, gold forearm gauntlet, a hand with a palm light, held a little off the body.
-    limb(body, 0.07, s * 0.31, 1.4, s * 0.35, 1.13)
-    ball(under, 0.064, s * 0.355, 1.1, 0)
-    ball(body, 0.045, s * 0.36, 1.1, -0.045, 1, 1, 0.7)
-    // The gauntlet: narrow at the wrist, flared at the elbow.
-    body.push(placed(new THREE.CylinderGeometry(0.074, 0.06, 0.25, seg).scale(1, 1, 0.92), s * 0.37, 0.96, 0.02, 0, 0, s * 0.06))
-    limb(accent, 0.062, s * 0.365, 1.06, s * 0.38, 0.86, 0.02)
-    limb(body, 0.046, s * 0.385, 0.82, s * 0.39, 0.71, 0.03, 0.62)
-    ball(glow, 0.014, s * 0.375, 0.77, 0.058)
-    // Thigh, gold knee, shin, boot.
+    glow.push(placed(new THREE.BoxGeometry(0.042, 0.009, 0.008), s * 0.031, 1.737, 0.1, 0, -s * 0.22, -s * 0.12))
+    accent.push(placed(facets(new THREE.CylinderGeometry(0.036, 0.04, 0.02, 10).rotateZ(Math.PI / 2)), s * 0.1, 1.71, -0.01))
+  }
+  prism(under, 0.056, 0.05, 0, 1.6, 0, 1.51)
+
+  // ---- the torso: a dark core under a chest plate and a back plate, a gold collar, the chest light in a gold
+  // bezel, seams parting the pectoral plates, lat plates under the arms.
+  prism(under, 0.13, 0.175, 0, 0.92, 0, 1.52, 0, 0.6)
+  const chest: [number, number][] = [[-0.2, 0.13], [-0.09, 0.165], [0.09, 0.165], [0.2, 0.13], [0.235, 0.02], [0.2, -0.08], [0.11, -0.15], [0, -0.17], [-0.11, -0.15], [-0.2, -0.08], [-0.235, 0.02]]
+  plate(body, chest, 0.05, 2.0, 1.2, 0, 1.36, 0.105)
+  plate(body, chest.map(([a, b]) => [a * 0.95, b * 1.05] as [number, number]), 0.05, 2.0, 1.0, 0, 1.33, -0.09, 0, Math.PI)
+  ring(accent, 0.105, 0.02, 0, 1.525, 0)
+  ring(accent, 0.05, 0.013, 0, 1.36, 0.135, 0)
+  ring(under, 0.04, 0.011, 0, 1.36, 0.132, 0)
+  glow.push(placed(new THREE.CylinderGeometry(0.031, 0.031, 0.02, round).rotateX(Math.PI / 2), 0, 1.36, 0.128))
+  box(under, 0.012, 0.11, 0.03, 0, 1.465, 0.125)
+  for (const s of [-1, 1]) {
+    box(under, 0.15, 0.01, 0.03, s * 0.115, 1.27, 0.118, 0.15, 0, s * -0.22)
+    plate(body, [[-0.05, 0.1], [0.05, 0.08], [0.04, -0.1], [-0.04, -0.08]], 0.04, 1.5, 0, s * 0.2, 1.2, 0.0, 0, s * Math.PI / 2)
+  }
+  // ---- the abdomen: three stacked curved plates with the dark core showing between them, the gold belt, the hips.
+  for (const [y, w] of [[1.16, 0.13], [1.085, 0.125], [1.01, 0.12]] as const) plate(body, [[-w, 0.03], [w, 0.03], [w * 0.95, -0.03], [-w * 0.95, -0.03]], 0.04, 3.6, 0, 0, y, 0.098)
+  accent.push(placed(facets(new THREE.CylinderGeometry(0.16, 0.155, 0.06, 10).scale(1, 1, 0.72)), 0, 0.935, 0.0))
+  glow.push(placed(new THREE.BoxGeometry(0.03, 0.012, 0.006), 0, 0.935, 0.118))
+  plate(body, [[-0.08, 0.04], [0.08, 0.04], [0.04, -0.09], [-0.04, -0.09]], 0.04, 3, 0, 0, 0.86, 0.085)
+  ball(under, 0.15, 0, 0.86, 0, 1.05, 0.6, 0.72)
+
+  for (const s of [-1, 1]) {
+    // ---- the arm: a two-layer dome over the shoulder, the upper arm, the elbow joint, a gold forearm
+    // gauntlet flaring at the elbow, a fist with a palm light.
+    dome(body, 0.135, s * 0.285, 1.44, 0, 1.15, 0.85, 1.05, -s * 0.35)
+    dome(accent, 0.1, s * 0.3, 1.47, 0, 1.15, 0.7, 1.0, -s * 0.35)
+    ring(under, 0.072, 0.013, s * 0.31, 1.37, 0, Math.PI / 2, s * 0.1)
+    prism(under, 0.055, 0.06, s * 0.31, 1.4, s * 0.35, 1.13)
+    prism(body, 0.066, 0.07, s * 0.315, 1.37, s * 0.345, 1.18, 0.005)
+    ball(under, 0.058, s * 0.352, 1.105, 0)
+    dome(body, 0.05, s * 0.355, 1.1, -0.045, 1, 0.7, 1, Math.PI / 2 + s * 0.0)
+    prism(accent, 0.075, 0.056, s * 0.36, 1.06, s * 0.38, 0.84, 0.015)
+    ring(under, 0.058, 0.01, s * 0.38, 0.85, 0.015)
+    box(under, 0.075, 0.085, 0.09, s * 0.39, 0.77, 0.03, 0, 0, s * 0.05)
+    box(body, 0.08, 0.06, 0.035, s * 0.392, 0.79, -0.015, 0, 0, s * 0.05)
+    ball(glow, 0.014, s * 0.39, 0.76, 0.078)
+    // ---- the leg: the hip joint, a thigh with its front plate, a gold faceted knee cap, the shin with its
+    // front plate and the calf behind, and a wedge boot with a gold ankle ring.
     ball(under, 0.09, s * 0.105, 0.83, 0)
-    limb(body, 0.1, s * 0.11, 0.82, s * 0.12, 0.52, 0)
-    ball(accent, 0.07, s * 0.12, 0.5, 0.055, 1, 1.05, 0.6)
-    ball(under, 0.07, s * 0.12, 0.49, 0)
-    ring(under, 0.083, 0.012, s * 0.12, 0.56, 0)
-    ring(under, 0.08, 0.012, s * 0.12, 0.43, 0)
-    limb(body, 0.078, s * 0.12, 0.47, s * 0.125, 0.14, 0)
-    // The calf plate, bulging behind the shin.
-    ball(body, 0.07, s * 0.123, 0.34, -0.03, 1, 1.9, 0.9)
-    list3ish(s)
+    prism(under, 0.09, 0.085, s * 0.11, 0.84, s * 0.12, 0.5)
+    plate(body, [[-0.08, 0.13], [0.08, 0.13], [0.07, -0.13], [-0.07, -0.13]], 0.045, 5, 0.5, s * 0.113, 0.67, 0.065)
+    plate(body, [[-0.075, 0.12], [0.075, 0.12], [0.06, -0.12], [-0.06, -0.12]], 0.04, 5, 0.5, s * 0.113, 0.67, -0.06, 0, Math.PI)
+    ball(under, 0.068, s * 0.12, 0.49, 0)
+    dome(accent, 0.062, s * 0.12, 0.5, 0.05, 1, 0.9, 0.75, 0)
+    accent.push(placed(facets(new THREE.SphereGeometry(0.062, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 0.75).rotateX(Math.PI / 2)), s * 0.12, 0.5, 0.05))
+    prism(under, 0.072, 0.06, s * 0.12, 0.47, s * 0.125, 0.14)
+    plate(body, [[-0.065, 0.15], [0.065, 0.15], [0.05, -0.15], [-0.05, -0.15]], 0.04, 6, 0.3, s * 0.122, 0.3, 0.048)
+    plate(body, [[-0.06, 0.13], [0.06, 0.13], [0.045, -0.13], [-0.045, -0.13]], 0.05, 6, 1.5, s * 0.123, 0.33, -0.05, 0, Math.PI)
+    ring(accent, 0.07, 0.013, s * 0.125, 0.15, 0)
+    // The boot: a side profile (heel at the back, toe cap forward) made 11 cm wide, on the floor.
+    const boot = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.075, 0], [0.17, 0], [0.18, 0.035], [0.08, 0.085], [0.04, 0.13], [-0.065, 0.13], [-0.085, 0.06]].map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.11, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 })
+    body.push(placed(boot.translate(0, 0, -0.055).rotateY(-Math.PI / 2), s * 0.125, 0.008, 0.0))
+    box(under, 0.12, 0.012, 0.27, s * 0.125, 0.006, 0.05)
   }
-  function list3ish(s: number) {
-    body.push(placed(new THREE.CapsuleGeometry(0.064, 0.17, 4, seg).rotateX(Math.PI / 2).scale(1.05, 0.78, 1), s * 0.125, 0.06, 0.045))
-    under.push(placed(new THREE.BoxGeometry(0.1, 0.012, 0.25), s * 0.12, 0.006, 0.045))
-    ring(accent, 0.074, 0.013, s * 0.125, 0.15, 0)
-    accent.push(placed(new THREE.BoxGeometry(0.09, 0.035, 0.06), s * 0.125, 0.07, 0.15, 0.5))
-  }
-  // (The extruded faceplate has no index, so the gold pieces merge unindexed.)
-  const parts = { body: merged(body), accent: merged(accent.map((g) => (g.index ? g.toNonIndexed() : g))), under: merged(under.map((g) => (g.index ? g.toNonIndexed() : g))), glow: merged(glow) }
+  // Everything merges unindexed (plates, boots and facets have no index).
+  const flat = (list: THREE.BufferGeometry[]) => merged(list.map((g) => (g.index ? g.toNonIndexed() : g)))
+  const parts = { body: flat(body), accent: flat(accent), under: flat(under), glow: flat(glow) }
   suits.set(detail, parts)
   return parts
 }

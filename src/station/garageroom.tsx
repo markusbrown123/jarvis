@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
-import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STORAGE, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry } from './garage'
+import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STORAGE, STRIPS, stripWorld, SWITCHES, TOOLS, useGarageData, type CarEntry } from './garage'
 import { Car, Suit } from './garagecars'
 import { Blueprints, Lifts, Neon } from './garagedress'
 import { buildHall, floorGeometry, GUN_LABELS, hallSolids, type HallPart } from './garagehall'
@@ -254,6 +255,38 @@ function Shafts({ count }: { count: number }) {
   }, [count])
   useEffect(() => () => (mat.dispose(), geo.dispose()), [mat, geo])
   return <instancedMesh ref={ref} args={[geo, mat, STRIPS.length]} frustumCulled={false} renderOrder={3} />
+}
+
+// ---------------------------------------------------------------- the work light over the tool wall
+
+/**
+ * The canopy's work light (garagehall.ts toolWall) as light, not a lamp: its wash down the pegboard behind the
+ * tools, on the bench top and on the floor in front, additive like the floor's light pools and following the
+ * main lights. No real light: one more would recompile every material and cost every pixel on Low.
+ */
+function BenchWash() {
+  const tex = useMemo(falloff, [])
+  const mat = useMemo(
+    () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    [tex],
+  )
+  const geo = useMemo(() => {
+    const wall = -GARAGE.half
+    const at = (g: THREE.BufferGeometry, right: number, y: number, deep: number) => {
+      const [x, z] = hallToWorld(right, deep)
+      return g.translate(x, y, z)
+    }
+    // The board faces the room (-x in the world); the bench top and the floor face up.
+    const board = at(new THREE.PlaneGeometry(TOOLS.width + 0.6, 2.4).rotateY(-Math.PI / 2), wall + 0.0585, 2.3, TOOLS.deep)
+    const bench = at(new THREE.PlaneGeometry(1.3, 3.0).rotateX(-Math.PI / 2), wall + 0.4, 0.952, TOOLS.deep)
+    const floor = at(new THREE.PlaneGeometry(3.2, 5.4).rotateX(-Math.PI / 2), wall + 1.4, 0.021, TOOLS.deep)
+    const g = mergeGeometries([board, bench, floor], false)
+    ;[board, bench, floor].forEach((x) => x.dispose())
+    return g
+  }, [])
+  useEffect(() => () => (mat.dispose(), geo.dispose(), tex.dispose()), [mat, geo, tex])
+  useLevels((m) => mat.color.copy(LIGHT.cool).multiplyScalar(0.2 * (0.03 + 0.97 * m)))
+  return <mesh geometry={geo} material={mat} renderOrder={2} />
 }
 
 // ---------------------------------------------------------------- decals: light pools and contact shadows
@@ -718,6 +751,8 @@ function carSolids(cars: CarEntry[]): Solid[] {
     const [x, z] = hallToWorld(c.pos[0], c.pos[1])
     const a = (-c.rotation * Math.PI) / 180
     const [across, along] = footprint(c)
+    // The Tumbler turns on its turntable: its collider is the turntable's rim, the circle the car sweeps.
+    if (c.model === 'tumbler') return [x, z, 3.62] as Solid
     const bike = c.model === 'supermoto' || c.model === 'naked'
     const margin = bike ? 0.15 : 0.12
     const r = bike ? 0.3 : 0.35
@@ -990,6 +1025,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       <Slots cars={data.cars} />
       <Sconces glows={glows} />
       <Decals cars={data.cars} />
+      <BenchWash />
       {q.shafts > 0 && <Shafts count={q.shafts} />}
       {/* Keyed on the count: drei's Sparkles keeps its per-particle arrays when only the count changes. */}
       {q.dust > 0 && <Sparkles key={q.dust} count={q.dust} scale={[18, 5, 22]} position={[0, 3.2, cx]} size={1.4} speed={0.06} opacity={0.22} color="#bfe6ff" noise={1} />}

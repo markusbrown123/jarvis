@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ARCADE, BEAMS, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STORAGE, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS, WORKBAY } from './garage'
 import { GUN_LENGTH, hook, longGun, pistol, placed, type GunKind, type Part } from './garageguns'
 import type { ZoneName } from './garagemats'
@@ -74,6 +74,8 @@ class Hall {
   flip: number | null = null
 
   private put(kind: Kind, g: THREE.BufferGeometry, right: number, y: number, deep: number, rz = 0) {
+    // Extruded outlines come unindexed; everything merged into one mesh must match the primitives, which are indexed.
+    if (!g.index) g = mergeVertices(g)
     if (this.flip !== null) {
       mirrorZ(g)
       deep = this.flip - deep
@@ -196,10 +198,16 @@ export function buildHall(): HallPart[] {
     h.box(sw.kind === 'led' ? 'blue' : 'cool', sw.right, sw.y + 0.18, 0.06, 0.12, 0.025, 0.012)
   }
 
-  // ---- the Tumbler's turntable, flush in its recess (7.2 m across)
-  h.cyl('carbon', HERO[0], 0.01, HERO[1], 3.6, 0.02, 'y', 72)
-  h.ring('purple', HERO[0], 0.022, HERO[1], 3.25, 3.33)
-  h.ring('blue', HERO[0], 0.022, HERO[1], 3.52, 3.6)
+  // ---- the Tumbler's turntable: the fixed parts. A steel rim round the turning deck (garagecars.tsx Turntable),
+  // a shade above it with a rounded lip, and an LED ring set in the floor outside it.
+  {
+    const rim = new THREE.LatheGeometry(
+      [[3.51, 0], [3.51, 0.05], [3.54, 0.062], [3.6, 0.062], [3.64, 0.045], [3.66, 0]].map(([r, y]) => new THREE.Vector2(r, y)),
+      96,
+    )
+    h.geo('steel', rim, HERO[0], 0, HERO[1])
+    h.ring('blue', HERO[0], 0.004, HERO[1], 3.7, 3.76, false, 96)
+  }
 
   // ---- the walking path: a rubber strip from the portal down the right of the drive aisle, steel edges
   {
@@ -454,18 +462,76 @@ const boardBox = (h: Hall, b: Board, kind: Kind, u: number, y: number, n: number
 /** A peg out of the board, its tip `len` out. */
 const peg = (h: Hall, b: Board, u: number, y: number, len = 0.05) => onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.0035, 0.0035, len, 8).rotateX(Math.PI / 2), u, y, len / 2)
 
-/** A combination wrench `len` long hanging by its ring end on a peg at (u, y): ring, tapered shaft, open jaw at the bottom. */
+// ---- flat tool outlines, in metres: x along the board, y up (a tool's own frame, its peg at the origin)
+type S = THREE.Shape
+const V = (x: number, y: number) => new THREE.Vector2(x, y)
+const poly = (pts: [number, number][]): S => new THREE.Shape(pts.map(([x, y]) => V(x, y)))
+const rectS = (x: number, y: number, w: number, hh: number) => poly([[x - w / 2, y - hh / 2], [x + w / 2, y - hh / 2], [x + w / 2, y + hh / 2], [x - w / 2, y + hh / 2]])
+/** A disc, with a round hole through it if `hole` > 0. */
+function discS(x: number, y: number, r: number, hole = 0): S {
+  const s = new THREE.Shape().absarc(x, y, r, 0, Math.PI * 2, false)
+  if (hole > 0) s.holes.push(new THREE.Path().absarc(x, y, hole, 0, Math.PI * 2, true))
+  return s
+}
+/** A band of a ring from angle a0 round to a1 (counter-clockwise): an open spanner jaw, a C. */
+function bandS(x: number, y: number, r0: number, r1: number, a0: number, a1: number): S {
+  const s = new THREE.Shape()
+  s.absarc(x, y, r1, a0, a1, false)
+  s.absarc(x, y, r0, a1, a0, true)
+  s.closePath()
+  return s
+}
+/** A strip from (x0, y0) to (x1, y1), `w0` wide at its start and `w1` at its end. */
+function stripS(x0: number, y0: number, w0: number, x1: number, y1: number, w1: number): S {
+  const l = Math.hypot(x1 - x0, y1 - y0)
+  const nx = -(y1 - y0) / l
+  const ny = (x1 - x0) / l
+  return poly([[x0 + (nx * w0) / 2, y0 + (ny * w0) / 2], [x1 + (nx * w1) / 2, y1 + (ny * w1) / 2], [x1 - (nx * w1) / 2, y1 - (ny * w1) / 2], [x0 - (nx * w0) / 2, y0 - (ny * w0) / 2]])
+}
+/** A rectangle with rounded corners. */
+function roundS(x: number, y: number, w: number, hh: number, r: number): S {
+  const s = new THREE.Shape()
+  const [x0, x1, y0, y1] = [x - w / 2, x + w / 2, y - hh / 2, y + hh / 2]
+  s.moveTo(x0 + r, y0)
+  s.lineTo(x1 - r, y0)
+  s.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false)
+  s.lineTo(x1, y1 - r)
+  s.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false)
+  s.lineTo(x0 + r, y1)
+  s.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false)
+  s.lineTo(x0, y0 + r)
+  s.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false)
+  return s
+}
+/** Outlines made solid, `t` thick, centred on z = 0. */
+const slab = (s: S | S[], t: number) => new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -t / 2)
+/** A tool's painted outline on the board behind it, as on a shadow board: a light margin round each tool, so it reads from across the bay. */
+const outline = (h: Hall, b: Board, shapes: S[], u: number, y: number) => onBoard(h, b, 'concrete', slab(shapes, 0.002), u, y, 0.002)
+/** The margin of a painted outline round its tool. */
+const M = 0.011
+
+/** A combination spanner `len` long hanging by its ring end on a peg at (u, y): a ring, a tapered shaft and an open jaw angled 15°. */
 function wrench(h: Hall, b: Board, u: number, y: number, len: number) {
-  const ringR = len * 0.072
-  const n = 0.012
+  const R = len * 0.085
+  const hole = len * 0.05
+  const cy = -hole + 0.004
+  const jy = cy + R - len + R
+  const shaft = (g: number) => stripS(0, cy - R * 0.6, len * 0.075 + 2 * g, 0, jy + R * 0.6, len * 0.06 + 2 * g)
   peg(h, b, u, y)
-  const cy = y - ringR + 0.006
-  onBoard(h, b, 'steel', new THREE.TorusGeometry(ringR, 0.0055 + len * 0.012, 8, 20), u, cy, n)
-  const shaft = len - 2 * ringR - len * 0.1
-  onBoard(h, b, 'steel', new THREE.BoxGeometry(len * 0.07, shaft, 0.007), u, cy - ringR - shaft / 2, n)
-  const jawR = len * 0.07
-  const gap = 0.72 * Math.PI
-  onBoard(h, b, 'steel', new THREE.TorusGeometry(jawR, 0.007 + len * 0.012, 8, 16, 2 * Math.PI - gap).rotateZ(-Math.PI / 2 + gap / 2), u, cy - ringR - shaft - jawR * 0.8, n)
+  onBoard(h, b, 'steel', slab([discS(0, cy, R, hole), shaft(0), bandS(0, jy, len * 0.045, R, -Math.PI / 2 + 0.26 + 0.75, -Math.PI / 2 + 0.26 - 0.75 + Math.PI * 2)], 0.008), u, y, 0.014)
+  outline(h, b, [discS(0, cy, R + M), shaft(M), discS(0, jy, R + M)], u, y)
+}
+
+/** An adjustable spanner hanging by the hole in its handle: the handle, the head with its jaws open to one side, the knurled worm. */
+function adjustable(h: Hall, b: Board, u: number, y: number, len: number) {
+  const hole = len * 0.03
+  const hy = -hole + 0.004
+  const head = -len + len * 0.13
+  const body = (g: number) => [discS(0, hy, len * 0.055 + g, g ? 0 : hole), stripS(0, hy, len * 0.1 + 2 * g, 0, head + len * 0.08, len * 0.13 + 2 * g)]
+  peg(h, b, u, y)
+  onBoard(h, b, 'steel', slab([...body(0), bandS(0, head, len * 0.05, len * 0.13, 0.62, Math.PI * 2 - 0.62)], 0.012), u, y, 0.016)
+  onBoard(h, b, 'dark', new THREE.CylinderGeometry(len * 0.03, len * 0.03, len * 0.07, 12), u + len * 0.02, y + head + len * 0.03, 0.016)
+  outline(h, b, [...body(M), discS(0, head, len * 0.13 + M)], u, y)
 }
 
 /** A rail of sockets sorted by size, smallest at the left: a red rail on two brackets, each socket on its clip, open end out. */
@@ -473,6 +539,7 @@ function socketRail(h: Hall, b: Board, u0: number, y: number, count: number, r0:
   const pitch = 0.012
   const radii = Array.from({ length: count }, (_, i) => r0 + ((r1 - r0) * i) / (count - 1))
   const len = radii.reduce((a, r) => a + 2 * r + pitch, pitch)
+  outline(h, b, [roundS(len / 2, 0, len + 2 * M, 2 * r1 + 0.03 + 2 * M, 0.012)], u0, y)
   boardBox(h, b, 'paintRed', u0 + len / 2, y, 0.012, len, 0.026, 0.024)
   for (const k of [0.04, len - 0.04]) boardBox(h, b, 'dark', u0 + k, y, 0.006, 0.02, 0.04, 0.012)
   let u = u0 + pitch
@@ -490,7 +557,9 @@ function socketRail(h: Hall, b: Board, u0: number, y: number, count: number, r0:
 /** A rack of screwdrivers, handles up, shafts through a slotted bar. */
 function screwdriverRack(h: Hall, b: Board, u0: number, y: number, count: number) {
   const pitch = 0.055
-  boardBox(h, b, 'dark', u0 + ((count - 1) * pitch) / 2, y, 0.035, count * pitch + 0.04, 0.02, 0.07)
+  const w = count * pitch + 0.04
+  outline(h, b, [roundS(((count - 1) * pitch) / 2, -0.03, w + 2 * M, 0.34, 0.015)], u0, y)
+  boardBox(h, b, 'dark', u0 + ((count - 1) * pitch) / 2, y, 0.035, w, 0.02, 0.07)
   for (let i = 0; i < count; i++) {
     const u = u0 + i * pitch
     const shaft = 0.09 + (i % 3) * 0.04
@@ -500,29 +569,32 @@ function screwdriverRack(h: Hall, b: Board, u0: number, y: number, count: number
   }
 }
 
-/** Pliers hanging jaws up from a peg: two gripped handles spreading down, the steel jaws and pivot over the peg. */
+/** Pliers hanging jaws up from a peg through the pivot: the jaws (long and thin for the needle-nose), the handles spreading down in coloured grips. */
 function pliers(h: Hall, b: Board, u: number, y: number, kind: number) {
+  const jaw = kind === 1 ? 0.085 : 0.05
+  const jaws = (g: number) => stripS(0, -0.004, 0.03 + 2 * g, 0, jaw, (kind === 1 ? 0.006 : 0.02) + 2 * g)
+  const arm = (k: number, g: number, from: number, w: number) => stripS(k * 0.006, from, w + 2 * g, k * 0.034, -0.2, w * 0.9 + 2 * g)
   peg(h, b, u, y)
-  const n = 0.014
-  const jaw = kind === 1 ? 0.07 : 0.045
-  onBoard(h, b, 'steel', new THREE.BoxGeometry(0.022, jaw, 0.01), u, y + jaw / 2 + 0.008, n)
-  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.011, 0.011, 0.014, 12).rotateX(Math.PI / 2), u, y, n)
-  for (const k of [-1, 1]) {
-    onBoard(h, b, 'steel', new THREE.BoxGeometry(0.012, 0.07, 0.008).rotateZ(-k * 0.12), u + k * 0.008, y - 0.04, n)
-    onBoard(h, b, kind === 2 ? 'paintYellow' : 'paintRed', new THREE.BoxGeometry(0.018, 0.11, 0.014).rotateZ(-k * 0.12), u + k * 0.02, y - 0.13, n)
-  }
+  onBoard(h, b, 'steel', slab([jaws(0), discS(0, 0, 0.014), arm(-1, 0, -0.01, 0.014), arm(1, 0, -0.01, 0.014)], 0.01), u, y, 0.014)
+  for (const k of [-1, 1]) onBoard(h, b, kind === 2 ? 'paintYellow' : 'paintRed', slab(arm(k, 0, -0.075, 0.022), 0.016), u, y, 0.014)
+  outline(h, b, [jaws(M), discS(0, 0, 0.014 + M), arm(-1, M, -0.01, 0.022), arm(1, M, -0.01, 0.022)], u, y)
 }
 
-/** A hammer hung head up across two pegs. */
+/** A claw hammer hung head up across two pegs: the head with its curved claw, the shaft, a rubber grip. */
 function hammer(h: Hall, b: Board, u: number, y: number, len: number) {
-  for (const k of [-1, 1]) peg(h, b, u + k * 0.03, y - 0.02)
-  onBoard(h, b, 'dark', new THREE.BoxGeometry(0.026, len, 0.02), u, y - len / 2 + 0.03, 0.03)
-  onBoard(h, b, 'steel', new THREE.BoxGeometry(0.13, 0.034, 0.03), u, y + 0.045, 0.03)
-  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.018, 0.018, 0.03, 12).rotateZ(Math.PI / 2), u + 0.075, y + 0.045, 0.03)
+  const head = (g: number) => [roundS(0.012, 0.022, 0.12 + 2 * g, 0.036 + 2 * g, 0.006), stripS(-0.045, 0.03, 0.03 + 2 * g, -0.1, 0.0, 0.012 + 2 * g)]
+  const shaft = (g: number) => stripS(0, 0.006, 0.026 + 2 * g, 0, -len, 0.032 + 2 * g)
+  for (const k of [-1, 1]) peg(h, b, u + k * 0.032, y)
+  onBoard(h, b, 'steel', slab(head(0), 0.028), u, y, 0.03)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.019, 0.019, 0.028, 14).rotateZ(Math.PI / 2), u + 0.076, y + 0.022, 0.03)
+  onBoard(h, b, 'dark', slab(stripS(0, 0.006, 0.024, 0, -len * 0.5, 0.026), 0.02), u, y, 0.03)
+  onBoard(h, b, 'rubber', slab(stripS(0, -len * 0.5, 0.03, 0, -len, 0.034), 0.026), u, y, 0.03)
+  outline(h, b, [...head(M), shaft(M), rectS(0.08, 0.022, 0.03 + 2 * M, 0.04 + 2 * M)], u, y)
 }
 
-/** A long bar (torque wrench, breaker bar) lying across two hooks: grip, shaft, a ratchet head. */
+/** A long bar (torque wrench, breaker bar, pry bar) lying across two hooks: grip, shaft, a ratchet head. */
 function longBar(h: Hall, b: Board, u: number, y: number, len: number, grip: Kind) {
+  outline(h, b, [stripS(-len * 0.5, 0, 0.028 + 2 * M, len * 0.44, 0, 0.018 + 2 * M), discS(len * 0.47, 0, 0.022 + M)], u, y)
   for (const k of [-1, 1]) {
     peg(h, b, u + k * len * 0.32, y - 0.016, 0.06)
     onBoard(h, b, 'steel', new THREE.BoxGeometry(0.006, 0.02, 0.006), u + k * len * 0.32, y - 0.008, 0.058)
@@ -532,43 +604,163 @@ function longBar(h: Hall, b: Board, u: number, y: number, len: number, grip: Kin
   onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.022, 0.022, 0.02, 16).rotateX(Math.PI / 2), u + len * 0.47, y, 0.045)
 }
 
+/** A hacksaw hung by its frame on two pegs: the steel bow, the blade under it, the rubber pistol grip at the back. */
+function hacksaw(h: Hall, b: Board, u: number, y: number) {
+  const L = 0.5
+  const frame = (g: number) => [rectS(0, 0.012, L + 2 * g, 0.018 + 2 * g), rectS(L / 2 - 0.01, -0.045, 0.02 + 2 * g, 0.13 + 2 * g), rectS(-L / 2 + 0.01, -0.045, 0.02 + 2 * g, 0.13 + 2 * g)]
+  const grip = (g: number) => poly([[-L / 2 - 0.0 + g, -0.03 + g], [-L / 2 - 0.035 - g, -0.035 + g], [-L / 2 - 0.075 - g, -0.15 - g], [-L / 2 - 0.02 + g, -0.15 - g], [-L / 2 + 0.01 + g, -0.1]])
+  for (const k of [-1, 1]) peg(h, b, u + k * 0.15, y)
+  onBoard(h, b, 'steel', slab(frame(0), 0.012), u, y, 0.016)
+  onBoard(h, b, 'steel', slab(rectS(0, -0.095, L - 0.02, 0.013), 0.002), u, y, 0.016)
+  onBoard(h, b, 'rubber', slab(grip(0), 0.026), u, y, 0.016)
+  outline(h, b, [...frame(M), rectS(0, -0.095, L, 0.013 + 2 * M), grip(M)], u, y)
+}
+
+/** A C-clamp hung by its top arm on a peg: the red C frame, the screw through its lower arm with a swivel pad and a T-bar. */
+function cClamp(h: Hall, b: Board, u: number, y: number, s: number) {
+  const t = 0.022 + s * 0.06
+  const frame = (g: number) => [rectS(-s * 0.32, 0.013 - s / 2, t + 2 * g, s + 2 * g), rectS(-s * 0.1, 0.013, s * 0.44 + 2 * g, t + 2 * g), rectS(-s * 0.1, 0.013 - s, s * 0.44 + 2 * g, t * 1.2 + 2 * g)]
+  peg(h, b, u, y - 0.012)
+  onBoard(h, b, 'paintRed', slab(frame(0), 0.02), u, y, 0.02)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.006, 0.006, s * 0.95, 10), u + s * 0.06, y + 0.013 - s * 0.62, 0.02)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.014, 0.014, 0.008, 12), u + s * 0.06, y + 0.013 - s * 0.16, 0.02)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8).rotateZ(Math.PI / 2), u + s * 0.06, y + 0.013 - s * 1.08, 0.02)
+  outline(h, b, [...frame(M), rectS(s * 0.06, 0.013 - s * 0.62, 0.012 + 2 * M, s * 0.95), rectS(s * 0.06, 0.013 - s * 1.08, 0.09 + 2 * M, 0.008 + 2 * M)], u, y)
+}
+
+/** A file hung handle up in a clip: the yellow handle, the tapering steel blade. */
+function file(h: Hall, b: Board, u: number, y: number, len: number) {
+  boardBox(h, b, 'dark', u, y + 0.01, 0.012, 0.04, 0.012, 0.024)
+  onBoard(h, b, 'paintYellow', slab(roundS(0, -0.05, 0.03, 0.11, 0.01), 0.026), u, y, 0.024)
+  onBoard(h, b, 'steel', slab(stripS(0, -0.105, 0.022, 0, -0.105 - len, 0.007), 0.006), u, y, 0.024)
+  outline(h, b, [roundS(0, -0.05, 0.03 + 2 * M, 0.11 + 2 * M, 0.012), stripS(0, -0.105, 0.022 + 2 * M, 0, -0.105 - len - M, 0.007 + 2 * M)], u, y)
+}
+
+/** A tape measure on a peg by its belt clip, and a utility knife beside it. */
+function tapeAndKnife(h: Hall, b: Board, u: number, y: number) {
+  peg(h, b, u, y)
+  onBoard(h, b, 'paintYellow', slab(roundS(0, -0.045, 0.08, 0.078, 0.02), 0.04), u, y, 0.03)
+  onBoard(h, b, 'dark', slab(discS(0, -0.045, 0.022), 0.004), u, y, 0.051)
+  onBoard(h, b, 'steel', slab(rectS(0.032, -0.083, 0.02, 0.008), 0.03), u, y, 0.03)
+  const knife = (g: number) => poly([[0.13 - g, -0.012 - g], [0.27 + g, -0.012 - g], [0.285 + g, 0.004], [0.27 + g, 0.016 + g], [0.13 - g, 0.016 + g]])
+  peg(h, b, u + 0.2, y - 0.035)
+  onBoard(h, b, 'paintYellow', slab(knife(0), 0.018), u, y - 0.03, 0.016)
+  onBoard(h, b, 'steel', slab(poly([[0.285, 0.004], [0.31, -0.004], [0.285, -0.008]]), 0.002), u, y - 0.03, 0.016)
+  outline(h, b, [roundS(0, -0.045, 0.08 + 2 * M, 0.078 + 2 * M, 0.024)], u, y)
+  outline(h, b, [knife(M)], u, y - 0.03)
+}
+
+/** A grease gun across two pegs: the red barrel, its dark head, the pump lever and a rubber hose curling down. */
+function greaseGun(h: Hall, b: Board, u: number, y: number) {
+  for (const k of [-1, 1]) peg(h, b, u + k * 0.1, y - 0.037)
+  onBoard(h, b, 'paintRed', new THREE.CylinderGeometry(0.034, 0.034, 0.3, 18).rotateZ(Math.PI / 2), u, y, 0.04)
+  onBoard(h, b, 'dark', new THREE.CylinderGeometry(0.036, 0.036, 0.012, 18).rotateZ(Math.PI / 2), u - 0.156, y, 0.04)
+  onBoard(h, b, 'dark', slab(roundS(0.18, 0.005, 0.06, 0.07, 0.012), 0.05), u, y, 0.04)
+  onBoard(h, b, 'steel', slab(stripS(0.2, 0.04, 0.014, 0.06, 0.09, 0.012), 0.012), u, y, 0.04)
+  onBoard(h, b, 'rubber', new THREE.TorusGeometry(0.07, 0.008, 8, 20, Math.PI * 1.1).rotateZ(-Math.PI * 0.55), u + 0.27, y - 0.06, 0.03)
+  outline(h, b, [rectS(0, 0, 0.312 + 2 * M, 0.068 + 2 * M), roundS(0.18, 0.005, 0.06 + 2 * M, 0.07 + 2 * M, 0.02), stripS(0.2, 0.04, 0.014 + 2 * M, 0.06, 0.09, 0.012 + 2 * M), bandS(0.27, -0.06, 0.062 - M, 0.078 + M, -Math.PI * 0.55 - Math.PI * 0.55 * 0 , Math.PI * 0.55)], u, y)
+}
+
+/** An extension-cord reel on a peg through its hub. */
+function reel(h: Hall, b: Board, u: number, y: number) {
+  peg(h, b, u, y, 0.09)
+  onBoard(h, b, 'paintYellow', new THREE.TorusGeometry(0.1, 0.036, 12, 32), u, y, 0.05)
+  onBoard(h, b, 'dark', new THREE.CylinderGeometry(0.075, 0.075, 0.06, 24).rotateX(Math.PI / 2), u, y, 0.05)
+  for (const k of [-1, 1]) onBoard(h, b, 'dark', new THREE.CylinderGeometry(0.14, 0.14, 0.008, 32).rotateX(Math.PI / 2), u, y, 0.05 + k * 0.04)
+  outline(h, b, [discS(0, 0, 0.14 + M)], u, y)
+}
+
+/** A shelf on two brackets with a row of open-fronted parts bins (each with a label), or spray cans, or battery packs. */
+function binShelf(h: Hall, b: Board, u0: number, u1: number, y: number) {
+  const len = u1 - u0
+  boardBox(h, b, 'steel', (u0 + u1) / 2, y, 0.1, len, 0.014, 0.2)
+  boardBox(h, b, 'steel', (u0 + u1) / 2, y + 0.03, 0.2, len, 0.06, 0.008)
+  for (const k of [0.08, len - 0.08]) boardBox(h, b, 'dark', u0 + k, y - 0.06, 0.06, 0.012, 0.12, 0.12)
+  return y + 0.007
+}
+function bins(h: Hall, b: Board, u0: number, top: number, count: number) {
+  for (let i = 0; i < count; i++) {
+    const u = u0 + 0.08 + i * 0.15
+    const kind: Kind = i % 3 === 2 ? 'paintYellow' : 'paintRed'
+    boardBox(h, b, kind, u, top + 0.05, 0.085, 0.13, 0.1, 0.15)
+    // The open front: a lower lip, and the dark inside showing over it.
+    boardBox(h, b, 'dark', u, top + 0.085, 0.158, 0.11, 0.03, 0.004)
+    boardBox(h, b, 'concrete', u, top + 0.04, 0.162, 0.07, 0.022, 0.003)
+  }
+}
+function cans(h: Hall, b: Board, u0: number, top: number, count: number) {
+  for (let i = 0; i < count; i++) {
+    const u = u0 + i * 0.075
+    onBoard(h, b, i % 2 ? 'steel' : 'paintRed', new THREE.CylinderGeometry(0.03, 0.03, 0.17, 16), u, top + 0.085, 0.1)
+    onBoard(h, b, 'dark', new THREE.CylinderGeometry(0.022, 0.026, 0.04, 14), u, top + 0.19, 0.1)
+  }
+}
+function batteries(h: Hall, b: Board, u0: number, top: number, count: number) {
+  for (let i = 0; i < count; i++) {
+    const u = u0 + i * 0.16
+    boardBox(h, b, 'dark', u, top + 0.03, 0.1, 0.13, 0.06, 0.14)
+    boardBox(h, b, 'paintYellow', u, top + 0.07, 0.1, 0.09, 0.03, 0.1)
+    boardBox(h, b, 'cool', u + 0.05, top + 0.035, 0.171, 0.012, 0.006, 0.002)
+  }
+}
+
 /**
- * The tool wall and the mechanic's bench under it, on the work bay's side wall: a pegboard in an amber frame
- * with a combination-wrench set on pegs (8 to 19 mm, longest at the left), two socket rails sorted by size,
- * hammers, pliers, a torque wrench and a breaker bar on hooks, all within reach (up to 2.4 m); a bench at
- * standing height (0.95 m) with a drawer cabinet at one end and a rolling tool chest parked under the other,
- * a bench vise clamped at its front edge with its jaws clear of the edge, and a cordless driver docked in its
- * charger beside a holder of bits. Its top is left clear between them to work on.
+ * The tool wall and the mechanic's bench under it, on the work bay's side wall: a full pegboard under a light
+ * canopy. Every tool hangs over its painted outline (a shadow board), so each one reads from across the bay:
+ * across the top, a combination-spanner set (8 to 19 mm, longest at the left), two hammers, four pliers, three
+ * adjustable spanners, a hacksaw, the torque wrench and breaker bar; then two socket rails, the screwdrivers,
+ * four C-clamps, files, a tape and a knife, a grease gun and a cord reel; along the bottom, a shelf of parts bins
+ * and spray cans and a shelf of battery packs on charge. Below, a bench at standing height (0.95 m) with a drawer
+ * cabinet at one end and a rolling tool chest under the other, a bench vise clamped at its front edge and a
+ * cordless driver in its charger; its top is clear between them to work on.
  */
 function toolWall(h: Hall, wall: number) {
   const tw = TOOLS.width
   const d0 = TOOLS.deep - tw / 2
-  // A dark board, so the steel tools stand out against it.
+  // A dark board, so the steel tools and their light outlines stand out against it.
   h.box('dark', wall + 0.03, 1.95, TOOLS.deep, 0.05, 1.7, tw)
   for (const y of [1.08, 2.82]) h.box('amber', wall + 0.07, y, TOOLS.deep, 0.03, 0.04, tw + 0.1)
   for (const k of [-1, 1]) h.box('amber', wall + 0.07, 1.95, TOOLS.deep + k * (tw / 2 + 0.03), 0.03, 1.78, 0.04)
+  // The light canopy over it: a dark hood with a work-light strip along its front edge (its wash: garageroom.tsx BenchWash).
+  h.box('dark', wall + 0.2, 2.95, TOOLS.deep, 0.36, 0.07, tw + 0.24)
+  h.box('cool', wall + 0.33, 2.913, TOOLS.deep, 0.05, 0.006, tw)
   const b: Board = { wall: 'side', face: wall + 0.055 }
-  // Wrenches, longest first, ring ends on a level row of pegs.
-  for (let i = 0; i < 12; i++) wrench(h, b, d0 + 0.35 + i * 0.075, 2.3, 0.3 - i * 0.014)
-  // Sockets: 3/8 in drive on top, 1/4 in under it, each rail smallest to largest.
-  socketRail(h, b, d0 + 0.3, 1.62, 11, 0.0125, 0.021)
-  socketRail(h, b, d0 + 0.3, 1.45, 12, 0.008, 0.013)
-  hammer(h, b, d0 + 1.55, 2.25, 0.3)
-  hammer(h, b, d0 + 1.8, 2.25, 0.26)
-  for (let i = 0; i < 3; i++) pliers(h, b, d0 + 2.15 + i * 0.13, 2.25, i)
-  longBar(h, b, d0 + 3.05, 2.35, 0.58, 'dark')
-  longBar(h, b, d0 + 3.05, 2.12, 0.5, 'rubber')
-  screwdriverRack(h, b, d0 + 2.6, 1.55, 8)
+  // The top row.
+  for (let i = 0; i < 12; i++) wrench(h, b, d0 + 0.25 + i * 0.086, 2.66, 0.34 - i * 0.0135)
+  hammer(h, b, d0 + 1.38, 2.62, 0.32)
+  hammer(h, b, d0 + 1.6, 2.62, 0.28)
+  for (let i = 0; i < 4; i++) pliers(h, b, d0 + 1.84 + i * 0.125, 2.58, i % 3)
+  for (let i = 0; i < 3; i++) adjustable(h, b, d0 + 2.42 + i * 0.14, 2.7, 0.32 - i * 0.05)
+  hacksaw(h, b, d0 + 3.2, 2.66)
+  longBar(h, b, d0 + 3.98, 2.68, 0.58, 'dark')
+  longBar(h, b, d0 + 3.98, 2.5, 0.5, 'rubber')
+  // The middle row.
+  socketRail(h, b, d0 + 0.22, 2.12, 11, 0.0125, 0.021)
+  socketRail(h, b, d0 + 0.22, 1.95, 12, 0.008, 0.013)
+  screwdriverRack(h, b, d0 + 1.1, 2.04, 8)
+  for (const [i, s] of [0.2, 0.17, 0.14, 0.12].entries()) cClamp(h, b, d0 + 1.82 + i * 0.2, 2.24, s)
+  for (let i = 0; i < 4; i++) file(h, b, d0 + 2.66 + i * 0.075, 2.26, 0.24 - i * 0.03)
+  tapeAndKnife(h, b, d0 + 3.04, 2.24)
+  greaseGun(h, b, d0 + 3.62, 2.2)
+  reel(h, b, d0 + 4.16, 2.1)
+  longBar(h, b, d0 + 3.75, 1.78, 0.62, 'paintRed')
+  longBar(h, b, d0 + 3.75, 1.64, 0.5, 'paintYellow')
+  // Along the bottom: parts bins and spray cans on one shelf, battery packs charging on another.
+  const top = binShelf(h, b, d0 + 0.12, d0 + 2.95, 1.24)
+  bins(h, b, d0 + 0.12, top, 13)
+  cans(h, b, d0 + 2.2, top, 9)
+  const top2 = binShelf(h, b, d0 + 3.1, d0 + 4.28, 1.24)
+  batteries(h, b, d0 + 3.25, top2, 7)
 
   // The bench: a 0.95 m top over a drawer cabinet (towards the entrance) and an open bay with the rolling chest.
   const front = wall + 0.78
-  const top = 0.95
+  const top3 = 0.95
   const bench0 = TOOLS.deep - 1.1
   const bench1 = TOOLS.deep + 1.1
-  h.box('carbon', wall + 0.4, top - 0.025, TOOLS.deep, 0.78, 0.05, 2.25)
-  h.box('steel', front + 0.006, top - 0.025, TOOLS.deep, 0.012, 0.05, 2.25)
+  h.box('carbon', wall + 0.4, top3 - 0.025, TOOLS.deep, 0.78, 0.05, 2.25)
+  h.box('steel', front + 0.006, top3 - 0.025, TOOLS.deep, 0.012, 0.05, 2.25)
   const cab1 = bench0 + 1.05
-  h.box('dark', wall + 0.39, (top - 0.05) / 2, (bench0 + cab1) / 2, 0.74, top - 0.05, cab1 - bench0)
+  h.box('dark', wall + 0.39, (top3 - 0.05) / 2, (bench0 + cab1) / 2, 0.74, top3 - 0.05, cab1 - bench0)
   for (let i = 0; i < 5; i++) {
     const hgt = 0.16
     const y = 0.07 + i * (hgt + 0.01) + hgt / 2
@@ -576,7 +768,7 @@ function toolWall(h: Hall, wall: number) {
     h.box('dark', front + 0.004, y + hgt * 0.25, (bench0 + cab1) / 2, 0.016, 0.016, 0.4)
   }
   // The open bay's legs, and the rolling chest parked under the top with its drawers to the room.
-  for (const d of [cab1 + 0.02, bench1 - 0.03]) h.box('steel', front - 0.04, (top - 0.05) / 2, d, 0.05, top - 0.05, 0.05)
+  for (const d of [cab1 + 0.02, bench1 - 0.03]) h.box('steel', front - 0.04, (top3 - 0.05) / 2, d, 0.05, top3 - 0.05, 0.05)
   {
     const cw = bench1 - cab1 - 0.17
     const cd = (cab1 + bench1) / 2
@@ -597,47 +789,65 @@ function toolWall(h: Hall, wall: number) {
     }
     h.cyl('steel', cr + 0.31, y0 + ch - 0.06, cd, 0.01, cw - 0.12, 'z', 8)
   }
-  benchVise(h, front, top, bench0 + 0.3)
-  cordlessDriver(h, wall + 0.17, top, bench1 - 0.42)
+  benchVise(h, front, top3, bench0 + 0.3)
+  cordlessDriver(h, wall + 0.2, top3, bench1 - 0.42)
 }
+
+/** A profile in the plane across the bench (x out into the room from `front`, y up from the top), made `w` thick along the bench. */
+const across = (pts: [number, number][], w: number) => slab(poly(pts.map(([x, y]) => [-x, y])), w)
 
 /**
- * A bench vise clamped at the bench's front edge (`front`, the top at `top`, along the edge at `deep`): its
- * swivel base and body on the top, the jaws just past the edge with clearance between them, the screw and its
- * T-bar handle towards the room, an anvil behind the fixed jaw.
+ * A bench vise clamped at the bench's front edge (`front`, the top at `top`, along the edge at `deep`), cast in
+ * red: its swivel base, the body rising to the anvil and the fixed jaw at the edge, the moving jaw out over the
+ * floor on its slide, serrated steel jaw plates with clearance between them, the screw and its T-bar handle.
  */
 function benchVise(h: Hall, front: number, top: number, deep: number) {
-  const out = (dr: number) => front + dr
-  h.cyl('dark', out(-0.1), top + 0.012, deep, 0.075, 0.024, 'y', 20)
-  h.box('dark', out(-0.06), top + 0.07, deep, 0.15, 0.09, 0.13)
-  h.box('dark', out(-0.13), top + 0.125, deep, 0.07, 0.02, 0.1)
-  // Fixed jaw at the edge, moving jaw out over the floor, 6 cm apart; serrated steel plates on both.
-  h.box('dark', out(0.0), top + 0.135, deep, 0.05, 0.06, 0.17)
-  h.box('steel', out(0.028), top + 0.137, deep, 0.006, 0.05, 0.16)
-  h.box('dark', out(0.12), top + 0.135, deep, 0.05, 0.06, 0.17)
-  h.box('steel', out(0.092), top + 0.137, deep, 0.006, 0.05, 0.16)
-  h.box('dark', out(0.1), top + 0.085, deep, 0.2, 0.04, 0.07)
-  h.cyl('steel', out(0.22), top + 0.085, deep, 0.011, 0.2, 'x', 12)
-  h.cyl('steel', out(0.31), top + 0.085, deep, 0.0065, 0.26, 'z', 10)
-  for (const k of [-1, 1]) h.geo('steel', new THREE.SphereGeometry(0.013, 12, 8), out(0.31), top + 0.085, deep + k * 0.13)
+  const at = (kind: Kind, g: THREE.BufferGeometry, dy = 0) => h.geo(kind, g, front, top + dy, deep)
+  h.cyl('dark', front - 0.1, top + 0.012, deep, 0.085, 0.024, 'y', 24)
+  for (const k of [-1, 1]) h.cyl('steel', front - 0.1 + 0.06, top + 0.028, deep + k * 0.06, 0.012, 0.01, 'y', 10)
+  // The fixed body: low at the back, up to the flat anvil, then the tall fixed jaw at the edge.
+  at('paintRed', across([[-0.19, 0.024], [0.02, 0.024], [0.03, 0.06], [0.03, 0.2], [-0.025, 0.2], [-0.025, 0.14], [-0.14, 0.14], [-0.19, 0.095]], 0.13))
+  at('dark', across([[-0.135, 0.14], [-0.03, 0.14], [-0.03, 0.15], [-0.135, 0.15]], 0.09))
+  // The slide out of the body and the moving jaw on it.
+  at('steel', across([[0.02, 0.07], [0.2, 0.07], [0.2, 0.105], [0.02, 0.105]], 0.07))
+  at('paintRed', across([[0.09, 0.06], [0.19, 0.06], [0.19, 0.1], [0.145, 0.14], [0.145, 0.2], [0.09, 0.2]], 0.13))
+  // Jaw plates, 6 cm apart, with their serrations as fine dark lines.
+  for (const x of [0.033, 0.087]) {
+    at('steel', across([[x - 0.003, 0.142], [x + 0.003, 0.142], [x + 0.003, 0.198], [x - 0.003, 0.198]], 0.16))
+    for (let i = 0; i < 6; i++) at('dark', across([[x - 0.0035, 0.148 + i * 0.009], [x + 0.0035, 0.148 + i * 0.009], [x + 0.0035, 0.1505 + i * 0.009], [x - 0.0035, 0.1505 + i * 0.009]], 0.161))
+  }
+  // The screw out of the moving jaw, its collar, and the T-bar through its end with a ball on each side.
+  h.cyl('steel', front + 0.24, top + 0.085, deep, 0.011, 0.1, 'x', 14)
+  h.cyl('dark', front + 0.195, top + 0.085, deep, 0.022, 0.012, 'x', 16)
+  h.cyl('steel', front + 0.29, top + 0.085, deep, 0.0065, 0.26, 'z', 10)
+  for (const k of [-1, 1]) h.geo('steel', new THREE.SphereGeometry(0.014, 12, 8), front + 0.29, top + 0.085, deep + k * 0.13)
   // The clamp under the top's lip.
-  h.box('dark', out(-0.04), top - 0.075, deep, 0.06, 0.05, 0.05)
-  h.cyl('steel', out(-0.04), top - 0.06, deep, 0.008, 0.08, 'y', 8)
+  h.box('dark', front - 0.04, top - 0.075, deep, 0.06, 0.05, 0.05)
+  h.cyl('steel', front - 0.04, top - 0.06, deep, 0.008, 0.08, 'y', 8)
 }
 
-/** A cordless driver standing in its charger on the bench (pistol grip, motor body pointing along the bench, chuck and bit), a bit holder beside it. */
+/** A profile in the plane along the bench (x along the bench towards -deep, y up), made `w` thick across it. */
+const along = (pts: [number, number][], w: number) => slab(poly(pts), w).rotateY(Math.PI / 2)
+
+/**
+ * A cordless drill-driver standing in its charger on the bench: the battery on the charger, the slanted pistol
+ * grip and trigger, the rounded motor body pointing along the bench, the clutch ring, the chuck and its bit;
+ * a holder of bits beside it.
+ */
 function cordlessDriver(h: Hall, right: number, top: number, deep: number) {
-  h.box('dark', right, top + 0.025, deep, 0.13, 0.05, 0.17)
-  h.box('cool', right + 0.066, top + 0.03, deep + 0.05, 0.003, 0.008, 0.02)
-  h.box('dark', right, top + 0.087, deep, 0.085, 0.075, 0.12)
-  h.box('paintYellow', right, top + 0.185, deep - 0.01, 0.038, 0.12, 0.048)
-  h.box('dark', right, top + 0.215, deep + 0.025, 0.02, 0.035, 0.015)
-  h.cyl('paintYellow', right, top + 0.275, deep + 0.025, 0.034, 0.15, 'z', 16)
-  h.cyl('dark', right, top + 0.275, deep - 0.055, 0.035, 0.012, 'z', 16)
-  h.cyl('dark', right, top + 0.275, deep + 0.115, 0.02, 0.04, 'z', 14)
-  h.cyl('steel', right, top + 0.275, deep + 0.155, 0.0035, 0.04, 'z', 6)
+  h.box('dark', right, top + 0.025, deep, 0.13, 0.05, 0.2)
+  h.box('cool', right + 0.066, top + 0.03, deep + 0.06, 0.003, 0.008, 0.02)
+  h.geo('dark', along([[-0.065, 0.05], [0.07, 0.05], [0.075, 0.125], [-0.06, 0.125]], 0.085), right, top, deep)
+  h.geo('paintYellow', along([[-0.03, 0.125], [0.03, 0.125], [0.046, 0.24], [-0.006, 0.24]], 0.042), right, top, deep)
+  h.geo('dark', along([[-0.052, 0.2], [-0.03, 0.2], [-0.026, 0.235], [-0.05, 0.235]], 0.02), right, top, deep)
+  h.geo('paintYellow', along([[-0.13, 0.236], [0.03, 0.236], [0.055, 0.25], [0.065, 0.275], [0.055, 0.3], [0.03, 0.312], [-0.13, 0.312]], 0.056), right, top, deep)
+  h.geo('dark', along([[-0.04, 0.29], [0.04, 0.29], [0.04, 0.318], [-0.04, 0.318]], 0.04), right, top, deep)
+  // The clutch ring, chuck and bit along the motor's axis (towards +deep).
+  h.cyl('dark', right, top + 0.274, deep + 0.135, 0.036, 0.012, 'z', 18)
+  h.cyl('dark', right, top + 0.274, deep + 0.165, 0.022, 0.05, 'z', 16)
+  h.cyl('steel', right, top + 0.274, deep + 0.205, 0.004, 0.035, 'z', 6)
   // The bit holder: a block with two rows of bits standing in it.
-  const bd = deep - 0.2
+  const bd = deep - 0.22
   h.box('plastic', right, top + 0.02, bd, 0.07, 0.04, 0.15)
   for (let i = 0; i < 6; i++) for (const k of [-1, 1]) h.cyl('steel', right + k * 0.018, top + 0.055, bd - 0.06 + i * 0.024, 0.0035, 0.032, 'y', 6)
 }
@@ -651,29 +861,36 @@ export const AXLE_STANDS: [number, number][] = [
   [-(HW - 0.7), 6.85],
 ]
 
-/** A floor jack: a low red chassis on two front wheels and rear casters, the lifting arm with its round saddle, and the long handle raised. */
+/**
+ * A trolley floor jack: two red side plates rising from the saddle end to the pump, the lifting arm between them
+ * with its round saddle, the front wheels and rear casters, the pump and the long handle raised.
+ */
 function floorJack(h: Hall, right: number, deep: number) {
   const len = 0.8
-  for (const k of [-1, 1]) h.box('paintRed', right + k * 0.11, 0.12, deep, 0.02, 0.13, len)
-  h.box('paintRed', right, 0.07, deep, 0.24, 0.02, len - 0.05)
-  h.cyl('dark', right, 0.13, deep + len * 0.2, 0.04, 0.16, 'y', 14)
-  // The lifting arm, rising gently from the back to the saddle at the front.
-  const arm = new THREE.BoxGeometry(0.1, 0.035, 0.5)
-  arm.rotateX(0.12)
-  h.geo('paintRed', arm, right, 0.2, deep - 0.08)
-  h.cyl('steel', right, 0.245, deep - len / 2 + 0.06, 0.06, 0.02, 'y', 20)
-  h.cyl('dark', right, 0.257, deep - len / 2 + 0.06, 0.055, 0.008, 'y', 20)
+  // Side plates: low at the saddle end (-deep), rising to the pump at the back.
+  for (const k of [-1, 1]) h.geo('paintRed', along([[0.4, 0.035], [0.4, 0.1], [0.1, 0.135], [-0.25, 0.2], [-0.4, 0.2], [-0.4, 0.035]], 0.016), right + k * 0.115, 0, deep)
+  h.box('paintRed', right, 0.06, deep, 0.24, 0.016, len - 0.05)
+  h.box('dark', right, 0.19, deep + 0.32, 0.24, 0.02, 0.16)
+  // The lifting arm, from its pivot at the back up to the saddle over the front wheels.
+  h.geo('paintRed', along([[-0.16, 0.12], [-0.1, 0.1], [0.34, 0.19], [0.34, 0.235], [0.3, 0.24], [-0.16, 0.16]], 0.1), right, 0, deep)
+  h.cyl('steel', right, 0.245, deep - 0.34, 0.062, 0.02, 'y', 22)
+  h.cyl('dark', right, 0.258, deep - 0.34, 0.056, 0.008, 'y', 22)
+  for (let i = 0; i < 4; i++) h.box('steel', right, 0.263, deep - 0.34 - 0.03 + i * 0.02, 0.1, 0.003, 0.006)
+  // The pump cylinder and its return spring.
+  h.cyl('dark', right, 0.15, deep + 0.22, 0.04, 0.16, 'y', 16)
+  h.cyl('steel', right, 0.24, deep + 0.22, 0.012, 0.04, 'y', 8)
   for (const k of [-1, 1]) {
-    h.cyl('dark', right + k * 0.135, 0.055, deep - len / 2 + 0.09, 0.055, 0.035, 'x', 16)
-    h.cyl('steel', right + k * 0.135, 0.055, deep - len / 2 + 0.09, 0.02, 0.04, 'x', 10)
-    h.cyl('dark', right + k * 0.1, 0.035, deep + len / 2 - 0.06, 0.035, 0.03, 'x', 12)
+    h.cyl('dark', right + k * 0.14, 0.055, deep - len / 2 + 0.09, 0.055, 0.035, 'x', 18)
+    h.cyl('steel', right + k * 0.14, 0.055, deep - len / 2 + 0.09, 0.022, 0.04, 'x', 12)
+    h.cyl('dark', right + k * 0.1, 0.035, deep + len / 2 - 0.06, 0.035, 0.03, 'x', 14)
+    h.box('steel', right + k * 0.1, 0.075, deep + len / 2 - 0.06, 0.012, 0.05, 0.03)
   }
-  // The handle: a socket at the back, the bar raised up towards the wall, a grip at its end.
-  h.box('dark', right, 0.15, deep + len / 2 + 0.02, 0.08, 0.06, 0.06)
+  // The handle: a socket at the back, the bar raised up towards the wall, a rubber grip at its end.
+  h.box('dark', right, 0.17, deep + len / 2 + 0.02, 0.09, 0.07, 0.07)
   const bar = new THREE.CylinderGeometry(0.014, 0.014, 1.05, 10)
   bar.rotateX(-0.3)
   h.geo('steel', bar, right, 0.65, deep + len / 2 + 0.17)
-  const grip = new THREE.CylinderGeometry(0.019, 0.019, 0.16, 12)
+  const grip = new THREE.CylinderGeometry(0.02, 0.02, 0.17, 12)
   grip.rotateX(-0.3)
   h.geo('rubber', grip, right, 1.13, deep + len / 2 + 0.32)
 }
