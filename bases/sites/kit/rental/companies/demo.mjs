@@ -33,6 +33,10 @@ export default {
     colors: { bg: '#0b0c0e', panel: 'rgba(14,15,18,0.78)', ink: '#f2efe9', muted: '#9a968e', accent: '#c9a46a', line: 'rgba(242,239,233,0.14)' },
     fonts: { display: '"Didot", "Bodoni 72", "Times New Roman", serif', body: '"Avenir Next", "Helvetica Neue", Arial, sans-serif' },
   },
+  // The signature treatment (docs/web-design/EFFECTS_STANDARD.md; the record is in rental/README.md):
+  // a broad reflection on the black G 63's door and shoulder. belt, floor and wheelTop are heights as a
+  // share of the car's height: the window line, the sill, and the top of the wheel arches.
+  signature: { treatment: 'broad-reflection', car: 'amg-g63', belt: 0.6, floor: 0.25, wheelTop: 0.42 },
   contact: { phone: '+1 (305) 555-0100', whatsapp: '+13055550100', email: 'reservations@example.com', hours: 'Every day, 8am to 9pm' },
   locations: [
     { id: 'showroom', name: 'Brickell showroom', address: '100 Example Ave, Miami, FL (demo address)' },

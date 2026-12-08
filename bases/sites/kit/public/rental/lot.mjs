@@ -141,6 +141,15 @@ if (glossy) {
   mirror.rotation.x = -Math.PI / 2
   mirror.position.set(0, -0.003, MIDZ)
   lot.add(mirror)
+  // the broad reflection is on the paint, not in the floor's mirror image of it
+  const reflect = mirror.onBeforeRender
+  mirror.onBeforeRender = (...a) => {
+    const [r, on] = [sigU.uSigRest.value, sigU.uSigOn.value]
+    sigU.uSigRest.value = sigU.uSigOn.value = 0
+    reflect.apply(mirror, a)
+    sigU.uSigRest.value = r
+    sigU.uSigOn.value = on
+  }
 }
 
 // ceiling, beams, walls
@@ -464,6 +473,59 @@ cars.forEach((c) => c.v.model3d || addLights(c))
 
 const loader = new GLTFLoader()
 const maxAniso = renderer.capabilities.getMaxAnisotropy()
+/* ------------------------------------------------------------------ the signature: a broad reflection on black paint */
+
+// Meridian's treatment (docs/web-design/EFFECTS_STANDARD.md, record in rental/README.md): a long soft box
+// reflected in the black paint of one car (company.signature.car). It sweeps once along the door and the
+// shoulder line when that car is chosen or the camera reaches it, then rests as a still highlight under
+// the belt line. Masked to the body: nothing above the belt line (glass), on the wheels and arches,
+// the ends of the car or the floor. ?fx=off turns it off; reduced motion and slower devices get the
+// resting highlight only.
+const SIG = company.signature?.treatment === 'broad-reflection' && params.get('fx') !== 'off' ? company.signature : null
+const lowTier = (navigator.hardwareConcurrency ?? 8) <= 4 || (navigator.deviceMemory ?? 8) <= 4
+const sigU = {
+  uSigRest: { value: 0 }, uSigOn: { value: 0 }, uSigSweep: { value: -2 },
+  uSigC: { value: new THREE.Vector3() }, uSigAxis: { value: new THREE.Vector3(0, 0, 1) },
+  uSigHalf: { value: 2.4 }, uSigH: { value: 2 }, uSigBelt: { value: SIG?.belt ?? 0.6 }, uSigFloor: { value: SIG?.floor ?? 0.25 }, uSigWheel: { value: SIG?.wheelTop ?? 0.42 },
+}
+const SIG_VERT = `
+varying vec3 vSigPos;
+`
+const SIG_FRAG = `
+uniform float uSigRest, uSigOn, uSigSweep, uSigHalf, uSigH, uSigBelt, uSigFloor, uSigWheel;
+uniform vec3 uSigC, uSigAxis;
+varying vec3 vSigPos;
+float sigSheen() {
+  vec3 rel = vSigPos - uSigC;
+  float s = dot(rel, uSigAxis) / uSigHalf;                         // -1 the tail, 1 the nose
+  float y = rel.y / uSigH;                                         // 0 the ground, 1 the roof
+  // the surface's own facing, from the world position: the scan's vertex normals don't follow the panels
+  vec3 n = normalize(cross(dFdx(vSigPos), dFdy(vSigPos)));
+  vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), uSigAxis));
+  float sideways = smoothstep(0.45, 0.8, abs(dot(n, across)));     // the flanks, not the nose, tail or roof
+  float body = smoothstep(uSigFloor, uSigFloor + 0.06, y) * (1.0 - smoothstep(uSigBelt - 0.012, uSigBelt + 0.012, y));
+  float arches = 1.0 - (1.0 - smoothstep(uSigWheel, uSigWheel + 0.05, y)) * smoothstep(0.38, 0.46, abs(s));
+  float ends = 1.0 - smoothstep(0.78, 0.9, abs(s));          // off the nose, lamps and tail
+  float shoulder = exp(-pow((uSigBelt - 0.04 - y) / 0.035, 2.0));   // the crease just under the windows
+  float door = 0.08 * exp(-pow((uSigBelt - 0.12 - y) / 0.09, 2.0)); // the soft box's lower edge, fading down the door
+  float sweep = exp(-pow((s - uSigSweep) / 0.3, 2.0));
+  float glance = 0.65 + 0.35 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vSigPos))), 1.5);
+  return sideways * body * arches * ends * (shoulder + door) * glance * (uSigRest + uSigOn * sweep * 1.5);
+}
+`
+function addSignature(n) {
+  n.onBeforeCompile = ((prev) => (sh) => {
+    prev(sh)
+    Object.assign(sh.uniforms, sigU)
+    sh.vertexShader = SIG_VERT + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  vSigPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`)
+    sh.fragmentShader = SIG_FRAG + sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += vec3(0.9, 0.94, 1.0) * sigSheen();
+#include <opaque_fragment>`)
+  })(n.onBeforeCompile)
+  n.customProgramCacheKey = () => 'carpaint-signature'
+  return n
+}
+
 function fixPaint(m) {
   if (!m.isMeshStandardMaterial) return m
   const n = m.clone()
@@ -532,7 +594,8 @@ function pump() {
 function place(c, model) {
   model.traverse((o) => {
     if (!o.isMesh) return
-    o.material = Array.isArray(o.material) ? o.material.map(fixPaint) : fixPaint(o.material)
+    const fix = SIG?.car === c.v.id ? (x) => addSignature(fixPaint(x)) : fixPaint
+    o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material)
     o.castShadow = true
     o.receiveShadow = false
   })
@@ -549,6 +612,12 @@ function place(c, model) {
   model.position.z -= mid.z
   model.position.y -= box.min.y
   box.getSize(c.size)
+  if (SIG?.car === c.v.id) {
+    sigU.uSigC.value.copy(c.g.position)
+    sigU.uSigAxis.value.set(Math.sin(c.yaw), 0, Math.cos(c.yaw))
+    sigU.uSigHalf.value = c.size.z / 2
+    sigU.uSigH.value = c.size.y
+  }
   c.model = model
   c.g.add(model)
   c.hit.scale.set(c.size.x / 2.3, c.size.y / 1.6, c.size.z / 4.9)
@@ -1140,6 +1209,39 @@ $('#btn-light').onclick = () => {
 }
 lighting()
 
+/* ------------------------------------------------------------------ the signature's timing */
+
+// Rests as a still highlight; sweeps once, nose to tail, each time the car is chosen or the camera
+// arrives at it along the aisle. No sweep with reduced motion or on a slower device.
+let sigArmed = false
+let sigT = -1
+const SWEEP_S = 1.5
+function signature(dt) {
+  if (!SIG) return
+  const car = cars.find((c) => c.v.id === SIG.car)
+  // Armed when the car comes into focus (chosen, or reached along the aisle); it plays once the camera
+  // has settled on its outside, so the sweep is seen rather than spent in flight. Changing angle, or
+  // looking inside and back, doesn't replay it; leaving the car and coming back does.
+  const focused = car?.state === 'in' && focusCar() === car && camPos.distanceTo(car.g.position) < 16
+  if (!focused) sigArmed = true
+  else if (sigArmed && view.side !== 'interior' && camPos.distanceTo(wantPos) < 0.5) {
+    sigArmed = false
+    if (!reduceMotion.matches && !lowTier) sigT = 0
+  }
+  sigU.uSigRest.value = night ? 0.2 : 0.3
+  if (sigT >= 0) {
+    sigT += dt
+    const f = Math.min(1, sigT / SWEEP_S)
+    sigU.uSigSweep.value = THREE.MathUtils.lerp(1.6, -1.6, ease(f))
+    sigU.uSigOn.value = Math.sin(Math.PI * Math.min(1, f * 1.15))   // in and out, so it never pops
+    if (f >= 1) {
+      sigT = -1
+      sigU.uSigOn.value = 0
+    }
+  }
+}
+window.__sig = { get on() { return Boolean(SIG) }, get sweeping() { return sigT >= 0 }, uniforms: sigU }
+
 /* ------------------------------------------------------------------ the loop */
 
 const timer = new THREE.Timer()
@@ -1228,6 +1330,7 @@ function frame() {
     c.lights.visible = night && c.state !== 'pending'
   }
 
+  signature(dt)
   hero.classList.toggle('gone', view.mode === 'car' || view.s > 0.12)
   if (heroPhoto) heroPhoto.style.opacity = view.mode === 'car' ? 0 : Math.max(0, 1 - view.s / 0.45).toFixed(3)
   const f = focusCar()
