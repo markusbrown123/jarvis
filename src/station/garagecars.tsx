@@ -880,7 +880,8 @@ const idle = (f: () => void) => {
  * don't hold up the house: they start loading in the background once the house is up (its opening flight has
  * begun) and the browser has a free moment, or at once if you head for the garage first. Two load at a time,
  * the one nearest the camera first (in view counts double), so walking straight to the garage brings in the
- * ones by the portal first. Until each is in, it is its cheap built-in stand-in. Low graphics loads none.
+ * ones by the portal first. Until each is in, it is its cheap built-in stand-in. Low graphics loads none and
+ * keeps the stand-ins; High loads the lighter copies (tools/car_lods.mjs), Ultra the full scans.
  */
 const FLIGHT = 2
 const reg = new Map<string, { x: number; z: number }>()
@@ -927,6 +928,14 @@ function useGranted(url: string, x: number, z: number, on: boolean) {
     if (!on || !url) return
     reg.set(url, { x, z })
     if (sched.started) COLLECTION.want.add(url)
+    // When the file changes (graphics stepped between High and Ultra) the old one stops counting: it neither
+    // holds a loading slot nor keeps the portal's counter waiting.
+    return () => {
+      reg.delete(url)
+      granted.delete(url)
+      COLLECTION.want.delete(url)
+      COLLECTION.have.delete(url)
+    }
   }, [url, x, z, on])
   useFrame(({ camera, clock }) => {
     if (go || !on || !url) return
@@ -939,7 +948,9 @@ function useGranted(url: string, x: number, z: number, on: boolean) {
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={(entry.stand || (isGlb(entry.model) ? 'coupe' : entry.model)) as (typeof BUILT_IN)[number]} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
-  const url = entry.file || (isGlb(entry.model) ? entry.model : '')
+  const full = entry.file || (isGlb(entry.model) ? entry.model : '')
+  // High draws the lighter copies in hf/high (tools/car_lods.mjs: 40% of the triangles, 1024 px maps); Ultra the full scans.
+  const url = detail === 1 ? full.replace('/garage/hf/', '/garage/hf/high/') : full
   const go = useGranted(url, x, z, detail > 0)
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={url ? entry.scale : 1}>
