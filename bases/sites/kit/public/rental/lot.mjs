@@ -17,6 +17,7 @@ UI.wire({ select: (id, o) => selectById(id, o) })
 
 const stage = $('#stage')
 const viewbar = $('#viewbar')
+const carnav = $('#carnav')
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Boolean(SHOT) })
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.6 : 2))       // sharp on 4K screens
 renderer.setSize(innerWidth, innerHeight)
@@ -340,6 +341,7 @@ const bayLight = (x, z, shadow) => {
 for (let k = 0; k < PER_SIDE; k++) for (const s of [-1, 1]) bayLamps.push(bayLight(s * (CX - 0.6), bayZ(k), true))
 for (let z = Z_FRONT - 3; z > Z_BACK + 2; z -= PITCH / 2) aisleLamps.push(bayLight(0, z, false))
 // the reflections in the paint: the same tubes, in a plain concrete box, for the environment map
+let garageEnv = null
 {
   const s = new THREE.Scene()
   s.add(new THREE.Mesh(new THREE.BoxGeometry(2 * WALL_X, CEIL * 2, LEN), new THREE.MeshBasicMaterial({ color: 0x2e3233, side: THREE.BackSide })))
@@ -360,7 +362,7 @@ for (let z = Z_FRONT - 3; z > Z_BACK + 2; z -= PITCH / 2) aisleLamps.push(bayLig
     m.position.set(x, CEIL - 0.03, z - MIDZ)
     s.add(m)
   }
-  scene.environment = pmrem.fromScene(s, 0.03).texture
+  scene.environment = garageEnv = pmrem.fromScene(s, 0.03).texture
 }
 
 /* ------------------------------------------------------------------ the cars */
@@ -528,6 +530,11 @@ function addSignature(n) {
 
 function fixPaint(m) {
   if (!m.isMeshStandardMaterial) return m
+  // modelled glass (tools/glb_glass_panels.py): smooth and dark, so it reflects the room and reads as glass
+  if (m.name === 'glass') {
+    const g = new THREE.MeshPhysicalMaterial({ name: 'glass', color: m.color, roughness: 0.05, metalness: 0, ior: 1.5, specularIntensity: 1, envMapIntensity: 2.4, side: THREE.DoubleSide })
+    return g
+  }
   const n = m.clone()
   // The scans double the specular and bake the paint nearly mirror-smooth: normal specular, half the
   // baked metalness and a floor under the roughness, so the colour reads instead of the sky's reflection.
@@ -594,7 +601,7 @@ function pump() {
 function place(c, model) {
   model.traverse((o) => {
     if (!o.isMesh) return
-    const fix = SIG?.car === c.v.id ? (x) => addSignature(fixPaint(x)) : fixPaint
+    const fix = SIG?.car === c.v.id ? (x) => (x.name === 'glass' ? fixPaint(x) : addSignature(fixPaint(x))) : fixPaint
     o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material)
     o.castShadow = true
     o.receiveShadow = false
@@ -712,6 +719,8 @@ function measureFree() {
     if (panel.offsetWidth < W * 0.7) r = Math.min(r, panel.offsetLeft - 12)
     else b = Math.min(b, Math.max(H * 0.5, panel.offsetTop - 8))   // an expanded sheet may cover the car
   }
+  const nav2 = $('#carnav')
+  if (nav2 && !nav2.hidden && nav2.offsetHeight && nav2.offsetTop < H / 2 && nav2.offsetWidth > W * 0.6) t = Math.max(t, nav2.offsetTop + nav2.offsetHeight + 4)
   const bar = $('#viewbar')
   if (bar && !bar.hidden && bar.offsetHeight) {
     if (bar.offsetTop > H / 2) b = Math.min(b, bar.offsetTop - 8)
@@ -804,7 +813,7 @@ function carPose(c, pos, look, az = 0.62, polar = 1.42, zoom = 1) {
   fitR.set(fitDir.z, 0, -fitDir.x).normalize()             // the camera's right: forward (-fitDir) × up
   fitU.crossVectors(fitR, fitDir).negate()                 // and its up
   let tanV = Math.tan(THREE.MathUtils.degToRad(baseFov()) / 2)
-  const fill = 0.84
+  const fill = innerWidth <= 860 ? 0.94 : 0.84                   // a phone: the car is the largest thing on screen
   const fits = (d, tv) => {
     const [x0, x1, y0, y1] = extents(c, d, tv * camera.aspect, tv)
     return x1 - x0 <= free.w * fill && y1 - y0 <= free.h * fill
@@ -933,8 +942,9 @@ function paintAngles() {
   const c = cars[view.index]
   const box = $('#angles')
   const names = anglesFor(c, view.side)
-  box.innerHTML = names.map((n) => `<button type="button" data-angle="${n}" aria-pressed="${n === view.angle}">${n === '360' ? '360°' : label(n)}</button>`).join('')
-  box.hidden = !names.length
+  // one chooser that names the view on screen
+  box.innerHTML = names.map((n) => `<option value="${n}"${n === view.angle ? ' selected' : ''}>${n === '360' ? '360°' : label(n)}</option>`).join('')
+  $('#angle-pick').hidden = !names.length
   document.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === view.side)))
 }
 function setView(name) {
@@ -953,7 +963,9 @@ function setView(name) {
     let a = v[0]
     while (a - view.azT > Math.PI) a -= Math.PI * 2
     while (view.azT - a > Math.PI) a += Math.PI * 2
-    ;[view.azT, view.polarT, view.distT] = [a, v[1], v[2]]
+    // a studio car is shot at headlamp height, like a listing photograph
+    const polar = c.v.studio && name !== 'detail' ? STUDIO_POLAR : v[1]
+    ;[view.azT, view.polarT, view.distT] = [a, polar, v[2]]
   } else if (name === '360') {
     view.lookAz = 0
     view.lookUp = -0.08
@@ -992,7 +1004,7 @@ function enterCar(i, viewName = view.side === 'interior' ? 'interior' : lastExte
   document.body.classList.add('car-mode')
   UI.showCar(c.v)
   setView(viewName)
-  $('#count').textContent = `${view.index + 1} / ${N}`
+  $('#count').textContent = `${view.index + 1} of ${N}`
   pump()
 }
 function leaveCar(toS = 1) {
@@ -1156,9 +1168,16 @@ function pickAngle(name) {
   else setView(name)
 }
 document.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => pickAngle(b.dataset.side === 'interior' ? 'interior' : lastExterior)))
-$('#angles').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-angle]')
-  if (b) pickAngle(b.dataset.angle)
+$('#angles').addEventListener('change', (e) => pickAngle(e.target.value))
+// View options closes when the visitor clicks or tabs away from it
+const vopts = $('#vopts')
+addEventListener('pointerdown', (e) => { if (vopts.open && !vopts.contains(e.target)) vopts.open = false })
+vopts.addEventListener('focusout', (e) => { if (e.relatedTarget && !vopts.contains(e.relatedTarget)) vopts.open = false })
+vopts.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !vopts.open) return
+  e.stopPropagation()
+  vopts.open = false
+  vopts.querySelector('summary').focus()
 })
 viewbar.addEventListener('keydown', (e) => {
   const group = e.target.closest('.views')
@@ -1208,6 +1227,130 @@ $('#btn-light').onclick = () => {
   lighting()
 }
 lighting()
+
+/* ------------------------------------------------------------------ the studio */
+
+// A car marked studio: true gets a product shot when it is chosen. A curved backdrop, light behind
+// the roof and darker towards the floor, comes up behind it on the far side from the camera. The
+// pillars inside it step aside, and the paint reflects broad soft boxes instead of the garage tubes.
+// The bay floor and its number stay. It fades out again when the visitor leaves the car or goes
+// inside; with reduced motion it cuts.
+const STUDIO_POLAR = 1.56
+const STAGE_R = 6
+const STAGE_ARC = Math.PI * 1.3
+const stageTex = canvasTex(512, 256, (g, w, h) => {
+  const v = g.createLinearGradient(0, 0, 0, h)          // top of the backdrop (the ceiling) to the floor
+  v.addColorStop(0, '#7d7c79')
+  v.addColorStop(0.22, '#b4b2ad')                       // behind the roof
+  v.addColorStop(0.5, '#a4a29d')
+  v.addColorStop(0.78, '#5f5f5d')
+  v.addColorStop(1, '#2a2c2d')                          // into the floor
+  g.fillStyle = v
+  g.fillRect(0, 0, w, h)
+  const u = g.createLinearGradient(0, 0, w, 0)          // darker towards the ends of the arc
+  u.addColorStop(0, 'rgba(12,13,14,.85)')
+  u.addColorStop(0.25, 'rgba(12,13,14,0)')
+  u.addColorStop(0.75, 'rgba(12,13,14,0)')
+  u.addColorStop(1, 'rgba(12,13,14,.85)')
+  g.fillStyle = u
+  g.fillRect(0, 0, w, h)
+})
+const stageMat = new THREE.MeshBasicMaterial({ map: stageTex, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false })
+const backdrop = new THREE.Mesh(new THREE.CylinderGeometry(STAGE_R, STAGE_R, CEIL, 120, 1, true, 0, STAGE_ARC), stageMat)
+backdrop.visible = false
+backdrop.renderOrder = 1
+scene.add(backdrop)
+// and a soft ceiling under the beams, a light box over the car, so no beam or tube crosses the shot
+const capTex = canvasTex(256, 256, (g, w, h) => {
+  const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+  r.addColorStop(0, '#b9b7b2')
+  r.addColorStop(0.18, '#8d8b87')
+  r.addColorStop(0.55, '#3a3b3c')
+  r.addColorStop(1, '#1e1f20')
+  g.fillStyle = r
+  g.fillRect(0, 0, w, h)
+})
+const capMat = new THREE.MeshBasicMaterial({ map: capTex, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, fog: false })
+const cap = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), capMat)
+cap.rotation.x = Math.PI / 2
+cap.visible = false
+cap.renderOrder = 1
+scene.add(cap)
+// the studio's reflections: broad soft boxes along the walls at door height and one overhead
+const studioEnv = (() => {
+  const s = new THREE.Scene()
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(24, 12, 24), new THREE.MeshBasicMaterial({ color: 0x1c1d1e, side: THREE.BackSide })))
+  const box = (w, h, x, y, z, ry, k, rx = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 1.02), side: THREE.DoubleSide }))
+    m.position.set(x, y, z)
+    m.rotation.set(rx, ry, 0)
+    s.add(m)
+  }
+  for (const [x, z, ry] of [[0, -11.9, 0], [0, 11.9, 0], [-11.9, 0, Math.PI / 2], [11.9, 0, Math.PI / 2]]) box(16, 3.4, x, 0.9, z, ry, 5)
+  box(10, 6, 0, 5.9, 0, 0, 4, Math.PI / 2)
+  return pmrem.fromScene(s, 0.04).texture
+})()
+let stageK = 0
+let stageCar = null
+// a tight shadow where each tyre meets the floor, found from the model's lowest points, one per corner
+const contactTex = canvasTex(128, 128, (g, w, h) => {
+  const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+  r.addColorStop(0, 'rgba(0,0,0,1)')
+  r.addColorStop(0.35, 'rgba(0,0,0,0.8)')
+  r.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = r
+  g.fillRect(0, 0, w, h)
+})
+const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0 })
+function addContacts(c) {
+  const inv = new THREE.Matrix4().copy(c.g.matrixWorld).invert()
+  const v = new THREE.Vector3()
+  const sum = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, n: 0 }))
+  c.g.updateMatrixWorld(true)
+  c.g.traverse((o) => {
+    if (!o.isMesh || o.material.name === 'glass' || o.geometry.attributes.position.count < 10000) return
+    const a = o.geometry.attributes.position
+    for (let i = 0; i < a.count; i++) {
+      v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv)
+      if (v.y > 0.05) continue
+      const q = sum[(v.x > 0 ? 1 : 0) + (v.z > 0 ? 2 : 0)]
+      q.x += v.x
+      q.z += v.z
+      q.n++
+    }
+  })
+  c.contacts = sum.filter((q) => q.n > 20).map((q) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.15), contactMat)
+    m.rotation.x = -Math.PI / 2
+    m.position.set(q.x / q.n, 0.014, q.z / q.n)
+    m.renderOrder = 2
+    c.g.add(m)
+    return m
+  })
+}
+function stageFrame(dt) {
+  const c = view.mode === 'car' && !view.interior ? cars[view.index] : null
+  const want = c?.v.studio && c.state === 'in' && camPos.distanceTo(wantPos) < 2.5 ? 1 : 0
+  if (want && stageCar !== c) {
+    stageCar = c
+    if (!c.contacts) addContacts(c)
+  }
+  stageK = reduceMotion.matches ? want : stageK + (want - stageK) * Math.min(1, dt * 2.2)
+  if (stageK < 0.005 && !want) stageK = 0
+  backdrop.visible = stageK > 0 && Boolean(stageCar)
+  stageMat.opacity = capMat.opacity = stageK
+  stageMat.depthWrite = stageK > 0.98
+  cap.visible = backdrop.visible
+  contactMat.opacity = stageK
+  scene.environment = stageK > 0.5 ? studioEnv : garageEnv
+  if (!backdrop.visible) return
+  backdrop.position.set(stageCar.g.position.x, CEIL / 2, stageCar.g.position.z)
+  cap.position.set(stageCar.g.position.x, CEIL - 0.44, stageCar.g.position.z)
+  // the open side of the arc faces the camera
+  const away = Math.atan2(stageCar.g.position.x - camPos.x, stageCar.g.position.z - camPos.z)
+  backdrop.rotation.y = away - STAGE_ARC / 2
+}
+const stageHides = (p) => stageK > 0.3 && stageCar && Math.hypot(p.x - stageCar.g.position.x, p.z - stageCar.g.position.z) < STAGE_R + 0.6
 
 /* ------------------------------------------------------------------ the signature's timing */
 
@@ -1300,7 +1443,7 @@ function frame() {
     const dz = camLook.z - camPos.z
     const t = Math.max(0, Math.min(1, ((p.x - camPos.x) * dx + (p.z - camPos.z) * dz) / (dx * dx + dz * dz || 1)))
     const d = Math.hypot(camPos.x + dx * t - p.x, camPos.z + dz * t - p.z)
-    const ghost = d < PILLAR * 0.5 + 0.55 && camPos.distanceTo(camLook) < 20
+    const ghost = (d < PILLAR * 0.5 + 0.55 && camPos.distanceTo(camLook) < 20) || stageHides(p)
     if (ghost !== p.ghost) {
       p.ghost = ghost
       for (const m of p.meshes) {
@@ -1331,16 +1474,18 @@ function frame() {
   }
 
   signature(dt)
+  stageFrame(dt)
   hero.classList.toggle('gone', view.mode === 'car' || view.s > 0.12)
   if (heroPhoto) heroPhoto.style.opacity = view.mode === 'car' ? 0 : Math.max(0, 1 - view.s / 0.45).toFixed(3)
   const f = focusCar()
   if (f !== shown) {
     shown = f
     UI.showCar(f?.v ?? null)
-    if (f) $('#count').textContent = `${f.i + 1} / ${N}`
+    if (f) $('#count').textContent = `${f.i + 1} of ${N}`
   }
   viewbar.hidden = Boolean(SHOT) || (view.mode !== 'car' && view.s < 0.9)
   viewbar.classList.toggle('no-car', !f)
+  carnav.hidden = viewbar.hidden || !f
   placeTag()
   renderer.render(scene, camera)
   if (SHOT && toLoad.every((c) => c.state === 'in' || c.state === 'failed') && view.mode === 'car' && Math.abs(view.az - view.azT) < 0.002) window.__shot = true

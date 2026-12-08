@@ -1,0 +1,4 @@
+These fonts are from Google Fonts and are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+Self-hosting and bundling them into client sites is permitted. Families: Bodoni Moda, Fraunces, Instrument Serif, Figtree,
+Work Sans, Big Shoulders Display, Barlow, Chakra Petch, Space Grotesk, Oxanium, JetBrains Mono, Bricolage Grotesque, Hanken Grotesk.
+Files are the latin subset as served by fonts.gstatic.com, unmodified.

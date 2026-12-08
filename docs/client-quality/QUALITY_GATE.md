@@ -29,3 +29,14 @@ Use this on the working site after the hero. The goal is a page customers can us
 4. **Builder and reviewer.** Fix the biggest customer-facing failures first, then rerun the affected checks with fresh captures. The reviewer marks each item **Pass**, **Fail**, or **Pending** and links its evidence. Stop when all applicable release checks pass, or hand back a clearly named dependency blocking a check. Pending proof, forms, or customer-path checks keep the site out of client-ready status. Keep optional polish separate from the release decision.
 
 Use this format for findings: `Gate | route and viewport | expected | observed | evidence | status after retest`.
+
+## Booking routes (rental, reservations, appointments)
+
+The vehicle or service, the dates, availability, validation and confirmation get the same design care as the hero. Each client keeps its own typefaces and palette, set in its company or site file; this procedure is shared.
+
+- **Reading order.** In the selected-item view a reviewer finds, without scrolling or opening anything, the item name, the primary price, availability for the chosen dates, the dates, the charges that decide the booking (deposit, included mileage or equivalent) and one primary action. Specifications open on demand. The action's wording says what it does: "Request reservation" when the team confirms later, "Book" only when a slot is actually reserved.
+- **Type and controls.** Measure computed sizes on the live page after fonts load, against the site's real root size. Functional text is sentence case with normal tracking. Inputs are 16 px. Touch targets are at least 44 px tall at 390 and 320 px. Prices and dates use aligned (tabular) figures.
+- **Controls by purpose.** Switching the item is separate from changing how it is shown. Camera or gallery views use one labelled chooser that names the current view. The selected state shows as a border or underline, and the brand accent is kept for the booking action. Everything works by keyboard, and focus stays put when a view changes.
+- **Phone.** Compose it on its own: the item first, its view controls directly beneath, then a single-column sheet with the name, price, availability, dates and the action. Fields may stack at narrow widths. With the date picker or keyboard open, the fields, validation and action stay reachable.
+- **The trip.** On desktop (1440) and a portrait phone (390), change the dates, change the view, open the interior or detail view, go back, and complete a test booking. The same item and dates must reach review and confirmation. Errors, review and confirmation use the same type and price hierarchy as the panel. Sample data and sample availability stay labelled.
+- **Edge checks.** 320 px, 200% zoom (a 720 × 450 viewport), keyboard only, reduced motion, and the photo-only or no-WebGL path. Record each as Pass, Fail or Pending in the findings format above.

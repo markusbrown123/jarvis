@@ -70,6 +70,27 @@ function paintDates(car) {
   t.value = to
   const n = daysBetween(from, to)
   $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${stretched ? ` (the ${car.model} rents for at least ${n})` : ''}`
+  paintAvail(car, from, to)
+}
+/** Whether the car is free on the renter's dates (the booking engine checks again at the first step). */
+function paintAvail(car, from, to) {
+  const av = $('#p-avail')
+  av.className = 'p-avail'
+  av.textContent = 'Checking availability…'
+  busy(car).then((ranges) => {
+    if (S.car !== car || $('#p-from').value !== from) return
+    if (!ranges) return (av.textContent = 'Availability: ask us')
+    const a = Date.parse(`${from}T00:00`)
+    const b = Date.parse(`${to}T23:59`)
+    const hit = ranges.find((r) => Date.parse(r.from) < b && Date.parse(r.to) > a)
+    if (!hit) {
+      av.classList.add('ok')
+      av.textContent = 'Available on your dates'
+    } else {
+      av.classList.add('busy')
+      av.textContent = `Booked ${fmtDay(hit.from)}–${fmtDay(hit.to)}: try other dates`
+    }
+  })
 }
 
 /* ------------------------------------------------------------------ brand */
@@ -80,6 +101,7 @@ export function applyBrand(c) {
   for (const [k, v] of Object.entries(b.colors ?? {})) root.setProperty(`--${k}`, v)
   if (b.fonts?.display) root.setProperty('--display', b.fonts.display)
   if (b.fonts?.body) root.setProperty('--body', b.fonts.body)
+  if (b.fonts?.mark) root.setProperty('--mark', b.fonts.mark)
   document.title = `${b.name} | ${b.tagline ?? 'Car rental'}`
   const mark = $('#mark')
   mark.innerHTML = b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.name)}" height="28">` : esc(b.mark ?? b.name)
@@ -97,6 +119,7 @@ export function applyBrand(c) {
   const call = $('#call-top')
   call.href = `tel:${(c.contact?.phone ?? '').replace(/[^\d+]/g, '')}`
   $('#demo-badge').hidden = !c.demo
+  $('#p-demo').hidden = !c.demo
 }
 
 /* ------------------------------------------------------------------ the car panel */
@@ -124,32 +147,20 @@ export function showCar(car) {
   $('#p-model').textContent = car.model
   $('#p-meta').textContent = [car.year, car.color, car.model3d ? null : '3D model pending: shown under cover'].filter(Boolean).join(' · ')
   $('#p-daily').textContent = money(car.daily)
-  $('#p-weekly').textContent = car.weekly ? money(car.weekly) : 'On request'
+  $('#p-weekly').textContent = car.weekly ? `${money(car.weekly)} / week` : 'Weekly rate on request'
   const pol = S.company.policies ?? {}
-  const spec = [
-    ['Power', car.hp ? `${car.hp} hp` : null], ['Transmission', car.transmission], ['Seats', car.seats], ['Colour', car.color],
-    ['Mileage', car.mileagePerDay ? `${car.mileagePerDay} mi / day included` : null], ['Deposit', money(car.deposit ?? pol.deposit ?? 0)],
+  // the terms that decide the booking sit beside Reserve; the specifications open on demand
+  const terms = [
+    ['Security deposit', `${money(car.deposit ?? pol.deposit ?? 0)} card hold`],
+    ['Included mileage', car.mileagePerDay ? `${car.mileagePerDay} mi / day` : 'Ask us'],
     ['Minimum age', car.minAge ?? pol.minAge], ['Minimum rental', car.minDays ? `${car.minDays} days` : '1 day'],
   ].filter(([, v]) => v != null && v !== '')
+  $('#p-terms').innerHTML = terms.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
+  const spec = [['Power', car.hp ? `${car.hp} hp` : null], ['Transmission', car.transmission], ['Seats', car.seats], ['Colour', car.color]]
+    .filter(([, v]) => v != null && v !== '')
   $('#p-specs').innerHTML = spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
   $('#p-desc').textContent = car.description ?? ''
   paintDates(car)
-  const av = $('#p-avail')
-  av.className = 'p-avail'
-  av.textContent = 'Checking availability…'
-  busy(car).then((ranges) => {
-    if (S.car !== car) return
-    if (!ranges) return (av.textContent = 'Availability: ask us')
-    const soon = Date.now() + (S.company.booking?.minLeadHours ?? 0) * 3.6e6
-    const now = ranges.find((r) => Date.parse(r.from) <= soon + 2 * 86400e3 && Date.parse(r.to) > soon)
-    if (!now) {
-      av.classList.add('ok')
-      av.textContent = ranges.length ? `Available now · booked ${fmtDay(ranges[0].from)}–${fmtDay(ranges[0].to)}` : 'Available now'
-    } else {
-      av.classList.add('busy')
-      av.textContent = `Booked until ${fmtDay(now.to)}`
-    }
-  })
 }
 
 /* ------------------------------------------------------------------ the cabin: the owner's approved photos */
@@ -551,7 +562,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   const paintFoot = () => {
     const f = $('.sh-foot', d)
     if (!f) return
-    $('[data-total]', f).innerHTML = st.quote ? `<span class="note">Estimated total</span><br><b style="font:400 1.3rem var(--display)">${money(st.quote.total)}</b>` : `<span class="err" style="margin:0">${esc(st.error)}</span>`
+    $('[data-total]', f).innerHTML = st.quote ? `<span class="note">Estimated total</span><br><b style="font:600 22px/1.2 var(--body)">${money(st.quote.total)}</b>` : `<span class="err" style="margin:0">${esc(st.error)}</span>`
   }
 
   const stepHtml = () => {
@@ -597,9 +608,9 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   }
 
   const paint = () => {
-    d.innerHTML = `${head('Reserve', 'r-title')}<form class="sh-body" id="r-form" novalidate>
+    d.innerHTML = `${head('Request a reservation', 'r-title')}<form class="sh-body" id="r-form" novalidate>
       <ol class="steps" aria-label="Step ${st.step + 1} of 4: ${STEPS[st.step]}">${STEPS.map((_, i) => `<li class="${i <= st.step ? 'on' : ''}"></li>`).join('')}</ol>
-      <p class="p-make" style="margin:0 0 .2rem">Step ${st.step + 1} of 4</p><h3 style="font:400 1.3rem var(--display);margin:0">${STEPS[st.step]}</h3>
+      <p class="p-make" style="margin:0 0 .2rem">Step ${st.step + 1} of 4</p><h3 style="font:400 24px/1.2 var(--display);margin:0">${STEPS[st.step]}</h3>
       ${stepHtml()}<p class="err" id="r-err" role="alert"></p></form>
       <div class="sh-foot"><div data-total></div><div style="display:flex;gap:.5rem">
       ${st.step ? '<button type="button" data-back>Back</button>' : ''}<button type="button" class="solid" data-next>${st.step === 3 ? 'Send request' : 'Continue'}</button></div></div>`
@@ -785,7 +796,12 @@ export function wire({ select }) {
   $('#btn-contact').onclick = () => contact(S.car)
   $('#btn-trip').onclick = () => tripCost(S.car)
   $('#btn-compare').onclick = () => compare(S.car?.id)
-  $('#sheet-grip').onclick = () => $('#panel').classList.toggle('open')
+  $('#sheet-grip').onclick = (e) => e.currentTarget.setAttribute('aria-expanded', String($('#panel').classList.toggle('open')))
+  // the phone's view controls sit on top of the booking sheet, whatever its height
+  new ResizeObserver(() => {
+    const p = $('#panel')
+    document.body.style.setProperty('--sheet-h', `${p.hidden || innerWidth > 860 ? 0 : p.offsetHeight}px`)
+  }).observe($('#panel'))
   // the dates in the panel: kept while the renter looks round, carried into Reserve
   const onDates = (e) => {
     const from = $('#p-from').value
