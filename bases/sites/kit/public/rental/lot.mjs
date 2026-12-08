@@ -129,7 +129,29 @@ const floorRough = canvasTex(256, 256, (g, w, h) => speckle(g, w, h, '#6a6a6a', 
 
 // the floor: sealed concrete with a sheen; on a desktop a mirror underneath shows through it
 const glossy = !touch && !params.has('nomirror')
-const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughnessMap: floorRough, roughness: 0.42, envMapIntensity: 0.7, transparent: glossy, opacity: 0.8 })
+// how much of the mirror comes through, patch by patch: sealed concrete wears unevenly, so the reflections
+// beneath a car are soft and broken rather than a second car upside down (its own seed: the shared one
+// would move everything drawn after it)
+const floorSheen = canvasTex(512, 512, (g, w, h) => {
+  let seed = 11
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  g.fillStyle = '#e6e6e6'
+  g.fillRect(0, 0, w, h)
+  for (let i = 0; i < 140; i++) {
+    const x = rnd() * w
+    const y = rnd() * h
+    const r = g.createRadialGradient(x, y, 0, x, y, 20 + rnd() * 90)
+    r.addColorStop(0, `rgba(255,255,255,${0.25 + rnd() * 0.5})`)
+    r.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = r
+    g.fillRect(0, 0, w, h)
+  }
+  for (let i = 0; i < 30000; i++) {
+    g.fillStyle = `rgba(255,255,255,${rnd() * 0.5})`
+    g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2)
+  }
+}, { repeat: [(2 * WALL_X) / 6, LEN / 6], color: false })
+const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughnessMap: floorRough, roughness: 0.42, envMapIntensity: 0.7, color: 0x8c918e, transparent: glossy, opacity: 0.88, alphaMap: glossy ? floorSheen : null })
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * WALL_X, LEN), floorMat)
 floor.rotation.x = -Math.PI / 2
 floor.position.z = MIDZ
@@ -139,7 +161,7 @@ let mirror = null
 if (glossy) {
   const dpr = renderer.getPixelRatio()
   mirror = new Reflector(new THREE.PlaneGeometry(2 * WALL_X, LEN), {
-    textureWidth: Math.round(innerWidth * dpr * 0.5), textureHeight: Math.round(innerHeight * dpr * 0.5), color: 0x9aa2a0, clipBias: 0.002,
+    textureWidth: Math.round(innerWidth * dpr * 0.5), textureHeight: Math.round(innerHeight * dpr * 0.5), color: 0x666c6a, clipBias: 0.002,
   })
   mirror.rotation.x = -Math.PI / 2
   mirror.position.set(0, -0.003, MIDZ)
@@ -170,6 +192,29 @@ for (let z = Z_FRONT - PITCH / 2 + 1.5; z > Z_BACK; z -= PITCH / 2) {
 const wallTex = canvasTex(1024, 256, (g, w, h) => {
   speckle(g, w, h, '#9a9c98', 30000, 0.14, 1.3)
   const y = (m) => h - (m / CEIL) * h                // metres up the wall to pixels
+  // cast concrete at a scale that reads from the aisle (the texture spans 12 m): formwork panel seams,
+  // two rows of tie holes per panel and the long stains where water ran down it (own seed, as the floor's sheen)
+  let seed = 23
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const px = w / 12
+  for (let x = 0; x < w; x += px * 2.4) {
+    g.fillStyle = 'rgba(0,0,0,0.16)'
+    g.fillRect(x, 0, 1.5, h)
+    for (const m of [1.9, 3.1]) for (const f of [0.25, 0.75]) {
+      g.fillStyle = 'rgba(0,0,0,0.3)'
+      g.beginPath(); g.arc(x + f * px * 2.4, y(m), 1.6, 0, Math.PI * 2); g.fill()
+    }
+  }
+  g.fillStyle = 'rgba(0,0,0,0.12)'
+  g.fillRect(0, y(2.5), w, 1.2)
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * w
+    const r = g.createLinearGradient(0, 0, 0, h * (0.4 + rnd() * 0.5))
+    r.addColorStop(0, `rgba(40,38,34,${0.06 + rnd() * 0.08})`)
+    r.addColorStop(1, 'rgba(40,38,34,0)')
+    g.fillStyle = r
+    g.fillRect(x, 0, 4 + rnd() * 26, h)
+  }
   g.fillStyle = '#7c1a1e'
   g.fillRect(0, y(1.45), w, y(1.05) - y(1.45))
   g.fillStyle = '#e8e6e0'
@@ -312,7 +357,7 @@ const arrowTex = canvasTex(128, 256, (g, w, h) => {
   g.closePath()
   g.fill()
 })
-const arrowMat = new THREE.MeshStandardMaterial({ map: arrowTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 })
+const arrowMat = new THREE.MeshStandardMaterial({ map: arrowTex, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 })
 for (let k = 0; k < PER_SIDE; k++) strip(0.9, 1.8, -1.6, bayZ(k) + PITCH / 2, arrowMat, 0.005).rotation.z = 0
 
 // strip lights: long fluorescent tubes in rows, over the aisle and over the bays
@@ -320,9 +365,20 @@ const tubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.3, 3
 const tubeGeo = new THREE.BoxGeometry(0.13, 0.05, 1.5)
 const tubeAt = []
 for (const x of [-1.9, 1.9, -CX, CX, -(BX + 2.3), BX + 2.3]) for (let z = Z_FRONT - 1.6; z > Z_BACK + 1; z -= 3.3) tubeAt.push([x, z])
+// each tube in a pressed-steel housing hung on two rods, low enough to clear the beams: the fittings read as
+// fittings from the car's height, not as slots of light in the ceiling
+const HANG = 0.48
 const tubes = new THREE.InstancedMesh(tubeGeo, tubeMat, tubeAt.length)
-tubeAt.forEach(([x, z], i) => tubes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, CEIL - 0.03, z)))
-lot.add(tubes)
+const housings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.21, 0.07, 1.62), new THREE.MeshStandardMaterial({ color: 0x8e9193, metalness: 0.55, roughness: 0.45 }), tubeAt.length)
+const rods = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.008, HANG, 6), new THREE.MeshStandardMaterial({ color: 0x55585a, metalness: 0.7, roughness: 0.5 }), tubeAt.length * 2)
+const at = new THREE.Matrix4()
+tubeAt.forEach(([x, z], i) => {
+  tubes.setMatrixAt(i, at.makeTranslation(x, CEIL - HANG - 0.005, z))
+  housings.setMatrixAt(i, at.makeTranslation(x, CEIL - HANG + 0.035, z))
+  rods.setMatrixAt(2 * i, at.makeTranslation(x, CEIL - HANG / 2, z - 0.62))
+  rods.setMatrixAt(2 * i + 1, at.makeTranslation(x, CEIL - HANG / 2, z + 0.62))
+})
+lot.add(tubes, housings, rods)
 // the light those tubes throw: a lamp over each bay (with shadows on a desktop) and a wash down the aisle
 const bayLamps = []
 const aisleLamps = []
@@ -365,6 +421,7 @@ let garageEnv = null
     s.add(m)
   }
   scene.environment = garageEnv = pmrem.fromScene(s, 0.03).texture
+  floorMat.envMap = garageEnv   // the floor reflects the garage's tubes, never a studio car's soft boxes
 }
 
 /* ------------------------------------------------------------------ the cars */
@@ -434,7 +491,7 @@ const cars = FLEET.map((v, i) => {
   }
   g.add(cover)
   // the bay number painted at the mouth of the bay, read from the aisle
-  const num = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ map: bayNumber(bay + 1, !v.model3d), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3 }))
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ map: bayNumber(bay + 1, !v.model3d), transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3 }))
   num.rotation.x = -Math.PI / 2
   const numAt = new THREE.Group()
   numAt.position.set(side * (CX - BAY_D / 2 + 0.75), 0.005, z)
@@ -530,15 +587,53 @@ function addSignature(n) {
     sh.fragmentShader = SIG_FRAG + sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += vec3(0.9, 0.94, 1.0) * sigSheen();
 #include <opaque_fragment>`)
   })(n.onBeforeCompile)
-  n.customProgramCacheKey = () => 'carpaint-signature'
+  const key = n.customProgramCacheKey.bind(n)
+  n.customProgramCacheKey = () => `${key()}-signature`
   return n
 }
 
-function fixPaint(m) {
+// A studio car's tyres: the scan is one material, so the rubber is found by place, the ring between the
+// rim and the tyre's edge round each hub (from the tyre contacts and the fleet entry's tyre radii), and
+// takes a matte finish that barely reflects, as rubber does beside the paint and the machined rim.
+const TYRE_GLSL = `
+uniform vec3 uHub[4];
+uniform vec3 uAxle;
+uniform vec2 uTyreR;
+varying vec3 vTyrePos;
+float tyreMask() {
+  float m = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec3 d = vTyrePos - uHub[i];
+    float along = dot(d, uAxle);
+    float r = length(d - along * uAxle);
+    m = max(m, smoothstep(uTyreR.x, uTyreR.x + 0.02, r) * (1.0 - smoothstep(uTyreR.y - 0.01, uTyreR.y + 0.03, r)) * (1.0 - smoothstep(0.17, 0.2, abs(along))));
+  }
+  return m;
+}
+`
+function tyreUniforms(radii) {
+  return { uHub: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -99, 0)) }, uAxle: { value: new THREE.Vector3(1, 0, 0) }, uTyreR: { value: new THREE.Vector2(...radii) } }
+}
+/** The hubs, once the car stands in its bay: over each tyre contact, a tyre's radius up, the axle across the car. */
+function placeTyres(c) {
+  if (!c.contacts) addContacts(c)
+  c.contacts.slice(0, 4).forEach((m, i) => c.tyreU.uHub.value[i].set(m.position.x, c.v.tyre[1], m.position.z).applyMatrix4(c.g.matrixWorld))
+  c.tyreU.uAxle.value.set(1, 0, 0).applyQuaternion(c.g.quaternion)
+}
+
+function fixPaint(m, studio = false, tyre = null) {
   if (!m.isMeshStandardMaterial) return m
-  // modelled glass (tools/glb_glass_panels.py): smooth and dark, so it reflects the room and reads as glass
+  // modelled glass (tools/glb_glass_panels.py): smooth and dark, so it reflects the room and reads as glass.
+  // A studio car's glass keeps the garage in it (its rows of tubes across the windscreen, as in a listing
+  // photograph taken there) when the paint takes the studio's soft boxes, and is the near-black of tinted glass.
   if (m.name === 'glass') {
     const g = new THREE.MeshPhysicalMaterial({ name: 'glass', color: m.color, roughness: 0.05, metalness: 0, ior: 1.5, specularIntensity: 1, envMapIntensity: 2.4, side: THREE.DoubleSide })
+    if (studio) {
+      g.color.setRGB(0.004, 0.005, 0.006)
+      g.roughness = 0.02
+      g.envMap = garageEnv
+      g.envMapIntensity = 1.5
+    }
     return g
   }
   const n = m.clone()
@@ -550,9 +645,19 @@ function fixPaint(m) {
   }
   n.metalness *= 0.5
   n.envMapIntensity = 1
+  // a studio car is seen close up: the scan's normal map, rippled across the hood and doors, would catch
+  // every highlight; at a third of its strength the panels read flat and the light runs along them
+  if (studio && n.normalMap) n.normalScale.multiplyScalar(0.35)
   n.onBeforeCompile = (s) => {
+    if (tyre) {
+      Object.assign(s.uniforms, tyre)
+      s.vertexShader = 'varying vec3 vTyrePos;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTyrePos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      s.fragmentShader = TYRE_GLSL + s.fragmentShader
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - tyre;')
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance *= 1.0 - 0.8 * tyre;\n#endif')
+    }
     s.fragmentShader = s.fragmentShader
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.28);')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, ${studio ? '0.14' : '0.28'});${tyre ? '\nfloat tyre = tyreMask();\nroughnessFactor = mix(roughnessFactor, 0.88, tyre);' : ''}`)
       // A scan's black paint comes out pure black, so its panels vanish: lift it to a deep charcoal that
       // takes the light. Glass and black trim come up with it, which is how black glass photographs.
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = max(diffuseColor.rgb, vec3(0.022));')
@@ -560,7 +665,7 @@ function fixPaint(m) {
       // in white patches: cap what the environment reflects, like a polarising filter on a car shoot.
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance = min(radiance, vec3(0.85));\n#endif')
   }
-  n.customProgramCacheKey = () => 'carpaint'
+  n.customProgramCacheKey = () => (studio ? `carpaint-studio${tyre ? '-tyre' : ''}` : 'carpaint')
   for (const t of [n.map, n.roughnessMap, n.metalnessMap, n.normalMap]) if (t) t.anisotropy = Math.min(8, maxAniso)
   return n
 }
@@ -607,7 +712,9 @@ function pump() {
 function place(c, model) {
   model.traverse((o) => {
     if (!o.isMesh) return
-    const fix = SIG?.car === c.v.id ? (x) => (x.name === 'glass' ? fixPaint(x) : addSignature(fixPaint(x))) : fixPaint
+    const st = Boolean(c.v.studio)
+    c.tyreU ??= st && c.v.tyre ? tyreUniforms(c.v.tyre) : null
+    const fix = SIG?.car === c.v.id ? (x) => (x.name === 'glass' ? fixPaint(x, st) : addSignature(fixPaint(x, st, c.tyreU))) : (x) => fixPaint(x, st, x.name === 'glass' ? null : c.tyreU)
     o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material)
     o.castShadow = true
     o.receiveShadow = false
@@ -636,6 +743,7 @@ function place(c, model) {
   c.hit.scale.set(c.size.x / 2.3, c.size.y / 1.6, c.size.z / 4.9)
   c.hit.position.y = c.size.y / 2
   addLights(c)
+  if (c.tyreU) placeTyres(c)
   // the reveal: the cover lifts and fades as the car arrives
   c.cloth.material.transparent = true
   for (const o of c.cover.children) if (o !== c.cloth) o.visible = false   // the stand-in wheels: the car's own are there now, and they would float up with the cover
@@ -821,7 +929,10 @@ function carPose(c, pos, look, az = 0.62, polar = 1.42, zoom = 1) {
   fitDir.set(Math.sin(a) * Math.sin(polar), Math.cos(polar), Math.cos(a) * Math.sin(polar))
   fitR.set(fitDir.z, 0, -fitDir.x).normalize()             // the camera's right: forward (-fitDir) × up
   fitU.crossVectors(fitR, fitDir).negate()                 // and its up
-  let tanV = Math.tan(THREE.MathUtils.degToRad(baseFov()) / 2)
+  // a car with its own lens (a fleet entry's lens, in degrees, vertical) is shot closer with it, as a
+  // listing photographer would: more of the nose, the far end of the car falling away
+  const lens = c.v.lens ?? 0
+  let tanV = Math.tan(THREE.MathUtils.degToRad(lens || baseFov()) / 2)
   const fill = innerWidth <= 860 ? 0.94 : 0.84                   // a phone: the car is the largest thing on screen
   const fits = (d, tv) => {
     const [x0, x1, y0, y1] = extents(c, d, tv * camera.aspect, tv)
@@ -837,7 +948,7 @@ function carPose(c, pos, look, az = 0.62, polar = 1.42, zoom = 1) {
   let d = hi * zoom
   // a wall or the ceiling behind the camera: stay inside and take a wider lens instead
   const room = roomBehind(look, fitDir, c)
-  pose.fov = 0
+  pose.fov = lens
   if (d > room) {
     d = room
     if (zoom >= 1 && !fits(d, tanV)) {
@@ -967,14 +1078,13 @@ function setView(name) {
   view.interior = !outside
   if (outside) {
     lastExterior = name
-    const v = EXTERIOR[name]
+    // a car with its own listing shot (a fleet entry's shot: [az, polar]) takes it for the front three-quarter
+    const v = name === 'front34' && c?.v.shot ? [...c.v.shot, 1] : EXTERIOR[name]
     // turn the short way round
     let a = v[0]
     while (a - view.azT > Math.PI) a -= Math.PI * 2
     while (view.azT - a > Math.PI) a += Math.PI * 2
-    // a studio car is shot at headlamp height, like a listing photograph
-    const polar = v[1]
-    ;[view.azT, view.polarT, view.distT] = [a, polar, v[2]]
+    ;[view.azT, view.polarT, view.distT] = [a, v[1], v[2]]
   } else if (name === '360') {
     view.lookAz = 0
     view.lookUp = -0.08
@@ -1335,7 +1445,6 @@ lighting()
 // pillars inside it step aside, and the paint reflects broad soft boxes instead of the garage tubes.
 // The bay floor and its number stay. It fades out again when the visitor leaves the car or goes
 // inside; with reduced motion it cuts.
-const STUDIO_POLAR = 1.56
 const STAGE_R = 6
 const STAGE_ARC = Math.PI * 1.3
 const stageTex = canvasTex(512, 256, (g, w, h) => {
@@ -1388,7 +1497,9 @@ const studioEnv = (() => {
     s.add(m)
   }
   for (const [x, z, ry] of [[0, -11.9, 0], [0, 11.9, 0], [-11.9, 0, Math.PI / 2], [11.9, 0, Math.PI / 2]]) box(16, 1.2, x, 2.1, z, ry, 5)
-  box(10, 6, 0, 5.9, 0, 0, 4, Math.PI / 2)
+  // overhead: long narrow fixtures in rows, not one broad box, so the hood and the roof edge carry thin
+  // continuous lines of light as under a garage's tubes, and the panels between them stay black
+  for (const z of [-3.2, -1.6, 0, 1.6, 3.2]) box(18, 0.32, 0, 5.9, z, 0, 7, Math.PI / 2)
   return pmrem.fromScene(s, 0.04).texture
 })()
 let stageK = 0
