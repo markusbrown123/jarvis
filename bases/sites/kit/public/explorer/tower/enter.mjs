@@ -70,8 +70,11 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
       stills.set(fl.still, im)
     }
     const img = stills.get(fl.still)
-    if (!fl.enter.clip) return { ...fl, img }
-    const src = m.asset(fl.enter.clip)
+    // a clip per screen shape: { wide, tall } (or one path for both)
+    const c = fl.enter.clip
+    const pick = typeof c === 'string' ? c : (innerWidth / innerHeight < 1 ? c?.tall : c?.wide) ?? c?.wide ?? c?.tall
+    if (!pick) return { ...fl, img }
+    const src = m.asset(pick)
     if (!clips.has(src)) {
       const v = document.createElement('video')
       v.className = 't-bridge'
@@ -256,7 +259,6 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     for (const el of f.ui) track(el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }))
     f.frame.style.transformOrigin = f.origin
     const T = PUSH_MS(f.S)
-    if (fl.v) return goClip(a, fl, f, T)
     // the photograph must be ready before the camera commits; a slow one opens the residence directly
     try {
       await Promise.race([fl.img.ready, sleep(1200).then(() => Promise.reject(new Error('slow')))])
@@ -264,6 +266,9 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
       location.href = target(a, fl).href
       return true
     }
+    if (!busy) return true
+    // the floor's footage, when it is in hand by now, takes over from the push at the glass; otherwise the photograph does
+    if (fl.v && (await Promise.race([fl.v.ready.then(() => true, () => false), sleep(400).then(() => false)]))) return goClip(a, fl, f, T)
     if (!busy) return true
     track(f.frame.animate(f.keys, { duration: T, easing: 'linear', fill: 'forwards' }))
     glint(f.band, T)
@@ -288,28 +293,26 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     return true
   }
 
-  // with a clip: the same push, which hands over to the clip's first frame in place; the clip holds its last frame, which is the
-  // explorer's first paint
+  // with a clip: the same push, which hands over to the clip at the instant its first frame was taken from (0.74 of the push, the
+  // band centred), laid over the screen at its own shape and cover, as the room view lays the photograph; the clip ends on the
+  // room's own framing, which is the explorer's first paint
   async function goClip(a, fl, f, T) {
     track(f.frame.animate(f.keys, { duration: T, easing: 'linear', fill: 'forwards' }))
     glint(f.band, T)
-    try {
-      await Promise.race([Promise.all([fl.v.ready, fl.img.ready, sleep(T)]), sleep(SLOW).then(() => Promise.reject(new Error('slow')))])
-    } catch {
-      location.href = target(a, fl).href
-      return true
-    }
+    await sleep(T * 0.74)
     if (!busy) return true
     const v = fl.v
-    const w = Math.max(innerWidth, (innerHeight * 16) / 9)
-    const h = (w * 9) / 16
+    const ar = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9
+    const w = Math.max(innerWidth, innerHeight * ar)
+    const h = w / ar
     Object.assign(v.style, { width: `${w}px`, height: `${h}px`, left: `${(innerWidth - w) / 2}px`, top: `${(innerHeight - h) / 2}px` })
     v.currentTime = 0
+    v.playbackRate = fl.enter.rate ?? 1
     document.body.append(v)
-    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    track(v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'linear', fill: 'forwards' }))
     await new Promise((ok) => {
       v.addEventListener('ended', ok, { once: true })
-      v.play().catch(ok)
+      v.play().then(() => (v.playbackRate = fl.enter.rate ?? 1), ok)
     })
     if (!busy) return true
     const url = target(a, fl)
