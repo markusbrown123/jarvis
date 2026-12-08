@@ -45,6 +45,30 @@ to review. Set in JARVIS's environment:
 | `WALKTHROUGH_MAX_SPEND` | `5` | dollars per listing, for a paid backend |
 | `WALKTHROUGH_SETTLE_MIN` | `5` | minutes untouched before a folder counts as ready |
 
+## Phone cut (`phone.py`)
+
+A 9:16 tour composed for a phone, shot by shot: a 4:5 reframe that keeps the place the camera is heading for in view (1.25x enlargement instead of 1.78x), or the whole landscape frame for sweeps; caption and AI label in a top band, the bottom band kept clear for player controls; 1080x1920, CRF 18, fast start. Free.
+
+```
+python3 phone.py --plan out/demo-property/phone/repair-plan.json --out out/demo-property/phone/after-repair-phone.mp4
+python3 tests/test_phone.py
+```
+
+## Cinematic listing film (`cinematic.py`)
+
+One technique per photo, chosen from what is in it (curtain reveal only where there are curtains, lights-on only
+where there are fittings, day-to-night on the hero exterior), then every deliverable: full tour 16:9 and 9:16,
+15 s ad both ways, before/after 9:16 (listing photo above, clip below), graded single clips, end card from `brand.json`.
+
+```bash
+python3 cinematic.py analyze  --photos DIR --out OUT                 # vision: category + visible features per photo
+python3 cinematic.py plan     --photos DIR --out OUT --brand B.json --quote   # techniques, order, free credit quote
+python3 cinematic.py run      --photos DIR --out OUT --max-credits 90 --go   # PAID (Markus's yes): edits + clips
+python3 cinematic.py review   --photos DIR --out OUT                 # free QC + contact sheets, best take per shot
+python3 cinematic.py assemble --photos DIR --out OUT --music M.mp3   # free: cuts on the beat, all formats
+```
+Tests: `python3 tests/test_cinematic.py`. Simulated lighting/curtains carry an on-screen note and an end-card line.
+
 ## Keys
 
 Read from the environment, else the macOS Keychain (generic password whose service is the variable name, e.g. `security add-generic-password -s FAL_KEY -a $USER -w`), never from a file here:
