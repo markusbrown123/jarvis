@@ -204,9 +204,10 @@
             20,
             24
           ],
-          "image": "img/rooms/A-kitchen.svg",
-          "alt": "The kitchen of The Quay Residence with a long island and a wall of oak cabinets",
-          "blurb": "A long island, oak cabinets to the ceiling and a window wall over the water, open to the great room."
+          "image": "img/rooms/A-kitchen.jpg",
+          "alt": "The kitchen and dining room of The Quay Residence at blue hour: a walnut table for ten, a travertine island with four stools and oak cabinets under the glass, the bay beyond",
+          "blurb": "A travertine island, oak cabinets under the window wall and a table for ten, open to the great room.",
+          "small": "img/rooms/A-kitchen-1200.jpg"
         },
         {
           "id": "primary",
@@ -383,9 +384,10 @@
             22,
             26
           ],
-          "image": "img/rooms/B-kitchen.svg",
-          "alt": "The kitchen of The Meridian Residence with an island and a dining table beyond",
-          "blurb": "A kitchen made for hosting: a long island, a pantry behind and a dining table that seats ten."
+          "image": "img/rooms/B-kitchen.jpg",
+          "alt": "The kitchen of The Meridian Residence at blue hour: a walnut dining table, a white marble island with stools and an ivory cabinet wall with a linear fireplace against the glass, the city across the bay",
+          "blurb": "A marble island, an ivory cabinet wall with a fireplace set into it and a table for ten, with the skyline across the bay.",
+          "small": "img/rooms/B-kitchen-1200.jpg"
         },
         {
           "id": "primary",
@@ -588,9 +590,10 @@
             22,
             28
           ],
-          "image": "img/rooms/P-kitchen.svg",
-          "alt": "The kitchen of The Crown Penthouse with a stone island and a long dining table",
-          "blurb": "A stone island, a wall of cabinets and a dining table for twelve, with the terrace beyond."
+          "image": "img/rooms/P-kitchen.jpg",
+          "alt": "The kitchen and dining room of The Crown Penthouse at blue hour: a travertine island with dark stools, a walnut table for twelve and sliding glass to the terrace, the bay and the city beyond",
+          "blurb": "A travertine island, a table for twelve and a wall of sliding glass onto the terrace.",
+          "small": "img/rooms/P-kitchen-1200.jpg"
         },
         {
           "id": "primary",
@@ -616,9 +619,10 @@
             18,
             28
           ],
-          "image": "img/rooms/P-bath.svg",
-          "alt": "The primary bath of The Crown Penthouse in dark stone with a freestanding tub",
-          "blurb": "Dark stone, a freestanding tub and a steam shower."
+          "image": "img/rooms/P-bath.jpg",
+          "alt": "The primary bath of The Crown Penthouse at blue hour: a freestanding tub on a travertine step, a travertine steam shower behind glass and an oak double vanity, with glass on two sides over the bay",
+          "blurb": "Travertine and oak: a freestanding tub, a glass steam shower in the corner and a double vanity, with glass on two sides.",
+          "small": "img/rooms/P-bath-1200.jpg"
         },
         {
           "id": "bed2",

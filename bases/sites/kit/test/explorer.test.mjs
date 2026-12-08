@@ -267,7 +267,7 @@ test('a full-floor residence walks: its rooms in plan order, images beside the p
   assert.equal(t.id, 'aurelle-21')
   assert.deepEqual(t.nodes.map((n) => n.id), ['living', 'kitchen', 'primary', 'bath'])
   assert.ok(t.nodes.every((n) => n.image.startsWith('../aurelle/img/')))
-  assert.ok(t.nodes.some((n) => n.image.endsWith('/rooms/B-kitchen.svg')) && t.nodes.some((n) => n.image.endsWith('/rooms/primary.jpg')))
+  assert.ok(t.nodes.some((n) => n.image.endsWith('/rooms/B-kitchen.jpg')) && t.nodes.some((n) => n.image.endsWith('/rooms/primary.jpg')))
   assert.equal(t.back.href, '../index.html?p=aurelle#/u/21/{node}')
   assert.equal(t.nodes[0].links.forward, 'kitchen')
   const best = defaultUnit(ix)
@@ -290,6 +290,7 @@ test('the full-floor demo draws its own look: placeholders, a stepped crown, and
   const p = loadFF()
   p.hero.image = 'img/hero.svg' // the demo's real hero is a render now; this test is about the placeholder drawing
   for (const t of Object.values(p.types)) t.image = t.image.replace(/\.(jpg|webp)$/, '.svg') // so are the plates
+  p.types.B.rooms.find((r) => r.id === 'kitchen').image = 'img/rooms/B-kitchen.svg' // and the kitchen, a render now: this checks its drawing
   const dir = mkdtempSync(join(tmpdir(), 'explorer-ff-'))
   generate(p, dir)
   const hero = readFileSync(join(dir, 'img/hero.svg'), 'utf8')
