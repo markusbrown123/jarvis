@@ -17,6 +17,7 @@ import { motion } from './shared'
 import { SKY_STATE } from './sky'
 import { useStation } from './stationStore'
 import { ArcadeScreen } from './arcadecabinet'
+import { PortalDoor, VAULT } from './portaldoor'
 
 /**
  * The garage behind the house, Batcave and Tony Stark's workshop in one, for
@@ -510,7 +511,7 @@ function LockedDoor({ zone }: { zone: Zone }) {
   useEffect(() => () => geo.dispose(), [geo])
   useFrame((st) => {
     const mesh = ref.current
-    if (!mesh) return
+    if (!mesh || VAULT.asleep) return
     const t = st.clock.elapsedTime - DOOR_TRY.at
     const amp = t >= 0 && t < 2.2 ? Math.exp(-t * 2.4) * 0.05 * motion() : 0
     if (amp === 0 && rest.current) return
@@ -790,9 +791,70 @@ export function Garage({ graphics }: { graphics: Graphics }) {
     }
   }, [data])
 
+  // Asleep behind the shut vault door (portaldoor.tsx): every mesh of the hall is left out of the main view, the
+  // reflections and the shadow passes, the door and the hall's outer shell excepted. Lights stay, so nothing
+  // recompiles on waking. Things that mount while it sleeps (a car arriving) are caught on the next sweep.
+  // Before anything sleeps it is drawn once, culling off, behind the shut door (which hides it by depth): that
+  // frame compiles its shaders and uploads its maps exactly as the frame pipeline draws them, so waking for the
+  // first entry costs no compile or upload. Things that mount while it sleeps (a car arriving) get the same.
+  const slept = useRef<THREE.Object3D[]>([])
+  const sweepAt = useRef(-1)
+  // What each mesh was last drawn with: a new material (the maps arriving rebuild them) is warmed again.
+  const seen = useRef(new WeakMap<THREE.Object3D, unknown>())
+  const warming = useRef<{ o: THREE.Object3D; culled: boolean }[]>([])
+  // A light switching on anywhere (the cars' key light when the first car arrives) changes every lit shader:
+  // everything is warmed again then.
+  const lightCount = useRef(-1)
+  useFrame((st) => {
+    const g = group.current
+    if (!g) return
+    if (VAULT.asleep) {
+      if (warming.current.length) {
+        for (const { o, culled } of warming.current) ((o.frustumCulled = culled), (o.visible = false))
+        warming.current = []
+        return
+      }
+      if (st.clock.elapsedTime - sweepAt.current < 0.5) return
+      sweepAt.current = st.clock.elapsedTime
+      let lights = 0
+      st.scene.traverseVisible((o) => void ((o as THREE.Light).isLight && lights++))
+      if (lights !== lightCount.current) {
+        lightCount.current = lights
+        seen.current = new WeakMap()
+        for (const o of slept.current) o.visible = true
+        slept.current = []
+      }
+      const hide = (o: THREE.Object3D) => {
+        if (o.name === 'vault' || o.name === 'shell') return
+        // (A mesh that carries a light stays: hiding it would take the light with it and recompile every material.)
+        const carriesLight = o.children.length > 0 && o.getObjectsByProperty('isLight', true).length > 0
+        if (!carriesLight && ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite)) {
+          if (!o.visible) return
+          slept.current.push(o)
+          if (seen.current.get(o) === (o as THREE.Mesh).material) o.visible = false
+          else {
+            seen.current.set(o, (o as THREE.Mesh).material)
+            warming.current.push({ o, culled: o.frustumCulled })
+            o.frustumCulled = false
+          }
+          return
+        }
+        for (const c of o.children) hide(c)
+      }
+      hide(g)
+    } else if (slept.current.length) {
+      for (const { o, culled } of warming.current) o.frustumCulled = culled
+      warming.current = []
+      for (const o of slept.current) o.visible = true
+      slept.current = []
+      sweepAt.current = -1
+    }
+  }, -1)
+
   // The switches ease the lights up and down; everything that glows follows.
   const lit = useRef(false)
   useFrame((_, dt) => {
+    if (VAULT.asleep) return
     const k = Math.min(1, dt * 6)
     let changed = !lit.current
     for (const key of ['main', 'led'] as const) {
@@ -820,7 +882,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   // Things appear (cars load late), so the reflection layer is topped up every second or so, floor excepted.
   const layerAt = useRef(-1e9)
   useFrame((st) => {
-    if (!planar || st.clock.elapsedTime - layerAt.current < 1) return
+    if (VAULT.asleep || !planar || st.clock.elapsedTime - layerAt.current < 1) return
     layerAt.current = st.clock.elapsedTime
     if (group.current) enableReflect(group.current, floorRef.current)
   })
@@ -828,7 +890,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   // The skylights follow the sky.
   const skyAt = useRef(-1e9)
   useFrame((st) => {
-    if (st.clock.elapsedTime - skyAt.current < 1) return
+    if (VAULT.asleep || st.clock.elapsedTime - skyAt.current < 1) return
     skyAt.current = st.clock.elapsedTime
     const a = SKY_STATE.ambient
     glows.sky.color.setRGB(0.02 + a.r * 0.7, 0.04 + a.g * 0.7, 0.09 + a.b * 0.7)
@@ -866,16 +928,16 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       <mesh ref={floorRef} geometry={floorGeo} material={floorMat} onBeforeRender={(r, sc, cam) => cam === camera && planar?.render(r, sc, cam)} />
 
       {/* Outside: the hall's dark shell, taking the real sun and moon. */}
-      <mesh position={[GARAGE.half + T + 0.02, (H + 0.3) / 2, cx]} rotation-y={Math.PI / 2} material={shell.wall}>
+      <mesh name="shell" position={[GARAGE.half + T + 0.02, (H + 0.3) / 2, cx]} rotation-y={Math.PI / 2} material={shell.wall}>
         <planeGeometry args={[L + 2 * T, H + 0.3]} />
       </mesh>
-      <mesh position={[-(GARAGE.half + T + 0.02), (H + 0.3) / 2, cx]} rotation-y={-Math.PI / 2} material={shell.wall}>
+      <mesh name="shell" position={[-(GARAGE.half + T + 0.02), (H + 0.3) / 2, cx]} rotation-y={-Math.PI / 2} material={shell.wall}>
         <planeGeometry args={[L + 2 * T, H + 0.3]} />
       </mesh>
-      <mesh position={[0, (H + 0.3) / 2, GARAGE.z0 + L + T + 0.02]} material={shell.wall}>
+      <mesh name="shell" position={[0, (H + 0.3) / 2, GARAGE.z0 + L + T + 0.02]} material={shell.wall}>
         <planeGeometry args={[2 * (GARAGE.half + T), H + 0.3]} />
       </mesh>
-      <mesh position={[0, H + 0.32, cx]} rotation-x={-Math.PI / 2} material={shell.roof}>
+      <mesh name="shell" position={[0, H + 0.32, cx]} rotation-x={-Math.PI / 2} material={shell.roof}>
         <planeGeometry args={[2 * (GARAGE.half + T), L + 2 * T]} />
       </mesh>
 
@@ -897,6 +959,10 @@ export function Garage({ graphics }: { graphics: Graphics }) {
 
       {/* The arcade's screen: Snake and Night Run, played at the cabinet (arcadecabinet.tsx). */}
       <ArcadeScreen />
+      {/* The vault door in the portal: stays drawn while the hall sleeps behind it. */}
+      <group name="vault">
+        <PortalDoor />
+      </group>
       {data.cases.map((c, i) => {
         const [x, z] = hallToWorld(CASES[i].right, CASES[i].deep + 0.55)
         return (

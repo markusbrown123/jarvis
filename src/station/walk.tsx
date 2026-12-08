@@ -8,6 +8,7 @@ import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwh
 import { ARCADE, CAR_SPOTS, COLLECTION, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
 import { ARCADE_SCREEN } from './arcadecabinet'
 import { arcadeInput, enterArcade, leaveArcade, useArcade, type ArcadeKey } from './garagearcade'
+import { toggleVault, VAULT, VAULT_Z } from './portaldoor'
 import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SCULPTURES, SHELF, stairDrop, TABLE, wadeDepth, ZONES } from './layout'
 import { canStand, CLEAN_WALK, stepWalker } from './walkphys'
 import { canSit, couchSeat, SEAT_EYE, seatLook, SIT_SECONDS, sitEase } from './couchseat'
@@ -392,6 +393,8 @@ export function WalkControls() {
           const [x, z] = hallToWorld(ARCADE.right, ARCADE.deep + 1.25)
           return { x, z, hint: 'play the arcade', go: enterArcade, reach: 1.7 }
         })(),
+        // The vault door, from either side: open or shut it by hand (it won't shut on someone in the doorway).
+        ...[-1, 1].map((side) => ({ x: 0, z: VAULT_Z + side * 1.6, hint: VAULT.target > 0.5 ? 'close the door' : 'open the door', go: toggleVault, reach: 1.4 })),
         (() => {
           const [x, z] = hallToWorld(DOOR.right, GARAGE.depth)
           return { x, z, hint: 'try the door', go: () => void (DOOR_TRY.at = clock.elapsedTime), reach: 4.6 }

@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BUILT_IN, COLLECTION, GLOW, isGlb, noSun, type CarEntry, type Finish } from './garage'
 import type { Glows, Zone } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
+import { VAULT } from './portaldoor'
 import { useStation } from './stationStore'
 
 /**
@@ -786,6 +787,20 @@ function carKey(m: THREE.MeshStandardMaterial, u: KeyU) {
 
 /** The light copies (hf/low) skip the clear coat and the sharpest texture filtering: the paint's mirror is the dearest part of a car to draw. */
 const isLite = (url: string) => url.includes('/garage/hf/low/')
+/**
+ * Compile an object's shaders the way the frame will draw them. The scene is drawn into the post-processing
+ * chain's offscreen buffer, and three picks a different shader variant for that (no tone mapping, linear
+ * output) than for the canvas, so compiling against the canvas only defers the real compile to first sight.
+ * Binding any offscreen target while compiling picks the same variant.
+ */
+const COMPILE_TARGET = new THREE.WebGLRenderTarget(1, 1)
+export function compileLikeFrame(gl: THREE.WebGLRenderer, obj: THREE.Object3D, camera: THREE.Camera, world: THREE.Scene) {
+  const prev = gl.getRenderTarget()
+  gl.setRenderTarget(COMPILE_TARGET)
+  const done = gl.compileAsync(obj, camera, world)
+  gl.setRenderTarget(prev)
+  return done
+}
 function GlbCar({ url, probe, finish, onReady }: { url: string; probe: THREE.Texture; finish: Finish; onReady?: () => void }) {
   const { scene } = useGLTF(url, false)
   const ready = useRef(onReady)
@@ -836,6 +851,7 @@ function GlbCar({ url, probe, finish, onReady }: { url: string; probe: THREE.Tex
     return { model: c, mats, keyU }
   }, [scene, probe, finish, url])
   useFrame(() => {
+    if (VAULT.asleep) return
     const k = (0.2 + 0.8 * GLOW.main) * GLOW.gain
     for (const { m, base } of mats) m.envMapIntensity = base * k
     // The key hangs over the car, wherever its bay puts it, aimed a little towards the aisle (x = 0).
@@ -858,7 +874,7 @@ function GlbCar({ url, probe, finish, onReady }: { url: string; probe: THREE.Tex
         idle(step)
         return
       }
-      gl.compileAsync(model, camera, world)
+      compileLikeFrame(gl, model, camera, world)
         .catch(() => {})
         .finally(() => {
           if (!live) return

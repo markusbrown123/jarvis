@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { footprint, LIGHTS, type CarEntry } from './garage'
+import { VAULT } from './portaldoor'
 import { sideProfile } from './garagecars'
 import type { Zone } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
@@ -121,7 +122,7 @@ export function Neon() {
   useEffect(() => {
     for (const r of rig) r.mat.map = r.tex
   }, [rig])
-  useFrame(() => rig.forEach((r) => r.mat.color.setScalar(2.1 * (0.01 + 0.99 * LIGHTS.led))))
+  useFrame(() => VAULT.asleep || rig.forEach((r) => r.mat.color.setScalar(2.1 * (0.01 + 0.99 * LIGHTS.led))))
   return (
     <>
       {rig.map(({ s, mat }) => {
@@ -255,7 +256,7 @@ export function Blueprints() {
   }, [rig])
   const lastRef = useRef({ m: -1, l: -1 })
   useFrame(() => {
-    if (lastRef.current.m === LIGHTS.main && lastRef.current.l === LIGHTS.led) return
+    if (VAULT.asleep || (lastRef.current.m === LIGHTS.main && lastRef.current.l === LIGHTS.led)) return
     lastRef.current = { m: LIGHTS.main, l: LIGHTS.led }
     const k = 1.35 * (0.05 + 0.95 * LIGHTS.main)
     rig.mat.forEach((m) => m.color.setScalar(k))

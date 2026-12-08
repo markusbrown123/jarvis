@@ -486,13 +486,16 @@ export const hallToWorld = (right: number, deep: number): [number, number] => [-
 /** Solid things in the garage (cars, cases, the bench), as circles like OBSTACLES; filled by garage.tsx. */
 export const SOLIDS: Solid[] = []
 
+/** The vault door's panels in the portal (portaldoor.tsx fills this in; it can't be imported here without a cycle). */
+export const PORTAL_GATE = { blocks: (_x: number, _z: number, _body: number) => false }
+
 /** Can someone stand here in the garage, or in the portal that leads to it? */
 function garageWalkable(x: number, z: number, body: number) {
   const g = GARAGE
   const inHall = Math.abs(x) < g.half - body && z > g.z0 + body && z < g.z0 + g.depth - body
   // The portal runs from just inside the house's back wall to the hall's near face.
   const inPortal = Math.abs(x) < g.portal.half - body && z > HOUSE.r - 0.5 && z <= g.z0 + body
-  return inHall || inPortal
+  return (inHall || inPortal) && !PORTAL_GATE.blocks(x, z, body)
 }
 
 /** Is a floor point on the garage's ground (its walls included), `pad` metres out? The estate keeps clear of it. */
