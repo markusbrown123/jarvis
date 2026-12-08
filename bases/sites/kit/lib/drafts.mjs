@@ -87,7 +87,7 @@ export function draftReviewRequest(site, customer) {
     '',
     `Thank you for choosing ${site.name}${customer.job ? ` for ${customer.job}` : ''}.`,
     '',
-    'If you have a minute, would you leave a review on Google about how it went? Honest feedback, good or bad, helps us and helps your neighbours choose.',
+    'If you have a minute, would you leave a review on Google about how it went? Honest feedback, good or bad, helps us and helps your neighbors choose.',
     url,
     '',
     'Thanks,',

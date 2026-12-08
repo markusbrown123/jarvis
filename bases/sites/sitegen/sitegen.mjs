@@ -30,7 +30,7 @@ import { voice } from './voice.mjs'
 import { fxCss } from './fx/css.mjs'
 import { lightboxCss, wantsLightbox } from './fx/lightbox.mjs'
 import { premiumHome, usedModules } from './fx/modules.mjs'
-import { GA4, GSC, photoName } from './launch.mjs'
+import { GA4, GSC, isPlaceholder, photoName } from './launch.mjs'
 
 const FX_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fx')
 
@@ -136,8 +136,9 @@ function model(b, mode, now, premium = true) {
     date: now.toISOString().slice(0, 10),
     base: mode === 'live' ? b.url.replace(/\/?$/, '/') : null,
     // Launch standard (live only): the client's own GA4 and Search Console IDs, never invented ones.
-    ga4: mode === 'live' && GA4.test(b.analytics?.ga4 ?? '') ? b.analytics.ga4 : null,
-    gsc: mode === 'live' && GSC.test(b.analytics?.searchConsole ?? '') ? b.analytics.searchConsole : null,
+    // Samples are built live too, but are noindex and never measured.
+    ga4: mode === 'live' && b.sample !== true && GA4.test(b.analytics?.ga4 ?? '') ? b.analytics.ga4 : null,
+    gsc: mode === 'live' && b.sample !== true && GSC.test(b.analytics?.searchConsole ?? '') ? b.analytics.searchConsole : null,
   }
 }
 
@@ -597,7 +598,7 @@ const robotsTxt = (m) => `${CRAWLERS.map((c) => `User-agent: ${c}\nAllow: /\n`).
 
 /** GA4 from a file, not an inline script, so the policy stays 'self' + Google; the ID is the client's own, from the page's data-ga. */
 const GA_JS = `(function(){var s=document.currentScript,id=s&&s.getAttribute('data-ga');if(!/^G-[A-Z0-9]{4,16}$/.test(id||''))return;
-window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config',id);
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false});
 var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);document.head.appendChild(g)})()
 `
 
@@ -793,26 +794,31 @@ export function kitShip(business, { package: pkg, kitUrl, clientId, bookingUrl, 
   return { build: kit, admin }
 }
 
-export function build(business, { mode = 'preview', outDir, kit: kitIn = null, tour = null, now = new Date(), premium = true } = {}) {
+export function build(business, { mode = 'preview', outDir, kit: kitIn = null, tour = null, now = new Date(), premium = true, dummy = false } = {}) {
   if (!outDir) throw new Error('outDir is required')
   const kit = kitOption(kitIn)
   if (mode === 'live') {
     const missing = check(business)
     if (missing.length) throw new Error(`not ready to build live; still needed: ${missing.join(', ')}`)
     if (!kit?.url || !kit?.site) throw new Error('a live site needs its kit (url and site id) for the form')
+    // Never ship an invented measurement ID: a labelled test build says so with dummy: true.
+    for (const [k, v] of [['analytics.ga4', business.analytics?.ga4], ['analytics.searchConsole', business.analytics?.searchConsole]])
+      if (v && isPlaceholder(v) && !dummy && business.sample !== true) throw new Error(`${k} "${v}" looks like a placeholder, not the client's own; build with dummy: true only for a labelled test`)
   }
   const m = { ...model(business, mode, now, premium && business.premium !== false), kit: mode === 'live' ? kit : null, tour: tour ? { href: tour.href ?? '/tour/', label: tour.label ?? 'Tour' } : null }
   // Photos given as local files (`file`, with `subject`: what the photo shows) are copied in under descriptive names on a
   // live build: <business>-<subject>-<city>.jpg, never IMG_4382.jpg. Without a subject the original name stays and the launch check says so.
   const copies = []
   if (mode === 'live' && m.photos?.length) {
-    const used = {}
+    const taken = new Set()
     m.photos = m.photos.map((p) => {
       if (!p.file) return p
       const ext = (extname(p.file) || '.jpg').toLowerCase().replace('.jpeg', '.jpg')
       const base = p.subject ? photoName(m, p.subject, 1, '') : p.file.split('/').pop().replace(/\.[^.]+$/, '')
-      used[base] = (used[base] ?? 0) + 1
-      const name = `${base}${used[base] > 1 ? `-${used[base]}` : ''}${ext}`
+      let n = 1
+      while (taken.has(`${base}${n > 1 ? `-${n}` : ''}${ext}`)) n++
+      const name = `${base}${n > 1 ? `-${n}` : ''}${ext}`
+      taken.add(name)
       copies.push([p.file, `assets/photos/${name}`])
       return { ...p, src: `/assets/photos/${name}` }
     })

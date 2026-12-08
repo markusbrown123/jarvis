@@ -40,6 +40,7 @@ test('every customer gets the same request: no gating, nothing offered, no revie
   assert.equal(a.body.replace('Sam', 'X'), b.body.replace('Pat', 'X'), 'the same words whoever the customer is')
   assert.ok(a.body.includes(REVIEW))
   assert.match(a.body, /good or bad/)
+  assert.match(a.body, /neighbors/, 'US spelling')
   assert.doesNotMatch(a.body, /discount|gift|reward|free|coupon|5[- ]star|five[- ]star|if you were happy|if you('| a)re (happy|satisfied)/i)
   assert.equal(draftReviewRequest({ name: 'Acme' }, { name: 'Sam' }), null, 'no Google review link, no request')
 })
@@ -84,5 +85,14 @@ test('no review link or no way to reach the customer: refused, nothing drafted',
   const ok = await client()
   assert.equal((await ask({ site: ok.id, name: 'Sam' })).status, 400)
   assert.equal((await ask({ site: 'nope', name: 'Sam', email: 'sam@home.example' })).status, 404)
+  assert.equal(sent.length, 0)
+})
+
+test('a package without follow-up: refused before anything about the customer is stored', async () => {
+  const c = await (await asAdmin({ name: 'Acme HVAC', plan: 'launch', oneTimeCents: 100 })).json()
+  await asAdmin({ id: c.id, origins: ['https://acme-hvac.example'], features: { assistant: false, booking: false, followup: false }, notifyEmail: 'dana@acme.example', site: { review: { url: REVIEW } } })
+  const r = await ask({ site: c.id, name: 'Sam Rivera', email: 'sam@home.example', phone: '609 555 0100' })
+  assert.equal(r.status, 409)
+  assert.doesNotMatch(JSON.stringify(globalThis.__kitMemory), /sam@home\.example|609 555 0100/, 'no draft, no event, no customer details kept')
   assert.equal(sent.length, 0)
 })

@@ -6,7 +6,11 @@
  *
  *   node tools/ship.mjs --business business.json --package site|bot|followup --kit https://<kit>.netlify.app \
  *        --client acme-heating-ab12 [--booking https://cal.com/<their-user>/<event>] [--label "Book a call"] [--out out/ship/acme]
- *        [--tour <folder with property.json and img/> | calder]
+ *        [--tour <folder with property.json and img/> | calder] [--skip-launch-check]
+ *
+ * Last, the launch standard (sitegen/launch.mjs): a published site must pass it, so ship exits 1 with the list of what is
+ * missing when it fails (the files are still written, to look at). A sample (sample: true) is noindex and exempt.
+ * --skip-launch-check is only for test harnesses and labelled demos, and says so in the output.
  *
  * --tour adds the property explorer and walk mode to the site under /tour/, in the client's palette and type, with their
  * booking link and assistant on every view. `calder` is the labelled concept demo; a client's own folder replaces it.
@@ -19,6 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, check, kitShip } from '../../sitegen/sitegen.mjs'
+import { formatReport, launchCheck } from '../../sitegen/launch.mjs'
 import { EXPLORER_DIR, packTour } from './tourpack.mjs'
 
 const args = process.argv.slice(2)
@@ -44,6 +49,16 @@ try {
   console.log(`admin: ${join(out, 'admin.json')}  (POST it to ${kitUrl.replace(/\/$/, '')}/api/admin/clients with the kit admin key; nothing was sent)`)
   if (packed) console.log(`tour:  ${packed.dir}  (${packed.property}${packed.concept ? ', concept demo' : ''}) at /tour/ and /tour/walk/`)
   console.log(`on:    ${Object.entries(s.admin.features).filter(([, v]) => v).map(([k]) => k).join(', ') || 'form only'}`)
+  if (business.sample === true) console.log('launch check: not run, this is a labelled sample (noindex, exempt from the launch standard)')
+  else if (args.includes('--skip-launch-check')) console.log('launch check: SKIPPED (--skip-launch-check); this site is not cleared to publish')
+  else {
+    const r = launchCheck(join(out, 'site'), business)
+    console.log(`\n${formatReport(r)}`)
+    if (!r.ok) {
+      console.error('\nNot ready to publish: fix what the launch check lists, then ship again.')
+      process.exit(1)
+    }
+  }
 } catch (e) {
   console.error(e.message)
   process.exit(1)

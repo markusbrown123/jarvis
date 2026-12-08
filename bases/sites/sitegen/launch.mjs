@@ -24,8 +24,18 @@ const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
 
 export const GA4 = /^G-[A-Z0-9]{4,16}$/
 export const GSC = /^[A-Za-z0-9_-]{10,100}$/
-/** IDs that are obviously not a client's own (a dummy run must say so with --dummy). */
-export const PLACEHOLDER = /TEST|DUMMY|SAMPLE|EXAMPLE|XXXX|0000|1234/i
+/**
+ * True for an ID that is obviously not a client's own: the whole ID (after its fixed prefix) is a filler word, all X or 0, starts 1234,
+ * or uses fewer than 4 different characters. A real ID that merely contains 0000 or 1234 passes. A dummy run says so with --dummy.
+ */
+export function isPlaceholder(id) {
+  const core = String(id ?? '').replace(/^(G-|ChIJ)/i, '').replace(/^[_-]+/, '')
+  if (!core) return false
+  return /^(x+|0+|1234[\w-]*|(test|dummy|sample|example|placeholder|fake)[\w-]*)$/i.test(core) || new Set(core.toLowerCase().replace(/[^a-z0-9]/g, '')).size < 4
+}
+/** The place ID in a write-a-review link, and the cid (or place ID) in a profile link. */
+const placeIdOf = (u) => (/[?&]placeid=([^&#]+)/.exec(u ?? '') ?? /g\.page\/r\/([^/?#]+)/.exec(u ?? '') ?? [])[1]
+const cidOf = (u) => (/[?&](?:cid|ludocid)=([^&#]+)/.exec(u ?? '') ?? /[?&]query_place_id=([^&#]+)/.exec(u ?? '') ?? [])[1]
 
 /** <business>-<subject>-<city>[-n].jpg, without a word repeated back to back (brightwater-hvac + hvac-ac-install → brightwater-hvac-ac-install). */
 export function photoName(m, subject, n = 1, ext = '.jpg') {
@@ -87,14 +97,16 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
   for (const [f, h] of Object.entries(html)) {
     for (const tag of h.match(/<img\b[^>]*>/g) ?? []) {
       const src = (tag.match(/\bsrc="([^"]+)"/) ?? [])[1] ?? ''
-      if (!src || /^data:|\.svg(\?|$)/.test(src) || /^https?:/.test(src)) continue
+      if (!src || /^data:|\.svg(\?|$)/.test(src)) continue
+      const remote = /^https?:/.test(src)
       const file = basename(src.split('?')[0])
       const stem = file.replace(/(-\d{3,4})?\.(jpe?g|png|webp|avif)$/i, '')
       const alt = (tag.match(/\balt="([^"]*)"/) ?? [])[1]
       const key = `${src}|${alt}`
       if (seen.has(key)) continue
       seen.add(key)
-      if (!existsSync(join(dir, src.split('?')[0]))) S.images.push(`${f}: ${src} is not in the build`)
+      if (remote) S.images.push(`${f}: ${src} is loaded from another site; ship the photo with the build under a descriptive name`)
+      else if (!existsSync(join(dir, src.split('?')[0]))) S.images.push(`${f}: ${src} is not in the build`)
       if (CAMERA.test(stem) || !/^[a-z0-9]+(-[a-z0-9]+){2,}$/.test(stem)) S.images.push(`${f}: "${file}" is not a descriptive name (want <business>-<subject>-<city>.jpg)`)
       else {
         if (!nameWords.some((w) => stem.includes(w))) S.images.push(`${f}: "${file}" does not name the business`)
@@ -121,6 +133,10 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
   else if (!/^https:\/\/(www\.)?(google\.[a-z.]+|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|g\.page|goo\.gl)\//.test(g.url)) S.google.push(`business.google.url is not a Google address: ${g.url}`)
   if (!https(g.reviewUrl)) S.google.push('business.google.reviewUrl (the write-a-review link from the place ID) is missing')
   else if (!/^https:\/\/(search\.google\.com\/local\/writereview\?placeid=|g\.page\/r\/)/.test(g.reviewUrl)) S.google.push(`business.google.reviewUrl is not a Google write-a-review link: ${g.reviewUrl}`)
+  const pid = placeIdOf(g.reviewUrl), cid = cidOf(g.url)
+  if (pid && isPlaceholder(pid) && !dummy) S.google.push(`business.google.reviewUrl place ID "${pid}" looks like a placeholder, not the client's own`)
+  if (cid && isPlaceholder(cid) && !dummy) S.google.push(`business.google.url cid "${cid}" looks like a placeholder, not the client's own profile`)
+  const dummyGoogle = (pid && isPlaceholder(pid)) || (cid && isPlaceholder(cid))
   const findLink = (h) => g.url && new RegExp(`<a [^>]*href="${g.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;')}"[^>]*>[^<]*Find us on Google`).test(h)
   for (const [f, h] of content) {
     const foot = h.slice(h.lastIndexOf('<footer'))
@@ -153,6 +169,8 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
       S.google.push(`city differs from the Google listing: site "${b.address.addressLocality}", Google "${L.address}"`)
     const foot = home.slice(home.lastIndexOf('<footer'))
     if (!textOf(foot).includes(norm(b.name))) S.google.push('footer does not show the business name as listed')
+    // The engine writes the record and the listing from the same Places read, so a match there proves nothing on its own.
+    if (L.sameSource) notes.push('UNVERIFIED name, phone and address: the record and google.listing come from the same Places read. Re-read the live listing (or have the owner confirm it) and record it as google.listing with checkedAt before launch')
   }
 
   // 3 real reviews only -----------------------------------------------------------------------------------
@@ -174,7 +192,7 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
   const hdrs = existsSync(join(dir, '_headers')) ? readFileSync(join(dir, '_headers'), 'utf8') : ''
   if (id) {
     if (!GA4.test(id)) S.analytics.push(`analytics.ga4 "${id}" is not a GA4 measurement ID (G-XXXXXXXXXX)`)
-    else if (PLACEHOLDER.test(id) && !dummy) S.analytics.push(`analytics.ga4 "${id}" looks like a placeholder, not the client's own ID`)
+    else if (isPlaceholder(id) && !dummy) S.analytics.push(`analytics.ga4 "${id}" looks like a placeholder, not the client's own ID`)
     for (const [f, h] of content) if (!h.includes(`data-ga="${id}"`)) S.analytics.push(`${f}: GA4 is configured but the page does not load it`)
     if (!existsSync(join(dir, 'assets/ga.js'))) S.analytics.push('assets/ga.js is missing')
     if (!/script-src[^;\n]*https:\/\/www\.googletagmanager\.com/.test(hdrs)) S.analytics.push('_headers: the Content-Security-Policy does not allow the GA4 script')
@@ -187,9 +205,9 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
   }
   const gsc = b.analytics?.searchConsole
   if (gsc && !home.includes(`<meta name="google-site-verification" content="${gsc}">`)) S.analytics.push('Search Console verification is configured but the home page does not carry it')
-  if (gsc && PLACEHOLDER.test(gsc) && !dummy) S.analytics.push(`analytics.searchConsole "${gsc}" looks like a placeholder`)
+  if (gsc && isPlaceholder(gsc) && !dummy) S.analytics.push(`analytics.searchConsole "${gsc}" looks like a placeholder`)
   if (!gsc) notes.push('no Search Console verification: verify the domain in Search Console (DNS or analytics.searchConsole) and submit sitemap.xml')
-  if (dummy && (PLACEHOLDER.test(id ?? '') || PLACEHOLDER.test(gsc ?? ''))) notes.push('DUMMY CONFIG: placeholder IDs were accepted for this run only; never publish them')
+  if (dummy && (isPlaceholder(id) || isPlaceholder(gsc) || dummyGoogle)) notes.push('DUMMY CONFIG: placeholder IDs were accepted for this run only; never publish them')
 
   // 5 search and AI answers ----------------------------------------------------------------------------------
   const phoneText = (() => { const d = digits(b.telephone); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : b.telephone })()

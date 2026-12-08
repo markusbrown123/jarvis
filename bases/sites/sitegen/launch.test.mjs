@@ -3,11 +3,12 @@
 // passes, then breaks each of the five sections in turn and proves the check names what is missing. No network, nothing published.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from './sitegen.mjs'
-import { launchCheck, photoName, reviewUrlFor } from './launch.mjs'
+import { isPlaceholder, launchCheck, photoName, reviewUrlFor } from './launch.mjs'
+import { fromLead } from '../engine/lib/business.mjs'
 
 const KIT = { url: 'https://kit.example', site: 'palmetto-test', features: { assistant: false, booking: false, followup: false } }
 const SAMPLE = JSON.parse(readFileSync(new URL('./samples/palmetto-pine.json', import.meta.url), 'utf8'))
@@ -35,7 +36,7 @@ function client(over = {}) {
 }
 function site(biz) {
   const out = tmp()
-  build(biz, { mode: 'live', outDir: out, kit: KIT })
+  build(biz, { mode: 'live', outDir: out, kit: KIT, dummy: true })
   return out
 }
 const flat = (r) => Object.values(r.sections).flat().join('\n')
@@ -60,6 +61,8 @@ test('a complete live build passes all five sections (dummy IDs accepted only wi
   const strict = launchCheck(dir, biz)
   assert.ok(!strict.ok, 'without --dummy, placeholder IDs fail')
   assert.match(strict.sections.analytics.join('\n'), /looks like a placeholder/)
+  assert.match(strict.sections.google.join('\n'), /place ID "ChIJ_DUMMY_TEST_PLACE_ID" looks like a placeholder/)
+  assert.match(strict.sections.google.join('\n'), /cid "0000000000000000001" looks like a placeholder/)
 })
 
 test('1 images: a camera file name, a missing subject and stuffed or empty alt text fail', () => {
@@ -145,3 +148,56 @@ test('5 search: crawlers, sitemap, plain facts and schema are required', () => {
   build(SAMPLE, { mode: 'live', outDir: sample, kit: KIT })
   assert.match(launchCheck(sample, SAMPLE).sections.search.join('\n'), /noindex/, 'a sample is noindex, so it can never pass as published')
 })
+
+// ---------------------------------------------------------------- review fixes (independent review of eac83e9)
+
+test('placeholder IDs are whole-ID fillers or low-entropy; real IDs that contain 0000 or 1234 pass', () => {
+  for (const id of ['G-XXXXXXXXXX', 'G-0000000000', 'G-1234567890', 'G-DUMMY0TEST', 'G-TESTABCDEF', 'G-AAAAAA11', 'ChIJ_DUMMY_TEST_PLACE_ID', '0000000000000000001', 'DUMMY-search-console-token-TEST'])
+    assert.ok(isPlaceholder(id), id)
+  for (const id of ['G-7Q0000XZK2', 'G-4K1234QZ9P', 'G-H5B2LQ8RWE', 'ChIJN1t_tDeuEmsRUsoyG83frY4', '13153204868062719548', 'aB3dE5fG7hJ9kL1mN3pQ5rS'])
+    assert.ok(!isPlaceholder(id), id)
+})
+
+test('a sample built live never loads analytics or Search Console, even with IDs in its record', () => {
+  const dir = tmp()
+  build({ ...client(), sample: true }, { mode: 'live', outDir: dir, kit: KIT })
+  const home = readFileSync(join(dir, 'index.html'), 'utf8')
+  assert.ok(!existsSync(join(dir, 'assets/ga.js')))
+  assert.doesNotMatch(home, /data-ga=|google-site-verification/)
+  assert.doesNotMatch(readFileSync(join(dir, '_headers'), 'utf8'), /googletagmanager|google-analytics/)
+  assert.match(readFileSync(join(dir, 'privacy/index.html'), 'utf8'), /no analytics/)
+})
+
+test('build() refuses placeholder analytics IDs unless the build is a labelled dummy', () => {
+  assert.throws(() => build(client(), { mode: 'live', outDir: tmp(), kit: KIT }), /analytics\.ga4 "G-DUMMY0TEST" looks like a placeholder/)
+  assert.throws(() => build(client({ analytics: { searchConsole: 'DUMMY-search-console-token-TEST' } }), { mode: 'live', outDir: tmp(), kit: KIT }), /searchConsole/)
+  assert.doesNotThrow(() => build(client({ analytics: { ga4: 'G-H5B2LQ8RWE' } }), { mode: 'live', outDir: tmp(), kit: KIT }))
+})
+
+test('GA4 runs with Google signals and ad personalisation off, as the privacy text says', () => {
+  const js = readFileSync(join(site(client()), 'assets/ga.js'), 'utf8')
+  assert.match(js, /gtag\('config',id,\{allow_google_signals:false,allow_ad_personalization_signals:false\}\)/)
+})
+
+test('photos: alt text is checked on remote images too, and same-named photos never overwrite each other', () => {
+  const biz = client()
+  const dir = site({ ...biz, photos: [...biz.photos, { ...biz.photos[0] }, { file: biz.photos[1].file, alt: biz.photos[0].alt }] })
+  const photos = readdirSync(join(dir, 'assets/photos')).sort()
+  assert.equal(photos.length, 4, photos.join(', '))
+  assert.ok(photos.includes('palmetto-and-pine-residential-brickell-condo-living-room-at-dusk-miami-2.jpg'))
+  const remote = client({ photos: [{ src: 'https://cdn.example/IMG_9.jpg', alt: '', width: 800, height: 600 }] })
+  const s = launchCheck(site(remote), remote, { dummy: true }).sections.images.join('\n')
+  assert.match(s, /has no alt text/)
+  assert.match(s, /loaded from another site/)
+})
+
+test('a listing from the same Places read as the record is marked unverified', () => {
+  const b = fromLead({ id: 'pl_X', placeId: 'ChIJN1t_tDeuEmsRUsoyG83frY4', name: 'X Roofing', trade: 'roofing', phone: '+16095550101', phoneDisplay: '(609) 555-0101', address: '1 Main St, Trenton, NJ 08608, USA', city: 'Trenton', state: 'NJ', mapsUrl: 'https://maps.google.com/?cid=13153204868062719548', foundAt: '2026-12-08T00:00:00Z' })
+  assert.equal(b.google.reviewUrl, 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4')
+  assert.equal(b.google.listing.sameSource, true)
+  const biz = client()
+  const r = launchCheck(site(biz), { ...biz, google: { ...biz.google, listing: { ...biz.google.listing, sameSource: true } } }, { dummy: true })
+  assert.match(r.notes.join('\n'), /UNVERIFIED name, phone and address/)
+  assert.doesNotMatch(launchCheck(site(biz), biz, { dummy: true }).notes.join('\n'), /UNVERIFIED/)
+})
+

@@ -94,7 +94,8 @@ async function shipClient(pkg, businessFile = business, tag = pkg) {
   const c = await admin({ name: `Example Heating ${tag}`, plan: 'launch', oneTimeCents: 120000, monthlyCents: 7900 })
   const out = join(OUT, `ship-${tag}`)
   rmSync(out, { recursive: true, force: true })
-  const args = ['tools/ship.mjs', '--business', businessFile, '--package', pkg, '--kit', KITURL, '--client', c.id, '--out', out]
+  // The example business is not a real client, so the launch standard (Google profile, review link) cannot pass here.
+  const args = ['tools/ship.mjs', '--business', businessFile, '--package', pkg, '--kit', KITURL, '--client', c.id, '--out', out, '--skip-launch-check']
   if (pkg !== 'site') args.push('--booking', BOOKING)
   execFileSync('node', args, { cwd: KIT, stdio: 'pipe' })
   const body = JSON.parse(readFileSync(join(out, 'admin.json'), 'utf8'))

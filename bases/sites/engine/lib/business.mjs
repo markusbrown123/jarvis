@@ -24,7 +24,9 @@ export function fromLead(lead) {
           ...(lead.rating ? { rating: lead.rating, reviews: lead.reviews } : {}),
           url: lead.mapsUrl,
           ...(lead.placeId ? { reviewUrl: reviewUrlFor(lead.placeId) } : {}),
-          listing: { name: lead.name, phone: lead.phoneDisplay ?? lead.phone, address: lead.address ?? null },
+          // sameSource: this listing and the record's name and phone come from one Places read, so they match by construction;
+          // the launch check marks the comparison unverified until the live listing is read again (checkedAt).
+          listing: { name: lead.name, phone: lead.phoneDisplay ?? lead.phone, address: lead.address ?? null, sameSource: true, readAt: lead.foundAt ?? null },
         }
       : null,
   }
