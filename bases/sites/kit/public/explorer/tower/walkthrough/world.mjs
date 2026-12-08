@@ -1,0 +1,442 @@
+// The Floor 12 walkthrough: one camera from the tower, through the curved bay of the chosen floor, into the residence, and back
+// out the same way to the tower page with the same floor chosen. The scene (tower, bay and furnished interior) is the supplied
+// Aurelle walkthrough prototype (Downloads/Aurelle-Tower-Web-Claude, site/world.js), kept as it was apart from the edits marked
+// below; its floor list, names, plans, prices, availability and links come from the project file (aurelle/property.json).
+// The interior is one illustrative layout and the skyline is not a verified view: both stay labelled as concept views.
+import * as THREE from '../../vendor/three.module.min.js'
+
+const T=THREE,$=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smo=x=>x*x*(3-2*x);
+let seed=53417;function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.04,1100),mat={},geo={},batch=new Map(),floors=[],ray=new T.Raycaster(),room=new T.Group(),interiorPent=new T.Group(),envelopes=[],floorPitch=3.65;
+let renderer,ready=false,selected=12,hover=0,inside=false,current='Great Room',tour=null,paused=false,raf=0,prev=0;
+const stage=$('stage');
+const {BoxGeometry,Vector3}=T;
+const _tempNormal = new Vector3();
+
+function getUv( faceDirVector, normal, uvAxis, projectionAxis, radius, sideLength ) {
+
+	const totArcLength = 2 * Math.PI * radius / 4;
+
+	// length of the planes between the arcs on each axis
+	const centerLength = Math.max( sideLength - 2 * radius, 0 );
+	const halfArc = Math.PI / 4;
+
+	// Get the vector projected onto the Y plane
+	_tempNormal.copy( normal );
+	_tempNormal[ projectionAxis ] = 0;
+	_tempNormal.normalize();
+
+	// total amount of UV space alloted to a single arc
+	const arcUvRatio = 0.5 * totArcLength / ( totArcLength + centerLength );
+
+	// the distance along one arc the point is at
+	const arcAngleRatio = 1.0 - ( _tempNormal.angleTo( faceDirVector ) / halfArc );
+
+	if ( Math.sign( _tempNormal[ uvAxis ] ) === 1 ) {
+
+		return arcAngleRatio * arcUvRatio;
+
+	} else {
+
+		// total amount of UV space alloted to the plane between the arcs
+		const lenUv = centerLength / ( totArcLength + centerLength );
+		return lenUv + arcUvRatio + arcUvRatio * ( 1.0 - arcAngleRatio );
+
+	}
+
+}
+
+class RoundedBoxGeometry extends BoxGeometry {
+
+	constructor( width = 1, height = 1, depth = 1, segments = 2, radius = 0.1 ) {
+
+		// ensure segments is odd so we have a plane connecting the rounded corners
+		segments = segments * 2 + 1;
+
+		// ensure radius isn't bigger than shortest side
+		radius = Math.min( width / 2, height / 2, depth / 2, radius );
+
+		super( 1, 1, 1, segments, segments, segments );
+
+		// if we just have one segment we're the same as a regular box
+		if ( segments === 1 ) return;
+
+		const geometry2 = this.toNonIndexed();
+
+		this.index = null;
+		this.attributes.position = geometry2.attributes.position;
+		this.attributes.normal = geometry2.attributes.normal;
+		this.attributes.uv = geometry2.attributes.uv;
+
+		//
+
+		const position = new Vector3();
+		const normal = new Vector3();
+
+		const box = new Vector3( width, height, depth ).divideScalar( 2 ).subScalar( radius );
+
+		const positions = this.attributes.position.array;
+		const normals = this.attributes.normal.array;
+		const uvs = this.attributes.uv.array;
+
+		const faceTris = positions.length / 6;
+		const faceDirVector = new Vector3();
+		const halfSegmentSize = 0.5 / segments;
+
+		for ( let i = 0, j = 0; i < positions.length; i += 3, j += 2 ) {
+
+			position.fromArray( positions, i );
+			normal.copy( position );
+			normal.x -= Math.sign( normal.x ) * halfSegmentSize;
+			normal.y -= Math.sign( normal.y ) * halfSegmentSize;
+			normal.z -= Math.sign( normal.z ) * halfSegmentSize;
+			normal.normalize();
+
+			positions[ i + 0 ] = box.x * Math.sign( position.x ) + normal.x * radius;
+			positions[ i + 1 ] = box.y * Math.sign( position.y ) + normal.y * radius;
+			positions[ i + 2 ] = box.z * Math.sign( position.z ) + normal.z * radius;
+
+			normals[ i + 0 ] = normal.x;
+			normals[ i + 1 ] = normal.y;
+			normals[ i + 2 ] = normal.z;
+
+			const side = Math.floor( i / faceTris );
+
+			switch ( side ) {
+
+				case 0: // right
+
+					// generate UVs along Z then Y
+					faceDirVector.set( 1, 0, 0 );
+					uvs[ j + 0 ] = getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+					break;
+
+				case 1: // left
+
+					// generate UVs along Z then Y
+					faceDirVector.set( - 1, 0, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+					break;
+
+				case 2: // top
+
+					// generate UVs along X then Z
+					faceDirVector.set( 0, 1, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+					uvs[ j + 1 ] = getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+					break;
+
+				case 3: // bottom
+
+					// generate UVs along X then Z
+					faceDirVector.set( 0, - 1, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+					break;
+
+				case 4: // front
+
+					// generate UVs along X then Y
+					faceDirVector.set( 0, 0, 1 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'y', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+					break;
+
+				case 5: // back
+
+					// generate UVs along X then Y
+					faceDirVector.set( 0, 0, - 1 );
+					uvs[ j + 0 ] = getUv( faceDirVector, normal, 'x', 'y', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+					break;
+
+			}
+
+		}
+
+	}
+
+}
+
+
+function material(id,opt){return mat[id]=new T.MeshStandardMaterial(opt)}
+function grain(type){let c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),im=g.createImageData(256,256);
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){let v,n=random()-.5, rgb;
+ if(type==='oak'){v=8*Math.sin(x*.27+1.5*Math.sin(y*.023+x*.09))+4*Math.sin(x*1.4+2*Math.sin(y*.06))+n*11;rgb=[153,105,66]}
+ else if(type==='stone'){let f=Math.sin((x+y*1.2)*.035+1.8*Math.sin(y*.035)+.3*Math.sin(x*.105));v=9*Math.sin(y*.034+x*.06)-24*Math.pow(Math.max(0,1-Math.abs(f)),10)+n*7;rgb=[224,211,187]}
+ else{v=n*13+5*Math.sin(x*Math.PI/2)*Math.sin(y*Math.PI/2);rgb=[206,192,166]}
+ let i=(y*256+x)*4;for(let k=0;k<3;k++)im.data[i+k]=rgb[k]+v;im.data[i+3]=255}
+ g.putImageData(im,0,0);let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
+const oak=material('oak',{map:grain('oak'),roughness:.64}),stone=material('stone',{map:grain('stone'),roughness:.43}),fabric=material('fabric',{map:grain('fabric'),roughness:1});
+for(const [k,c] of Object.entries({ivory:0xf2e8d5,plaster:0xe2d1b7,slab:0xe5d6bd,trim:0x8c7154,metal:0x343b36,brass:0xb29461,ink:0x172a2c,clay:0xae7054,rug:0xaa9b80,darkwood:0x584032,leaf:0x647654,stem:0x5b5038,glass:0x748b8d,book:0xcaa27d,soil:0x9e9584,cushion:0xa57e62,water:0x7a9ba5}))material(k,{color:c,roughness:k==='brass'?.35:.76,metalness:k==='brass'?.25:0});
+mat.lamp=new T.MeshBasicMaterial({color:0xffe5ad});mat.rail=new T.MeshBasicMaterial({color:0xc3dbd8,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide});
+geo.round=new RoundedBoxGeometry(1,1,1,3,.13);geo.box=new T.BoxGeometry();geo.ball=new T.SphereGeometry(.5,18,12);geo.cylinder=new T.CylinderGeometry(.5,.5,1,28);geo.leaf=new T.SphereGeometry(.5,8,5);
+function part(parent,form,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){if(typeof m==='string')m=mat[m];if(form==='box'&&[mat.fabric,mat.cushion].includes(m))form='round';let k=parent.uuid+form+m.uuid;if(!batch.has(k))batch.set(k,{parent,geometry:geo[form],material:m,items:[]});let q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz));batch.get(k).items.push(new T.Matrix4().compose(V(x,y,z),q,V(w,h,d)))}
+const b=(par,m,x,y,z,w,h,d,...r)=>part(par,'box',m,x,y,z,w,h,d,...r);
+const cyl=(par,m,x,y,z,w,h,d,...r)=>part(par,'cylinder',m,x,y,z,w,h,d,...r);
+const ell=(par,m,x,y,z,w,h,d,...r)=>part(par,'ball',m,x,y,z,w,h,d,...r);
+function flush(){for(const {parent,geometry,material,items} of batch.values()){let m=new T.InstancedMesh(geometry,material,items.length);items.forEach((t,i)=>m.setMatrixAt(i,t));m.computeBoundingSphere();m.receiveShadow=parent===room||parent===interiorPent;m.castShadow=m.receiveShadow&&material!==mat.ceiling&&material!==stone;parent.add(m)}batch.clear()}
+function line(par,a,bb,r,m){const v=bb.clone().sub(a);const mesh=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),8),mat[m]);mesh.position.copy(a).lerp(bb,.5);mesh.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());par.add(mesh)}
+const fy=f=>(f-1)*floorPitch+1.2;
+function slabGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/N,c=Math.cos(t),s=Math.sin(t),x=11.3*Math.sign(c)*Math.pow(Math.abs(c),.54),z=7.65*Math.sign(s)*Math.pow(Math.abs(s),.52);z+=.75*Math.sin(x*.33+.8)*Math.abs(s)**2;pts.push([x,z,.18*Math.sin(x*.39+.2)*s*s])}
+ let vs=[],ind=[];for(const [x,z,y] of pts)vs.push(x,y,z,x,y-.34,z);for(let i=0;i<N;i++){let a=2*i,bb=2*((i+1)%N);ind.push(a,bb,a+1,bb,bb+1,a+1);if(i>0&&i<N-1){ind.push(0,bb,a,1,a+1,bb+1)}}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ind);g.computeVertexNormals();return g}
+function city(){
+ let sky=new T.Mesh(new T.SphereGeometry(780,40,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{},vertexShader:'varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 pos;void main(){vec3 d=normalize(pos);float y=d.y;vec3 haze=vec3(.91,.79,.68),blue=vec3(.34,.49,.62);vec3 c=mix(haze,blue,smoothstep(-.025,.60,y));float a=distance(d,normalize(vec3(-.64,.11,.78)));c+=vec3(.24,.15,.055)*exp(-a*5.)+vec3(.65,.60,.46)*(1.-smoothstep(.018,.022,a));gl_FragColor=vec4(c,1.);}`}));
+ scene.add(sky);scene.fog=new T.FogExp2(0xdfccbb,.0038);
+ let water=new T.Mesh(new T.PlaneGeometry(1450,1450),new T.ShaderMaterial({vertexShader:'varying vec3 wp;void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:`varying vec3 wp;void main(){float d=length(wp.xz-cameraPosition.xz);float w=sin(wp.z*4.4+1.2*sin(wp.x*.59)+sin(wp.x*1.71+wp.z*.3));float stripe=pow(max(0.,w),5.)/(1.+d*.042);vec3 c=mix(vec3(.24,.43,.45),vec3(.78,.72,.64),smoothstep(15.,380.,d));c+=stripe*vec3(.16,.15,.12);gl_FragColor=vec4(c,1.);}`}));
+ water.rotation.x=-Math.PI/2;water.position.y=-.8;scene.add(water);
+ const skyM=[0x79898a,0x919594,0xaaa398,0x7c8e93,0x8898a1].map((color,i)=>material('sky'+i,{color}));
+ for(let i=0;i<175;i++){let a=random()*Math.PI*2,r=145+random()*165,x=Math.cos(a)*r,z=Math.sin(a)*r,h=7+random()**1.7*50,w=4+random()*7,d=5+random()*8;b(scene,'soil',x,-.55,z,w*3.2,.8,d*3.1);b(scene,skyM[i%5],x,h/2-1,z,w,h,d);for(let cx=-w/2+.8;cx<w/2;cx+=1.7)b(scene,'glass',x+cx,h/2-.5,z+d/2+.02,.65,h-.7,.08);for(let j=3;j<h;j+=3.6)b(scene,'slab',x,j,z,w+.18,.34,d+.18)}
+ b(scene,'soil',0,-.23,0,40,.8,29);b(scene,'slab',0,.22,0,35,.42,25);
+ b(scene,'soil',0,-.5,-22,64,.8,40);b(scene,'slab',0,-.05,-16.2,55,.25,4);
+ for(let j=0;j<12;j++){let x=-26+j*4.7;cyl(scene,'stem',x,1.5,-18,.19,3,.19);ell(scene,'leaf',x,3.35,-18,2.85,2.6,2.4)}
+ for(let i=0;i<18;i++){let x=i%2===0?-14.8:14.8,z=-11+Math.floor(i/2)*2.65;const ht=3.2+random()*.8;cyl(scene,'stem',x,ht/2,z,.17,ht,.17);for(let j=0;j<8;j++){let a=j*.785+random()*.24;part(scene,'leaf','leaf',x+Math.sin(a)*.88,ht+.04,z+Math.cos(a)*.88,.37,.16,2.4,.07,a)}}
+}
+let facTex,highlight,sunLight,planMode=false,detailMode=false,planRestore=null;const gallery=new T.Scene();gallery.background=new T.Color(0xe0dbce);gallery.add(new T.HemisphereLight(0xfff8ed,0xb9afa5,2));const glight=new T.DirectionalLight(0xfff2d7,2);glight.position.set(5,20,8);gallery.add(glight);
+function tower(){
+ let sg=slabGeometry(),strata=new T.InstancedMesh(sg,mat.slab,25);
+ const pos=new T.Matrix4();for(let f=1;f<=25;f++)strata.setMatrixAt(f-1,pos.makeTranslation(0,fy(f),0));scene.add(strata);
+ const sideGlass=material('sideGlass',{color:0x657f85,metalness:.22,roughness:.32});
+ let wrap=new T.MeshBasicMaterial({map:facTex,color:0xe4ded3});
+ for(let f=1;f<=24;f++){let y=fy(f),mid=y+1.65;
+ b(scene,sideGlass,-9.97,mid,-.15,.12,3.3,12.55);b(scene,sideGlass,9.97,mid,-.15,.12,3.3,12.55);b(scene,sideGlass,0,mid,-6.4,20,3.3,.1);
+ for(let z=-5;z<=5;z+=2){for(let sign of [-1,1])b(scene,'trim',sign*10.05,mid,z,.1,3.3,.08)}
+ for(let x of [-7.07,7.07])b(scene,wrap,x,mid,6.24,5.82,3.3,.08);
+ let plug=new T.Mesh(new T.BoxGeometry(8.36,3.35,.09),wrap);plug.position.set(0,mid,6.24);scene.add(plug);envelopes[f]=plug;
+ for(let x of [-9.95,-7.05,-4.15,4.15,7.05,9.95])b(scene,'trim',x,mid,6.3,.08,3.35,.12);
+ for(let j=0;j<14;j++){let x=-10.1+j*1.55,z=7.36+.72*Math.sin(x*.33+.8),rot=-Math.atan(.24*Math.cos(x*.33+.8));b(scene,'rail',x,y+.53,z,1.55,.85,.035,0,rot);b(scene,'trim',x,y+.96,z,1.56,.031,.05,0,rot);if(j%2===0)b(scene,'trim',x,y+.47,z,.032,.88,.04)}
+ floors[f]=new T.Mesh(new T.BoxGeometry(21.2,3.65,14),new T.MeshBasicMaterial({visible:false}));floors[f].position.set(0,mid,0);scene.add(floors[f])}
+ highlight=new T.Mesh(new T.BoxGeometry(20.9,2.86,13.3),new T.MeshBasicMaterial({color:0xffb25b,transparent:true,opacity:.60,depthWrite:false}));scene.add(highlight);
+ let crest=[];for(let i=0;i<=56;i++){let t=i/56*Math.PI*2;crest.push(V(9.8*Math.cos(t),fy(25)+1.2+2.5*(1+Math.cos(t)),5.7*Math.sin(t)))}
+ const cr=new T.CatmullRomCurve3(crest);scene.add(new T.Mesh(new T.TubeGeometry(cr,90,.17,9,false),mat.slab));
+ for(let i=0;i<10;i++){const p=crest[Math.floor(i*56/10)];line(scene,V(p.x*.83,fy(25),p.z*.88),p,.085,'trim')}
+}
+const walls=[], furniture=[];
+function furnish(){
+ scene.add(room);room.add(interiorPent);
+ function wall(x,z,w,d,m='plaster'){b(room,m,x,1.62,z,w,3.24,d);walls.push([x,z,w,d])}
+ b(room,'stone',0,.01,0,20,.09,12.56);material('ceiling',{color:0xeee7d9,roughness:.9});b(room,'ceiling',0,3.32,0,20,.1,12.56);
+ // Broad stone flags and negative joints, full-height oak joinery, and a clear route between rooms.
+ for(let x=-8.4;x<10;x+=2.8)b(room,'rug',x,.059,0,.012,.005,12.5);
+ for(let z=-5.5;z<6;z+=2.2)b(room,'rug',0,.059,z,19.9,.005,.012);
+ wall(0,-6.19,19.95,.11);wall(-9.9,0,.12,12.4);wall(9.9,0,.12,12.4);
+ wall(4.65,-2.57,.16,7.25,'oak');wall(4.65,5.12,.16,2.14,'oak');wall(8.65,-2.65,2.5,.15);wall(4.99,-2.65,.65,.15);
+ for(let x of [-8,-4,0,4,8])for(let z of [-4.8,-.9,3.2]){cyl(room,'brass',x,3.205,z,.14,.03,.14);cyl(room,'lamp',x,3.183,z,.105,.012,.105)}
+ b(room,'lamp',-2.5,3.14,-6.01,14.5,.065,.06);b(room,'lamp',-9.69,3.14,0,.05,.055,12.05);
+ function art(x,y,z,w,h){b(room,'darkwood',x,y,z,w+.09,h+.09,.06);b(room,'ivory',x,y,z+.04,w,h,.022);ell(room,'clay',x-.09*w,y+.08*h,z+.069,.64*w,.63*h,.014);b(room,'ink',x+.14*w,y-.18*h,z+.083,.34*w,.28*h,.015)}
+ art(1.95,1.88,-6.08,1.95,1.35);
+ for(let i=0;i<6;i++){let x=-8.85+i*1.13;b(room,'oak',x,.51,-5.55,1.11,.92,1.02);b(room,'oak',x,2.48,-5.79,1.11,1.1,.63);
+ b(room,'brass',x+.41,.79,-5.025,.015,.17,.035)}b(room,'stone',-6,.999,-5.53,7.1,.12,1.23);
+ b(room,'lamp',-6,1.91,-5.52,6.7,.024,.035);b(room,'ink',-7.3,1.067,-5.5,1.04,.022,.55);b(room,'brass',-7.3,1.29,-5.87,.042,.5,.044);b(room,'brass',-7.3,1.54,-5.76,.041,.049,.24);
+ b(room,'oak',-5.75,.52,-2,4.9,1,1.22);b(room,'stone',-5.75,1.06,-2,5.13,.11,1.5);
+ for(let x of [-7.3,-5.75,-4.2]){cyl(room,'darkwood',x,.71,-.9,.55,.12,.55);cyl(room,'brass',x,.37,-.9,.09,.65,.09);cyl(room,'metal',x,.08,-.9,.42,.04,.42)}
+ // Integrated ovens, tiled backsplash and a ribbed island face catch direct light.
+ b(room,'metal',-8.88,1.52,-5.73,.91,1.05,.56);for(let y of [1.24,1.76]){b(room,'ink',-8.88,y,-5.428,.78,.42,.028);b(room,'brass',-8.88,y+.12,-5.398,.62,.032,.035)}
+ b(room,'stone',-5.97,1.45,-6.054,6.88,.86,.06);for(let i=0;i<45;i++){b(room,'darkwood',-8.12+i*.107,.54,-1.371,.021,.85,.025)}
+ for(let x of [.6,1.85]){cyl(room,'brass',x,2.90,-2.65,.026,.69,.026);ell(room,'ivory',x,2.41,-2.65,.47,.36,.47);cyl(room,'brass',x,2.6,-2.65,.12,.08,.12)}
+ for(let i=0;i<8;i++){let z=-4.4+i*1.22;b(room,'trim',-9.79,1.6,z,.04,3.08,.027)}
+ function sofa(x,z){b(room,'darkwood',x,.16,z,3.2,.2,1.3);b(room,'fabric',x,.36,z,3.28,.34,1.32);
+ for(let i of [-1,0,1]){b(room,'fabric',x+i, .58,z+.09,.985,.18,1.02);b(room,'fabric',x+i,.87,z-.47,.99,.59,.23,.09)}
+ for(let i of [-1,1]){b(room,'fabric',x+i*1.58,.64,z,.2,.55,1.3);b(room,'cushion',x+i*1.14,.83,z-.18,.44,.43,.16,.23,0,i*.16)}}
+ b(room,'rug',-2.1,.076,3.3,5.8,.025,3.3);sofa(-2.6,2.30);cyl(room,'stone',-2.3,.48,3.9,1.7,.13,1.13);cyl(room,'darkwood',-2.3,.266,3.9,.76,.36,.65);
+ b(room,'book',-2.37,.578,3.9,.47,.052,.34,0,.18);ell(room,'brass',-1.91,.62,3.76,.27,.13,.27);
+ function plant(x,z,h,par=room){cyl(par,'stone',x,.36,z,.66,.67,.66);cyl(par,'stem',x,h*.48,z,.055,h*.82,.055);
+ for(let j=0;j<24;j++){let a=j*2.39,r=.2+random()*.4;part(par,'leaf','leaf',x+Math.sin(a)*r,h*(.48+random()*.47),z+Math.cos(a)*r,.21,.12,.54,.45,a)}}
+ plant(-8.7,4.7,2.3);
+ for(let i=0;i<15;i++){const x=-6.7+.12*i; b(room,i%3===0?'brass':'oak',x,1.31,-5.85,.074,.42,.26,0,0,i===14?-.19:0)}
+ for(let x of [-6.3,-5.8]){cyl(room,'ivory',x,1.24,-2,.19,.28,.19);cyl(room,'darkwood',x,1.388,-2,.148,.013,.148)}
+ for(let i=0;i<9;i++){const a=i*2.4;ell(room,i%3?'clay':'brass',-4.18+Math.cos(a)*.19,1.22+random()*.06,-2+Math.sin(a)*.19,.14,.13,.14)}
+ for(let i=0;i<3;i++){const z=-5.28+i*.16;b(room,'ivory',-4.45,1.16+i*.025,z,.37,.035,.31)}plant(3.2,-4.8,2.0);
+ // Dining nook and floor lamp.
+ b(room,'oak',1.35,.86,-2.65,2.65,.11,1.18);for(let x of [.27,2.43])b(room,'darkwood',x,.45,-2.65,.13,.78,.89);
+ for(let x of [.48,1.4,2.32])for(let k of [-1,1]){let z=-2.65+k*.87;b(room,'cushion',x,.5,z,.57,.13,.52);b(room,'oak',x,.71,z+k*.23,.57,.4,.065);for(let sx of [-1,1])for(let sz of [-1,1])b(room,'darkwood',x+.22*sx,.27,z+.19*sz,.05,.48,.05)}
+ cyl(room,'brass',-4.68,.88,3.54,.045,1.65,.045);cyl(room,'darkwood',-4.68,.1,3.54,.51,.08,.51);ell(room,'lamp',-4.68,1.72,3.54,.71,.43,.71);
+ b(room,'oak',8.02,.29,.03,2.78,.47,2.45);b(room,'ivory',8.02,.59,.03,2.76,.25,2.43);b(room,'fabric',8.02,.736,.5,2.78,.09,1.48);b(room,'oak',8.02,.93,-1.21,3.02,1.5,.17);
+ for(let x of [7.34,8.67])ell(room,'ivory',x,.81,-.74,1.13,.22,.52);for(let x of [6.11,9.33]){b(room,'oak',x,.38,-.84,.59,.68,.6);ell(room,'lamp',x,.91,-.84,.4,.34,.4)}
+ b(room,'stone',8.1,.49,-5.48,2.6,.9,.96);ell(room,'ivory',8.12,1,-5.48,1.09,.18,.64);b(room,'brass',8.13,1.19,-5.85,.045,.45,.045);b(room,'trim',8.12,1.92,-6.03,1.56,1.48,.07);b(room,'glass',8.12,1.92,-5.977,1.45,1.37,.04);
+ for(let i=0;i<3;i++)b(room,'ivory',7.12,1+.07*i,-5.48,.46,.065,.37);
+ b(room,'stone',0,.03,6.24,8.3,.07,.42);b(room,'slab',0,.012,6.75,8.3,.03,.62);
+ for(const x of [-4.1,-2.1,2.1,4.1])b(room,'metal',x,1.62,6.24,.075,3.22,.11);
+ b(room,'metal',0,3.2,6.24,8.3,.09,.13);b(room,'metal',0,.075,6.18,8.3,.022,.035);b(room,'metal',0,.075,6.3,8.3,.022,.035);
+ for(const x of [-3.1,3.1])b(room,'glassPane',x,1.62,6.26,1.92,3.1,.025);
+ b(room,'ink',0,3.28,6.02,8.4,.03,.2);for(const x of [-3.6,3.6])b(room,'ivory',x,1.62,6.0,.6,3.12,.12);
+ // The duplex features a dedicated reading wall, a long stone table and a private reading terrace.
+ const shelves=new T.Group();interiorPent.add(shelves);shelves.rotation.y=Math.PI/2;shelves.position.set(-3.47,0,-1.5);
+ for(let i=0;i<5;i++){let x=-4.1+i*1.7;b(shelves,'darkwood',x,1.7,-6,1.66,3.03,.22);
+ for(let row=0;row<4;row++){b(shelves,'brass',x,.47+row*.62,-5.74,1.68,.05,.45);
+ for(let n=0;n<7;n++){let ht=.21+random()*.23;b(shelves,['book','plaster','ink','clay'][n%4],x-.63+.16*n,.51+row*.62+ht/2,-5.63,.09+random()*.04,ht,.23)}}}
+ plant(-6.8,6.95,1.8,interiorPent);plant(6.8,6.95,1.8,interiorPent);
+ furniture.push([-2.6,2.3,3.3,1.34],[-2.3,3.9,1.5,.95],[-5.75,-2,5.05,1.52],[1.35,-2.65,2.7,1.45],[8,.05,2.8,2.5]);
+}
+const v3=arr=>V(...arr);function pose(p,look){return{p,q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(p,look,V(0,1,0)))}}
+function camPose(){return{p:camera.position.clone(),q:camera.quaternion.clone()}}
+const shift=(arr,f)=>v3(arr).add(V(0,fy(f),0));
+function roomPose(name,f=selected){const [a,b]=viewpoints[name];return pose(shift(a,f),shift(b,f))}
+function overview(){const asp=stage.clientWidth/stage.clientHeight;return pose(V(36,44,asp<1.2?117:110),V(0,46,0))}
+function approach(f){let y=fy(f);return [
+ closer(f),
+ pose(V(3.3,y+1.98,16.2),V(.3,y+1.59,3)),
+ pose(V(.76,y+1.6,7.8),V(-.05,y+1.38,1)),pose(V(.8,y+1.6,5.75),V(.1,y+1.4,-2)),roomPose('Great Room',f)]}
+function apply(p){camera.position.copy(p.p);camera.quaternion.copy(p.q);camera.updateMatrixWorld()}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function startTour(nodes,duration,done){
+ let pts=[camPose(),...nodes]; // Multiple waypoints preserve the window approach and interior circulation.
+ let lens=[],total=0;for(let i=1;i<pts.length;i++){let d=pts[i].p.distanceTo(pts[i-1].p);lens.push(Math.sqrt(d+.5));total+=lens.at(-1)}
+ tour={pts,lens,total,duration,done,elapsed:0,curve:!inside&&pts.length>2?new T.CatmullRomCurve3(pts.map(node=>node.p)):null};paused=false;if(reduced.matches){apply(nodes.at(-1));tour=null;done()}ui();drawSoon()}
+function tickTour(dt){if(!tour||paused)return;let t=tour;t.elapsed+=dt;
+ let u=smo(clamp(t.elapsed/t.duration,0,1))*t.total,k=0;while(k<t.lens.length-1&&u>t.lens[k]){u-=t.lens[k];k++}
+ const f=clamp(u/t.lens[k],0,1),a=t.pts[k],bb=t.pts[k+1];
+ // The path is interpolated in world units; position and rotation share the same camera.
+ if(t.curve)t.curve.getPoint((k+f)/(t.pts.length-1),camera.position);else camera.position.lerpVectors(a.p,bb.p,f);camera.quaternion.slerpQuaternions(a.q,bb.q,smo(f));
+ if(t.elapsed>=t.duration){apply(t.pts.at(-1));tour=null;t.done();ui()}}
+function walkNodes(name){const p=camera.position,y=fy(selected), ex=roomPose(name);let viable=Object.keys(paths).filter(k=>{let [x,z]=routePoints[k];let d=Math.hypot(x-p.x,z-p.z);for(let i=1;i<=Math.ceil(d/.22);i++){let t=i/Math.ceil(d/.22);if(!walkable(p.x+(x-p.x)*t,p.z+(z-p.z)*t))return false}return true});
+ let start=(viable.length?viable:Object.keys(paths)).sort((a,b)=>{let dist=k=>Math.hypot(p.x-routePoints[k][0],p.z-routePoints[k][1]);return dist(a)-dist(b)})[0];
+ let pts=pathTo(start,routeEnd[name]).map(k=>V(routePoints[k][0],y+1.59,routePoints[k][1]));pts=pts.filter((v,i)=>v.distanceTo(i?pts[i-1]:p)>.3);
+ return [...pts.map((q,i)=>{let nxt=pts[i+1]||ex.p;return q.distanceTo(nxt)>.08?pose(q,nxt):{p:q,q:ex.q.clone()}}),ex]}
+function walkable(x,z){return x>-9.55&&x<9.55&&z>-5.89&&z<7.16&&!(z>6.14&&Math.abs(x)>4)&&![...walls,...furniture].some(([a,b,w,d])=>Math.abs(x-a)<w/2+.15&&Math.abs(z-b)<d/2+.15)}
+function step(move){if(!ready||tour||!inside||planMode)return;let e=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');
+ if(move==='left'||move==='right'){e.y+=move==='left'?.22:-.22;camera.quaternion.setFromEuler(e)}
+ else{let v=camera.getWorldDirection(V());v.y=0;v.normalize().multiplyScalar(move==='ahead'?.4:-.4);let p=camera.position.clone().add(v);if(walkable(p.x,p.z))camera.position.copy(p)}
+ drawSoon()}
+function planToggle(){
+ if(!ready||tour)return;
+ if(!inside){detailMode=!detailMode;startTour([detailMode?approach(selected)[0]:overview()],1.25,()=>ui());return}
+ if(!planMode){planRestore=camPose();gallery.add(room);room.children.filter(o=>o.material===mat.ceiling).forEach(o=>o.visible=false);planMode=true;const a=camera.aspect,dy=a<1.25?24:19;apply(pose(V(1,fy(selected)+dy,14),V(0,fy(selected),0)))}
+ else{scene.add(room);room.children.filter(o=>o.material===mat.ceiling).forEach(o=>o.visible=true);planMode=false;apply(planRestore)}
+ ui();drawSoon()}
+function drawSoon(){if(!raf)raf=requestAnimationFrame(frame)}
+function frame(now){raf=0;let dt=prev?Math.min((now-prev)/1000,.18):0;prev=now;if(!ready)return;tickTour(dt);renderer.render(planMode?gallery:scene,camera);if(tour&&!paused)drawSoon();else prev=0}
+function resize(){if(!ready)return;const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.3?53:49;camera.updateProjectionMatrix();if(!tour&&!inside)apply(detailMode?approach(selected)[0]:overview());drawSoon()}
+function shadow(x,z,w,d){const m=new T.Mesh(new T.PlaneGeometry(w,d),mat.ao);m.rotation.x=-Math.PI/2;m.position.set(x,.095,z);room.add(m)}
+
+// ---- Aurelle: the project's floors, routing and controls ------------------------------------------------------------------
+const PROJECT='/explorer/aurelle/property.json',TOWER='/explorer/tower/',EXPLORER='/explorer/';
+const phone=matchMedia('(max-width: 760px)');
+const params=new URLSearchParams(location.search);
+let P=null,levels=new Map(),facts='';
+const plan=lv=>levels.get(lv)?.plan;
+const typeOf=lv=>P?.types?.[plan(lv)];
+const residence=lv=>!!plan(lv);
+// the residences the walkthrough can enter: the Quay floors and the penthouse (entered on its lower level); the others open the
+// existing photo residence
+const walks=lv=>plan(lv)==='A'||plan(lv)==='P';
+const level=lv=>plan(lv)==='P'?23:lv;
+const unitId=lv=>String(level(lv));
+const towerHref=(lv=selected)=>`${TOWER}?sel=${unitId(lv)}`;
+const roomHref=(lv=selected)=>`${EXPLORER}?p=aurelle&from=tour#/u/${unitId(lv)}/living`;
+const price=n=>n>=1e6?`$${(n/1e6).toFixed(2).replace(/\.?0+$/,'')}M`:`$${Math.round(n/1e3)}K`;
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+const status=L=>L.status==='available'?(L.price!=null?price(L.price):'Price on request'):L.status==='reserved'?'Reserved':'Sold';
+function title(f){const t=typeOf(f);return plan(f)==='P'?t.name:t?.name??''}
+function floorText(f){return plan(f)==='P'?'Floors 23–24':'Floor '+f}
+// the walkthrough's places, named as the project names its rooms where it has them
+const ROOM_ID={'Great Room':'living',Kitchen:'kitchen',Bedroom:'primary',Bath:'bath',Library:'library'};
+const label=name=>typeOf(selected)?.rooms?.find(r=>r.id===ROOM_ID[name])?.name??name;
+const places=['Great Room','Kitchen','Bedroom','Bath','Sofa view','Terrace view','Library'];
+const viewpoints={
+ 'Great Room':[[2.6,1.6,5.55],[-3.2,1.15,-3.4]],
+ Kitchen:[[-3.56,1.61,.2],[-6.85,1.23,-4.77]],
+ Bedroom:[[5.68,1.55,2.54],[8,.95,-.25]],
+ Bath:[[6.35,1.57,-3.65],[8.14,1.35,-5.55]],
+ // seated on the sofa, and standing at the terrace rail: the rail crosses the two sightlines at different heights
+ 'Sofa view':[[-2.4,1.13,2.45],[-.6,1.25,60]],
+ 'Terrace view':[[.32,1.62,6.86],[5,2.7,95]],
+ // the penthouse's reading wall seen whole, across the room (the package stood at arm's length from it)
+ Library:[[-5.7,1.6,4.5],[-9.4,1.5,-1.2]]};
+const routePoints={hall:[.65,3.70],door:[5.68,3.57],pass:[6.06,-1.83],lounge:[.72,.34],kitchen:[-3.55,.26],bed:[5.68,2.54],bath:[6.35,-3.65],view:[.32,6.86],lib:[-7.9,.66],sofa:[-.55,1.9]};
+const paths={hall:['door','lounge','view','sofa'],door:['hall','bed'],bed:['door','pass'],pass:['bed','bath'],bath:['pass'],view:['hall'],kitchen:['lounge','lib'],lounge:['hall','kitchen','sofa'],lib:['kitchen'],sofa:['hall','lounge']};
+const routeEnd={'Great Room':'hall',Kitchen:'kitchen',Bedroom:'bed',Bath:'bath','Sofa view':'sofa','Terrace view':'view',Library:'lib'};
+function pathTo(start,end){let queue=[[start]],seen=new Set([start]);while(queue.length){let p=queue.shift(),n=p.at(-1);if(n===end)return p;for(let v of paths[n])if(!seen.has(v)){seen.add(v);queue.push([...p,v])}}return[]}
+// Closer view: a handful of floors either side of the chosen one, the chosen balcony clear of the panel below (a phone stands
+// further back so the curved slab keeps its full width)
+function closer(f){const y=fy(f),a=camera.aspect||1;return a<1?pose(V(13,y+3.2,50),V(0,y+1.2,3)):pose(V(14,y+4.3,39),V(0,y+1.65,3))}
+let glazing;
+function selectFloor(f){f=Number(f);if(!residence(f))return;if(plan(f)==='P')f=23;if(envelopes[selected])envelopes[selected].visible=true;selected=f;
+ if(ready){const w=walks(f);sunLight.position.set(-13,fy(f)+10,17);sunLight.target.position.set(0,fy(f),0);sunLight.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;envelopes[f].visible=!w;room.visible=w;room.position.y=fy(f);interiorPent.visible=f===23}
+ hover=0;$('floor').value=String(f);ui();drawSoon()}
+function setUrl(lv,at){try{const u=new URL(location.href);u.searchParams.set('unit',unitId(lv));u.searchParams.delete('enter');if(at)u.searchParams.set('at',at);else u.searchParams.delete('at');history.replaceState(null,'',u.href)}catch{}}
+function enter(f){if(!ready||tour||inside)return;selectFloor(f);if(!walks(selected)){location.href=roomHref();return}current='Great Room';
+ startTour(detailMode?approach(selected).slice(1):approach(selected),detailMode?3.2:4.4,()=>{inside=true;current='Great Room';setUrl(selected,'room');$('live').textContent='Inside '+title(selected)+', the Great Room';ui()})}
+// Back to tower: the same bay, the same way out, to Closer view; then the tower page, the floor still chosen
+function backToTower(e){e?.preventDefault();const href=towerHref();if(!ready||!inside||reduced.matches){location.href=href;return}if(tour)return;if(planMode)planToggle();
+ const f=selected,here=camera.position.distanceTo(roomPose('Great Room').p)<.6,points=[...(here?[]:walkNodes('Great Room')),...approach(f).slice(0,4).reverse()];
+ startTour(points,4.2,()=>{inside=false;location.href=href})}
+function visitPent(){if(tour||!ready)return;if(planMode)planToggle();if(!inside){detailMode=true;enter(23);return}
+ // out through the current bay, up the façade and in through the penthouse bay, then on to its library
+ const old=selected,here=camera.position.distanceTo(roomPose('Great Room').p)<.6,leave=[...(here?[]:walkNodes('Great Room')),...approach(old).slice(1,4).reverse()];
+ startTour(leave,2.2,()=>{selectFloor(23);startTour(approach(23).slice(1),3.2,()=>{inside=true;current='Great Room';setUrl(23,'room');ui();go('Library');$('live').textContent='Inside the penthouse'})})}
+function go(name){if(!inside||tour||!ready)return;if(planMode)planToggle();let nodes=walkNodes(name);startTour(nodes,clamp(nodes.length*.68,1.25,3.8),()=>{current=name;$('live').textContent=label(name);ui()})}
+function renderFacts(f){const L=levels.get(f),t=typeOf(f);if(!L||!t)return'';const area=plan(f)==='P'?t.area:t.area;
+ return `<div><dt>Bedrooms</dt><dd>${t.beds}</dd></div><div><dt>Interior</dt><dd>${Number(area).toLocaleString('en-US')} sq ft</dd></div><div><dt>${L.status==='available'?'Price':'Status'}</dt><dd>${L.status==='available'&&L.price!=null?money(L.price):status(L)}</dd></div>${L.view?`<div class="wide"><dt>View</dt><dd>${L.view}</dd></div>`:''}`}
+function ui(){
+ if(!P)return;const f=hover||selected,pen=selected===23,can=walks(selected),L=levels.get(selected);
+ $('kicker').textContent=inside?`${floorText(selected)} · ${title(selected)}`:floorText(f);
+ $('title').textContent=inside?label(current):title(f);
+ const fx=renderFacts(f);if(fx!==facts){$('facts').innerHTML=fx;facts=fx}
+ $('facts').hidden=inside;$('picker').hidden=inside;$('floor').disabled=!!tour||!ready;
+ $('hint').textContent=!ready?$('hint').textContent:tour?'The camera is moving through the building.':planMode?'Choose a room to walk there.':inside?(phone.matches?'Drag the picture to look around. Step with the arrows.':'Drag to look around. Walk with the arrows or W A S D.'):(phone.matches?'Tap a balcony to choose its floor, tap it again to step inside.':'Point at a floor to see it, click its balcony to step inside.');
+ const act=$('action');act.hidden=inside;act.disabled=!!tour||!ready&&can;act.textContent=can?(pen?'Enter the penthouse':'Enter the residence'):'Open the residence';
+ $('detail').hidden=!ready;$('detail').disabled=!!tour;$('detail').textContent=inside?(planMode?'Eye level':'Cutaway'):(detailMode?'Whole tower':'Closer view');
+ $('pent').hidden=pen||!ready;$('pent').disabled=!!tour;
+ $('walk').hidden=!inside||!!tour||planMode;$('nav').hidden=!inside;
+ const inq=$('inquire');inq.hidden=!L||L.status==='sold';inq.href=`${TOWER}?sel=${unitId(selected)}&inquire=${unitId(selected)}#inquiry`;
+ $('back').href=towerHref();
+ for(const b of $('places').children){b.hidden=b.dataset.room==='Library'&&!pen;b.disabled=!!tour;b.textContent=label(b.dataset.room);b.setAttribute('aria-pressed',String(inside&&b.dataset.room===current))}
+ $('badge').textContent=tour?'Camera moving':planMode?'Cutaway · concept layout':inside?(/view$/.test(current)?'Illustrative view · not verified':'Concept view · illustrative layout'):'Concept view';
+ if(glazing){glazing.visible=!inside&&!tour&&ready;glazing.position.y=fy(f);glazing.material.opacity=hover&&hover!==selected?.35:.6}
+ $('gl').classList.toggle('picking',!inside&&!!hover)}
+function levelAt(ev){if(tour||inside||!ready)return 0;const r=$('gl').getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-r.left)/r.width*2-1,1-(ev.clientY-r.top)/r.height*2),camera);const hit=ray.intersectObjects(floors.filter(Boolean),false)[0];const f=hit?floors.indexOf(hit.object):0;return residence(f)?(plan(f)==='P'?23:f):0}
+function frameCloser(d=.9){if(detailMode&&!inside)startTour([closer(selected)],d,()=>ui());else drawSoon()}
+// the pick target is the floor's own curved slab, extruded through one storey: the balcony and its bay, not a box
+function bayGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/N,c=Math.cos(t),s=Math.sin(t),x=11.3*Math.sign(c)*Math.pow(Math.abs(c),.54),z=7.65*Math.sign(s)*Math.pow(Math.abs(s),.52);z+=.75*Math.sin(x*.33+.8)*Math.abs(s)**2;pts.push(new T.Vector2(x,-z))}
+ const g=new T.ExtrudeGeometry(new T.Shape(pts),{depth:floorPitch-.05,bevelEnabled:false});g.rotateX(-Math.PI/2);return g}
+function fallback(err){if(err)console.warn(err);ready=false;const t=typeOf(selected)??P?.types?.A,r=t?.rooms?.find(x=>x.id==='living');
+ $('gl').hidden=true;if(r?.image){const im=document.createElement('img');im.className='w-photo';im.src='/explorer/aurelle/'+(r.small??r.image);im.alt=r.alt??'';stage.prepend(im)}
+ $('badge').textContent='Room photograph · concept image';$('hint').textContent='This browser can’t show the 3D walkthrough, so here is the Great Room. Open the residence for its rooms and plan.';
+ for(const id of ['detail','pent','walk','nav'])$(id).hidden=true;const act=$('action');act.disabled=false;act.textContent='Open the residence';act.onclick=()=>location.href=roomHref()}
+async function init(){
+ P=await fetch(PROJECT).then(r=>r.json());levels=new Map(P.floors.map(f=>[f.level,f]));
+ const want=Number(params.get('unit'))||12;selected=residence(want)?(plan(want)==='P'?23:want):12;
+ for(const L of P.floors){if(!L.plan||L.level===24)continue;$('floor').add(new Option(`${floorText(L.level)} · ${status(L)}`,String(L.level)))}
+ $('floor').value=String(selected);
+ for(const name of places){const b=document.createElement('button');b.type='button';b.dataset.room=name;b.onclick=()=>go(name);$('places').append(b)}
+ ui();
+ try{const probe=document.createElement('canvas');if(!(probe.getContext('webgl2')||probe.getContext('webgl')))throw new Error('WebGL unavailable');
+ renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+ const src=await new T.TextureLoader().loadAsync('media/facade.jpg');const c=document.createElement('canvas');c.width=760;c.height=180;c.getContext('2d').drawImage(src.image,610,413,650,69,0,0,760,180);facTex=new T.CanvasTexture(c);facTex.colorSpace=T.SRGBColorSpace;src.dispose();
+ const loadTex=async u=>{const t=await new T.TextureLoader().loadAsync(u);t.colorSpace=T.SRGBColorSpace;return t};
+ const [woodMap,stoneMap,envMap]=await Promise.all([loadTex('media/wood_table_001-web.jpg'),loadTex('media/marble_01-web.jpg'),loadTex('media/scene-env-web.jpg')]);
+ oak.map=woodMap;oak.color.set(0xd6b393);stone.map=stoneMap;stone.color.set(0xe7d9c5);stone.roughness=.35;envMap.mapping=T.EquirectangularReflectionMapping;scene.environment=envMap;gallery.environment=envMap;
+ const light=new T.HemisphereLight(0xfff7ee,0xa6afb3,1.03);scene.add(light);const sun=new T.DirectionalLight(0xffe7cc,2.0);sunLight=sun;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:60});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun,sun.target);
+ const task=new T.PointLight(0xffce9e,12,14,2);task.position.set(-5.2,2.65,-4.1);room.add(task);const warm=new T.PointLight(0xffdda7,8,5,2);warm.position.set(-4.65,1.8,3.49);room.add(warm);
+ material('glassPane',{color:0x9fb6b8,roughness:.08,metalness:.1,transparent:true,opacity:.22,depthWrite:false});
+ city();tower();furnish();flush();
+ // edit: the floor's own curved slab as the pick target, and only the chosen floor's glazing lit (the package lit a box)
+ const bay=bayGeometry();for(let f=1;f<=24;f++){floors[f].geometry.dispose();floors[f].geometry=bay;floors[f].position.set(0,fy(f),0)}
+ scene.remove(highlight);
+ glazing=new T.Mesh(new T.BoxGeometry(19.9,2.95,.06),new T.MeshBasicMaterial({color:0xffcf8a,transparent:true,opacity:.6,depthWrite:false}));glazing.geometry.translate(0,1.65,6.34);scene.add(glazing);
+ let c2=document.createElement('canvas');c2.width=c2.height=64;let g=c2.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(52,29,8,.39)');grad.addColorStop(.55,'rgba(52,30,12,.21)');grad.addColorStop(1,'rgba(52,30,12,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);mat.ao=new T.MeshBasicMaterial({map:new T.CanvasTexture(c2),transparent:true,depthWrite:false});for(let [x,z,w,d] of furniture)shadow(x,z,w*1.5,d*1.6);
+ ready=true;const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;
+ detailMode=phone.matches||params.has('enter');selectFloor(selected);
+ const at=params.get('at'),fromTour=params.has('enter');
+ if(walks(selected)&&(at==='room'||fromTour&&reduced.matches)){apply(roomPose('Great Room'));inside=true;current='Great Room';setUrl(selected,'room')}
+ resize();new ResizeObserver(resize).observe(stage);ui();document.documentElement.classList.add('w-ready');
+ // from the tower page: Closer view on the chosen floor, then one camera through its bay into the Great Room
+ if(fromTour&&!inside&&walks(selected))setTimeout(()=>enter(selected),phone.matches?450:350)
+ }catch(e){fallback(e)}
+}
+$('floor').onchange=e=>{selectFloor(e.target.value);frameCloser()};
+$('action').onclick=()=>enter(selected);$('back').addEventListener('click',backToTower);$('pent').onclick=visitPent;$('detail').onclick=planToggle;
+for(const btn of document.querySelectorAll('[data-step]'))btn.onclick=()=>step(btn.dataset.step);
+let drag=null;
+$('gl').onpointerdown=e=>{if(!ready||tour)return;drag={lx:e.clientX,ly:e.clientY,dist:0};$('gl').setPointerCapture(e.pointerId)};
+$('gl').onpointermove=e=>{if(!ready||tour)return;if(drag){const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;drag.dist+=Math.abs(dx)+Math.abs(dy);drag.lx=e.clientX;drag.ly=e.clientY;
+ if(inside&&!planMode){let a=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');a.y-=dx*.004;a.x=clamp(a.x-dy*.004,-1.05,1.05);camera.quaternion.setFromEuler(a);drawSoon()}}
+ else if(!inside&&e.pointerType!=='touch'){const f=levelAt(e);if(f!==hover){hover=f;ui();drawSoon()}}};
+// a tap on a balcony chooses its floor; a tap on the chosen floor's balcony steps inside
+$('gl').onpointerup=e=>{if(drag&&!inside&&drag.dist<10){const f=levelAt(e);if(f>0){if(f===selected)enter(f);else{selectFloor(f);frameCloser()}}}drag=null};
+$('gl').onpointercancel=()=>drag=null;$('gl').onpointerleave=()=>{if(!drag&&!inside&&hover){hover=0;ui();drawSoon()}};
+document.addEventListener('keydown',e=>{if(!inside||tour||['SELECT','INPUT'].includes(e.target.tagName))return;let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'ahead',ArrowDown:'back',w:'ahead',s:'back',a:'left',d:'right'}[e.key];if(m){e.preventDefault();step(m)}});
+init().catch(fallback);

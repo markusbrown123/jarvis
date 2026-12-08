@@ -837,7 +837,8 @@
       "price": 2990000,
       "view": "East, over the bay and open water",
       "enter": {
-        "room": "living"
+        "room": "living",
+        "walk3d": "/explorer/tower/walkthrough/"
       }
     },
     {

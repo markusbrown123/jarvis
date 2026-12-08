@@ -616,7 +616,10 @@ ${u.view ? `<p class="view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` 
     new IntersectionObserver(([e]) => dock.classList.toggle('off', e.isIntersecting)).observe(inq)
   }
   // a deep link such as #residences lands after the layout is final
-  if (/^#[\w-]+$/.test(location.hash)) setTimeout(() => $(location.hash)?.scrollIntoView(), 80)
+  // the walkthrough's Inquire (?inquire=<unit>#inquiry) lands on the form with that residence chosen
+  const ask = new URLSearchParams(location.search).get('inquire')
+  if (ask && location.hash === '#inquiry' && /^[\w-]+$/.test(ask)) setTimeout(() => inquireAbout(ask), 80)
+  else if (/^#[\w-]+$/.test(location.hash)) setTimeout(() => $(location.hash)?.scrollIntoView(), 80)
 }
 
 boot().catch((err) => {

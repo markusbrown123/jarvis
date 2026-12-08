@@ -26,6 +26,37 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   const fx = new URLSearchParams(location.search).get('fx') !== 'off'
   html.classList.toggle('fx-off', !fx)
   // on a phone a floor opens its residence directly (the push into the room is for larger screens), as under reduced motion
+  // a floor whose entry is the 3D walkthrough (floors[].enter.walk3d) opens it instead, on phones and under reduced motion too: the
+  // walkthrough's own camera carries the visitor through the bay (directly under reduced motion). Without WebGL the link keeps
+  // its photo room view
+  const walk3d = (id) => {
+    const u = m.ix.units.get(String(id))
+    const f = u && m.raw.floors?.find((x) => x.level === u.level)
+    if (!f?.enter?.walk3d) return null
+    try {
+      const c = document.createElement('canvas')
+      if (!(c.getContext('webgl2') || c.getContext('webgl'))) return null
+    } catch {
+      return null
+    }
+    return `${f.enter.walk3d}?unit=${encodeURIComponent(u.id)}&enter=1`
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('.t-hpick a.t-hfl, #t-hsel a[data-unit], .t-flist a[data-unit], #t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const id = a.dataset.unit ?? /#\/u\/([\w-]+)/.exec(a.getAttribute('href') ?? '')?.[1]
+    const href = id && /#\/u\/[\w-]+(\/living)?$/.test(new URL(a.href, location.href).hash) && walk3d(id)
+    if (!href) return
+    e.preventDefault()
+    // the floor stays chosen on the tour's own entry, so the browser's Back finds it chosen
+    try {
+      const here = new URL(location.href)
+      here.searchParams.set('sel', id)
+      history.replaceState(history.state, '', here.href)
+    } catch {}
+    a.closest('dialog')?.close()
+    location.href = href
+  })
   const phone = matchMedia('(max-width: 760px)').matches
   if (reduced || !live || phone) {
     // no move to make, but the floor chosen is still remembered on the tour's own entry, so Back finds it chosen

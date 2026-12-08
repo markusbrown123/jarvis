@@ -419,6 +419,42 @@ The closing condition ("the exterior runs out of detail before the glass lines u
 - **Final checks, output saved in the same folder:** `tower-browser-check` 43 PASS and "all checks passed", exit 0; journey 45/45; explorer "all checks passed"; unit tests 175/175.
 - **The two generated clips** (20 credits, job ids in `docs/higgsfield_spend.jsonl`) are archived, not served, in `out/f12-journey/clips/`. No credits were spent after that.
 
+**Floor 12 walkthrough in 3D (2026-12-08).** The supplied walkthrough (`~/Downloads/Aurelle-Tower-Web-Claude`, its
+`START-HERE.md` and `site/world.js`) is now the way into Floor 12, at `/explorer/tower/walkthrough/` (`index.html`, `world.mjs`,
+`walkthrough.css`). It replaces the phone direct entry and the desktop photo push for Floor 12 only.
+
+- **Route.** Tower → Floor 12 (band, caption sheet or floor list) → the walkthrough opens on Closer view of Floor 12. One camera moves
+  through the floor's curved bay, past the railing posts, the sliding-door mullions and the stone threshold, into the Great Room. Back to
+  tower plays the same shot reversed, out through the same bay to Closer view, then opens `/explorer/tower/?sel=12`. From the penthouse
+  it opens `?sel=23`. `floors[].enter.walk3d` in `property.json` turns this on for a floor; today that is Floor 12 only.
+- **Inside.** Drag to look, arrows or W A S D to step, and Walk to with the project's own room names (Great Room, Kitchen & Dining,
+  Primary Bedroom, Primary Bath). There is a Cutaway and Eye level, a seated Sofa view and a standing Terrace view (the skyline turn),
+  plus one-tap Penthouse: out through the bay, up the façade, in through the penthouse bay, and on to its library. Inquire opens the
+  tower's form with the residence chosen (`?inquire=<unit>#inquiry`, handled in `tower.mjs`).
+- **Project data.** Floor list, names, beds, area, prices and availability come from `aurelle/property.json`. The tap target is the
+  floor's own curved slab, extruded through one storey. Only the chosen floor's glazing is lit.
+- **Edits to the package scene.** The sofa now faces the water, with its table and rug moved in front. The bay gained a threshold,
+  terrace paving, a sliding-door frame, tracks, a curtain pocket and two glazed side panes. A threshold node on the bay's centre line
+  stops the path clipping the mullions. The Library viewpoint now stands back from the shelves. The package's Three.js copy is not
+  used: the scene runs on the kit's r185 module.
+- **Fallbacks.** Reduced motion enters and leaves directly. Without WebGL the tower link keeps the photo room view; the walkthrough
+  page itself shows the Great Room photograph with Open the residence. With no script, a link to the photograph.
+- **Labels.** "Concept view · illustrative layout" inside; "Illustrative view · not verified" on the Sofa and Terrace views. The
+  panel note says one illustrative interior is shared and the skyline is not a verified view.
+- **Media.** Wood, marble and environment textures are from Poly Haven (CC0). The façade texture is the package's Aurelle still. They
+  live in `tower/walkthrough/media/`, so the client-site packer leaves them out (`tourpack.mjs` skips `media`). Per the package's
+  licence note, confirm clearance before any public distribution.
+- **Checks.** Chromium (SwiftShader) by script at 390×844 touch and 1440×900, ordinary and reduced motion, plus no-WebGL. Floor
+  selection, balcony crossing, every room, cutaway, sofa and terrace views, penthouse entry, Back with the same floor (12, and 23 from
+  the penthouse), and the Inquire hand-off all pass with no script errors. Kit tests 175/175; tower browser check 43 PASS; journey
+  check 45/45; explorer check passed. The commit was also run on its own in a clean worktree: 175/175, and phone and desktop routes
+  passed. Evidence: `out/walk3d/`.
+- **Fidelity gaps.** The tower page (a photograph) and the walkthrough (a 3D model) are separate pages, so the hand-over is a cut,
+  not one continuous camera. The 3D tower is the package's procedural model, close to the photograph but not matched to it band for
+  band. The interior is one illustrative layout, not Plan A's dimensioned plan. Finishes are simple (no stone vein alignment, no
+  recessed pulls). The skyline is generic massing, not view photography. The penthouse arrives through a bay, not a private lift
+  lobby. Not tried on a real phone, in Safari or with a screen reader.
+
 ## What is not done, or not verified
 
 - Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call

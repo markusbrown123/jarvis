@@ -1,0 +1,72 @@
+/* The Floor 12 walkthrough: the tower's tokens (tower/index.html), the stage on top and the residence panel beside it (below on a
+   phone), so the controls never sit over the architecture. */
+:root {
+  --bg: #f5efe7; --surface: #fffaf3; --ink: #1b2427; --muted: #5f686b; --line: rgba(27, 36, 39, .14);
+  --accent: #a9563d; --accent-ink: #fffaf3;
+  --display: "Bodoni Moda", "Didot", Georgia, "Times New Roman", serif;
+  --body: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --top: calc(52px + env(safe-area-inset-top));
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 15px/1.5 var(--body); min-height: 100svh; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.w-top { position: sticky; top: 0; z-index: 3; height: var(--top); padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center; gap: 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.w-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 500; }
+.w-back:hover { color: var(--accent); }
+.w-brand { margin-left: auto; font-family: var(--display); font-size: 20px; letter-spacing: .12em; text-transform: uppercase; }
+.w-demo { font-size: 12px; color: var(--muted); }
+
+.w-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); min-height: calc(100svh - var(--top)); }
+.w-stage { position: relative; background: #d9cdbf url("media/facade.jpg") center / cover no-repeat; min-height: 420px; overflow: hidden; }
+.w-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.w-stage canvas:active { cursor: grabbing; }
+.w-stage canvas.picking { cursor: pointer; }
+.w-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.w-badge { position: absolute; left: 12px; top: 12px; margin: 0; padding: 4px 9px; font-size: 12px; background: rgba(255, 250, 243, .9); color: var(--ink); pointer-events: none; }
+
+.w-panel { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid var(--line); background: var(--bg); }
+.w-kicker { margin: 0; font-size: 13px; color: var(--muted); letter-spacing: .02em; }
+.w-title { margin: -6px 0 0; font: 400 clamp(34px, 3.4vw, 50px)/1.05 var(--display); letter-spacing: -.01em; }
+.w-hint { margin: 0; color: var(--muted); }
+.w-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-block: 1px solid var(--line); padding: 4px 0; }
+.w-field label { font-size: 13px; color: var(--muted); }
+.w-field select { min-height: 44px; border: 0; background: transparent; text-align: right; max-width: 75%; font-weight: 500; }
+.w-facts { display: grid; grid-template-columns: repeat(3, auto); gap: 10px 18px; margin: 0; justify-content: start; }
+.w-facts div { display: flex; flex-direction: column; }
+.w-facts dt { font-size: 12px; color: var(--muted); }
+.w-facts dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+.w-facts .wide { grid-column: 1 / -1; }
+.w-label { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.w-deck { display: flex; flex-wrap: wrap; gap: 6px; }
+.w-deck button, .w-walk button, .w-btn { min-height: 44px; padding: 8px 14px; border: 1px solid rgba(27, 36, 39, .28); background: transparent; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.w-deck button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.w-walk { display: flex; gap: 6px; }
+.w-walk button { min-width: 48px; font-size: 18px; padding: 6px; }
+.w-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.w-btn { color: var(--ink); font-weight: 500; }
+.w-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 1 1 100%; }
+.w-btn:disabled { opacity: .45; cursor: default; }
+:is(.w-btn, .w-deck button, .w-walk button):not(:disabled):hover { border-color: var(--ink); }
+.w-btn.primary:not(:disabled):hover { filter: brightness(1.08); }
+:is(a, button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.w-note { margin: auto 0 0; padding-top: 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+.w-noscript { padding: 24px; }
+
+/* A phone: the stage across the full width at the top, the panel under it; the controls are in the panel, not on the picture. */
+@media (max-width: 760px) {
+  .w-top { padding-inline: 12px; gap: 10px; }
+  .w-brand { font-size: 17px; }
+  .w-main { display: block; min-height: 0; }
+  .w-stage { height: min(50svh, 118vw); min-height: 0; }
+  .w-deck { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .w-deck button { flex: none; }
+  .w-facts { gap: 6px 16px; }
+  .w-panel { border-left: 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); gap: 12px; }
+  .w-title { font-size: clamp(30px, 8.6vw, 40px); }
+  .w-actions .w-btn:not(.primary) { flex: 1 1 0; padding-inline: 8px; }
+  .w-walk button { flex: 1 1 0; }
+}
