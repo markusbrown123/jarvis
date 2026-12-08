@@ -8,7 +8,7 @@ import { ago } from '../hub/format'
 import { reactorState, useCanvasTex } from './shared'
 import { useStation } from './stationStore'
 import { Blob } from './floor'
-import { DECK_TOP, DESK_MOCK, DESK_MOCK_PLAN } from './layout'
+import { DECK_TOP, DESK_A_LOUNGE, DESK_MOCK, DESK_MOCK_PLAN } from './layout'
 import { AMBER, DeskScreens, DIM, fileUrl, fit, H, INK, message, MUTED, screen, STEEL, W, wrap, type Draw } from './monitors'
 
 /**
@@ -72,7 +72,7 @@ function useMats() {
       cognac: new THREE.MeshStandardMaterial({ color: '#5e3f2a', roughness: 0.5, metalness: 0 }),
       fluted: new THREE.MeshStandardMaterial({ color: '#191613', roughness: 0.7, metalness: 0.25 }),
       glow: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc98a').multiplyScalar(1.6), toneMapped: false }),
-      backing: new THREE.MeshStandardMaterial({ color: '#16130f', metalness: 0.75, roughness: 0.5 }),
+      backing: new THREE.MeshStandardMaterial({ color: '#0b0b0b', metalness: 0.1, roughness: 0.8 }),
     }
   }, [])
 }
@@ -171,7 +171,7 @@ function Panel({ mount, width, draw, sig, post, m }: { mount: THREE.Object3D; wi
         <planeGeometry args={[width, h]} />
       </mesh>
       <mesh material={m.backing} position-z={-0.017}>
-        <boxGeometry args={[width + 0.024, h + 0.024, 0.022]} />
+        <boxGeometry args={[width + 0.012, h + 0.012, 0.018]} />
       </mesh>
       {post !== undefined && (
         <mesh material={m.metal} position={[0, -(post / 2), -0.05]}>
@@ -380,12 +380,12 @@ function walnutTex() {
   g.fillRect(0, 0, 1024, 256)
   let seed = 23
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 240; i++) {
     const y0 = rnd() * 256
     const amp = 2 + rnd() * 9
     const f = 0.004 + rnd() * 0.01
     const ph = rnd() * 6
-    g.strokeStyle = rnd() < 0.6 ? `rgba(22, 12, 7, ${0.12 + rnd() * 0.3})` : `rgba(120, 78, 48, ${0.08 + rnd() * 0.16})`
+    g.strokeStyle = rnd() < 0.6 ? `rgba(16, 8, 4, ${0.2 + rnd() * 0.45})` : `rgba(150, 96, 56, ${0.14 + rnd() * 0.24})`
     g.lineWidth = 0.5 + rnd() * 2.2
     g.beginPath()
     for (let x = 0; x <= 1024; x += 8) {
@@ -424,9 +424,10 @@ function useMatsA() {
   return useMemo(() => {
     const wood = walnutTex()
     return {
-      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#6a5244', roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.14, metalness: 0, envMapIntensity: 0.45 }),
-      walnutSide: new THREE.MeshPhysicalMaterial({ map: wood, color: '#d0ac92', roughness: 0.46, clearcoat: 0.55, clearcoatRoughness: 0.18, envMapIntensity: 0.5 }),
-      brass: new THREE.MeshPhysicalMaterial({ color: '#b48a52', metalness: 1, roughness: 0.28, clearcoat: 0.3 }),
+      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#c09276', roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0, envMapIntensity: 0.9 }),
+      walnutSide: new THREE.MeshPhysicalMaterial({ map: wood, color: '#a88268', roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.12, envMapIntensity: 0.8 }),
+      // Brushed brass, with a faint warmth of its own so the strip reads along the whole curve even where no light falls on it.
+      brass: new THREE.MeshPhysicalMaterial({ color: '#d6aa68', metalness: 1, roughness: 0.24, clearcoat: 0.3, emissive: '#8a5e2c', emissiveIntensity: 0.6 }),
       chrome: new THREE.MeshPhysicalMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.14 }),
       leather: new THREE.MeshPhysicalMaterial({ color: '#33200f', envMapIntensity: 0.6, roughness: 0.46, sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color('#5a3a28'), clearcoat: 0.15, clearcoatRoughness: 0.5 }),
       seam: new THREE.MeshStandardMaterial({ color: '#24150d', roughness: 0.7 }),
@@ -435,8 +436,8 @@ function useMatsA() {
       whisky: new THREE.MeshPhysicalMaterial({ color: '#b0641e', roughness: 0.1, transmission: 0.6, transparent: true, opacity: 0.85 }),
       warm: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc58a').multiplyScalar(1.4), toneMapped: false }),
       shade: new THREE.MeshStandardMaterial({ color: '#2a2018', metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }),
-      halo: new THREE.MeshBasicMaterial({ map: haloTex(3.3, 4.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
-      stand: new THREE.MeshStandardMaterial({ color: '#111111', metalness: 0.8, roughness: 0.35 }),
+      halo: new THREE.MeshBasicMaterial({ map: haloTex(4.5, 5.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+      stand: new THREE.MeshStandardMaterial({ color: '#0d0d0d', metalness: 0.15, roughness: 0.85 }),
     }
   }, [])
 }
@@ -551,6 +552,39 @@ function Tumbler({ m, at }: { m: MatsA; at: [number, number, number] }) {
 
 const DESK_TOP_Y = 0.74
 const DAIS_H = 0.08
+const STEP_R = DESK_A_LOUNGE.step
+
+/**
+ * A lounge corner on the stage beside the desk (layout.ts DESK_A_LOUNGE): a low
+ * round travertine plinth, a low walnut table and two cognac lounge chairs
+ * turned to it and half to the desk.
+ */
+function Lounge({ m, a }: { m: Mats; a: MatsA }) {
+  const { table, chairs } = DESK_A_LOUNGE
+  const plinth = useMemo(() => softArc(0.001, 1.75, -180, 180, DAIS_H / 2, 0.012), [])
+  return (
+    <group>
+      <mesh geometry={plinth} material={m.stone} position={[table[0], 0, table[1]]} receiveShadow />
+      <group position={[table[0], DAIS_H / 2, table[1]]}>
+        <mesh material={a.walnut} position-y={0.36} castShadow receiveShadow>
+          <cylinderGeometry args={[0.45, 0.45, 0.05, 48]} />
+        </mesh>
+        <mesh material={a.brass} position-y={0.335}>
+          <torusGeometry args={[0.45, 0.006, 8, 64]} />
+        </mesh>
+        <mesh material={a.stand} position-y={0.17}>
+          <cylinderGeometry args={[0.12, 0.2, 0.34, 32]} />
+        </mesh>
+      </group>
+      {chairs.map(([x, z], i) => (
+        <group key={i} position={[x, DAIS_H / 2, z]} rotation-y={Math.atan2(x - table[0], z - table[1])}>
+          <LoungeChair m={m} at={[0, 0, 0]} />
+        </group>
+      ))}
+      <Blob radius={1.6} position={[table[0], DAIS_H / 2 + 0.002, table[1]]} opacity={0.4} />
+    </group>
+  )
+}
 
 function DeskA() {
   const m = useMats()
@@ -560,14 +594,20 @@ function DeskA() {
   const seat = plan.seat
   const eye = 1.22
   // The desk: a glossy walnut top with softened edges over a curved walnut body, a brass line along both edges of the top, warm light where the body meets the dais.
-  const top = useMemo(() => softArc(0.98, 1.84, -114, 114, 0.06, 0.018), [])
-  const body = useMemo(() => softArc(1.06, 1.76, -110, 110, DESK_TOP_Y - 0.06, 0.012), [])
-  const brassIn = useMemo(() => softArc(0.968, 0.986, -114, 114, 0.022, 0.004), [])
-  const brassOut = useMemo(() => softArc(1.836, 1.85, -114, 114, 0.014, 0.003), [])
-  const glowIn = useMemo(() => arcSlab(1.04, 1.06, -110, 110, 0.006), [])
-  const glowOut = useMemo(() => arcSlab(1.76, 1.78, -110, 110, 0.006), [])
+  // Wide and deep enough to hold the middle of the stage: 2.12 m out at the front, wrapping ±122°.
+  const top = useMemo(() => softArc(0.98, 2.12, -122, 122, 0.06, 0.018), [])
+  const body = useMemo(() => softArc(1.06, 2.04, -118, 118, DESK_TOP_Y - 0.06, 0.012), [])
+  // A brushed-brass band round the top's edges (outside the top's 1.8 cm bevel), a few millimetres proud of the walnut so it catches the light.
+  const brassIn = useMemo(() => softArc(0.944, 0.963, -122, 122, 0.066, 0.004), [])
+  const brassOut = useMemo(() => softArc(2.137, 2.156, -122, 122, 0.066, 0.004), [])
+  const glowIn = useMemo(() => arcSlab(1.04, 1.06, -118, 118, 0.006), [])
+  const glowOut = useMemo(() => arcSlab(2.04, 2.06, -118, 118, 0.006), [])
   const dais = useMemo(() => softArc(0.001, plan.r, -180, 180, DAIS_H, 0.02), [plan.r])
   const trim = useMemo(() => softArc(plan.r - 0.012, plan.r + 0.004, -180, 180, DAIS_H - 0.01, 0.003), [plan.r])
+  // A low travertine step ring round the dais, and warm light along the foot of each.
+  const step = useMemo(() => softArc(plan.r - 0.05, STEP_R, -180, 180, DAIS_H / 2, 0.012), [plan.r])
+  const daisGlow = useMemo(() => softArc(plan.r + 0.004, plan.r + 0.03, -180, 180, 0.012, 0.002), [plan.r])
+  const stepGlow = useMemo(() => softArc(STEP_R, STEP_R + 0.026, -180, 180, 0.01, 0.002), [])
   // The four work screens low, a gap in the middle for the orb; the conversation, renders and cameras above.
   const LOW_W = 1.14
   const angles = [50, 20, -20, -50]
@@ -579,16 +619,20 @@ function DeskA() {
       {/* the dais: travertine, a fine brass trim, warm light spilling out round its foot */}
       <mesh geometry={dais} material={m.stone} receiveShadow />
       <mesh geometry={trim} material={a.brass} />
+      <mesh geometry={step} material={m.stone} receiveShadow />
+      <mesh geometry={daisGlow} material={a.warm} position-y={DAIS_H / 2} />
+      <mesh geometry={stepGlow} material={a.warm} />
       <mesh material={a.halo} rotation-x={-Math.PI / 2} position-y={0.006} renderOrder={1}>
-        <planeGeometry args={[8.2, 8.2]} />
+        <planeGeometry args={[11.2, 11.2]} />
       </mesh>
+      <Lounge m={m} a={a} />
       <Blob radius={2.6} position={[seat[0], DAIS_H - 0.011, seat[1] - 0.9]} opacity={0.55} />
       <Blob radius={0.55} position={[seat[0], DAIS_H - 0.01, seat[1] + 0.18]} opacity={0.7} />
       <group position={[seat[0], DAIS_H, seat[1]]}>
         <mesh geometry={body} material={a.walnutSide} castShadow receiveShadow />
         <mesh geometry={top} material={a.walnut} position-y={DESK_TOP_Y - 0.06} castShadow receiveShadow />
-        <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.042} />
-        <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.037} />
+        <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.062} />
+        <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.062} />
         <mesh geometry={glowIn} material={a.warm} position-y={0.002} />
         <mesh geometry={glowOut} material={a.warm} position-y={0.002} />
         {/* on the desk: a stitched leather pad, the lamp, a tumbler; the orb's walnut plinth with a brass ring */}
@@ -612,14 +656,14 @@ function DeskA() {
       <ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />
       <pointLight position={[seat[0], 3.0, seat[1] - 0.8]} color="#ffd2a0" intensity={7} distance={6} decay={2} />
       <spotLight position={[seat[0], 3.6, seat[1] + 1.6]} target-position={[seat[0], 0.8, seat[1] - 1.2]} angle={0.75} penumbra={0.8} color="#ffcf9e" intensity={14} distance={9} decay={2} />
-      <DeskScreens mounts={mounts} width={LOW_W} />
+      <DeskScreens mounts={mounts} width={LOW_W} bezel={0.012} />
       {/* slim stands: one round post per screen down to a small foot on the dais */}
       {[...angles.map((ang) => ({ ang, r: 2.43, top: 1.36 + 0.08 - lowH / 2 })), { ang: 0, r: 2.65, top: 2.36 - 0.62 }, { ang: -40, r: 2.58, top: 2.26 - 0.45 }, { ang: 40, r: 2.58, top: 2.26 - 0.45 }].map(({ ang, r, top: y }) => {
         const [x, z] = polar(seat, r, ang)
         return (
           <group key={`${ang}:${r}`} position={[x, DAIS_H, z]}>
             <mesh material={a.stand} position-y={(y - DAIS_H) / 2}>
-              <cylinderGeometry args={[0.018, 0.018, y - DAIS_H, 16]} />
+              <cylinderGeometry args={[0.024, 0.024, y - DAIS_H, 16]} />
             </mesh>
             <mesh material={a.stand} position-y={0.006}>
               <cylinderGeometry args={[0.11, 0.12, 0.012, 32]} />
@@ -631,7 +675,7 @@ function DeskA() {
       <RendersScreen mount={upper.renders} width={1.4} m={m} />
       <CamerasScreen mount={upper.cams} width={1.4} m={m} />
       <mesh name="desk_hit" position={[seat[0], 0.7, seat[1]]} {...sit}>
-        <cylinderGeometry args={[2.0, 2.0, 1.4, 24]} />
+        <cylinderGeometry args={[2.2, 2.2, 1.4, 24]} />
         <meshBasicMaterial visible={false} />
       </mesh>
     </group>

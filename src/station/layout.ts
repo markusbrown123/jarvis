@@ -112,12 +112,22 @@ export const DESK_MOCK_PLAN = {
   a: { seat: [0, -0.2] as [number, number], r: 3.3 },
   b: { seat: [0, 5.6] as [number, number], r: 0 },
 }
+/** Desk A's surroundings: a low travertine step ring round the dais out to `step` from the seat, and a lounge corner (a low table, two chairs) on the stage to its right and behind. */
+export const DESK_A_LOUNGE = (() => {
+  const [sx, sz] = DESK_MOCK_PLAN.a.seat
+  const at = (r: number, deg: number): [number, number] => [sx + r * Math.sin((deg * Math.PI) / 180), sz - r * Math.cos((deg * Math.PI) / 180)]
+  const table = at(5.2, 125)
+  const [vx, vz] = [-Math.cos((35 * Math.PI) / 180), Math.sin((35 * Math.PI) / 180)]
+  return { step: 4.3, table, chairs: [[table[0] + vx, table[1] + vz], [table[0] - vx, table[1] - vz]] as [number, number][] }
+})()
 /** What the desk takes up on foot: A's desk and screen stands, the classic console, or B's chair, table and media wall (an arc of circles). */
 export const DESK_SOLIDS: [number, number, number][] =
   DESK_MOCK === 'a'
     ? [
-        // A: the desk's curve (circles along the C, its open back left free to walk in to the chair) and the screens' stands behind it.
-        ...[-104, -84, -63, -42, -21, 0, 21, 42, 63, 84, 104].map((d): [number, number, number] => [1.41 * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - 1.41 * Math.cos((d * Math.PI) / 180), 0.47]),
+        // A: the desk's curve (circles along the C, its open back left free to walk in to the chair), the screens' stands behind it, and the lounge corner.
+        ...[-112, -94, -75, -56, -37, -19, 0, 19, 37, 56, 75, 94, 112].map((d): [number, number, number] => [1.55 * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - 1.55 * Math.cos((d * Math.PI) / 180), 0.58]),
+        [DESK_A_LOUNGE.table[0], DESK_A_LOUNGE.table[1], 0.5],
+        ...DESK_A_LOUNGE.chairs.map(([x, z]): [number, number, number] => [x, z, 0.5]),
         ...([[50, 2.43], [20, 2.43], [-20, 2.43], [-50, 2.43], [0, 2.65], [40, 2.58], [-40, 2.58]] as const).map(([d, r]): [number, number, number] => [r * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - r * Math.cos((d * Math.PI) / 180), 0.14]),
       ]
     : DESK_MOCK === 'b'

@@ -144,10 +144,11 @@ function row(g: CanvasRenderingContext2D, y: number, state: string, label: strin
  * takes you in.
  * When what it shows changes it flickers and a scan line wipes down it.
  */
-function Monitor({ mount, tex, slotKey, accent, pinned, width: SCREEN_W }: { mount: THREE.Object3D; tex: THREE.Texture; slotKey: string; accent: string; pinned: boolean; width: number }) {
+function Monitor({ mount, tex, slotKey, accent, pinned, width: SCREEN_W, bezel }: { mount: THREE.Object3D; tex: THREE.Texture; slotKey: string; accent: string; pinned: boolean; width: number; bezel: number }) {
   // Writes depth so depth of field knows the screen is here, not the room behind it.
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }), [tex])
-  const casing = useMemo(() => new THREE.MeshStandardMaterial({ color: '#16130f', metalness: 0.75, roughness: 0.5 }), [])
+  // The classic console's brushed casing; a slim bezel (desk A) is matte black.
+  const casing = useMemo(() => (bezel < 0.03 ? new THREE.MeshStandardMaterial({ color: '#0b0b0b', metalness: 0.1, roughness: 0.8 }) : new THREE.MeshStandardMaterial({ color: '#16130f', metalness: 0.75, roughness: 0.5 })), [bezel])
   const frame = useMemo(() => new THREE.MeshBasicMaterial({ color: '#e8c48a', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
   const sweep = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [])
   const bar = useRef<THREE.Mesh>(null)
@@ -223,7 +224,7 @@ function Monitor({ mount, tex, slotKey, accent, pinned, width: SCREEN_W }: { mou
       </mesh>
       {/* Seen from behind (Cinematic drifts round the desk), a screen is its casing and not the page read backwards. */}
       <mesh position-z={-0.017} material={casing}>
-        <boxGeometry args={[SCREEN_W + 0.03, sh + 0.03, 0.022]} />
+        <boxGeometry args={[SCREEN_W + bezel, sh + bezel, 0.022]} />
       </mesh>
     </group>
   )
@@ -952,7 +953,7 @@ function StreamsFeed() {
   return null
 }
 
-function DeskScreen({ index, mount, width }: { index: number; mount: THREE.Object3D; width: number }) {
+function DeskScreen({ index, mount, width, bezel }: { index: number; mount: THREE.Object3D; width: number; bezel: number }) {
   const slot = useStation((s) => s.screenSlots[index])
   const pinned = useStation((s) => s.pins[index] !== null)
   const hub = useHub((s) => s.state)
@@ -976,16 +977,16 @@ function DeskScreen({ index, mount, width }: { index: number; mount: THREE.Objec
   const sig = view.kind === 'job' ? JSON.stringify({ ...view.v, sig: img?.src ?? '' }) : view.sig
   const draw = view.kind === 'job' ? drawJob(view.v, img) : view.draw
   const tex = useCanvasTex(W, H, draw, [sig])
-  return <Monitor mount={mount} tex={tex} slotKey={slot?.key ?? ''} accent={view.kind === 'job' ? view.v.accent : view.accent} pinned={pinned} width={width} />
+  return <Monitor mount={mount} tex={tex} slotKey={slot?.key ?? ''} accent={view.kind === 'job' ? view.v.accent : view.accent} pinned={pinned} width={width} bezel={bezel} />
 }
 
 /** The console's four monitors, by mount (mon_0..3). */
-export function DeskScreens({ mounts, width = SCREEN_W }: { mounts: (THREE.Object3D | undefined | null)[]; width?: number }) {
+export function DeskScreens({ mounts, width = SCREEN_W, bezel = 0.03 }: { mounts: (THREE.Object3D | undefined | null)[]; width?: number; bezel?: number }) {
   return (
     <>
       <ScreenDriver />
       <StreamsFeed />
-      {mounts.map((m, i) => m && <DeskScreen key={i} index={i} mount={m} width={width} />)}
+      {mounts.map((m, i) => m && <DeskScreen key={i} index={i} mount={m} width={width} bezel={bezel} />)}
     </>
   )
 }
