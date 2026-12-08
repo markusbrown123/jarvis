@@ -355,7 +355,7 @@ html.t-entering, html.t-entering body { overflow: hidden; }
   .t-hsel-facts { margin: 0 0 8px; font-size: 15px; gap: 2px 14px; }
   .t-hsel-facts b { font-size: 18px; }
   .t-hsel-cta { display: grid; grid-template-columns: 1fr auto; }
-  .t-hsel-cta .btn { min-height: 48px; }
+  .t-hsel .t-hsel-cta .btn { min-height: 48px; } /* above .btn.small (42px) in tower.css */
   .t-hsel .btn.ghost { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 34%, transparent); }
   .t-flist { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 60svh; border-radius: var(--r-card) var(--r-card) 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .t-flist-row { min-height: 60px; padding-inline: var(--pad); }

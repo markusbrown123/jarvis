@@ -63,6 +63,8 @@
     }
   },
   "copy": {
+    "illustrativeImage": "Concept render (AI)",
+    "illustration": "Illustrative drawing",
     "conceptTag": "Concept demo · fictional",
     "heroEyebrow": "Biscayne Bay · Full-floor residences",
     "heroSub": "One residence on every floor. Choose a floor and step inside.",
