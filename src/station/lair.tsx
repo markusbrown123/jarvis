@@ -50,8 +50,8 @@ const BAKED = ['floor', 'stage', 'deck', 'pool', 'wall_left', 'wall_front', 'wal
 // (The ground and the cliffs are shaded like the rest of the coast, coast.tsx;
 // the garden is planted with game foliage, estate.tsx.)
 const NORMALS = ['floor', 'stage', 'deck', 'wall_left', 'wall_front', 'wall_right'] as const
-type Name = (typeof BAKED)[number] | 'steps'
-const BAKED_ALL: readonly Name[] = LAIR_V3 ? [...BAKED, 'steps'] : BAKED
+type Name = (typeof BAKED)[number] | 'steps' | 'furniture'
+const BAKED_ALL: readonly Name[] = LAIR_V3 ? [...BAKED, 'steps', 'furniture'] : BAKED
 const CLEANED = new Set<string>(LAIR_V3 && new URLSearchParams(location.search).get('clean') === '0' ? [] : ['roof', 'wall_left', 'wall_front', 'wall_right'])
 
 function useMaps(graphics: Graphics) {
@@ -337,29 +337,32 @@ function cleanFrames(node: THREE.Mesh) {
 }
 
 /**
- * v3 only: the stair's two lanterns and the dock lamp, glowing. Their light on the treads and the dock
- * is in the bake (lair.py, warm channel); this is the lamp itself, a soft halo round it, brighter as the
- * sky darkens, and one small live light at the dock so its pool of light shows on the boards at dusk.
+ * v3 only: the stair's two lanterns and the dock's bollard. Their light on the treads and the dock is
+ * in the bake (lair.py, warm channel); here each gets a tight glow at its frosted glass (no wider than the
+ * lamp head and a little) and a short-range live light, so a warm pool shows round it at dusk.
  */
 function StairLanterns({ at }: { at: [number, number, number][] }) {
   const halo = useMemo(
-    () => new THREE.SpriteMaterial({ map: glowDot(), color: '#ffb066', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    () => new THREE.SpriteMaterial({ map: glowDot(), color: '#ffc58a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     [],
   )
-  const light = useRef<THREE.PointLight>(null)
+  const lights = useRef<(THREE.PointLight | null)[]>([])
   useEffect(() => () => halo.dispose(), [halo])
   useFrame(() => {
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.4) / 6))
-    halo.opacity = 0.35 + 0.65 * dusk
-    if (light.current) light.current.intensity = 1.5 + 5 * dusk
+    halo.opacity = 0.25 + 0.45 * dusk
+    lights.current.forEach((l, i) => {
+      if (l) l.intensity = (i === at.length - 1 ? 0.55 : 0.6) * (0.6 + 3.4 * dusk)
+    })
   })
-  const dock = at[at.length - 1]
   return (
     <group>
       {at.map((p, i) => (
-        <sprite key={i} material={halo} position={p} scale={i === at.length - 1 ? 1.1 : 0.8} renderOrder={3} />
+        <group key={i}>
+          <sprite material={halo} position={p} scale={0.26} renderOrder={3} />
+          <pointLight ref={(l) => (lights.current[i] = l)} position={[p[0], p[1] - 0.05, p[2]]} color="#ffad5e" distance={i === at.length - 1 ? 5 : 3.2} decay={2} />
+        </group>
       ))}
-      {dock && <pointLight ref={light} position={[dock[0], dock[1] + 0.1, dock[2]]} color="#ffae63" distance={7} decay={2} />}
     </group>
   )
 }
@@ -399,6 +402,8 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
       pillars: baked('pillars', { roughness: 0.32, metalness: 0.7, envMapIntensity: 1.2 }),
       // v3 only: the stone stair down the cliff and the dock.
       steps: LAIR_V3 ? outdoor(baked('steps', { roughness: 0.5 }, { roomWarm: TERRACE_WARM })) : null,
+      // v3 only: the dock bench (teak on steel), the bollard and the lanterns' metal.
+      furniture: LAIR_V3 ? outdoor(baked('furniture', { roughness: 0.42, metalness: 0.25 }, { roomWarm: TERRACE_WARM })) : null,
       terrain: landMaterial(),
       // lair.glb's cliff faces point into the island: drawn both sides, so
       // the rock the house stands on shows from the sea.
@@ -487,6 +492,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
         nodes[n] && show(n) ? <mesh key={n} geometry={n === 'frames' && frames ? frames : nodes[n].geometry} {...at(nodes[n])} material={mats[n]} receiveShadow={n === 'deck' || n === 'pool'} /> : null,
       )}
       {nodes.steps && mats.steps && show('deck') && <mesh geometry={nodes.steps.geometry} {...at(nodes.steps)} material={mats.steps} receiveShadow />}
+      {nodes.furniture && mats.furniture && show('deck') && <mesh geometry={nodes.furniture.geometry} {...at(nodes.furniture)} material={mats.furniture} />}
       {lanterns.length > 0 && show('deck') && <StairLanterns at={lanterns} />}
       {cliff && nodes.cliff && show('cliff') && cliff.map((g, i) => <mesh key={`cliff${i}`} geometry={g} {...at(nodes.cliff)} material={mats.cliff} />)}
       {nodes.glass && <mesh geometry={nodes.glass.geometry} {...at(nodes.glass)} material={mats.glass} renderOrder={5} />}

@@ -673,7 +673,23 @@ def stairs_and_dock():
         d = Vector((pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], 0)).normalized()
         return Vector(p), d
 
+    def nrm(s, w=1.3):
+        # the line's sideways direction, smoothed over 2.6 m: treads square to it share their edges, so a
+        # turn is a clean fan of winders instead of rectangles jutting past each other
+        a_, b_ = at(max(0.0, s - w))[0], at(min(cum[-1], s + w))[0]
+        d = Vector((b_.x - a_.x, b_.y - a_.y, 0)).normalized()
+        return Vector((-d.y, d.x, 0)), d
+
     stone, rails, lamps = [], [], []
+    furn, glows = [], []  # dock furniture and lamp metal (baked, own materials); lamp glass (glowing)
+    steel = flat('dock_steel', (0.075, 0.075, 0.08), 1.0, 0.38)
+    teak = flat('teak', (0.34, 0.2, 0.11), 0.0, 0.55)
+
+    def cyl(name, r, z0, z1, at_, mat, bevel=0.006):
+        ob = sector(name, 0, r, z0, z1, 0, math.tau, bevel=bevel, res=32)
+        ob.location.x, ob.location.y = at_.x, at_.y
+        return assign(ob, mat) if mat else ob
+
     hw = STAIR_W / 2 + 0.12
     s, top = 0.0, 0.0
     # A flat stone bridge from the landing's edge out to the first step.
@@ -686,19 +702,25 @@ def stairs_and_dock():
     stone.append([tuple(b0 - tan * w0 + Vector((0, 0, -0.45))), tuple(b1 - tan * hw + Vector((0, 0, -0.45))), tuple(b1 + tan * hw + Vector((0, 0, -0.45))), tuple(b0 + tan * w0 + Vector((0, 0, -0.45))),
                   tuple(b0 - tan * w0), tuple(b1 - tan * hw), tuple(b1 + tan * hw), tuple(b0 + tan * w0)])
     while s < cum[-1] - 1e-3:
-        p, d = at(s)
+        p, _ = at(s)
         q, _ = at(min(cum[-1], s + STAIR_RUN))
-        n = Vector((-d.y, d.x, 0))
+        n, _ = nrm(s)
+        nq, d = nrm(min(cum[-1], s + STAIR_RUN))
         z_top = p.z
-        corners = [p - n * hw, q - n * hw, q + n * hw, p + n * hw]
+        corners = [p - n * hw, q - nq * hw, q + nq * hw, p + n * hw]
         stone.append([tuple(Vector((c.x, c.y, z_top - 0.42))) for c in corners] + [tuple(Vector((c.x, c.y, z_top))) for c in corners])
+        # a warm LED strip tucked under the nosing, lighting the next tread down: the stair reads as a lit path at night
+        if s + STAIR_RUN < cum[-1]:
+            e = hw - 0.1
+            strip = [q - nq * e, q - nq * e + d * 0.016, q + nq * e + d * 0.016, q + nq * e]
+            lamps.append([tuple(Vector((c.x, c.y, z_top - 0.055))) for c in strip] + [tuple(Vector((c.x, c.y, z_top - 0.03))) for c in strip])
         s += STAIR_RUN
     # Rails both sides: posts every ~1.6 m, a handrail 0.95 m over the nosing line.
     s = 0.0
     prev = None
     while True:
-        p, d = at(min(s, cum[-1]))
-        n = Vector((-d.y, d.x, 0))
+        p, _ = at(min(s, cum[-1]))
+        n, _ = nrm(min(s, cum[-1]))
         cur = []
         for side in (-1, 1):
             foot = p + n * side * (STAIR_W / 2 + 0.06)
@@ -725,8 +747,8 @@ def stairs_and_dock():
     under = 0.42 + 0.09
     s, prev = 0.0, None
     while s <= cum[-1]:
-        p, d = at(s)
-        n = Vector((-d.y, d.x, 0))
+        p, _ = at(s)
+        n, _ = nrm(s)
         cur = [p - n * (hw - 0.12) - Vector((0, 0, under)), p + n * (hw - 0.12) - Vector((0, 0, under))]
         if prev:
             for k in range(2):
@@ -758,11 +780,13 @@ def stairs_and_dock():
         foot = p + n * (STAIR_W / 2 + 0.06)
         rails.append([tuple(foot + Vector((x, y, z))) for z in (0.98, 1.38) for x, y in ((-0.02, -0.02), (0.02, -0.02), (0.02, 0.02), (-0.02, 0.02))])
         head = foot + Vector((0, 0, 1.38))
-        rails.append([tuple(head + Vector((x, y, z))) for z in (0.0, 0.02) for x, y in ((-0.11, -0.11), (0.11, -0.11), (0.11, 0.11), (-0.11, 0.11))])
-        rails.append([tuple(head + Vector((x, y, z))) for z in (0.26, 0.29) for x, y in ((-0.12, -0.12), (0.12, -0.12), (0.12, 0.12), (-0.12, 0.12))])
-        lamps.append([tuple(head + Vector((x, y, z))) for z in (0.02, 0.26) for x, y in ((-0.085, -0.085), (0.085, -0.085), (0.085, 0.085), (-0.085, 0.085))])
-        lamp_light(f'stair_lamp{len(lanterns)}', head + Vector((0, 0, 0.14)) - n * 0.2, 22)
-        lanterns.append(head + Vector((0, 0, 0.14)))
+        k = len(lanterns)
+        # a steel collar, a frosted glass cylinder and a cap
+        furn.append(cyl(f'lan_base{k}', 0.055, head.z, head.z + 0.025, head, steel))
+        glows.append(cyl(f'lan_glass{k}', 0.045, head.z + 0.025, head.z + 0.185, head, None, bevel=0.004))
+        furn.append(cyl(f'lan_cap{k}', 0.06, head.z + 0.185, head.z + 0.215, head, steel, bevel=0.01))
+        lamp_light(f'stair_lamp{k}', head + Vector((0, 0, 0.1)) - n * 0.15, 22)
+        lanterns.append(head + Vector((0, 0, 0.1)))
 
     # The dock: a stone platform straight out from the stair's foot, on piles, with a bench and a low light.
     a_e, r_e, _ = path[-1]
@@ -777,23 +801,38 @@ def stairs_and_dock():
         for v in (-W / 2 + 0.4, W / 2 - 0.4):
             c = c0 + rad * u + tan * v
             stone.append([tuple(c + Vector((x, y, z))) for z in (SEA - 2.0, DOCK_Z - 0.3) for x, y in ((-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2))])
-    # Bench across the far end, facing back at the cliff and the stair (the view in is the point of it).
+    # Bench across the far end of the dock.
     bc = c0 + rad * (L - 0.7)
     seat = [bc - tan * 0.9 - rad * 0.25, bc - tan * 0.9 + rad * 0.3, bc + tan * 0.9 + rad * 0.3, bc + tan * 0.9 - rad * 0.25]
-    quad = lambda c, u0, u1, v0, v1, z0, z1: [tuple(c + rad * u + tan * v + Vector((0, 0, z))) for z in (z0, z1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
-    # two stone legs, a thick seat slab overhanging them, and a low back on the sea side
-    for v in (-0.62, 0.62):
-        stone.append(quad(bc, -0.17, 0.17, v - 0.09, v + 0.09, DOCK_Z, DOCK_Z + 0.37))
-    stone.append(quad(bc, -0.25, 0.25, -0.9, 0.9, DOCK_Z + 0.37, DOCK_Z + 0.46))
-    stone.append(quad(bc, 0.2, 0.3, -0.9, 0.9, DOCK_Z + 0.46, DOCK_Z + 0.88))
-    # The low light: a short bollard at the stair's foot, glowing at the top, and a real lamp in the bake.
-    # beside the bench, so it lights the seat and a pool of the deck in front of it
-    lp = bc + tan * 1.25 + rad * 0.05
-    stone.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z, DOCK_Z + 0.85) for x, y in ((-0.1, -0.1), (0.1, -0.1), (0.1, 0.1), (-0.1, 0.1))])
-    stone.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z + 1.13, DOCK_Z + 1.17) for x, y in ((-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13))])
-    lamps.append([tuple(lp + Vector((x, y, z))) for z in (DOCK_Z + 0.85, DOCK_Z + 1.13) for x, y in ((-0.09, -0.09), (0.09, -0.09), (0.09, 0.09), (-0.09, 0.09))])
-    lamp_light('dock_lamp', lp + Vector((0, 0, DOCK_Z + 0.99)) - tan * 0.2, 55)
-    lanterns.append(lp + Vector((0, 0, DOCK_Z + 0.99)))
+    # A slatted teak bench on a dark steel frame, every edge eased: two U frames (foot bar, uprights, seat bearer,
+    # a back post), five seat slats and three back slats. It faces out over the end of the dock, to the sea and
+    # the coast across the bay, its back to the cliff; the lamp stands off to one side, below eye level.
+    rot = math.atan2(tan.y, tan.x)
+
+    def bar(name, hx, hy, hz, c, mat, bevel):
+        return assign(box(name, (hx, hy, hz), tuple(c), rot, bevel=bevel), mat)
+
+    seat_z = DOCK_Z + 0.43
+    up = lambda z: Vector((0, 0, z))
+    for k, v in enumerate((-0.68, 0.68)):
+        c = bc + tan * v
+        for u in (-0.19, 0.19):
+            furn.append(bar(f'bench_leg{k}{u}', 0.02, 0.02, 0.2, c + rad * u + up(DOCK_Z + 0.2), steel, 0.008))
+        furn.append(bar(f'bench_foot{k}', 0.02, 0.23, 0.014, c + up(DOCK_Z + 0.014), steel, 0.008))
+        furn.append(bar(f'bench_bearer{k}', 0.02, 0.24, 0.014, c + up(seat_z - 0.032), steel, 0.008))
+        furn.append(bar(f'bench_post{k}', 0.018, 0.018, 0.23, c - rad * 0.235 + up(seat_z + 0.21), steel, 0.008))
+    for j in range(5):
+        furn.append(bar(f'bench_slat{j}', 0.93, 0.041, 0.017, bc + rad * (-0.2 + j * 0.1) + up(seat_z), teak, 0.012))
+    for j in range(3):
+        furn.append(bar(f'bench_back{j}', 0.93, 0.015, 0.042, bc - rad * 0.212 + up(seat_z + 0.17 + j * 0.11), teak, 0.01))
+    # The low light beside it: a slim steel bollard with a frosted glass head, and a real lamp in the bake.
+    lp = bc + tan * 1.3 + rad * 0.05
+    furn.append(cyl('bollard_base', 0.09, DOCK_Z, DOCK_Z + 0.02, lp, steel, bevel=0.008))
+    furn.append(cyl('bollard', 0.05, DOCK_Z + 0.02, DOCK_Z + 0.8, lp, steel))
+    glows.append(cyl('bollard_glass', 0.046, DOCK_Z + 0.8, DOCK_Z + 0.98, lp, None, bevel=0.004))
+    furn.append(cyl('bollard_cap', 0.062, DOCK_Z + 0.98, DOCK_Z + 1.01, lp, steel, bevel=0.012))
+    lamp_light('dock_lamp', lp + up(DOCK_Z + 0.89) - tan * 0.15, 55)
+    lanterns.append(lp + up(DOCK_Z + 0.89))
 
     # For the browser (three.js: x, y up, z = -Blender y): the centre line and the dock and bench outlines.
     tj = lambda v: [round(v[0], 3), round(v[2], 3), round(-v[1], 3)]
@@ -810,7 +849,7 @@ def stairs_and_dock():
         'lanterns': [tj(v) for v in lanterns],
     }
     print(f'stair: {len(path)} samples, {cum[-1]:.1f} m long, from {math.degrees(path[0][0]):.1f} to {math.degrees(path[-1][0]):.1f} deg, r {path[0][1]:.1f} to {path[-1][1]:.1f}', flush=True)
-    return prisms('steps', stone), prisms('stair_rails', rails), prisms('dock_glow', lamps), data
+    return prisms('steps', stone), prisms('stair_rails', rails), prisms('dock_glow', lamps), data, join('furniture', furn), glows
 
 
 def plants(leaf_a, leaf_b, trunk):
@@ -919,7 +958,7 @@ def build():
         rail.append(sector(f'handrail{k}', RAIL_R - 0.03, RAIL_R + 0.03, 1.04, 1.09, s0, s1, bevel=0.02))
     stair_data = None
     if V3:
-        steps_ob, stair_rails, dock_glow, stair_data = stairs_and_dock()
+        steps_ob, stair_rails, dock_glow, stair_data, furniture, lamp_glass = stairs_and_dock()
         rail.append(stair_rails)
         # The view points: a bronze plaque set in the deck a step in from the rail.
         for i, a in enumerate(VIEW_AS):
@@ -951,6 +990,7 @@ def build():
     if V3:
         # plain stone: the deck's slab joints and cracks, cut down to tread size, read as dirt
         parts['steps'] = assign(steps_ob, travertine('steps_m', 0.5, 40.0, 40.0, plain=True))
+        parts['furniture'] = furniture
 
     land_outline = arc(cliff_edge, 0, math.tau, 361)[:-1]
     land_hole = (list(reversed(deck_outer())) if V3 else arc(DECK_R, DECK_A0, DECK_A1, 160)) + arc(R + WALL_T, DECK_A1, DECK_A0 + math.tau, 200)
@@ -971,6 +1011,7 @@ def build():
         led.append(sector(f'deck_edge{k}', RAIL_R - 0.24, RAIL_R - 0.2, 0.0, 0.02, s0, s1, bevel=0.0))
     if V3:
         led.append(dock_glow)
+        led.extend(lamp_glass)
     # Recessed downlights, each a real spot in the bake.
     spots = []
     for ring, count in ((6.6, 10), (11.6, 18)):
@@ -1275,6 +1316,7 @@ def main():
     }
     if V3:
         plan['steps'] = (SIZE // 2, LIGHT, False)  # ~170 small treads: at half size the light speckled
+        plan['furniture'] = (SIZE // 4, LIGHT // 4, False)
     detail_only = {'terrain': (SIZE // 2, True), 'cliff': (SIZE // 2, True), 'plants': (SIZE // 4, False)}
     for name in plan:
         unwrap(parts[name])
