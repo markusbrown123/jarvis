@@ -31,7 +31,8 @@ const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { timeZone: tz
 // a date range with its year, once when both ends share it: 'Mon, May 10–Fri, May 14, 2027'
 const fmtRange = (from, to) => {
   const year = (iso) => new Date(iso).toLocaleDateString('en-US', { timeZone: tz(), year: 'numeric' })
-  return year(from) === year(to) ? `${fmtDay(from)}–${fmtDay(to)}, ${year(to)}` : `${fmtDay(from)}, ${year(from)}–${fmtDay(to)}, ${year(to)}`
+  const range = year(from) === year(to) ? `${fmtDay(from)}–${fmtDay(to)}, ${year(to)}` : `${fmtDay(from)}, ${year(from)}–${fmtDay(to)}, ${year(to)}`
+  return range.replace(/ /g, '\u00a0')   // each date stays on one line; a long range wraps after the dash
 }
 const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: tz(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 export const carName = (c) => `${c.make} ${c.model}`
@@ -93,7 +94,7 @@ function paintAvail(car, from, to) {
       av.textContent = 'Available on your dates'
     } else {
       av.classList.add('busy')
-      av.textContent = `Booked ${fmtDay(hit.from)}–${fmtDay(hit.to)}: try other dates`
+      av.textContent = `Booked ${fmtRange(hit.from, hit.to)}: try other dates`
     }
   })
 }
@@ -685,7 +686,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
       try {
         const a = await api.get('availability', { car: st.car, ...iso() })
         await requoteNow()
-        if (!a.available) err.textContent = `Those dates overlap a booking (${a.conflicts.map((x) => `${fmtDay(x.from)}–${fmtDay(x.to)}`).join(', ')}). Pick other dates or another car.`
+        if (!a.available) err.textContent = `Those dates overlap a booking (${a.conflicts.map((x) => fmtRange(x.from, x.to)).join('; ')}). Pick other dates or another car.`
         else if (!st.quote) err.textContent = st.error
         else { st.step = 1; paint() }
       } catch (x) {
