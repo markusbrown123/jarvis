@@ -29,6 +29,11 @@ export default {
     headline: 'Pick a car. Take the keys.',
     sub: 'Six luxury cars in our garage under Brickell. Scroll down the ramp and walk round each one.',
     heroImage: '/rental/hero/rooftop.jpg',
+    // the same night photo, cropped twice: a portrait for phones (the G 63 and the Cullinan whole, the towers
+    // above) and a wide one for desktops (all three cars across the right two-thirds, dark sky on the left)
+    heroPortrait: '/rental/hero/rooftop-portrait.jpg',
+    heroWide: '/rental/hero/rooftop-wide.jpg',
+    location: 'Brickell, Miami',
     logo: null,
     // Meridian's own type and palette: the wordmark and the opening headline stay in Didot; car names in
     // a sturdy editorial serif, rates, dates and controls in a sans with aligned figures; a solid charcoal

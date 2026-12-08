@@ -11,7 +11,9 @@ const touch = matchMedia('(hover: none)').matches
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const company = UI.S.company
 const FLEET = company.fleet
-UI.wire({ select: (id, o) => selectById(id, o) })
+// app.mjs wired the page before the 3D loaded (so Browse the fleet works meanwhile); from here a car
+// chosen in the fleet list or the dialog is shown in the garage. One picked while loading is shown now.
+UI.S.onSelect = (id, o) => selectById(id, o)
 
 /* ------------------------------------------------------------------ renderer and scene */
 
@@ -738,7 +740,7 @@ function measureFree() {
   css.setProperty('--free-t', `${t}px`)
   css.setProperty('--free-b', `${H - b}px`)
   free.w = Math.max(0.4, ((r - l) / W) * 2)
-  free.h = Math.max(0.4, ((b - t) / H) * 2)
+  free.h = Math.max(0.25, ((b - t) / H) * 2)   // low floor: on a 320x568 phone with availability on two lines the gap is ~0.3, and the car fits it rather than touching the controls
   free.cx = ((l + r) / W) - 1
   free.cy = 1 - ((t + b) / H)
 }

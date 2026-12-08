@@ -36,7 +36,7 @@ button.solid:hover { filter: brightness(1.08); }
 .demo-badge { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; z-index: 6; font-size: 14px; color: var(--muted); background: #000a; padding: .3rem .8rem; border: 1px solid var(--line); white-space: nowrap; }
 
 .hero { position: fixed; left: clamp(18px, 5vw, 80px); bottom: clamp(70px, 14vh, 150px); z-index: 4; max-width: min(620px, 46vw); transition: opacity .6s var(--ease), transform .8s var(--ease); pointer-events: none; text-shadow: 0 2px 30px #0008; }
-.hero.gone { opacity: 0; transform: translateY(-24px); }
+.hero.gone { opacity: 0; transform: translateY(-24px); visibility: hidden; transition: opacity .6s var(--ease), transform .8s var(--ease), visibility 0s .6s; }   /* hidden once faded: its button can't be tabbed to or tapped */
 .hero:not(.ready) { visibility: hidden; }  /* until the brand has placed it: with a hero photo it sits high, so it would jump on load */
 .eyebrow { letter-spacing: .32em; text-transform: uppercase; font-size: .74rem; color: var(--accent); margin: 0 0 1rem; }
 .hero h1 { font: 400 clamp(2.2rem, 5vw, 4.6rem)/.98 var(--mark); letter-spacing: .02em; text-transform: uppercase; margin: 0; }
@@ -56,8 +56,9 @@ button.solid:hover { filter: brightness(1.08); }
 .hover-tag b { font: 400 1rem var(--display); display: block; }
 .hover-tag span { color: var(--accent); }
 
-.panel { position: fixed; z-index: 4; right: clamp(16px, 3vw, 44px); top: calc(50% + 28px); transform: translateY(-50%); width: min(410px, 34vw); max-height: calc(100vh - 150px); overflow: auto; padding: clamp(20px, 2vw, 30px); background: var(--panel); border: 1px solid var(--line); animation: panelIn .7s var(--ease) both; font-size: 16px; }
-@keyframes panelIn { from { opacity: 0; transform: translate(24px, -50%); } }
+/* the panel's top lines up with the viewer's car row (.carnav) and it ends above the view controls' line (.viewbar) */
+.panel { position: fixed; z-index: 4; right: clamp(16px, 3vw, 44px); top: calc(max(18px, env(safe-area-inset-top)) + 64px); width: min(410px, 34vw); max-height: calc(100vh - max(18px, env(safe-area-inset-top)) - 64px - max(54px, calc(env(safe-area-inset-bottom) + 44px))); overflow: auto; padding: clamp(20px, 2vw, 30px); background: var(--panel); border: 1px solid var(--line); animation: panelIn .7s var(--ease) both; font-size: 16px; }
+@keyframes panelIn { from { opacity: 0; transform: translateX(24px); } }
 .panel.swap { animation: none; opacity: 0; transition: opacity .25s; }
 .sheet-grip { display: none; }
 .p-make { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
@@ -126,7 +127,17 @@ button.solid:hover { filter: brightness(1.08); }
 .steps { display: flex; gap: .3rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }
 .steps li { flex: 1; height: 2px; background: var(--line); }
 .steps li.on { background: var(--accent); }
-label.f { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin: 1rem 0 .35rem; }
+label.f { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin: 1rem 0 .3rem; }
+legend.f { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin: 1.9rem 0 .3rem; padding: 0; }   /* a new section: more room above than between a label and its field */
+.r-step { font: 400 24px/1.2 var(--display); margin: 0; }
+.r-step:focus { outline: none; }   /* focused by script after Continue or Back, to announce the new step */
+.sh-body h3.r-step:not(:first-child) { font-size: 20px; margin: 1.6rem 0 .4rem; }
+.r-nocharge { color: var(--muted); font-size: 15px; margin: 1.2rem 0 0; }
+.r-nocharge b { color: var(--ink); font-weight: 600; }
+.r-receipt { border: 1px solid var(--line); padding: 1rem 1.1rem; margin: .2rem 0 0; }
+.r-receipt p { margin: 0; font-size: 15px; }
+.r-ref { display: grid; gap: .15rem; margin-bottom: .5rem !important; }
+.r-ref b { font: 400 28px/1.15 var(--display); letter-spacing: .02em; }
 input, select, textarea { width: 100%; min-height: 46px; background: #0c0d10; color: var(--ink); border: 1px solid var(--field); border-radius: var(--r); padding: .75rem .8rem; font: inherit; font-size: 16px; color-scheme: dark; }   /* dark scheme: the browser draws the date picker's calendar icon light, not black on the dark field */
 input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
 .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }   /* equal halves: a date field's natural width no longer squeezes the time beside it */
@@ -184,11 +195,11 @@ body.lite-mode .lite { padding-top: 24px; }
   .topnav { display: none; }
   .menu-btn { display: flex; }
   .hero { left: 22px; right: 22px; bottom: 15vh; max-width: none; }
-  .panel { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: 72vh; padding: 0 18px calc(14px + env(safe-area-inset-bottom)); border-left: 0; border-right: 0; border-bottom: 0; animation: sheetUp .6s var(--ease) both; }
+  .panel { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: 72vh; padding: 0 16px calc(14px + env(safe-area-inset-bottom)); border-left: 0; border-right: 0; border-bottom: 0; animation: sheetUp .6s var(--ease) both; }
   @keyframes sheetUp { from { opacity: 0; transform: translateY(40px); } }
-  .sheet-grip { display: block; width: 100%; height: 26px; min-height: 26px; border: 0; padding: 0; position: relative; }
+  .sheet-grip { display: block; width: 100%; height: 44px; min-height: 44px; margin-bottom: -18px; border: 0; padding: 0; position: relative; z-index: 1; }   /* a 44px target that takes 26px of the sheet: the rest lies over the car's name, which is not a control */
   .sheet-grip::after { content: ""; position: absolute; left: 50%; top: 10px; width: 40px; height: 4px; margin-left: -20px; background: var(--field); border-radius: 2px; }
-  .demo-badge { font-size: 14px; white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 24px); }
+  .demo-badge { font-size: 14px; white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); }
   body.has-panel .demo-badge, body.car-mode .demo-badge { display: none; }
   .sheet { width: 100vw; max-width: 100vw; max-height: 94vh; margin: auto 0 0; }
 }
@@ -204,7 +215,7 @@ body.shot .top, body.shot .panel, body.shot .demo-badge, body.shot .loader, body
 .vb-note { flex-basis: 100%; margin: 0; }
 .vb-note span { display: inline-block; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.3; padding: .3rem .6rem; }
 .view-note { position: fixed; z-index: 4; left: clamp(16px, 3vw, 44px); bottom: calc(max(54px, env(safe-area-inset-bottom) + 44px) + 56px); margin: 0; max-width: min(460px, 60vw); background: var(--panel); border: 1px solid var(--line); padding: .55rem .8rem; font-size: 15px; backdrop-filter: blur(10px); }
-@media (max-width: 860px) { .view-note { top: calc(max(18px, env(safe-area-inset-top)) + 104px); bottom: auto; left: 12px; right: 12px; max-width: none; } }
+@media (max-width: 860px) { .view-note { top: calc(max(18px, env(safe-area-inset-top)) + 104px); bottom: auto; left: 16px; right: 16px; max-width: none; } }
 input[type=color] { height: 42px; padding: 3px; }
 body.lite-mode .demo-badge { position: static; transform: none; margin: 84px auto 0; display: block; width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
 body.lite-mode .hero { margin-top: 28px; }
@@ -217,9 +228,44 @@ body:has(.hero-photo:not([hidden])) .hero h1 { font-size: clamp(2rem, 3.9vw, 3.7
   .hero-photo { object-position: 74% 50%; }
   body:has(.hero-photo:not([hidden])) .hero { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); }
   /* the headline sits on the wet deck under the cars: a shade behind it */
-  body:has(.hero-photo:not([hidden])):not(.lite-mode) .hero::before { content: ""; position: fixed; inset: auto 0 0; height: 58vh; background: linear-gradient(#0000, #000d 45%); z-index: -1; }
+  body:has(.hero-photo:not([hidden])):not(.lite-mode):not(.hero-art) .hero::before { content: ""; position: fixed; inset: auto 0 0; height: 58vh; background: linear-gradient(#0000, #000d 45%); z-index: -1; }
 }
 body.lite-mode .hero-photo { position: relative; height: 62vh; z-index: 0; opacity: 1 !important; }
+
+/* the art-directed opening (brand.heroPortrait and heroWide, body.hero-art): the cars in their own picture,
+   and Brickell, the headline and Browse the fleet together in their own space */
+.hero-loc { margin: .5rem 0 .7rem; font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.hero-cta { pointer-events: auto; margin-top: 1.5rem; min-height: 48px; padding: 0 1.6rem; background: var(--ink); border-color: var(--ink); color: #111; font-size: 16px; font-weight: 600; text-shadow: none; }
+.hero-cta:hover { background: #fff; border-color: #fff; }
+body.hero-art .hero .eyebrow, body.hero-art .hero .hero-sub { display: none; }
+/* desktop, wide enough that the copy has its own third: the cars across the right two-thirds, the copy on the dark sky */
+@media (min-width: 1100px) and (min-aspect-ratio: 3/2) {
+  body.hero-art:not(.lite-mode) .hero-photo { object-position: 100% 42%; }
+  body.hero-art:not(.lite-mode):not(.shot) .hero { left: 5vw; top: clamp(120px, 20vh, 210px); bottom: auto; width: min(24vw, 380px); max-width: none; }
+  body.hero-art:not(.lite-mode) .hero h1 { font-size: clamp(2.3rem, 3.2vw, 3.3rem); line-height: 1.02; }
+  body.hero-art:not(.lite-mode) .hero::before { content: ""; position: fixed; inset: 0 auto 0 0; width: 44vw; background: linear-gradient(90deg, #000b, #0000); z-index: -1; pointer-events: none; }
+}
+/* phones, and screens too narrow or too tall for that split: the picture on top, the copy below it on the page colour */
+@media (max-width: 1099px), (max-aspect-ratio: 1499/1000) {
+  body.hero-art { --hero-ph: calc(100svh - 300px); }
+  body.hero-art:not(.lite-mode) .hero-photo { bottom: auto; height: var(--hero-ph); object-position: 100% 45%; }
+  body.hero-art:not(.lite-mode):not(.shot) .hero { left: 0; right: 0; top: calc(var(--hero-ph) - 1px); bottom: 0; max-width: none; padding: 20px 5vw 64px; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-shadow: none; }
+}
+@media (max-width: 860px) {
+  /* the portrait crop has both cars whole at 0.68 wide to tall: the picture never gets taller than that */
+  body.hero-art { --hero-ph: min(147vw, calc(100svh - 236px)); }
+  body.hero-art:not(.lite-mode) .hero-photo { object-position: 50% 62%; }
+  body.hero-art:not(.lite-mode):not(.shot) .hero { padding: 14px 16px calc(max(14px, env(safe-area-inset-bottom)) + 52px); align-items: stretch; }
+  body.hero-art:not(.lite-mode) .hero h1 { font-size: clamp(1.7rem, 8.4vw, 2.6rem); }
+  body.hero-art .hero-cta { margin-top: 1.1rem; }
+  /* the loading line sits on the picture's lower edge, leaving the bottom of the screen to the demo disclosure */
+  body.hero-art:not(.lite-mode) .loader { top: calc(var(--hero-ph) - 38px); bottom: auto; right: 16px; padding: .35rem .6rem; background: #000b; }
+}
+@media (max-width: 359px) {
+  /* the disclosure takes two lines here: the picture gives up 20px so the button keeps clear of it */
+  body.hero-art { --hero-ph: min(147vw, calc(100svh - 256px)); }
+  body.hero-art:not(.lite-mode):not(.shot) .hero { padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px); }
+}
 
 /* trip cost, compare, the garage cards */
 .linkish { border: 0; padding: .3rem 0; font-size: 15px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; background: none; }
@@ -277,7 +323,7 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
 .cabin.empty { background: var(--panel); backdrop-filter: blur(14px); display: grid; place-items: center; text-align: center; }
 .cabin-empty { max-width: 22rem; padding: 1.4rem; }
 .cabin-empty p:not(.p-make) { font: 400 1.25rem/1.3 var(--display); margin: .5rem 0 1rem; }
-@media (max-width: 860px) { .cabin { left: 10px; right: 10px; } }
+@media (max-width: 860px) { .cabin { left: 16px; right: 16px; } }
 
 /* the details gallery: one big picture and named thumbnails */
 .gallery { margin: 0; position: relative; background: #000; }
@@ -295,10 +341,13 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
      the car as large as the space allows, its view controls directly beneath it, then the booking
      sheet with the model, the daily rate, availability, the dates, the deposit and mileage, and Reserve.
      The weekly rate, the specifications and the other links come with the sheet pulled up. */
-  .carnav { left: 12px; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 50px); justify-content: space-between; }
+  /* one 16px gutter on a phone: header, the viewer's two control rows, the booking sheet and the dialog */
+  .top { padding-left: 16px; padding-right: 16px; }
+  .sh-head, .sh-body, .sh-foot { padding-left: 16px; padding-right: 16px; }
+  .carnav { left: 16px; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 50px); justify-content: space-between; }
   /* it rides on top of the sheet by a transform, not by its position, so when the sheet goes (leaving a car)
      the bar glides down without shifting the layout */
-  .viewbar { left: 12px; right: 12px; bottom: 10px; transform: translateY(calc(-1 * var(--sheet-h, 0px))); transition: transform .35s var(--ease); min-height: 46px; max-width: none; gap: .4rem; flex-wrap: wrap; }
+  .viewbar { left: 16px; right: 16px; bottom: 10px; transform: translateY(calc(-1 * var(--sheet-h, 0px))); transition: transform .35s var(--ease); min-height: 46px; max-width: none; gap: .4rem; flex-wrap: wrap; }
   .views.sides button { padding: .5rem .75rem; }
   .angle-pick { flex: 1; min-width: 0; padding-left: .7rem; }
   .angle-pick select { flex: 1; min-width: 0; }
@@ -325,7 +374,7 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
 }
 @media (max-width: 359px) {
   .p-dates { grid-template-columns: 1fr; }
-  .sh-head, .sh-body, .sh-foot { padding-left: 1rem; padding-right: 1rem; }   /* room for the full time, e.g. '10:00 am' */ .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
+  .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
   /* the narrowest phones: a tighter header and fleet row, so the car gets the height they gave up */
   .top { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
   .carnav { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
@@ -343,7 +392,7 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .vopts[open] summary::after { transform: translateY(2px) rotate(-135deg); }
   /* it opens downward, over the sheet: there is no room above on a short screen (it would slide under the
      header and its logo link), and the car stays in sight while a view is chosen */
-  .vopts-menu { left: 0; right: auto; top: calc(100% + 6px); bottom: auto; min-width: calc(100vw - 24px); white-space: normal; }
+  .vopts-menu { left: 0; right: auto; top: calc(100% + 6px); bottom: auto; min-width: calc(100vw - 32px); white-space: normal; }
   /* the cabin card is short here: its note and button scroll rather than being cut off */
   .cabin { overflow-y: auto; }
   .cabin.empty { place-items: safe center; }
@@ -362,3 +411,10 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .panel:not(.open) .p-avail { margin: 0 0 .45rem; }
   .p-demo { font-size: 13px; margin-top: .45rem; }
 }
+
+/* photo mode (3D failed or not offered) with the cleared hero art: the picture, the disclosure, then the headline,
+   the location and Browse the fleet, all on the first screen */
+body.lite-mode.hero-art .hero-photo { height: max(240px, calc(100svh - 340px)); }
+body.lite-mode.hero-art .demo-badge { margin-top: 16px; }
+body.lite-mode.hero-art .hero { margin-top: 20px; max-width: none; }
+body.lite-mode.hero-art .hero h1 { font-size: clamp(1.9rem, 3.4vw, 3rem); }

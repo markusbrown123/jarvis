@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="stage" aria-hidden="true"></div>
-<img class="hero-photo" id="hero-photo" alt="" hidden fetchpriority="high">
+<picture><source id="hero-src-wide" media="(min-width: 861px)"><source id="hero-src-phone" media="(max-width: 860px)"><img class="hero-photo" id="hero-photo" alt="" hidden fetchpriority="high"></picture>
 
 <header class="top">
   <a class="mark" href="/rental/" id="mark" aria-label="Home">—</a>
@@ -32,8 +32,9 @@
 <section class="hero" id="hero" aria-labelledby="hero-title">
   <p class="eyebrow" id="hero-eyebrow"></p>
   <h1 id="hero-title"></h1>
+  <p class="hero-loc" id="hero-loc" hidden></p>
   <p class="hero-sub" id="hero-sub"></p>
-  <p class="hint"><span class="hint-desk">Scroll to explore</span><span class="hint-touch">Swipe up to explore</span></p>
+  <button type="button" class="hero-cta" data-open="fleet-list">Browse the fleet</button>
 </section>
 
 <div class="loader" id="loader" role="status" aria-live="polite"><span class="bar"><i id="loader-bar"></i></span><span id="loader-text">Preparing the lot</span></div>

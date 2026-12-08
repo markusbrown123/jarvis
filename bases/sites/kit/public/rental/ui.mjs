@@ -120,8 +120,17 @@ export function applyBrand(c) {
     if (/\.jpg$/.test(b.heroImage)) photo.srcset = `${b.heroImage.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroImage} 2560w`
     photo.sizes = '100vw'
     photo.src = b.heroImage
+    // art-directed crops of the same photo when the brand has them: a portrait for phones, a wide one above
+    if (b.heroPortrait) $('#hero-src-phone').srcset = b.heroPortrait
+    if (b.heroWide) {
+      $('#hero-src-wide').srcset = /\.jpg$/.test(b.heroWide) ? `${b.heroWide.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroWide} 1860w` : b.heroWide
+      $('#hero-src-wide').sizes = '100vw'
+    }
+    document.body.classList.toggle('hero-art', Boolean(b.heroPortrait && b.heroWide))
     photo.hidden = false
   }
+  $('#hero-loc').textContent = b.location ?? ''
+  $('#hero-loc').hidden = !b.location
   $('#hero').classList.add('ready')
   const call = $('#call-top')
   call.href = `tel:${(c.contact?.phone ?? '').replace(/[^\d+]/g, '')}`
@@ -572,7 +581,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   const paintFoot = () => {
     const f = $('.sh-foot', d)
     if (!f) return
-    $('[data-total]', f).innerHTML = st.quote ? `<span class="note">Estimated total</span><br><b style="font:600 22px/1.2 var(--body)">${money(st.quote.total)}</b>` : `<span class="err" style="margin:0">${esc(st.error)}</span>`
+    $('[data-total]', f).innerHTML = st.step === 3 ? '' : st.quote ? `<span class="note">Estimated total</span><br><b style="font:600 22px/1.2 var(--body)">${money(st.quote.total)}</b>` : `<span class="err" style="margin:0">${esc(st.error)}</span>`
   }
 
   const stepHtml = () => {
@@ -613,19 +622,24 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
       <table class="lines">${q.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${money(l.amount)}</td></tr>`).join('')}
       <tr><td>Tax (${q.taxRate}%)</td><td>${money(q.tax)}</td></tr><tr class="total"><td>Estimated total</td><td>${money(q.total)}</td></tr></table>
       <p class="note">Security deposit: ${money(q.securityDeposit)}, held on your card at handover and released after the return. ${q.mileage ? `${q.mileage} miles included.` : ''}</p>
-      <div class="status-card pending"><b>Nothing is charged now</b><p style="margin:.4rem 0 0">This sends a reservation <em>request</em>. The car is held for you while the team checks your documents; it is confirmed only when they call or email you.</p></div>`
+      <p class="r-nocharge"><b>Nothing is charged now.</b> This sends a reservation <em>request</em>. The car is held for you while the team checks your documents; it is confirmed only when they call or email you.</p>`
       : `<p class="err">${esc(st.error || 'Working out the price…')}</p>`
   }
 
   const paint = () => {
     d.innerHTML = `${head('Request a reservation', 'r-title')}<form class="sh-body" id="r-form" novalidate>
       <ol class="steps" aria-label="Step ${st.step + 1} of 4: ${STEPS[st.step]}">${STEPS.map((_, i) => `<li class="${i <= st.step ? 'on' : ''}"></li>`).join('')}</ol>
-      <p class="p-make" style="margin:0 0 .2rem">Step ${st.step + 1} of 4</p><h3 style="font:400 24px/1.2 var(--display);margin:0">${STEPS[st.step]}</h3>
+      <p class="p-make" style="margin:0 0 .2rem">Step ${st.step + 1} of 4</p><h3 class="r-step" id="r-step" tabindex="-1">${STEPS[st.step]}</h3>
       ${stepHtml()}<p class="err" id="r-err" role="alert"></p></form>
       <div class="sh-foot"><div data-total></div><div style="display:flex;gap:.5rem">
       ${st.step ? '<button type="button" data-back>Back</button>' : ''}<button type="button" class="solid" data-next>${st.step === 3 ? 'Send request' : 'Continue'}</button></div></div>`
     paintFoot()
     if (st.step === 0) showBusy()
+  }
+
+  const step = () => {
+    paint()
+    $('#r-step', d)?.focus()
   }
 
   const showBusy = async () => {
@@ -658,12 +672,18 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
       const keep = st.address
       paint()
       st.address = keep
+      d.querySelector(`[name=delivery][value="${CSS.escape(st.delivery)}"]`)?.focus()   // drawn again: keep the choice focused
     }
     if (e.target.name === 'car') {
       showBusy()
       S.onSelect(st.car, { quiet: true })
     }
     if (st.step < 2) requote()
+  }
+
+  d.onclose = () => {                                // Back, ×, Esc or Done: the sheet shows the dates chosen here
+    read()
+    if (S.car && $('#p-from')) paintDates(S.car)
   }
 
   d.onclick = async (e) => {
@@ -674,7 +694,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
     if (e.target.closest('[data-back]')) {
       read()
       st.step--
-      return paint()
+      return step()
     }
     if (!e.target.closest('[data-next]')) return
     read()
@@ -688,7 +708,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
         await requoteNow()
         if (!a.available) err.textContent = `Those dates overlap a booking (${a.conflicts.map((x) => fmtRange(x.from, x.to)).join('; ')}). Pick other dates or another car.`
         else if (!st.quote) err.textContent = st.error
-        else { st.step = 1; paint() }
+        else { st.step = 1; step() }
       } catch (x) {
         err.textContent = x.message
       } finally {
@@ -700,7 +720,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
       await requoteNow()
       if (!st.quote) return (err.textContent = st.error)
       st.step = 2
-      return paint()
+      return step()
     }
     if (st.step === 2) {
       const p = st.person
@@ -711,7 +731,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
         : +p.age < minAge ? `Drivers for this car must be at least ${minAge}.` : !p.agree ? 'Please agree to the rental terms.' : ''
       if (miss) return (err.textContent = miss)
       st.step = 3
-      return paint()
+      return step()
     }
     btn.disabled = true
     btn.textContent = 'Sending…'
@@ -743,8 +763,10 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   const done = (r) => {
     const v = c.fleet.find((x) => x.id === st.car)
     d.innerHTML = `${head('Request received', 'r-title')}<div class="sh-body">
-      ${statusCard({ ...r, car: carName(v), from: r.quote.from, to: r.quote.to, total: r.quote.total })}
-      <p>What happens next: the team checks the car, your licence and insurance, then calls or emails you to confirm. Until then this is a request and the car is held for you${c.booking?.requestHoldHours ? ` for up to ${c.booking.requestHoldHours} hours` : ''}.</p>
+      <div class="r-receipt"><p class="r-ref"><span class="note">Your reference</span><b>${esc(r.ref)}</b></p>
+      <p>${esc(carName(v))} · ${fmtWhen(r.quote.from)} to ${fmtWhen(r.quote.to)} · ${money(r.quote.total)} estimated</p></div>
+      <h3 class="r-step">What happens next</h3>
+      <p>Not confirmed yet: the team checks the car, your licence and insurance, then calls or emails you to confirm. Until then the car is held for you${c.booking?.requestHoldHours ? ` for up to ${c.booking.requestHoldHours} hours` : ''}.</p>
       <p class="note">Keep your reference to check where it stands (Info → Check a reservation).</p>
       ${r.demo ? '<p class="note">Demonstration site: no real company receives this request.</p>' : ''}
     </div><div class="sh-foot"><span></span><button type="button" class="solid" data-close>Done</button></div>`
@@ -767,7 +789,6 @@ export function lite(reason) {
   document.body.classList.add('lite-mode')
   $('#stage').hidden = true
   $('#loader').classList.add('done')
-  $('.hint').hidden = true
   const track = $('#lite-track')
   track.innerHTML = S.company.fleet.map((v) => `<article class="lite-card">
     <img src="${esc(v.photos?.[0] ?? `/rental/posters/${v.id}.jpg`)}" alt="${esc(carName(v))}" loading="lazy" onerror="this.style.visibility='hidden'">
@@ -795,7 +816,7 @@ export function wire({ select }) {
     if (t.hasAttribute('data-contact')) return contact(car(t.dataset.contact) ?? S.car)
     if (t.hasAttribute('data-car')) {
       t.closest('dialog')?.close()
-      return select(t.dataset.car)
+      return S.onSelect(t.dataset.car)   // the 3D garage takes over this once it has loaded
     }
     const o = t.dataset.open
     if (o === 'fleet-list') {
