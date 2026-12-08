@@ -11,9 +11,9 @@ Brightwater Climate is a fictional HVAC company in Rochester, NY, and every phot
 | Borrowed | The clear winter-blue light from the upper left, and the fine tooth of frost on a cold surface. |
 | Surface | Two places, both on `samples/brightwater/index.html`: the 24/7 call band (`.band`) and the booking section (`#book`). A glow of pale blue (`#8fb9e8` at 26%) from the top-left corner over a navy gradient (`#163961` to `#0b2240`), with the 160 px grain tile from `effects/grain.png` at 15% overlay. The white booking form, its fields and the call button sit above the texture and stay clean. |
 | Touch | The same texture. Nothing moves, nothing takes input. |
-| Reduced motion | Unchanged: the treatment is static. `?fx=off` removes the grain and keeps the navy gradient. |
+| Reduced motion | Unchanged: the treatment is static. `?fx=off` removes only the grain: the navy gradient and its winter-blue glow stay, because they are the band's colour, not the effect. |
 | Route | Home, then **Book**: pick a window, fill the fields, send, then the appointment confirmation. Also the call band's phone link. |
-| Review | 2026-12-07, builder's own check (Claude session): `check.mjs` passed at 1440 and 390, and the end-to-end booking test passed with the treatment on. The text over the treatment stays readable, including at the glow's brightest corner. Independent review: **Pending** (the standard asks for a reviewer other than the builder). |
+| Review | 2026-12-07, builder's own check (Claude session): `check.mjs` passed at 1440 and 390, and the end-to-end booking test passed with the treatment on. The text over the treatment stays readable, including at the glow's brightest corner. Independent review, 2026-12-07: **Pass with two fixes**, both applied the same day: the small labels on navy at 12px went from 62% to 76% white (worst grain pixel had them at 4.37:1), and the keyboard focus ring on the navy surfaces turned white (the blue ring measured 1.9 to 2.7:1). Reviewer's files: `bases/sites/out/effects-review/brightwater/` (not in git). Re-check of the same route: pending. |
 
 ## Supporting effect
 

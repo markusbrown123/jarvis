@@ -29,11 +29,10 @@ h2, h3 { letter-spacing: -.025em; }
 .band { --band-shade: radial-gradient(circle at 85% 30%, rgba(31,104,201,.55), transparent 60%); }
 
 .book { background: var(--band-bg); color: #fff; }
-.book .eyebrow { color: var(--pop2); }
 .book-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: start; }
 .book-info p { color: rgba(255,255,255,.78); margin: 16px 0 28px; max-width: 26em; }
 .book-info dl { display: grid; gap: 16px; margin: 0; }
-.book-info dt { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.62); }
+.book-info dt { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.76); }
 .book-info dd { margin: 4px 0 0; }
 .book-info a { font-weight: 700; text-decoration: none; color: var(--pop2); white-space: nowrap; }
 .book-form { background: #fff; color: var(--ink); border-radius: 18px; padding: 30px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.5); }
@@ -74,3 +73,5 @@ h2, h3 { letter-spacing: -.025em; }
   --grain-color: #0f2a4a;
 }
 .band.fx-grain { --band-shade: radial-gradient(circle at 85% 30%, rgba(31, 104, 201, .4), transparent 60%); }
+/* Focus on the navy surfaces: the blue accent ring is under 3:1 there, so it turns white (about 14:1 on #0f2a4a). */
+.band :focus-visible, .book-info :focus-visible, .bk-urgent :focus-visible { outline-color: #fff; }
