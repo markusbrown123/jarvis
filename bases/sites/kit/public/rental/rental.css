@@ -126,9 +126,9 @@ button.solid:hover { filter: brightness(1.08); }
 .steps li { flex: 1; height: 2px; background: var(--line); }
 .steps li.on { background: var(--accent); }
 label.f { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin: 1rem 0 .35rem; }
-input, select, textarea { width: 100%; min-height: 46px; background: #0c0d10; color: var(--ink); border: 1px solid var(--field); border-radius: var(--r); padding: .75rem .8rem; font: inherit; font-size: 16px; }
+input, select, textarea { width: 100%; min-height: 46px; background: #0c0d10; color: var(--ink); border: 1px solid var(--field); border-radius: var(--r); padding: .75rem .8rem; font: inherit; font-size: 16px; color-scheme: dark; }   /* dark scheme: the browser draws the date picker's calendar icon light, not black on the dark field */
 input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }   /* equal halves: a date field's natural width no longer squeezes the time beside it */
 .opt { display: flex; gap: .8rem; align-items: flex-start; padding: .85rem .9rem; border: 1px solid var(--line); margin-top: .5rem; cursor: pointer; }
 .opt:has(input:checked) { border-color: var(--accent); background: #c9a46a12; }
 .opt input { width: auto; margin: .2rem 0 0; accent-color: var(--accent); }
@@ -323,7 +323,8 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .p-more .linkish { min-height: 44px; }
 }
 @media (max-width: 359px) {
-  .p-dates { grid-template-columns: 1fr; } .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
+  .p-dates { grid-template-columns: 1fr; }
+  .sh-head, .sh-body, .sh-foot { padding-left: 1rem; padding-right: 1rem; }   /* room for the full time, e.g. '10:00 am' */ .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
   /* the narrowest phones: a tighter header and fleet row, so the car gets the height they gave up */
   .top { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
   .carnav { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }

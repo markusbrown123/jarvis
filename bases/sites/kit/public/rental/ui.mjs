@@ -28,6 +28,11 @@ export const money = (n) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: S.company?.currency ?? 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n)
 const tz = () => S.company?.timezone ?? 'America/New_York'
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { timeZone: tz(), weekday: 'short', month: 'short', day: 'numeric' })
+// a date range with its year, once when both ends share it: 'Mon, May 10–Fri, May 14, 2027'
+const fmtRange = (from, to) => {
+  const year = (iso) => new Date(iso).toLocaleDateString('en-US', { timeZone: tz(), year: 'numeric' })
+  return year(from) === year(to) ? `${fmtDay(from)}–${fmtDay(to)}, ${year(to)}` : `${fmtDay(from)}, ${year(from)}–${fmtDay(to)}, ${year(to)}`
+}
 const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: tz(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 export const carName = (c) => `${c.make} ${c.model}`
 
@@ -626,7 +631,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
     const v = c.fleet.find((x) => x.id === st.car)
     const ranges = await busy(v)
     const el = $('#r-busy', d)
-    if (el && ranges?.length) el.textContent = `Already booked: ${ranges.slice(0, 4).map((r) => `${fmtDay(r.from)}–${fmtDay(r.to)}`).join(', ')}`
+    if (el && ranges?.length) el.textContent = `Already booked: ${ranges.slice(0, 4).map((r) => fmtRange(r.from, r.to)).join('; ')}`
   }
 
   const read = () => {
