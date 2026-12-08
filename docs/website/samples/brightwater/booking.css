@@ -91,3 +91,5 @@
   .bk-urgent .btn { width: 100%; justify-content: center; }
 }
 @media (max-width: 360px) { .bk-wins { grid-template-columns: 1fr; } }
+/* Text fields show the same visible ring as every other control: 2px accent, about 5.3:1 on white, not only a border tint. */
+.book-form :is(input:not([type=radio]):not([type=checkbox]), textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
