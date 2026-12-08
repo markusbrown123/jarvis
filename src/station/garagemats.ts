@@ -347,8 +347,8 @@ const PLANAR_FRAG = /* glsl */ `
   vec4 rp = uReflMat * vec4(vFloorW, 1.0);
   vec2 ruv = rp.xy / rp.w + Nw.xz * 0.035;
   float ndv = clamp(dot(-V, Nw), 0.0, 1.0);
-  // Sealed concrete, not glass: a faint reflection looking down at it, stronger only at a grazing angle.
-  float f = 0.04 + 0.66 * pow(1.0 - ndv, 4.0);
+  // Sealed concrete, not glass: a faint sheen looking down at it, a little more only at a grazing angle.
+  float f = 0.03 + 0.42 * pow(1.0 - ndv, 4.0);
   float rough = clamp(roughnessFactor, 0.0, 1.0);
   float lod = rough * 6.5 + (1.0 - ndv) * 0.4;
   float rr = 0.0015 + rough * 0.02;
@@ -359,7 +359,7 @@ const PLANAR_FRAG = /* glsl */ `
   }
   col *= 0.25;
   float edge = smoothstep(0.0, 0.12, ruv.x) * smoothstep(1.0, 0.88, ruv.x) * smoothstep(0.0, 0.12, ruv.y) * smoothstep(1.0, 0.85, ruv.y);
-  totalEmissiveRadiance += col * f * edge * uReflect * 0.9;
+  totalEmissiveRadiance += col * f * edge * uReflect * 0.65;
 `
 
 const STRIP_FRAG = /* glsl */ `
@@ -391,7 +391,7 @@ const STRIP_FRAG = /* glsl */ `
  * rest reflect through the probe.
  */
 export function makeFloor(t: TexSet, envMap: THREE.Texture, reflect: number, planar: Planar | null) {
-  const m = darkEnd(pbr(t, { color: new THREE.Color(0.34, 0.35, 0.4), roughness: 0.32, metalness: 0, normal: 0.25, env: 1.1, envMap }))
+  const m = darkEnd(pbr(t, { color: new THREE.Color(0.34, 0.35, 0.4), roughness: 0.45, metalness: 0, normal: 0.25, env: 1.1, envMap }))
   const before = m.onBeforeCompile.bind(m)
   const key = m.customProgramCacheKey.bind(m)
   m.onBeforeCompile = (sh, r) => {

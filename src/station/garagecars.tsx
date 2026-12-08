@@ -734,13 +734,54 @@ function floorRoughness(m: THREE.Material, min: number) {
 }
 
 /** A model from a file (glTF faces +z, like the placeholders), standing on the floor and lit by the hall's probe. Matte cars keep their baked finish; the glossy ones get a clear coat. Its reflections follow the main lights like the placeholders'. */
+/**
+ * A soft, neutral key light over each car, from its bay's ceiling panel, aimed at the car and a little
+ * towards the aisle. Without it the cars are lit by the hall's probe alone, which shows the ceiling's glare in
+ * their paint and little else, so from the aisle they read as dark shapes; with it the paint's colour, the body
+ * lines, the wheels and the glass read from 10 to 15 m. It is worked out in the car's own shader rather than
+ * as a scene light: six spot lights would add to every lit surface in the station (they doubled the frame's
+ * GPU time), this costs the car's own pixels only. Same maths as a SpotLight (angle 0.55, penumbra 0.9,
+ * decay 2), its candela following the main lights.
+ */
+const KEY = { cd: 500, colour: new THREE.Color('#f3f1ec'), up: 6.0, aisle: 0.7, aimY: 0.45, angle: 0.55, penumbra: 0.9 }
+const KEY_AT = new THREE.Vector3()
+type KeyU = { uKeyPos: { value: THREE.Vector3 }; uKeyDir: { value: THREE.Vector3 }; uKeyColour: { value: THREE.Color } }
+function carKey(m: THREE.MeshStandardMaterial, u: KeyU) {
+  const before = m.onBeforeCompile.bind(m)
+  const key = m.customProgramCacheKey.bind(m)
+  const cone = Math.cos(KEY.angle).toFixed(5)
+  const pen = Math.cos(KEY.angle * (1 - KEY.penumbra)).toFixed(5)
+  m.onBeforeCompile = (sh, r) => {
+    before(sh, r)
+    Object.assign(sh.uniforms, u)
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\nuniform vec3 uKeyPos;\nuniform vec3 uKeyDir;\nuniform vec3 uKeyColour;')
+      .replace(
+        '#include <lights_fragment_begin>',
+        `#include <lights_fragment_begin>
+{
+  vec3 kv = (viewMatrix * vec4(uKeyPos, 1.0)).xyz - geometryPosition;
+  float kd = length(kv);
+  IncidentLight kl;
+  kl.direction = kv / kd;
+  float kc = dot(normalize(mat3(viewMatrix) * uKeyDir), -kl.direction);
+  kl.color = uKeyColour * getSpotAttenuation(${cone}, ${pen}, kc) * getDistanceAttenuation(kd, 12.0, 2.0);
+  kl.visible = true;
+  RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+}`,
+      )
+  }
+  m.customProgramCacheKey = () => key() + '|carkey'
+}
+
 function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; finish: Finish }) {
   const { scene } = useGLTF(url, false)
   useEffect(() => void COLLECTION.have.add(url), [url])
-  const { model, mats } = useMemo(() => {
+  const { model, mats, keyU } = useMemo(() => {
     const c = scene.clone(true)
     const mats: { m: THREE.MeshStandardMaterial; base: number }[] = []
     const gloss = finish === 'gloss'
+    const keyU: KeyU = { uKeyPos: { value: new THREE.Vector3() }, uKeyDir: { value: new THREE.Vector3(0, -1, 0) }, uKeyColour: { value: new THREE.Color() } }
     const lit = (m: THREE.Material) => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m
       let n: THREE.MeshStandardMaterial = m.clone()
@@ -760,6 +801,7 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
       }
       floorRoughness(n, gloss ? 0.18 : 0.45)
       noSun(n)
+      carKey(n, keyU)
       n.envMap = probe
       if (!gloss) n.color.multiplyScalar(0.6)
       // Paint is a dielectric under its lacquer: half the scans' baked metalness, so the colour lights up instead of the hall's mirror image.
@@ -776,11 +818,16 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
     })
     const box = new THREE.Box3().setFromObject(c)
     c.position.y -= box.min.y
-    return { model: c, mats }
+    return { model: c, mats, keyU }
   }, [scene, probe, finish])
   useFrame(() => {
     const k = (0.2 + 0.8 * GLOW.main) * GLOW.gain
     for (const { m, base } of mats) m.envMapIntensity = base * k
+    // The key hangs over the car, wherever its bay puts it, aimed a little towards the aisle (x = 0).
+    const o = model.getWorldPosition(KEY_AT)
+    keyU.uKeyPos.value.set(o.x, KEY.up, o.z)
+    keyU.uKeyDir.value.set(-Math.sign(o.x) * KEY.aisle, KEY.aimY - KEY.up, 0).normalize()
+    keyU.uKeyColour.value.copy(KEY.colour).multiplyScalar(KEY.cd * GLOW.main)
   })
   return <primitive object={model} />
 }
