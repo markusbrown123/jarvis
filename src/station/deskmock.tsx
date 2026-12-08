@@ -629,8 +629,105 @@ const chairFinish = (m: THREE.MeshPhysicalMaterial) => {
   m.envMapIntensity = 0.7
 }
 
+/**
+ * The scan's texture has pale padding round each leather island, and down the back's edges it
+ * bleeds in as torn-looking white seams (taken for chrome). The back (the rear of the chair, from
+ * the seat up) is all leather, so there each pale or dark texel takes the leather's average colour.
+ */
+const BACK_ABOVE = 0.38
+const BACK_DEPTH = 0.32
+function leatherOnly(src: THREE.Texture) {
+  const img = src.image as HTMLCanvasElement
+  const c = document.createElement('canvas')
+  c.width = img.width
+  c.height = img.height
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(img, 0, 0)
+  const px = g.getImageData(0, 0, c.width, c.height)
+  const d = px.data
+  let floor = 0.12
+  const leather = (i: number) => {
+    const [s, v] = sv(d[i], d[i + 1], d[i + 2])
+    return s > 0.3 && v > floor
+  }
+  // The average leather brightness first; texels much darker than it are seam shadow, not leather.
+  let vs = 0
+  let vn = 0
+  for (let i = 0; i < d.length; i += 4)
+    if (leather(i)) {
+      vs += sv(d[i], d[i + 1], d[i + 2])[1]
+      vn++
+    }
+  if (vn) floor = (vs / vn) * 0.6
+  let r = 0
+  let gg = 0
+  let b = 0
+  let n = 0
+  for (let i = 0; i < d.length; i += 4)
+    if (leather(i)) {
+      r += d[i]
+      gg += d[i + 1]
+      b += d[i + 2]
+      n++
+    }
+  if (n) [r, gg, b] = [r / n, gg / n, b / n]
+  for (let i = 0; i < d.length; i += 4)
+    if (!leather(i)) {
+      d[i] = r
+      d[i + 1] = gg
+      d[i + 2] = b
+    }
+  g.putImageData(px, 0, 0)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.flipY = src.flipY
+  t.wrapS = src.wrapS
+  t.wrapT = src.wrapT
+  t.anisotropy = 8
+  return t
+}
+
 function ScanChair({ at }: { at: [number, number, number] }) {
   const model = useScan(CHAIR_GLB, chairPick, CHAIR_ROUGH, chairFinish)
+  // The back's triangles drawn with a leather-only material (a second geometry group).
+  const leather = useMemo(() => {
+    let mat: THREE.MeshPhysicalMaterial | null = null
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      const geo = mesh.geometry as THREE.BufferGeometry | undefined
+      const from = mesh.material as THREE.MeshPhysicalMaterial
+      if (!mesh.isMesh || !geo?.index || !from.map || Array.isArray(mesh.material)) return
+      mat = from.clone()
+      mat.map = leatherOnly(from.map)
+      mat.metalnessMap = null
+      mat.roughnessMap = null
+      mat.metalness = 0
+      mat.roughness = CHAIR_ROUGH[0] / 255
+      geo.computeBoundingBox()
+      const box = geo.boundingBox!
+      const cut = box.min.y + BACK_ABOVE * (box.max.y - box.min.y)
+      // The scan faces +z: its back is the rear (−z) part.
+      const rear = box.min.z + BACK_DEPTH * (box.max.z - box.min.z)
+      const pos = geo.attributes.position
+      const idx = geo.index.array
+      const low: number[] = []
+      const high: number[] = []
+      for (let t = 0; t < idx.length; t += 3) {
+        const y = (pos.getY(idx[t]) + pos.getY(idx[t + 1]) + pos.getY(idx[t + 2])) / 3
+        const z = (pos.getZ(idx[t]) + pos.getZ(idx[t + 1]) + pos.getZ(idx[t + 2])) / 3
+        ;(y > cut && z < rear ? high : low).push(idx[t], idx[t + 1], idx[t + 2])
+      }
+      const g2 = geo.clone()
+      g2.setIndex([...low, ...high])
+      g2.clearGroups()
+      g2.addGroup(0, low.length, 0)
+      g2.addGroup(low.length, high.length, 1)
+      mesh.geometry = g2
+      mesh.material = [from, mat]
+    })
+    return mat as THREE.MeshPhysicalMaterial | null
+  }, [model])
+  useEffect(() => () => (leather?.map?.dispose(), leather?.dispose()), [leather])
   const fitted = useMemo(() => {
     const box = new THREE.Box3().setFromObject(model)
     // As wide and deep as the scan at 1.25 m, its back drawn up to 1.4 m.
