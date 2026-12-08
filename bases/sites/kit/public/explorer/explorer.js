@@ -796,9 +796,11 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
     const token = ++roomToken
     const tabs = u.rooms.filter((r) => r.image)
     const src = asset(room.image)
+    // a photograph may come with a 1200 px copy (room.small) for phones; drawings and single files serve as they are
+    const set = room.small ? `${asset(room.small)} 1200w, ${src} 2400w` : ''
     if (first || !$('.room-img', roomEl)) {
       roomEl.innerHTML = `
-<img class="room-img" src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
+<img class="room-img"${set ? ` srcset="${esc(set)}" sizes="100vw"` : ''} src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
 <div class="shade2"></div>
 <div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
@@ -807,9 +809,12 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
       const img = $('.room-img', roomEl)
       img.classList.add('swap')
       const next = new Image()
+      if (set) (next.sizes = '100vw'), (next.srcset = set)
       next.src = src
       await Promise.all([next.decode().catch(() => {}), sleep(reduced ? 0 : 200)])
       if (token !== roomToken) return
+      img.sizes = '100vw'
+      img.srcset = set
       img.src = src
       img.alt = room.alt ?? room.name
       img.classList.remove('swap')

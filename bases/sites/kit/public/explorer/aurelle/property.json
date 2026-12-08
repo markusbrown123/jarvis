@@ -415,9 +415,10 @@
             22,
             26
           ],
-          "image": "img/rooms/B-bath.svg",
-          "alt": "The primary bath of The Meridian Residence in stone and brushed metal",
-          "blurb": "Stone floors and walls, a soaking tub by the window and a walk-in shower."
+          "image": "img/rooms/B-bath.jpg",
+          "small": "img/rooms/B-bath-1200.jpg",
+          "alt": "The primary bath of The Meridian Residence at blue hour: an oak double vanity with backlit mirrors on a travertine wall under the windows, a glass walk-in shower beside it and the bay beyond",
+          "blurb": "Travertine throughout, a double oak vanity and a glass walk-in shower along the window wall over the bay."
         },
         {
           "id": "bed2",
