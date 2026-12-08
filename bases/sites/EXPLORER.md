@@ -398,6 +398,20 @@ labelled Illustrative on the page); Chrome only; the prerendered page is not dep
 
 `tower/enter.mjs` can now take `floors[].enter.clip` as `{ wide, tall }`, falling back from either to the other. The clip takes over from the push at 0.74 of it, with a 140 ms fade, at its own shape and cover. It is used only if it is loaded within 400 ms of the photograph; otherwise the photograph is used. No clip is configured, so the tour is unchanged.
 
+**Desktop prototype using the clip's usable tail (2026-12-08, no credits): closed, current tour kept.** This was a local-only build behind `?proto=f12`. The push was held on the middle of the selected pane, between its two balcony edges. It slowed to the clip's own speed (1.06 per second in log-zoom, measured from its storeys) and handed over at 2.70 s into the clip, where the storey heights match. The tail was graded to the façade's exposure at the join and to the room photograph's at its end (luma 104.5 against 104.2, then 113.3 against 113.6). Evidence: `out/f12-journey/proto/`. That folder holds both takes, the join sheets, the graded tail and the code as `proto-f12-enter.patch`.
+
+| Join | Result |
+| --- | --- |
+| Façade photograph → clip | **Fails.** The push already ends at 7× the photograph, and the panes are soft there. No scale or shift lines the clip's tail up with the façade: the match score is 0.02, against 0.76 at the room end. The clip's façade has straight slabs, regular columns and blue dusk. The photograph has curved balconies, no columns and a pink sunset. The 200 ms cross-fade shows both façades at once. |
+| Clip → interactive Great Room | **Passes.** The last frame lies on the room photograph at scale 1.00 with no shift. The sofa back, counter and upper window line hold at 0 px from the clip's last frames through the controls appearing. The darkening that follows is the room view's own shade under its controls. |
+
+The independent reviewer (motion reviewer, normal speed, then frame by frame at 1920×1080 and 1440×900) agreed:
+- Façade join: fails at 4.20–4.48 s. The photograph goes soft before the join, and the clip reads as a cut to another building.
+- Room join: passes, with no furniture movement.
+- Smaller findings: a one-frame tone step at the swap to the room view, and five repeated frames inside the clip.
+
+The closing condition ("the exterior runs out of detail before the glass lines up") is met, so the prototype is removed and the tour is as it was before: no clip, the photograph's push into the room on desktop and phone, and direct entry under reduced motion.
+
 ## What is not done, or not verified
 
 - Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call
