@@ -119,8 +119,8 @@ export const DESK_MOCK_PLAN = {
  */
 export const DESK_A_ARC = { dz: 0.4, rIn: 0.95, rOut: 1.95, span: 85 }
 
-/** Desk A: the hologram over its own plinth on the desk (world y of the projector face and the orb centre, z, size). */
-export const DESK_A_HOLO = { base: 1.28, y: 1.52, z: -1.5, r: 0.2 }
+/** Desk A: the hologram on a low plinth in the gap between the middle monitors, below their tops so it covers neither (world y of the projector face and the orb centre, z, size). */
+export const DESK_A_HOLO = { base: 1.1, y: 1.36, z: -1.5, r: 0.13 }
 
 export const DESK_A_LOUNGE = (() => {
   const [sx, sz] = DESK_MOCK_PLAN.a.seat

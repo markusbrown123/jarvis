@@ -374,9 +374,9 @@ function walnutTex() {
   c.height = 256
   const g = c.getContext('2d')!
   const base = g.createLinearGradient(0, 0, 0, 256)
-  base.addColorStop(0, '#3b2418')
-  base.addColorStop(0.5, '#4a2e1e')
-  base.addColorStop(1, '#362116')
+  base.addColorStop(0, '#9c6c42')
+  base.addColorStop(0.5, '#a8774b')
+  base.addColorStop(1, '#94653d')
   g.fillStyle = base
   g.fillRect(0, 0, 1024, 256)
   let seed = 23
@@ -386,7 +386,7 @@ function walnutTex() {
     const amp = 2 + rnd() * 9
     const f = 0.004 + rnd() * 0.01
     const ph = rnd() * 6
-    g.strokeStyle = rnd() < 0.6 ? `rgba(16, 8, 4, ${0.1 + rnd() * 0.22})` : `rgba(150, 96, 56, ${0.1 + rnd() * 0.18})`
+    g.strokeStyle = rnd() < 0.6 ? `rgba(70, 38, 16, ${0.06 + rnd() * 0.14})` : `rgba(214, 166, 112, ${0.06 + rnd() * 0.12})`
     g.lineWidth = 0.5 + rnd() * 2.2
     g.beginPath()
     for (let x = 0; x <= 1024; x += 8) {
@@ -425,7 +425,7 @@ function useMatsA() {
   return useMemo(() => {
     const wood = walnutTex()
     return {
-      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#f0be8c', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, metalness: 0, envMapIntensity: 0.55 }),
+      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#ffffff', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, metalness: 0, envMapIntensity: 0.55 }),
       walnutSide: new THREE.MeshPhysicalMaterial({ color: '#4a3022', roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.4 }),
       // Brushed brass, with a faint warmth of its own so the strip reads along the whole curve even where no light falls on it.
       brass: new THREE.MeshPhysicalMaterial({ color: '#d6aa68', metalness: 1, roughness: 0.24, clearcoat: 0.3, emissive: '#8a5e2c', emissiveIntensity: 0.6 }),
@@ -524,6 +524,8 @@ const DAIS_H = 0.08
  */
 const CHAIR_GLB = '/station/hf/desk_a_chair.glb'
 const CHAIR_H = 1.4
+/** The drawn chair (Low, and while the scan loads) is 1.63 m to its headrest: brought down to the scan's height, so it hides no more of the monitors. */
+const LOW_CHAIR_K = CHAIR_H / 1.63
 const CHAIR_W = 1.25
 
 /**
@@ -688,10 +690,10 @@ function DeskA({ graphics }: { graphics: Graphics }) {
   // The desk, drawn to the concept (layout.ts DESK_A_ARC): a thin glossy walnut top with a brass band round its
   // edges (outside the top's 1.2 cm bevel), a walnut body set back under it, warm light along its foot.
   const { rIn: RI, rOut: RO, span: SP } = DESK_A_ARC
-  const top = useMemo(() => softArc(RI, RO, -SP, SP, 0.045, 0.012), [RI, RO, SP])
-  const body = useMemo(() => softArc(RI + 0.12, RO - 0.12, -SP + 3, SP - 3, DESK_TOP_Y - 0.045, 0.012), [RI, RO, SP])
-  const brassIn = useMemo(() => softArc(RI - 0.031, RI - 0.012, -SP, SP, 0.05, 0.004), [RI, SP])
-  const brassOut = useMemo(() => softArc(RO + 0.012, RO + 0.031, -SP, SP, 0.05, 0.004), [RO, SP])
+  const top = useMemo(() => softArc(RI, RO, -SP, SP, 0.024, 0.008), [RI, RO, SP])
+  const body = useMemo(() => softArc(RI + 0.12, RO - 0.12, -SP + 3, SP - 3, DESK_TOP_Y - 0.04, 0.012), [RI, RO, SP])
+  const brassIn = useMemo(() => softArc(RI - 0.034, RI - 0.008, -SP, SP, 0.036, 0.004), [RI, SP])
+  const brassOut = useMemo(() => softArc(RO + 0.008, RO + 0.034, -SP, SP, 0.036, 0.004), [RO, SP])
   const glowIn = useMemo(() => arcSlab(RI + 0.07, RI + 0.12, -SP + 3, SP - 3, 0.006), [RI, SP])
   // The warm line under the desk's front edge: a strip along the top of the body's inner face.
   const glowLip = useMemo(() => arcSlab(RI + 0.112, RI + 0.122, -SP + 3, SP - 3, 0.03), [RI, SP])
@@ -714,8 +716,8 @@ function DeskA({ graphics }: { graphics: Graphics }) {
   // The concept's floor: the travertine warmer and polished, so the room's light pools in it.
   const floor = useMemo(() => {
     const f = m.stone.clone()
-    f.color.set('#f4c896')
-    f.roughness = 0.22
+    f.color.set('#fbe7cc')
+    f.roughness = 0.18
     return f
   }, [m.stone])
   useEffect(() => () => floor.dispose(), [floor])
@@ -731,15 +733,15 @@ function DeskA({ graphics }: { graphics: Graphics }) {
         <planeGeometry args={[11.2, 11.2]} />
       </mesh>
       <Lounge m={m} a={a} />
-      <Blob radius={2.6} position={[seat[0], DAIS_H - 0.011, seat[1] - 0.9]} opacity={0.55} />
-      <Blob radius={0.55} position={[seat[0], DAIS_H - 0.01, seat[1] + 0.18]} opacity={0.7} />
+      <Blob radius={2.2} position={[seat[0], DAIS_H - 0.011, seat[1] - 0.6]} opacity={0.25} />
+      <Blob radius={0.55} position={[seat[0], DAIS_H - 0.01, seat[1] + 0.18]} opacity={0.4} />
       <group position={[seat[0], DAIS_H, seat[1]]}>
         {/* the desk itself */}
         <group position-z={DESK_A_ARC.dz}>
           <mesh geometry={body} material={a.walnutSide} castShadow receiveShadow />
-          <mesh geometry={top} material={a.walnut} position-y={DESK_TOP_Y - 0.045} castShadow receiveShadow />
-          <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.047} />
-          <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.047} />
+          <mesh geometry={top} material={a.walnut} position-y={DESK_TOP_Y - 0.024} castShadow receiveShadow />
+          <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.03} />
+          <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.03} />
           <mesh geometry={glowIn} material={a.warm} position-y={0.002} />
           <mesh geometry={glowLip} material={a.warm} position-y={DESK_TOP_Y - 0.085} />
           <mesh geometry={glowOut} material={a.warm} position-y={0.002} />
@@ -747,17 +749,17 @@ function DeskA({ graphics }: { graphics: Graphics }) {
         {/* on the desk, as in the concept: only the orb's plinth, walnut with a brass ring, the hologram over it (DESK_A_HOLO) */}
         <group position={[0, DESK_TOP_Y, DESK_A_HOLO.z - seat[1]]}>
           <mesh material={a.walnutSide} position-y={(DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y) / 2} castShadow>
-            <cylinderGeometry args={[0.22, 0.24, DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y, 48]} />
+            <cylinderGeometry args={[0.15, 0.17, DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y, 48]} />
           </mesh>
           <mesh material={a.brass} position-y={DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y - 0.004} rotation-x={Math.PI / 2}>
-            <torusGeometry args={[0.22, 0.006, 8, 64]} />
+            <torusGeometry args={[0.15, 0.005, 8, 64]} />
           </mesh>
         </group>
       </group>
       {graphics === 'low' ? (
-        <ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />
+        <group position={[seat[0], DAIS_H, seat[1] + 0.12]} scale-y={LOW_CHAIR_K}><ExecChair m={a} at={[0, 0, 0]} /></group>
       ) : (
-        <Suspense fallback={<ExecChair m={a} at={[seat[0], DAIS_H, seat[1] + 0.12]} />}>
+        <Suspense fallback={<group position={[seat[0], DAIS_H, seat[1] + 0.12]} scale-y={LOW_CHAIR_K}><ExecChair m={a} at={[0, 0, 0]} /></group>}>
           <ScanChair at={[seat[0], DAIS_H, seat[1] + 0.12]} />
         </Suspense>
       )}

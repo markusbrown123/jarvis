@@ -272,7 +272,7 @@ function Garden({ pad }: { pad: ProjectPad }) {
   const mats = useMemo(
     () => ({
       stone: new THREE.MeshStandardMaterial({ color: '#d8cbb6', roughness: 0.78 }),
-      rock: new THREE.MeshStandardMaterial({ color: '#e6d6bc', roughness: 0.9, flatShading: true }),
+      rock: new THREE.MeshStandardMaterial({ color: '#dcae80', roughness: 0.9, flatShading: true }),
       soil: new THREE.MeshStandardMaterial({ color: '#2a2119', roughness: 1 }),
       grass: new THREE.MeshStandardMaterial({ color: '#56603c', roughness: 0.8 }),
       rim: new THREE.MeshBasicMaterial({ color: WARM, toneMapped: false }),
