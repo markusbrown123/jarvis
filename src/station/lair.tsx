@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useLoader } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { MeshReflectorMaterial, useGLTF } from '@react-three/drei'
+import { useKeptTextures } from './keptload'
 import * as THREE from 'three'
 import { TOUCH, type Graphics } from '../hub/client'
 import { SlidingDoor } from './balcony'
@@ -60,8 +61,9 @@ function useMaps(graphics: Graphics) {
     ...BAKED_ALL.flatMap((n) => [`${DIR}/${n}_detail_${graphics}.jpg`, `${DIR}/${n}_light_${graphics}.${CLEANED.has(n) ? 'png' : 'jpg'}`]),
     ...NORMALS.map((n) => `${DIR}/${n}_normal_${graphics}.jpg`),
   ]
-  const tex = useLoader(THREE.TextureLoader, urls)
-  return useMemo(() => {
+  // The set at this level; on a change of level the one on screen stays until the new one is in (keptload.tsx).
+  const { tex, warm } = useKeptTextures(urls)
+  const maps = useMemo(() => {
     const out = {} as Record<Name, { detail: THREE.Texture; light?: THREE.Texture; normal?: THREE.Texture }>
     let i = 0
     for (const n of BAKED_ALL) out[n] = { detail: tex[i++], light: tex[i++] }
@@ -78,6 +80,7 @@ function useMaps(graphics: Graphics) {
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tex])
+  return { maps, warm }
 }
 
 /** A node's own placement, for drawing its geometry with our materials. */
@@ -383,7 +386,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
   }, [])
   // Walking up to a wall shows Low's own maps soft and their seams wide; on
   // a computer the next size up costs little. Phones keep Low's.
-  const maps = useMaps(graphics === 'low' && !TOUCH ? 'high' : graphics)
+  const { maps, warm: nextMaps } = useMaps(graphics === 'low' && !TOUCH ? 'high' : graphics)
   const mode = useStation((s) => s.mode)
   const inside = mode !== 'command'
   const mats = useMemo(() => {
@@ -483,6 +486,7 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
   const show = (n: string) => inside || (n !== 'roof' && n !== 'wall_front')
   return (
     <group>
+      {nextMaps}
       {floors.map(({ n, geometry, top }) => (
         <mesh key={`${n}-${reflector}`} geometry={geometry} position-y={top} rotation-x={-Math.PI / 2} receiveShadow>
           {stone(n)}

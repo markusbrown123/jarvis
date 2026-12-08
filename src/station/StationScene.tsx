@@ -193,6 +193,9 @@ function stepDown(from: Graphics, why: string) {
  */
 function BlankGuard({ graphics }: { graphics: Graphics }) {
   const n = useRef(0)
+  useEffect(() => {
+    n.current = 0
+  }, [graphics])
   useFrame((state) => {
     // Not while the house is still loading: on a slow connection those first frames are honestly dark, and
     // judging them dropped the station to Low (where no car scans load) before anything had arrived.
@@ -347,6 +350,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   const mode = useStation((s) => s.mode)
   const intro = useStation((s) => s.intro !== 'done')
   const [dpr, setDpr] = useState(Math.min(q.maxDpr, window.devicePixelRatio || 1))
+  useEffect(() => setDpr(Math.min(QUALITY[graphics].maxDpr, window.devicePixelRatio || 1)), [graphics])
   // Nothing to draw behind the power-up screen. (Rendering on demand there
   // instead breaks the first-frame environment and shadow setup.)
   const asleep = useStore((s) => s.phase === 'offline')
@@ -371,10 +375,11 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   const cap = useRenderCap()
   if (asleep) return null
   return (
-    // Keyed on quality: shadow-map type and multisampling are fixed when
-    // the renderer is made.
+    // One renderer for every graphics level: a change of level is made in place, not by building a new canvas,
+    // so the room, the cars and where you stand stay on screen. React Three Fiber updates the shadow map's type
+    // when `shadows` changes, the post-processing chain rebuilds itself for a new multisampling, and what loads
+    // per level keeps its current version until the new one is in (garagemats.ts, garagecars.tsx).
     <Canvas
-      key={graphics}
       className="station-canvas"
       // PCF by name: the "soft" default is deprecated and three.js falls back to it anyway.
       shadows={q.shadows ? 'percentage' : false}
@@ -390,7 +395,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
           'webglcontextlost',
           (e) => {
             e.preventDefault()
-            stepDown(graphics, 'The graphics card reset')
+            stepDown(useHub.getState().prefs.graphics, 'The graphics card reset')
           },
           { once: true },
         )
@@ -470,7 +475,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
         </group>
       </NoMirror>
       {/* Dust hanging in the light. */}
-      {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
+      {q.dust > 0 && <Sparkles key={q.dust} count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
       <Rain count={q.rain} />
       <BarTable />
       <BongSpot />

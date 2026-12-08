@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { ARCADE, CEIL, darkEnd, noSun, STRIP_Y, STRIPS, stripWorld, type GarageQuality } from './garage'
 import type { Planar } from './garagereflect'
+import { useKeptTextures } from './keptload'
 import { GARAGE } from './layout'
 
 /**
@@ -16,11 +16,14 @@ const KINDS = ['albedo', 'orm', 'normal'] as const
 export type SetName = (typeof SETS)[number]
 export type TexSet = { albedo: THREE.Texture; orm: THREE.Texture; normal: THREE.Texture }
 
-/** Every set at this size, repeating, anisotropic and in the right colour space. */
+/**
+ * Every set at this size, repeating, anisotropic and in the right colour space. The set at this level; on a change of level the one on screen stays until the new one is in (keptload.tsx).
+ * Render `warm` in the garage's tree.
+ */
 export function useGarageTextures(size: GarageQuality['tex']) {
   const urls = SETS.flatMap((n) => KINDS.map((k) => `/station/garage_${n}_${k}_${size}.jpg`))
-  const loaded = useLoader(THREE.TextureLoader, urls)
-  return useMemo(() => {
+  const { tex: loaded, warm } = useKeptTextures(urls)
+  const sets = useMemo(() => {
     const out = {} as Record<SetName, TexSet>
     SETS.forEach((n, i) => {
       const [albedo, orm, normal] = loaded.slice(i * 3, i * 3 + 3)
@@ -34,6 +37,7 @@ export function useGarageTextures(size: GarageQuality['tex']) {
     })
     return out
   }, [loaded])
+  return { sets, warm }
 }
 
 // ---------------------------------------------------------------- light probes

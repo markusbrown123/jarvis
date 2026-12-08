@@ -889,11 +889,10 @@ const idle = (f: () => void) => {
 /**
  * The scans are the heaviest thing in the station (24 MB of files, three 2048 px maps each on the GPU), so they
  * don't hold up the house: they start loading in the background once the house is up (its opening flight has
- * begun) and the browser has a free moment, or at once if you head for the garage first. Two load at a time,
- * the one nearest the camera first (in view counts double), so walking straight to the garage brings in the
- * ones by the portal first, and every car's light copy (hf/low, 7.4 MB for all eight) before any detailed one.
- * Until a car's first file is in, it is its cheap built-in stand-in. Low stops at the light copies, High goes
- * on to hf/high, Ultra to the full scans (tools/car_lods.mjs makes both copies).
+ * begun) and the browser has a free moment, or at once if you head for the garage first. Two load at a time.
+ * Every car's light copy (hf/low, 7.4 MB for all eight) comes before any detailed file, nearest the portal
+ * first; the detailed ones nearest the camera first (in view counts double). Low stops at the light copies,
+ * High goes on to hf/high, Ultra to the full scans (tools/car_lods.mjs makes both copies).
  */
 const FLIGHT = 2
 const reg = new Map<string, { x: number; z: number }>()
@@ -922,6 +921,9 @@ function schedule(camera: THREE.Camera, now: number) {
   const cx = camera.position.x
   const cz = camera.position.z
   const order = [...reg].filter(([u]) => !granted.has(u)).map(([u, p]) => {
+    // The light copies load from the opening flight on, while the camera is still far off: nearest the
+    // portal first, the bays you see as you step in. The detailed files follow the camera.
+    if (isLite(u)) return { u, score: Math.hypot(p.x, p.z - GARAGE.z0) }
     const d = Math.hypot(p.x - cx, p.z - cz) || 1
     const facing = ((p.x - cx) * ahead.x + (p.z - cz) * ahead.z) / d
     return { u, score: facing > 0.5 ? d / 2 : d }
@@ -970,11 +972,11 @@ function useGranted(url: string, x: number, z: number) {
 const LAST = new Map<string, string>()
 
 /**
- * One car of the collection, the same real car on every setting. Its light copy (hf/low: a quarter of High's
- * triangles, 512 px maps, no underside) comes in first; then, on High or Ultra, that setting's own file
- * streams in behind it. Whatever is on screen stays there until the next file is ready, so a slow or failed
- * upgrade, or the graphics stepping down, never leaves a bay empty or drops it back to the built-in shape,
- * which shows only until the first file arrives (or if no file loads at all).
+ * One car of the collection, the same real car on every setting. Its light copy (hf/low: 40% of High's
+ * triangles, 512 px maps, no underside) is the first thing its bay shows; then, on High or Ultra, that
+ * setting's own file streams in behind it. Whatever is on screen stays there until the next file is ready, so
+ * a slow or failed upgrade, or the graphics stepping down, never empties a bay. The built-in shape shows only
+ * if the light copy fails to load.
  */
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
@@ -991,7 +993,8 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   const [failed, setFailed] = useState<string[]>([])
   const target = !full ? '' : !shown && !failed.includes(light) ? light : failed.includes(mine) ? '' : mine
   const go = useGranted(target, x, z)
-  const onScreen = shown ? <GlbCar url={shown} probe={probe} finish={entry.finish} /> : placeholder
+  // Its own light copy is the first thing a bay shows; the built-in shape only if that file fails (or a car has no file).
+  const onScreen = shown ? <GlbCar url={shown} probe={probe} finish={entry.finish} /> : !full || failed.includes(light) ? placeholder : null
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={full ? entry.scale : 1}>
       {target && go ? (

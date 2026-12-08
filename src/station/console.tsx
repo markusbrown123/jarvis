@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame, useLoader, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useKeptTextures } from './keptload'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { COL, motion, reactorState, typing } from './shared'
@@ -43,8 +44,9 @@ const BAKED = ['desk', 'dais', 'chair'] as const
 /** One baked texture set — colour, ORM, normal — at the quality's size. */
 function useBaked(graphics: Graphics) {
   const urls = BAKED.flatMap((n) => ['albedo', 'orm', 'normal'].map((k) => `/station/${n}_${k}_${graphics}.jpg`))
-  const tex = useLoader(THREE.TextureLoader, urls)
-  return useMemo(() => {
+  // The set at this level; on a change of level the one on screen stays until the new one is in (keptload.tsx).
+  const { tex, warm } = useKeptTextures(urls)
+  const baked = useMemo(() => {
     const out = {} as Record<(typeof BAKED)[number], THREE.MeshStandardMaterial>
     BAKED.forEach((n, i) => {
       const [map, orm, normal] = tex.slice(i * 3, i * 3 + 3)
@@ -69,6 +71,7 @@ function useBaked(graphics: Graphics) {
     })
     return out
   }, [tex])
+  return { baked, warm }
 }
 
 function keyboardTexture() {
@@ -100,7 +103,7 @@ export function Console({ graphics }: { graphics: Graphics }) {
 
 function ConsoleModel({ graphics }: { graphics: Graphics }) {
   const { scene } = useGLTF(MODEL, false)
-  const baked = useBaked(graphics)
+  const { baked, warm: nextBaked } = useBaked(graphics)
   const strip = useMemo(() => new THREE.MeshBasicMaterial({ color: '#7c8bff', toneMapped: false }), [])
   const ring = useMemo(() => new THREE.MeshBasicMaterial({ color: '#7c8bff', toneMapped: false }), [])
   const pads = useMemo(() => new THREE.MeshBasicMaterial({ color: '#7c8bff', toneMapped: false }), [])
@@ -222,6 +225,7 @@ function ConsoleModel({ graphics }: { graphics: Graphics }) {
 
   return (
     <group position-y={DECK_TOP}>
+      {nextBaked}
       <Blob radius={2.9} position={[0, 0, 0]} opacity={0.8} />
       <primitive object={scene} />
       {/* JARVIS's own light over the desk. */}

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
-import { useFrame, useLoader } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useKeptTextures } from './keptload'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
@@ -60,7 +61,8 @@ function outsideOnly<M extends THREE.Material>(m: M): M {
 
 export function Estate({ graphics }: { graphics: Graphics }) {
   const { nodes } = useGLTF(MODEL, false) as unknown as { nodes: Record<string, THREE.Mesh> }
-  const maps = useLoader(THREE.TextureLoader, [`/station/estate_white_detail_${graphics}.jpg`, `/station/estate_pad_detail_${graphics}.jpg`])
+  // The set at this level; on a change of level the one on screen stays until the new one is in (keptload.tsx).
+  const { tex: maps, warm: nextMaps } = useKeptTextures([`/station/estate_white_detail_${graphics}.jpg`, `/station/estate_pad_detail_${graphics}.jpg`])
   const mats = useMemo(() => {
     for (const t of maps) {
       t.flipY = false // glTF's UVs run top-down
@@ -108,6 +110,7 @@ export function Estate({ graphics }: { graphics: Graphics }) {
   ]
   return (
     <group>
+      {nextMaps}
       {parts.map(([n, m, cast]) =>
         nodes[n]
           ? pieces[n].map((g, i) => (

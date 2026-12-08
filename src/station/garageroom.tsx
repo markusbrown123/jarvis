@@ -277,7 +277,9 @@ varying float vH;
 void main() {
   float f = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
   float h = mix(vH, 1.0 - vH, uFlip);
-  gl_FragColor = vec4(uColour * f * pow(h, 1.4), 1.0);
+  // Clamped: under MSAA the height is read just outside the triangle, below 0, and pow() of that is NaN, which
+  // Bloom's blur spread over the whole frame (Ultra drew black).
+  gl_FragColor = vec4(uColour * f * pow(clamp(h, 0.0, 1.0), 1.4), 1.0);
 }`
 
 /** Open cones of light: soft where they face you, gone at the edges, fading away from the fixture. */
@@ -521,7 +523,7 @@ uniform vec3 uColour;
 varying vec2 vUv;
 void main() {
   float along = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x);
-  gl_FragColor = vec4(uColour * pow(vUv.y, 2.4) * along, 1.0);
+  gl_FragColor = vec4(uColour * pow(clamp(vUv.y, 0.0, 1.0), 2.4) * along, 1.0); // clamped for MSAA, as the shafts above
 }`
 const curtainVert = /* glsl */ `
 varying vec2 vUv;
@@ -788,7 +790,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
   const focus = useStation((s) => s.focus)
   const gl = useThree((s) => s.gl)
   const data = useGarageData()
-  const tex = useGarageTextures(q.tex)
+  const { sets: tex, warm: nextTextures } = useGarageTextures(q.tex)
 
   const probes = useMemo(() => makeProbes(gl, q.probe), [gl, q.probe])
   useEffect(() => () => probes.dispose(), [probes])
@@ -920,6 +922,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
 
   return (
     <group ref={group} visible={!focus}>
+      {nextTextures}
       {parts.map((p) => (
         <mesh key={`${p.zone}${p.kind}`} geometry={p.geometry} material={PART_MATERIAL(zones[p.zone], glows, p.kind)} renderOrder={p.kind === 'glass' ? 4 : 0} />
       ))}
@@ -992,7 +995,8 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       <Sconces glows={glows} />
       <Decals cars={data.cars} />
       {q.shafts > 0 && <Shafts count={q.shafts} />}
-      {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 5, 22]} position={[0, 3.2, cx]} size={1.4} speed={0.06} opacity={0.22} color="#bfe6ff" noise={1} />}
+      {/* Keyed on the count: drei's Sparkles keeps its per-particle arrays when only the count changes. */}
+      {q.dust > 0 && <Sparkles key={q.dust} count={q.dust} scale={[18, 5, 22]} position={[0, 3.2, cx]} size={1.4} speed={0.06} opacity={0.22} color="#bfe6ff" noise={1} />}
     </group>
   )
 }
