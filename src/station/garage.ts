@@ -171,8 +171,12 @@ export function toggleLights(kind: SwitchKind) {
 /** The far door is locked: trying it only shakes it. `at` is the clock time (seconds) of the last try. */
 export const DOOR_TRY = { at: -1e9 }
 
-/** The car scans that have been asked for (the garage was seen, graphics above Low) and those drawn so far, by file: walk.tsx says so at the portal until they are all in. Filled by garagecars.tsx. */
-export const COLLECTION = { want: new Set<string>(), have: new Set<string>() }
+/**
+ * The car scans to load (graphics above Low) and those ready so far (loaded, uploaded and compiled), by file:
+ * walk.tsx says so at the portal until they are all in. `times` (performance.now) is when loading started and
+ * when the last was ready. Filled by garagecars.tsx.
+ */
+export const COLLECTION = { want: new Set<string>(), have: new Set<string>(), times: {} as { start?: number; done?: number } }
 
 /** Where the cars are, in the world, and what they are called: for looking at one walking. Filled by garage.tsx. */
 export const CAR_SPOTS: { x: number; z: number; label: string }[] = []

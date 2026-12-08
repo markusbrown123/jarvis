@@ -1,11 +1,12 @@
 import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { BUILT_IN, COLLECTION, GLOW, isGlb, noSun, type CarEntry, type Finish } from './garage'
 import type { Glows, Zone } from './garagemats'
 import { GARAGE, hallToWorld } from './layout'
+import { useStation } from './stationStore'
 
 /**
  * What stands in the garage: placeholder cars (smooth lofted bodies, glass,
@@ -776,7 +777,6 @@ function carKey(m: THREE.MeshStandardMaterial, u: KeyU) {
 
 function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; finish: Finish }) {
   const { scene } = useGLTF(url, false)
-  useEffect(() => void COLLECTION.have.add(url), [url])
   const { model, mats, keyU } = useMemo(() => {
     const c = scene.clone(true)
     const mats: { m: THREE.MeshStandardMaterial; base: number }[] = []
@@ -829,6 +829,31 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
     keyU.uKeyDir.value.set(-Math.sign(o.x) * KEY.aisle, KEY.aimY - KEY.up, 0).normalize()
     keyU.uKeyColour.value.copy(KEY.colour).multiplyScalar(KEY.cd * GLOW.main)
   })
+  // Ready it for the GPU before it is ever in view: upload its maps one per idle moment, then compile its
+  // shaders in the background, so walking into the garage costs no upload or compile.
+  const { gl, camera, scene: world } = useThree()
+  useEffect(() => {
+    let live = true
+    const maps = [...new Set(mats.flatMap(({ m }) => [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]))].filter((t): t is THREE.Texture => !!t)
+    const step = () => {
+      if (!live) return
+      const t = maps.shift()
+      if (t) {
+        gl.initTexture(t)
+        idle(step)
+        return
+      }
+      gl.compileAsync(model, camera, world)
+        .catch(() => {})
+        .finally(() => {
+          if (!live) return
+          COLLECTION.have.add(url)
+          if (COLLECTION.have.size >= COLLECTION.want.size && COLLECTION.times.done === undefined) COLLECTION.times.done = performance.now()
+        })
+    }
+    idle(step)
+    return () => void (live = false)
+  }, [gl, camera, world, model, mats, url])
   return <primitive object={model} />
 }
 
@@ -843,34 +868,82 @@ class FileGuard extends Component<{ fallback: ReactNode; children: ReactNode }, 
   }
 }
 
+/** Run `f` when the browser has a free moment (or within half a second). */
+const idle = (f: () => void) => {
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+  if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 500 })
+  else setTimeout(f, 16)
+}
+
 /**
- * The scans are the heaviest thing in the station (24 MB of files, three 2048 px maps each on the GPU) and
- * can't be seen from the desk, so they load the first time the camera comes towards the garage, and stay.
- * Until then each car is its cheap built-in stand-in, which is also what shows for the second it takes to load.
+ * The scans are the heaviest thing in the station (24 MB of files, three 2048 px maps each on the GPU), so they
+ * don't hold up the house: they start loading in the background once the house is up (its opening flight has
+ * begun) and the browser has a free moment, or at once if you head for the garage first. Two load at a time,
+ * the one nearest the camera first (in view counts double), so walking straight to the garage brings in the
+ * ones by the portal first. Until each is in, it is its cheap built-in stand-in. Low graphics loads none.
  */
-let garageSeen = false
+const FLIGHT = 2
+const reg = new Map<string, { x: number; z: number }>()
+const granted = new Set<string>()
+const sched = { started: false, idleAsked: false, stamp: -1 }
 const nearGarage = (p: THREE.Vector3) => p.z > GARAGE.z0 - 8 && Math.abs(p.x) < GARAGE.half + 10 && p.y < 10
-function useGarageSeen() {
-  const [seen, setSeen] = useState(garageSeen)
-  useFrame(({ camera }) => {
-    if (seen) return
-    if (garageSeen || nearGarage(camera.position)) {
-      garageSeen = true
-      setSeen(true)
+const ahead = new THREE.Vector3()
+function schedule(camera: THREE.Camera, now: number) {
+  if (sched.stamp === now) return
+  sched.stamp = now
+  if (!sched.started) {
+    if (nearGarage(camera.position)) sched.started = true
+    else if (useStation.getState().intro !== 'loading' && !sched.idleAsked) {
+      sched.idleAsked = true
+      idle(() => void (sched.started = true))
     }
+    if (!sched.started) return
+  }
+  if (COLLECTION.times.start === undefined) {
+    COLLECTION.times.start = performance.now()
+    for (const u of reg.keys()) COLLECTION.want.add(u)
+  }
+  let busy = [...granted].filter((u) => !COLLECTION.have.has(u)).length
+  if (busy >= FLIGHT || granted.size >= reg.size) return
+  camera.getWorldDirection(ahead)
+  const cx = camera.position.x
+  const cz = camera.position.z
+  const order = [...reg].filter(([u]) => !granted.has(u)).map(([u, p]) => {
+    const d = Math.hypot(p.x - cx, p.z - cz) || 1
+    const facing = ((p.x - cx) * ahead.x + (p.z - cz) * ahead.z) / d
+    return { u, score: facing > 0.5 ? d / 2 : d }
   })
-  return seen
+  order.sort((a, b) => a.score - b.score)
+  for (const { u } of order) {
+    if (busy >= FLIGHT) break
+    granted.add(u)
+    busy++
+  }
+}
+/** Whether this scan may load yet (see above). */
+function useGranted(url: string, x: number, z: number, on: boolean) {
+  const [go, setGo] = useState(() => granted.has(url))
+  useEffect(() => {
+    if (!on || !url) return
+    reg.set(url, { x, z })
+    if (sched.started) COLLECTION.want.add(url)
+  }, [url, x, z, on])
+  useFrame(({ camera, clock }) => {
+    if (go || !on || !url) return
+    schedule(camera, clock.elapsedTime)
+    if (granted.has(url)) setGo(true)
+  })
+  return go
 }
 
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
-  const seen = useGarageSeen()
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   const url = entry.file || (isGlb(entry.model) ? entry.model : '')
-  if (url && detail > 0 && seen) COLLECTION.want.add(url)
+  const go = useGranted(url, x, z, detail > 0)
   return (
     <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={url ? entry.scale : 1}>
-      {url && detail > 0 && seen ? (
+      {url && detail > 0 && go ? (
         <FileGuard fallback={placeholder}>
           <Suspense fallback={placeholder}>
             <GlbCar url={url} probe={probe} finish={entry.finish} />

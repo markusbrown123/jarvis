@@ -194,6 +194,9 @@ function stepDown(from: Graphics, why: string) {
 function BlankGuard({ graphics }: { graphics: Graphics }) {
   const n = useRef(0)
   useFrame((state) => {
+    // Not while the house is still loading: on a slow connection those first frames are honestly dark, and
+    // judging them dropped the station to Low (where no car scans load) before anything had arrived.
+    if (useStation.getState().intro === 'loading') return
     n.current++
     if (graphics === 'low' || (n.current !== 24 && n.current !== 90)) return
     const gl = state.gl.getContext()
