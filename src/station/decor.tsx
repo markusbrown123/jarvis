@@ -163,14 +163,42 @@ function Plinth({ at, skins, mats }: { at: { deg: number; r: number }; skins: TH
 const DUCK_GLB = '/station/hf/duck.glb'
 const DUCK_PLINTH = { w: 0.86, h: 0.72, d: 0.7 }
 
+/** The texture with its hue taken out and its mid tones lifted, so the painted coat and bottles read as the same chrome as the face (black detail stays dark). */
+function greyChrome(src: THREE.Texture): THREE.Texture | null {
+  const img = src.image as CanvasImageSource & { width: number; height: number }
+  if (!img?.width) return null
+  const c = document.createElement('canvas')
+  c.width = img.width
+  c.height = img.height
+  const g = c.getContext('2d')
+  if (!g) return null
+  g.drawImage(img, 0, 0)
+  const d = g.getImageData(0, 0, c.width, c.height)
+  const px = d.data
+  for (let i = 0; i < px.length; i += 4) {
+    const lum = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255
+    const v = Math.round(255 * (0.3 + 0.62 * Math.sqrt(Math.min(1, lum * 2))))
+    px[i] = px[i + 1] = px[i + 2] = v
+  }
+  g.putImageData(d, 0, 0)
+  const t = new THREE.CanvasTexture(c)
+  t.flipY = src.flipY
+  t.colorSpace = src.colorSpace
+  t.wrapS = src.wrapS
+  t.wrapT = src.wrapT
+  t.anisotropy = src.anisotropy
+  return t
+}
+
 function ChromeDuck({ mats }: { mats: Mats }) {
   const p = standAt(DUCK)
   const { scene } = useGLTF(DUCK_GLB, false)
-  const { model, chrome } = useMemo(() => {
+  const { model, chrome, greys } = useMemo(() => {
     const m = scene.clone(true)
     const box = new THREE.Box3().setFromObject(m)
     m.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2)
     const chrome: THREE.MeshStandardMaterial[] = []
+    const greys: THREE.Texture[] = []
     m.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
@@ -180,17 +208,25 @@ function ChromeDuck({ mats }: { mats: Mats }) {
       mat.roughnessMap = null
       mat.metalnessMap = null
       mat.envMapIntensity = 1.6
-      // A little of its own colour lit by the room's light, so it stays a sculpture at night.
+      // The scan's texture has the photo's pink and green reflections baked into it, and on a metal the
+      // base colour tints every reflection: keep only its light and dark (the bottles, the creases), so
+      // the chrome mirrors the room in neutral.
+      const grey = mat.map && greyChrome(mat.map)
+      if (grey) {
+        mat.map = grey
+        greys.push(grey)
+      }
+      // A little of its own (grey) tone lit by the room's light, so it stays a sculpture at night.
       mat.emissiveMap = mat.map
       mat.emissive.set('#ffffff')
       mesh.material = mat
       chrome.push(mat)
     })
-    return { model: m, chrome }
+    return { model: m, chrome, greys }
   }, [scene])
-  useEffect(() => () => chrome.forEach((x) => x.dispose()), [chrome])
+  useEffect(() => () => (chrome.forEach((x) => x.dispose()), greys.forEach((x) => x.dispose())), [chrome, greys])
   useFrame(() => {
-    for (const x of chrome) x.emissiveIntensity = 0.22 * LAMP.ceiling
+    for (const x of chrome) x.emissiveIntensity = 0.12 * LAMP.ceiling
   })
   const { w, h, d } = DUCK_PLINTH
   return (
