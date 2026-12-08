@@ -40,7 +40,7 @@ const SHOTS: Shot[] = [
   { dur: 2.4, from: { pos: [-20, 8, -44], look: [0, 1.5, -12], fov: 42 }, to: { pos: [-8, 4.6, -32], look: [0, 2.2, -11], fov: 45 } },
   // In through the open glass, over the project builds, the desk ahead.
   { dur: 2.2, from: { pos: [-2.5, 3.3, -24.5], look: [0, 2.3, -10], fov: 46 }, to: { pos: [0, 3.9, -11.6], look: [-0.6, 1.6, -4.4], fov: 50 } },
-  // Round the stage, past the drones and the build bay, to the chair.
+  // Round the stage to the chair.
   { dur: 2.6, from: { pos: [-5.4, 3.3, -7.2], look: [-0.5, 1.5, -3.2], fov: 50 }, via: [{ pos: [-6.6, 3.1, 0.2], look: [0, 1.3, -1.6], fov: 46 }], to: 'seat', ease: 'out' },
 ]
 
@@ -155,12 +155,13 @@ export function IntroFlight() {
 }
 
 /**
- * While it loads: stills of the house and the estate rendered in Blender
- * with Cycles (tools/blender/showcase.py) and of the drones, slowly panning
- * and crossfading — the way a game's loading screen shows its artwork —
- * until the flight cuts in. Any that haven't been rendered are just left out.
+ * While it loads: stills of the house as it is now — the desk, the gallery,
+ * the garage and the terrace, captured from the station itself
+ * (renders/loading) — slowly panning and crossfading, the way a game's
+ * loading screen shows its artwork, until the flight cuts in. Any that
+ * haven't been made are just left out.
  */
-const SLIDES = ['aerial', 'night', 'hero_quad', 'hero_whoop'].map((n) => `/station/loading/${n}.jpg`)
+const SLIDES = ['desk', 'gallery', 'garage', 'terrace', 'night'].map((n) => `/station/loading/${n}.jpg`)
 
 function Slides({ on }: { on: boolean }) {
   const [ready, setReady] = useState<string[]>([])
@@ -203,7 +204,7 @@ const TIPS = [
   'Press Space to talk and Space again to send — or just type to him.',
   'F gets you up from the desk to walk the house. The glass ahead opens onto the terrace.',
   'C for Cinematic — then scroll right out to see the house from over the sea.',
-  'Every drone flight is real work: a delivery, a data run, or a zone that needs you.',
+  'Face the gorilla couch and press E to sit; on the terrace, the bar table has the bottle and an ashtray.',
   'The sky is the real sky where you are: the sun, the moon, the clouds and the rain.',
   'The build bay grows a tower for every job — one floor per step it reports.',
 ]

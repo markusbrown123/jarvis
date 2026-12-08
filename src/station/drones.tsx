@@ -811,8 +811,10 @@ export function Drones() {
     fleets.whoop.sync()
   })
 
+  // Not in the opening (intro.tsx): the loading screen and the flight in show the house, not the drones.
+  const opening = useStation((s) => s.intro !== 'done')
   return (
-    <group>
+    <group visible={!opening}>
       {DOCKS.map((_, i) => (
         <Dock key={i} i={i} parts={dockParts} state={drones} />
       ))}
