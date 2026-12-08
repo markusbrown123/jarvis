@@ -6,6 +6,7 @@ import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, che
 import rental, { deps as rdeps } from '../netlify/functions/rental.mjs'
 import admin from '../netlify/functions/rental-admin.mjs'
 import demo from '../rental/companies/demo.mjs'
+import * as pageDays from '../public/rental/days.mjs'
 
 const KEY = 'r'.repeat(32)
 const NOW = Date.parse('2027-03-01T12:00:00Z')
@@ -29,6 +30,35 @@ test('days: an hour of grace, then a new day', () => {
   assert.equal(rentalDays(Date.parse(at(10)), Date.parse(at(11))), 1)
   assert.equal(rentalDays(Date.parse(at(10)), Date.parse(at(11)) + 50 * 60_000), 1)
   assert.equal(rentalDays(Date.parse(at(10)), Date.parse(at(11)) + 90 * 60_000), 2)
+})
+
+test('days: the booking sheet counts with the rule the bill uses', () => {
+  assert.equal(pageDays.rentalDays, rentalDays)
+  // Dec 3 10:00 am to Dec 8 5:30 pm is billed as 6 days, though the dates are 5 apart
+  const from = Date.parse('2029-12-03T10:00:00-05:00')
+  const to = Date.parse('2029-12-08T17:30:00-05:00')
+  assert.equal(pageDays.daysBetween('2029-12-03', '2029-12-08'), 5)
+  assert.equal(pageDays.rentalDays(from, to), 6)
+  assert.equal(quote(demo, { car: 'amg-g63', from: new Date(from).toISOString(), to: new Date(to).toISOString(), delivery: 'pickup' }, NOW).days, 6)
+})
+
+test('sheet dates: typing 12102029 lands on Dec 10, 2029, and the return can be typed too', () => {
+  const min = '2026-12-08'
+  let dates = { from: '2026-12-11', to: '2026-12-14' }
+  // what a date field holds after each key of 1 2 1 0 2 0 2 9, starting from Dec 11, 2026
+  const pickup = ['2026-01-11', '2026-12-11', '2026-12-01', '2026-12-10', '0002-12-10', '0020-12-10', '0202-12-10', '2029-12-10']
+  for (const v of pickup) dates = pageDays.typedDates('from', v, dates, min) ?? dates
+  assert.deepEqual(dates, { from: '2029-12-10', to: '2029-12-13' })
+  // the return, typed 12152029 from Dec 13, 2029
+  const ret = ['2029-01-13', '2029-12-13', '2029-12-01', '2029-12-15', '0002-12-15', '0020-12-15', '0202-12-15', '2029-12-15']
+  for (const v of ret) dates = pageDays.typedDates('to', v, dates, min) ?? dates
+  assert.deepEqual(dates, { from: '2029-12-10', to: '2029-12-15' })
+  // never a past pickup, never a return on or before the pickup, nothing from a part-typed field
+  assert.equal(pageDays.typedDates('from', '2026-02-10', dates, min), null)
+  assert.equal(pageDays.typedDates('to', '2029-12-10', dates, min), null)
+  assert.equal(pageDays.typedDates('from', '', dates, min), null)
+  // pickup and return times ride along
+  assert.equal(pageDays.typedDates('to', '2029-12-16', { ...dates, toT: '17:30' }, min).toT, '17:30')
 })
 
 test('price: weekly rate caps a long rental, multi-day discount, delivery both ways, tax', () => {

@@ -1033,6 +1033,8 @@ function selectById(id, { quiet } = {}) {
     return
   }
   enterCar(i)
+  // "See it in 3D" closed the dialog it was in: focus goes to the car it opened, not to <body>
+  $('#p-model').focus({ preventScroll: true })
 }
 
 let snapTimer = 0
@@ -1504,15 +1506,19 @@ function frame() {
 
   signature(dt)
   stageFrame(dt)
+  // straight into a car (from the fleet list): the opening goes at once rather than fading under the controls
   hero.classList.toggle('gone', view.mode === 'car' || view.s > 0.12)
+  hero.classList.toggle('cut', view.mode === 'car')
   if (heroPhoto) heroPhoto.style.opacity = view.mode === 'car' ? 0 : Math.max(0, 1 - view.s / 0.45).toFixed(3)
+  // and the car's controls wait until nothing of it is left on screen
+  const heroUp = +getComputedStyle(hero).opacity > 0 || (heroPhoto && +getComputedStyle(heroPhoto).opacity > 0)
   const f = focusCar()
   if (f !== shown) {
     shown = f
     UI.showCar(f?.v ?? null)
     if (f) $('#count').textContent = `${f.i + 1} of ${N}`
   }
-  viewbar.hidden = Boolean(SHOT) || (view.mode !== 'car' && view.s < 0.9)
+  viewbar.hidden = Boolean(SHOT) || heroUp || (view.mode !== 'car' && view.s < 0.9)
   viewbar.classList.toggle('no-car', !f)
   carnav.hidden = viewbar.hidden || !f
   placeTag()

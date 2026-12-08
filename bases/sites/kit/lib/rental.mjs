@@ -9,9 +9,9 @@
 import COMPANIES from '../rental/companies/index.mjs'
 import { store } from './store.mjs'
 
-export const HOUR = 3_600_000
-export const DAY = 24 * HOUR
-const GRACE = HOUR                 // up to an hour late on the last day is not charged as a day
+import { HOUR, DAY, rentalDays } from '../public/rental/days.mjs'   // the page counts days with the same rule
+
+export { HOUR, DAY, rentalDays }
 
 /** The company as its customers see it: the base file with the dashboard's changes on top. */
 export async function loadCompany(id) {
@@ -68,13 +68,6 @@ export const money = (n, cur = 'USD') =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n)
 
 const r2 = (n) => Math.round(n * 100) / 100
-
-/** Whole rental days between pickup and return, at least one. */
-export function rentalDays(from, to) {
-  const ms = to - from
-  if (!(ms > 0)) return 0
-  return Math.max(1, Math.ceil((ms - GRACE) / DAY))
-}
 
 /** Is [from, to) a weekend package: picked up Friday, back by Monday noon, at most 3 days? */
 function isWeekend(from, to, tz) {

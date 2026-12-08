@@ -3,6 +3,8 @@
  * contact, info, fleet list), the reservation steps and the photo mode for phones without 3D.
  * Prices always come from the server (action=quote); this file only shows them.
  */
+import { rentalDays, addDays, daysBetween, typedDates } from './days.mjs'
+
 export const $ = (s, el = document) => el.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -52,8 +54,7 @@ function zonedISO(date, time, zone) {
   return new Date(t).toISOString()
 }
 const localDate = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: tz() })
-const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
-const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400e3)
+const fmtTime = (t) => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` }
 /** The first morning a car can be picked up. */
 const firstDay = () => localDate(Date.now() + ((S.company.booking?.minLeadHours ?? 0) + 24) * 3.6e6)
 /**
@@ -64,18 +65,25 @@ function datesFor(car) {
   S.dates ??= { from: firstDay(), to: addDays(firstDay(), 3) }
   const min = car?.minDays ?? S.company.booking?.minDays ?? 1
   const to = daysBetween(S.dates.from, S.dates.to) < min ? addDays(S.dates.from, min) : S.dates.to
-  return { from: S.dates.from, to, stretched: to !== S.dates.to }
+  return { from: S.dates.from, to, fromT: S.dates.fromT ?? '10:00', toT: S.dates.toT ?? '10:00', stretched: to !== S.dates.to }
 }
+// The sheet's date field being typed in. Not document.activeElement: Chrome fires a date field's change
+// while it moves between the month, day and year parts, and reads <body> as focused at that moment.
+let typingIn = null
 function paintDates(car) {
-  const { from, to, stretched } = datesFor(car)
+  const { from, to, fromT, toT, stretched } = datesFor(car)
   const f = $('#p-from')
   const t = $('#p-to')
-  f.min = localDate(Date.now())
-  f.value = from
-  t.min = addDays(from, 1)
-  t.value = to
-  const n = daysBetween(from, to)
-  $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${stretched ? ` (the ${car.model} rents for at least ${n})` : ''}`
+  // a field being typed in is left alone until the renter leaves it (typedDates keeps any whole date)
+  const set = (el, k, v) => { if (el[k] !== v && (k === 'min' || typingIn !== el)) el[k] = v }
+  set(f, 'min', localDate(Date.now()))
+  set(f, 'value', from)
+  set(t, 'min', addDays(from, 1))
+  set(t, 'value', to)
+  // counted as the bill counts them: pickup and return times included
+  const n = rentalDays(Date.parse(zonedISO(from, fromT, tz())), Date.parse(zonedISO(to, toT, tz())))
+  const at = fromT === '10:00' && toT === '10:00' ? '' : ` · ${fmtTime(fromT)} to ${fmtTime(toT)}`
+  $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${at}${stretched ? ` (the ${car.model} rents for at least ${n})` : ''}`
   paintAvail(car, from, to)
 }
 /** Whether the car is free on the renter's dates (the booking engine checks again at the first step). */
@@ -84,7 +92,7 @@ function paintAvail(car, from, to) {
   av.className = 'p-avail'
   av.textContent = 'Checking availability…'
   busy(car).then((ranges) => {
-    if (S.car !== car || $('#p-from').value !== from) return
+    if (S.car !== car || datesFor(car).from !== from || datesFor(car).to !== to) return
     if (!ranges) return (av.textContent = 'Availability: ask us')
     const a = Date.parse(`${from}T00:00`)
     const b = Date.parse(`${to}T23:59`)
@@ -230,7 +238,7 @@ document.addEventListener('click', (e) => {
   }
 })
 
-export function details(car = S.car) {
+export function details(car = S.car, { waiting3d = false } = {}) {
   const c = S.company
   const pol = c.policies ?? {}
   const photos = car.photos ?? []
@@ -243,6 +251,7 @@ export function details(car = S.car) {
     : `<img src="/rental/posters/${esc(car.id)}.jpg" alt="${esc(carName(car))}" style="width:100%;display:block" onerror="this.remove()">
        <p class="empty-photos">Interior and detail photos: the company adds them from its dashboard.</p>`
   d.innerHTML = `${head(carName(car), 'd-title')}<div class="sh-body">
+    ${waiting3d ? `<p class="note d-3d" id="d-3d" role="status" data-for="${esc(car.id)}">The 3D garage is still loading. Here are the ${esc(car.model)}'s photos meanwhile; it opens in 3D from here once the garage is ready.</p>` : ''}
     <p class="p-make" style="margin-bottom:.8rem">${esc(car.year)} · ${esc(car.color ?? '')}</p>
     ${gallery}
     <p style="margin:1.2rem 0">${esc(car.description ?? '')}</p>
@@ -284,6 +293,19 @@ export function details(car = S.car) {
     d.querySelector(`[data-gal="${i}"]`).focus()
   }
   d.showModal()
+}
+
+/**
+ * The 3D garage has finished loading (or failed) while a car's photos, opened from "See it in 3D",
+ * are still up: say so there instead of pulling the renter out of them. False if they are not up.
+ */
+export function ready3d(id, ok = true) {
+  const p = $(`#dlg-details[open] #d-3d[data-for="${CSS.escape(id)}"]`)
+  if (!p) return false
+  const v = S.company.fleet.find((x) => x.id === id)
+  p.innerHTML = ok ? `The 3D view is ready. <button type="button" class="linkish" data-car="${esc(id)}">See the ${esc(v?.model ?? 'car')} in 3D</button>`
+    : '3D isn’t available on this device: the photos are the full view.'
+  return true
 }
 
 export function contact(car = S.car) {
@@ -533,10 +555,10 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   const [oh, om] = (bk.times?.open ?? '08:00').split(':').map(Number)
   const [ch, cm] = (bk.times?.close ?? '21:00').split(':').map(Number)
   for (let m = oh * 60 + om; m <= ch * 60 + cm; m += bk.times?.stepMinutes ?? 30) times.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
-  const label = (t) => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` }
+  const label = fmtTime
   const dates = datesFor(car)
   const st = {
-    step: 0, car: car.id, fromD: dates.from, fromT: '10:00', toD: dates.to, toT: '10:00',
+    step: 0, car: car.id, fromD: dates.from, fromT: dates.fromT, toD: dates.to, toT: dates.toT,
     delivery: 'pickup', address: '', protection: c.protection?.[0]?.id ?? null, extras: [], quote: null, error: '',
   }
   if (pre) {                                         // from the trip-cost estimate: same length, handover and protection
@@ -655,7 +677,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
     const g = (n) => f.elements[n]
     if (st.step === 0) {
       st.car = g('car').value; st.fromD = g('fromD').value; st.fromT = g('fromT').value; st.toD = g('toD').value; st.toT = g('toT').value
-      if (st.fromD && st.toD > st.fromD) S.dates = { from: st.fromD, to: st.toD }
+      if (st.fromD && st.toD > st.fromD) S.dates = { from: st.fromD, to: st.toD, fromT: st.fromT, toT: st.toT }
     } else if (st.step === 1) {
       st.delivery = f.querySelector('[name=delivery]:checked')?.value ?? 'pickup'
       st.address = g('address')?.value ?? ''
@@ -839,15 +861,17 @@ export function wire({ select }) {
     document.body.style.setProperty('--sheet-h', `${p.hidden || innerWidth > 860 ? 0 : p.offsetHeight}px`)
   }).observe($('#panel'))
   // the dates in the panel: kept while the renter looks round, carried into Reserve
+  // typing passes through dates nobody meant (see typedDates): act on a whole one, leave the field
+  // being typed in alone, and on leaving it show the dates in use again
   const onDates = (e) => {
-    const from = $('#p-from').value
-    let to = $('#p-to').value
-    if (!from) return
-    const len = S.dates ? Math.max(1, daysBetween(S.dates.from, S.dates.to)) : 3
-    if (e.target.id === 'p-from' || !(to > from)) to = addDays(from, len)
-    S.dates = { from, to }
+    if (!S.dates) datesFor(S.car)
+    const next = typedDates(e.target.id === 'p-from' ? 'from' : 'to', e.target.value, S.dates, $('#p-from').min)
+    if (next) S.dates = next
     if (S.car) paintDates(S.car)
   }
-  $('#p-from').onchange = onDates
-  $('#p-to').onchange = onDates
+  for (const el of [$('#p-from'), $('#p-to')]) {
+    el.onchange = onDates
+    el.onfocus = () => { typingIn = el }
+    el.onblur = () => { typingIn = null; if (S.car) paintDates(S.car) }
+  }
 }
