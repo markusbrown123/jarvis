@@ -118,6 +118,7 @@ button.solid:hover { filter: brightness(1.08); }
 @keyframes sheetIn { from { opacity: 0; transform: translateY(18px); } }
 .sh-head { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #101114; z-index: 1; }
 .sh-head h2 { font: 400 clamp(26px, 2.2vw, 32px)/1.1 var(--display); letter-spacing: -.01em; margin: 0; }
+.sh-head h2:focus { outline: none; }   /* focused by script to announce the receipt, not a control */
 .sh-body { padding: 1.2rem 1.5rem 1.6rem; }
 .sh-close { border: 0; font-size: 1.5rem; min-width: 44px; padding: .2rem .6rem; }
 .sh-foot { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: 1rem 1.5rem; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: #101114; }

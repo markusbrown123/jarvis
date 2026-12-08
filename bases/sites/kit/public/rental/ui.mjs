@@ -749,6 +749,11 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
       ${r.demo ? '<p class="note">Demonstration site: no real company receives this request.</p>' : ''}
     </div><div class="sh-foot"><span></span><button type="button" class="solid" data-close>Done</button></div>`
     d.onclick = null
+    // the Send button that held focus is gone with the old content: put focus on the receipt's heading so
+    // it is announced and stays in the dialog (focus had fallen to the page body)
+    const h = $('#r-title', d)
+    h.tabIndex = -1
+    h.focus()
   }
 
   paint()
