@@ -367,6 +367,19 @@ labelled Illustrative on the page); Chrome only; the prerendered page is not dep
 - **Floating cutaways.** The three plates are transparent WebPs (`img/plates/A.webp` …, backdrop keyed out from the border inwards), so
   the 3D floor sits on any theme; P was redone fully in frame and its pins re-placed.
 
+### Signature effect: the prism glint (record, per `docs/web-design/EFFECTS_STANDARD.md`)
+
+| Field | Aurelle |
+| --- | --- |
+| Treatment | Prism: a narrow, directional glint. Aurelle is sold on its curved glass, so the light belongs on the glass the visitor chose. |
+| Reference | The tower's own opening photograph (`aurelle/img/hero.jpg`, `hero-wide.jpg`, `hero-phone.jpg`): the white wave balconies and their continuous window bands at sunset. |
+| Borrowed | The curved window band of one floor, traced from the photographed slab edges (`site.tour.hero.tower.edges`/`slabs`), with a warm-white core and a faint cool fringe like sunset on low-iron glass. |
+| Surface | The tour's opening (`/explorer/tower/`, `.t-hpick`), on the selected floor's band only, under the same clip-path as that floor's hit area. It is laid inside the photograph's world (`.t-world`), so the camera move carries it frame for frame. It travels from just off the band's left edge to the centre bay the camera aims at, then fades as the camera passes the balcony door (gone by 0.8 of the push). It is never on other floors, the sky or any text. It also runs on the residences scene's elevation route (same code, that band). `pointer-events: none`, `aria-hidden`. Code: `tower/enter.mjs` `glint()`, `tour.css` `.t-glint`. |
+| Touch | It plays on the tap that enters, the same as a click; there is no hover dependency and no hover preview. Lighter version: a still lit bay with no travel, on Save-Data, 2 cores or fewer, or frames dropping by more than 60 ms in the first quarter second. |
+| Reduced motion | No camera move (the link opens the room directly). While a floor is picked, its band holds a still highlight at the centre bay (`.t-hglint`, its own screened layer). |
+| Route | Tour opening → Floor 12 (click / tap) → The Quay Residence, Great Room → doorway → Back to tower. Desktop 1440×900 and phone 390×844 touch. `?fx=off` leaves the glint out for comparison. |
+| Review | 2026-12-07, builder's own pass (Claude). The independent reviewer is pending. Frame pacing and click-to-room, effect on vs off (median of 5): desktop 2207 vs 2193 ms, p95 frame 16.7 vs 16.6 ms, no frames over 33 ms; phone at 4× CPU 2475 vs 2540 ms, identical frames. Recordings: `out/f12-journey/glint-desktop/`, `glint-phone/` (with quarter-speed crossings), stills in `out/f12-journey/glint/` (on, off, reduced). The real façade clip is not in use yet: when one is, the glint ends at the handoff to the clip (it is not tracked inside the footage). |
+
 ## What is not done, or not verified
 
 - Full-floor mode: checked by script in Chrome at 1440 and 390 wide (hover, click-through, cutaway, level switcher, keys, rooms, Book a Call

@@ -263,7 +263,7 @@ export function renderHeroPicker(m, tm, key) {
       const label = `${m.c.floor} ${u.level}, ${u.name}, ${m.f.beds(u.beds)}, ${m.f.area(u.area)}, ${statusText(m, u)}`
       const box = `left:${pct(x0)}%;width:${pct(xw)}%;top:${pct(b.top)}%;height:${pct(b.bot - b.top)}%`
       const row = `left:${pct(x0)}%;width:${pct(xw)}%;top:${pct(tw.edges[i])}%;height:${pct(tw.edges[i + 1] - tw.edges[i])}%`
-      return `<a class="t-hfl" href="${esc(enterHref(m, u.id))}" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${box};clip-path:${b.clip}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}" tabindex="-1"></a><span class="t-hfl-meta" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${row}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></span>`
+      return `<a class="t-hfl" href="${esc(enterHref(m, u.id))}" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${box};clip-path:${b.clip}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}" tabindex="-1"></a><span class="t-hglint" style="${box};clip-path:${b.clip}" aria-hidden="true"></span><span class="t-hfl-meta" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${row}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></span>`
     })
     .join('')
   const v = (n, a) => `--${n}x:${pct(a[0])}%;--${n}y:${pct(a[1])}%;--${n}w:${pct(a[2])}%;--${n}h:${pct(a[3])}%`

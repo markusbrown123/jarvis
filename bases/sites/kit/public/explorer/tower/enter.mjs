@@ -22,6 +22,9 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     sessionStorage.removeItem('tour-return')
   } catch {}
   const shown = () => html.classList.remove('return-bridge')
+  // ?fx=off leaves out the signature glint (for comparing the move with and without it)
+  const fx = new URLSearchParams(location.search).get('fx') !== 'off'
+  html.classList.toggle('fx-off', !fx)
   if (reduced || !live) return void shown()
   const clips = new Map()
   const stills = new Map()
@@ -81,6 +84,7 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   const anims = []
   const track = (a) => (anims.push(a), a)
   let veil = null
+  let glintEl = null
   function reset() {
     busy = false
     bubble()
@@ -91,6 +95,8 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     }
     veil?.remove()
     veil = null
+    glintEl?.remove()
+    glintEl = null
     html.classList.remove('t-entering', 't-moving')
   }
   // back from the residence through the browser's history: the page comes back from its cache as it was left, mid-move. The
@@ -103,8 +109,11 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     const f = last
     last = null
     busy = false
+    const g = glintEl
+    glintEl = null
     const pushed = anims.filter((a) => a.effect?.target === f.frame)
-    const away = anims.filter((a) => !pushed.includes(a) && !veil?.contains(a.effect?.target))
+    const away = anims.filter((a) => !pushed.includes(a) && !veil?.contains(a.effect?.target) && !g?.contains(a.effect?.target))
+    g?.remove()
     if (!pushed.length) return reset()
     const v = veil
     veil = null
@@ -160,9 +169,43 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
       origin: `${ox.toFixed(2)}px ${oy.toFixed(2)}px`,
       keys,
       S,
+      band,
     }
   }
   const PUSH_MS = (S) => Math.round(clamp(620 * Math.log(S), 1000, 1500))
+
+  // The signature (docs/web-design/EFFECTS_STANDARD.md, Prism): a narrow glint on the chosen floor's curved window band only. It
+  // is laid in the band's own place inside the photograph's world, under the same clip, so the camera carries it frame for frame;
+  // it travels along the band from the left edge to the bay the camera aims at and is gone as the camera passes the balcony door.
+  // A device that cannot keep the move smooth (Save-Data, few cores, frames dropping as it starts) gets the band lit, not the travel.
+  const lite = () => navigator.connection?.saveData === true || (navigator.hardwareConcurrency || 8) <= 2
+  function glint(band, T) {
+    if (!fx || !band?.parentElement) return
+    const el = document.createElement('span')
+    el.className = 't-glint'
+    el.setAttribute('aria-hidden', 'true')
+    el.style.cssText = `left:${band.offsetLeft}px;top:${band.offsetTop}px;width:${band.offsetWidth}px;height:${band.offsetHeight}px;clip-path:${getComputedStyle(band).clipPath}`
+    el.innerHTML = '<i></i>'
+    band.after(el)
+    glintEl = el
+    const end = 0.8
+    track(el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.46 }, { opacity: 0.55, offset: 0.68 }, { opacity: 0, offset: 1 }], { duration: T * end, easing: 'linear', fill: 'forwards' }))
+    if (lite()) return el.classList.add('t-glint-still')
+    // the streak is a tenth of the band wide: from just off the left edge to centred on the band, where the camera goes in
+    const travel = track(el.firstChild.animate([{ transform: 'translateX(-110%) skewX(-16deg)' }, { transform: 'translateX(450%) skewX(-16deg)' }], { duration: T * 0.74, easing: 'cubic-bezier(.4, 0, .5, 1)', fill: 'forwards' }))
+    // frames dropping in the first quarter second: keep the light where it is
+    let n = 0
+    let t0 = 0
+    let worst = 0
+    const watch = (t) => {
+      if (!t0) t0 = t
+      else worst = Math.max(worst, t - t0 - n * 16.7)
+      n++
+      if (t - t0 < 250 && glintEl === el) return requestAnimationFrame(watch)
+      if (worst > 60 && glintEl === el) (travel.pause(), el.classList.add('t-glint-still'))
+    }
+    requestAnimationFrame(watch)
+  }
 
   // the room under the glass: the photograph laid over the screen exactly as the room view lays it (cover, centred), over a soft
   // copy of itself so the frame is never empty while the camera is still short of the room's own framing
@@ -203,6 +246,7 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     }
     if (!busy) return true
     track(f.frame.animate(f.keys, { duration: T, easing: 'linear', fill: 'forwards' }))
+    glint(f.band, T)
     // near the glass the room comes up and the camera carries on into it, settling on the room's own framing
     const at = T * 0.74
     await sleep(at)
@@ -228,6 +272,7 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   // explorer's first paint
   async function goClip(a, fl, f, T) {
     track(f.frame.animate(f.keys, { duration: T, easing: 'linear', fill: 'forwards' }))
+    glint(f.band, T)
     try {
       await Promise.race([Promise.all([fl.v.ready, fl.img.ready, sleep(T)]), sleep(SLOW).then(() => Promise.reject(new Error('slow')))])
     } catch {
