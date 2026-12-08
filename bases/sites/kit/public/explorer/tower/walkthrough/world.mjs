@@ -310,7 +310,7 @@ function startTour(nodes,duration,done,ease=smo,label=''){
  tour={pts,lens,total,duration,done,ease,label,elapsed:0,curve:!inside&&pts.length>2?new T.CatmullRomCurve3(pts.map(node=>node.p)):null};paused=false;if(reduced.matches){apply(nodes.at(-1));tour=null;done();syncLook()}ui();drawSoon()}
 function tickTour(dt){if(!tour||paused)return;let t=tour;t.elapsed+=dt;
  let u=t.ease(clamp(t.elapsed/t.duration,0,1))*t.total,k=0;while(k<t.lens.length-1&&u>t.lens[k]){u-=t.lens[k];k++}
- const f=clamp(u/t.lens[k],0,1),a=t.pts[k],bb=t.pts[k+1];
+ t.k=k;const f=clamp(u/t.lens[k],0,1),a=t.pts[k],bb=t.pts[k+1];
  // The path is interpolated in world units; position and rotation share the same camera.
  if(t.curve)t.curve.getPoint((k+f)/(t.pts.length-1),camera.position);else camera.position.lerpVectors(a.p,bb.p,f);camera.quaternion.slerpQuaternions(a.q,bb.q,smo(f));
  if(t.elapsed>=t.duration){apply(t.pts.at(-1));tour=null;t.done();syncLook();ui()}}
@@ -326,7 +326,7 @@ function planToggle(){
  else{scene.add(room);room.children.filter(o=>o.material===mat.ceiling).forEach(o=>o.visible=true);planMode=false;apply(planRestore);syncLook()}
  ui();drawSoon()}
 function drawSoon(){if(!raf)raf=requestAnimationFrame(frame)}
-function frame(now){raf=0;let dt=prev?Math.min((now-prev)/1000,.18):0;prev=now;if(!ready)return;tickTour(dt);const more=live(dt)|pulse(dt)|fading(dt);renderer.render(planMode?gallery:scene,camera);if((tour&&!paused)||more)drawSoon();else prev=0}
+function frame(now){raf=0;let dt=prev?Math.min((now-prev)/1000,.18):0;prev=now;if(!ready)return;tickTour(dt);const more=live(dt)|pulse(dt)|fading(dt);renderer.render(planMode?gallery:scene,camera);if((tour&&!paused)||more||(!dt&&inside&&(keys.size||walkTarget||look.vy||look.vp)))drawSoon();else prev=0}
 function resize(){if(!ready)return;const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.3?53:49;camera.updateProjectionMatrix();if(!tour&&!inside&&!html.classList.contains('w-handoff'))apply(detailMode?approach(selected)[0]:overview());renderer.render(scene,camera);drawSoon()}
 function shadow(x,z,w,d){const m=new T.Mesh(new T.PlaneGeometry(w,d),mat.ao);m.rotation.x=-Math.PI/2;m.position.set(x,.095,z);room.add(m)}
 
@@ -394,17 +394,21 @@ function photoIn(done){if(!handoff||reduced.matches)return done();html.style.set
 function fading(dt){if(!fade)return false;const f=fade;f.t+=dt;if(f.mid&&f.t>=f.at){const m=f.mid;f.mid=null;m()}const x=clamp(f.t/f.d,0,1);html.style.setProperty('--we-o',String(f.a+(f.b-f.a)*x*x*(3-2*x)));if(x<1)return true;fade=null;f.done?.();return false}
 function enter(f,from){if(!ready||tour||inside)return;selectFloor(f);if(!walks(selected)){location.href=roomHref();return}current='Great Room';
  const nodes=from?approach(selected).slice(1):detailMode?approach(selected).slice(1):approach(selected);
- startTour(nodes,from?5.2:detailMode?3.2:4.4,()=>{inside=true;current='Great Room';shown=selected;setUrl(selected,'room');$('live').textContent='Inside '+title(selected)+', the Great Room';ui()},smo,`Entering ${floorText(selected)} · ${title(selected)}`)}
+ startTour(nodes,from?5.2:detailMode?3.2:4.4,()=>{inside=true;current='Great Room';shown=selected;setUrl(selected,'room');$('live').textContent='Inside '+title(selected)+', the Great Room';ui()},smo,`Entering ${floorText(selected)} · ${title(selected)}`);if(tour)tour.kind='enter'}
 // Back to tower: the same bay, the same way out; then the tower page, the floor still chosen
-function backToTower(e){e?.preventDefault();const href=towerHref(shown);if(!ready||reduced.matches||(!inside&&!tour)){location.href=href;return}if(planMode)planToggle();
+function leave(href){let back=false;try{const r=new URL(document.referrer);back=r.origin===location.origin&&r.pathname===new URL(href,location.href).pathname&&params.has('enter')&&unitId(shown)===params.get('unit')&&history.length>1}catch{}
+ if(back){history.back();setTimeout(()=>location.replace(href),700)}else location.replace(href)}
+function backToTower(e){e?.preventDefault();const href=towerHref(shown);if(!ready||reduced.matches||(!inside&&!tour)){leave(href);return}if(planMode)planToggle();
  const f=selected,m=handoff?.unit===unitId(f)?matchedPose(f):null,y=fy(f),out=approach(f);
  // from the middle of a move (paused or not): turn back from where the camera is, through the bay it was crossing
  let points;
+ if(tour?.kind==='enter'){const t=tour;tour=null;paused=false;points=t.pts.slice(0,(t.k??0)+1).reverse();keys.clear();walkTarget=null;
+  startTour(points,clamp(points.length*1.1,2.4,5),()=>{inside=false;photoIn(()=>leave(href))},smo,'Returning to the tower');return}
  if(tour){tour=null;paused=false;const p=camera.position,z=p.z;
   points=z>6.1&&Math.abs(p.y-(y+1.6))<1.2?[...out.slice(1,4).reverse().filter(n=>n.p.z>z+.25)]:[...walkNodes('Great Room'),...out.slice(1,4).reverse()]}
  else{const here=camera.position.distanceTo(roomPose('Great Room').p)<.6;points=[...(here?[]:walkNodes('Great Room')),...out.slice(1,4).reverse()]}
  points.push(m??out[0]);keys.clear();walkTarget=null;
- startTour(points,clamp(points.length*1.1,2.4,5),()=>{inside=false;photoIn(()=>location.href=href)},smo,'Returning to the tower')}
+ startTour(points,clamp(points.length*1.1,2.4,5),()=>{inside=false;photoIn(()=>leave(href))},smo,'Returning to the tower')}
 function visitPent(){if(tour||!ready)return;if(planMode)planToggle();if(!inside){detailMode=true;enter(23);return}
  // out through the current bay, up the façade and in through the penthouse bay, settling in the library: one label all the way,
  // and the residence, room and controls change together on arrival
@@ -438,7 +442,7 @@ function ui(){
  if(glazing){glazing.visible=!inside&&!moving&&ready;glazing.position.y=fy(f);glazing.material.opacity=hover&&hover!==selected?.35:.6+.4*glow}
  $('gl').classList.toggle('picking',!inside&&!!hover)}
 // Rooms: a compact list on a phone (opened from the bar), always shown beside the scene on a desktop
-function roomsOpen(on){$('rooms').setAttribute('aria-expanded',String(!!on));$('nav').classList.toggle('open',!!on)}
+function roomsOpen(on){const refocus=!on&&phone.matches&&$('nav').contains(document.activeElement);$('rooms').setAttribute('aria-expanded',String(!!on));$('nav').classList.toggle('open',!!on);if(refocus)$('rooms').focus({preventScroll:true})}
 // Inquire: the shared inquiry form, over the scene, with the residence the visitor is looking at chosen; closing it leaves the
 // camera where it was
 let iqForm=null;
@@ -481,7 +485,7 @@ function floorAt(ev){const r=$('gl').getBoundingClientRect();ray.setFromCamera(n
 // the pick target is the floor's own curved slab, extruded through one storey: the balcony and its bay, not a box
 function bayGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/N,c=Math.cos(t),s=Math.sin(t),x=11.3*Math.sign(c)*Math.pow(Math.abs(c),.54),z=7.65*Math.sign(s)*Math.pow(Math.abs(s),.52);z+=.75*Math.sin(x*.33+.8)*Math.abs(s)**2;pts.push(new T.Vector2(x,-z))}
  const g=new T.ExtrudeGeometry(new T.Shape(pts),{depth:floorPitch-.05,bevelEnabled:false});g.rotateX(-Math.PI/2);return g}
-function fallback(err){if(err)console.warn(err);ready=false;const t=typeOf(selected)??P?.types?.A,r=t?.rooms?.find(x=>x.id==='living');
+function fallback(err){if(err)console.warn(err);ready=false;fade=null;html.classList.remove('w-handoff');html.style.removeProperty('--we-o');const t=typeOf(selected)??P?.types?.A,r=t?.rooms?.find(x=>x.id==='living');
  $('gl').hidden=true;if(r?.image){const im=document.createElement('img');im.className='w-photo';im.src='/explorer/aurelle/'+(r.small??r.image);im.alt=r.alt??'';stage.prepend(im)}
  $('badge').textContent='Room photograph · concept image';$('hint').textContent='This browser can’t show the 3D walkthrough, so here is the Great Room. Open the residence for its rooms and plan.';
  for(const id of ['detail','pent','walk','nav'])$(id).hidden=true;const act=$('action');act.disabled=false;act.textContent='Open the residence';act.onclick=()=>location.href=roomHref()}
@@ -493,7 +497,7 @@ async function init(){
  for(const name of places){const b=document.createElement('button');b.type='button';b.dataset.room=name;b.onclick=()=>go(name);$('places').append(b)}
  if(!phone.matches)$('view').open=true;
  ui();
- try{const probe=document.createElement('canvas');if(!(probe.getContext('webgl2')||probe.getContext('webgl')))throw new Error('WebGL unavailable');
+ try{const probe=document.createElement('canvas');if(!probe.getContext('webgl2'))throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const src=await new T.TextureLoader().loadAsync('media/facade.jpg');const c=document.createElement('canvas');c.width=760;c.height=180;c.getContext('2d').drawImage(src.image,610,413,650,69,0,0,760,180);facTex=new T.CanvasTexture(c);facTex.colorSpace=T.SRGBColorSpace;src.dispose();
  const loadTex=async u=>{const t=await new T.TextureLoader().loadAsync(u);t.colorSpace=T.SRGBColorSpace;return t};
@@ -523,6 +527,7 @@ async function init(){
  else{photoOut();if(fromTour&&!inside&&walks(selected))setTimeout(()=>enter(selected),phone.matches?450:350)}
  }catch(e){fallback(e)}
 }
+addEventListener('pageshow',e=>{if(!e.persisted)return;fade=null;html.classList.remove('w-handoff');html.style.removeProperty('--we-o');if(ready){renderer.render(scene,camera);drawSoon()}});
 $('floor').onchange=e=>{selectFloor(e.target.value);frameCloser()};
 $('up').onclick=()=>stepFloor(1);$('down').onclick=()=>stepFloor(-1);
 $('action').onclick=()=>enter(selected);$('back').addEventListener('click',backToTower);$('pent').onclick=()=>{keys.clear();walkTarget=null;visitPent()};$('detail').onclick=planToggle;$('cut').onclick=planToggle;

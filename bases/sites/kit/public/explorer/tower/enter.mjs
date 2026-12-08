@@ -35,7 +35,8 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     if (!f?.enter?.walk3d) return null
     try {
       const c = document.createElement('canvas')
-      if (!(c.getContext('webgl2') || c.getContext('webgl'))) return null
+      // the walkthrough's renderer (three.js r185) needs WebGL 2; without it the photo room view stays the way in
+      if (!c.getContext('webgl2')) return null
     } catch {
       return null
     }

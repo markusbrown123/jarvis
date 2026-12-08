@@ -84,7 +84,7 @@ html.w-handoff::after { content: ""; position: fixed; z-index: 20; left: var(--w
 .w-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
 .w-dlg-head h2 { margin: 0; font: 400 24px/1.15 var(--display); }
 #iqbody { padding: 18px 20px 22px; }
-.iq input, .iq select, .iq textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(27, 36, 39, .28); background: var(--surface); color: var(--ink); font: 15px/1.4 var(--body); }
+.iq input, .iq select, .iq textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(27, 36, 39, .28); background: var(--surface); color: var(--ink); font: 16px/1.4 var(--body); }
 .iq .btn { min-height: 48px; padding: 10px 20px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: 500 15px/1 var(--body); cursor: pointer; }
 
 /* A phone: the stage across the full width at the top, the panel under it; the controls are in the panel, not on the picture. */
