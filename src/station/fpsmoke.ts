@@ -312,7 +312,7 @@ export function buildSmoke(): Smoke {
           dir.z * sp + (Math.random() - 0.5) * 0.26,
           2.8 + Math.random() * 1.8 + thick,
           (0.02 + Math.random() * 0.016) * (1 + 0.5 * thick),
-          0.34 + 0.16 * thick,
+          0.34 + 0.16 * thick + 0.5 * Math.max(0, thick - 0.5),
           true,
           1,
         )

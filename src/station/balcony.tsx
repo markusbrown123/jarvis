@@ -1540,7 +1540,8 @@ export function HandProps() {
       camera.getWorldDirection(dir);
       tmp.setFromMatrixColumn(camera.matrixWorld, 1);
       dir.addScaledVector(tmp, -0.18).normalize();
-      fx.breath(parts.mouth, dir, 75 * env, dt, thick);
+      // A bong (or a big vape pull) breathes out a cloud, not a puff: more of it, as well as thicker.
+      fx.breath(parts.mouth, dir, 75 * env * (1 + 2 * Math.max(0, thick - 0.5)), dt, thick);
     }
     // Pale by day, dark at night.
     const night = clamp((SKY.uExposure.value - 1.5) / 4, 0, 1);
