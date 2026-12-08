@@ -1,0 +1,5 @@
+id,name,asin,brand,variant,pack_count,category,fulfillment,sell_price,price_source,price_date,buy_cost,buy_source,units,weight_lb,length_in,width_in,height_in,prep_cost,inbound_cost,fbm_ship_cost,return_rate,demand,can_list,authenticity,match_confirmed,risks,blockers,estimates
+EX-1,EXAMPLE (made up) silicone spatula set,B0EXAMPLE1,Examplebrand,Grey,3,home_kitchen,fba,24.99,example only,2026-12-07,8.50,example only,6,0.6,12,4,1.5,,,,,example only,yes,invoice,yes,,,
+EX-2,EXAMPLE (made up) desk organiser,B0EXAMPLE2,Examplebrand,Black,1,office_products,fba,19.99,example only,2026-12-07,9.00,example only,4,1.2,10,6,4,,,,,example only,unknown,receipt,yes,,,weight_lb
+EX-3,EXAMPLE (made up) resistance band,B0EXAMPLE3,Examplebrand,Medium,1,sports_outdoors,fba,12.99,example only,2026-12-07,6.00,example only,5,0.3,8,5,0.7,,,,,example only,yes,invoice,yes,,,
+EX-4,EXAMPLE (made up) spray cleaner (aerosol),B0EXAMPLE4,Examplebrand,500 ml,1,home_kitchen,fba,15.99,example only,2026-12-07,4.00,example only,4,1.3,8,3,3,,,,,example only,unknown,receipt,no,,hazmat (aerosol),

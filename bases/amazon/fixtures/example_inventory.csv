@@ -1,0 +1,3 @@
+sku,asin,name,category,fulfillment,current_price,unit_cost,weight_lb,length_in,width_in,height_in,buybox_price,lowest_fba_price,holds_buybox,units_available,age_days,sales_30d,price_date
+EX-SKU-1,B0EXAMPLE1,EXAMPLE (made up) silicone spatula set,home_kitchen,fba,24.99,8.50,0.6,12,4,1.5,23.49,23.49,no,5,40,6,2026-12-07
+EX-SKU-2,B0EXAMPLE3,EXAMPLE (made up) resistance band,sports_outdoors,fba,12.99,6.00,0.3,8,5,0.7,9.99,9.99,no,4,120,1,2026-12-07

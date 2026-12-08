@@ -1,0 +1,685 @@
+{
+  "marketplace": "US",
+  "currency": "USD",
+  "read_date": "2026-12-07",
+  "schedule": "Sales from 2027-01-15: 2027 non-peak FBA rates (in force 2027-01-15 to 2027-10-14) and the unified storage fee from 2027-02-01 (0-180 day rate). A first buy placed now would mostly sell after 2027-01-15. Units shipped before then pay the 2026 peak rates (Oct 15, 2026 to Jan 14, 2027), about $0.20-$0.30 a unit higher; those rates are in S12.",
+  "sources": {
+    "S1": "https://sell.amazon.com/pricing",
+    "S2": "https://sell.amazon.com/sell/registration-guide",
+    "S4": "https://sellercentral.amazon.com/help/hub/reference/external/G200336920 (fee schedule: plans, refund administration fee, closing fee)",
+    "S5": "https://sellercentral.amazon.com/help/hub/reference/external/GTG4BAWSY39Z98Z3 (referral fees)",
+    "S8": "https://sellercentral.amazon.com/help/hub/reference/external/G8TPCFJRDFPKAZ6M (per-item fee, 40-sale break-even)",
+    "S11": "https://sellercentral.amazon.com/help/hub/reference/external/GPDC3KPYAGDTVDJP (FBA fee overview, 3.5% fuel and logistics surcharge since 2026-04-17)",
+    "S12": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW (2026 non-peak, 2026 peak and 2027 rate cards)",
+    "S13": "https://sellercentral.amazon.com/help/hub/reference/external/GMUTB89XM7AATPR3 (2027 low-price FBA)",
+    "S14": "https://sellercentral.amazon.com/help/hub/reference/external/GG5KW835AHDJCH8W (size tiers)",
+    "S15": "https://sellercentral.amazon.com/help/hub/reference/external/GEVWP48HPBLEFJEY (shipping weight, dim divisor 139)",
+    "S16": "https://sellercentral.amazon.com/help/hub/reference/external/G3EDYEF6KUCFQTNM (storage until 2027-01-31)",
+    "S17": "https://sellercentral.amazon.com/help/hub/reference/external/GVZX6EAEL2KZ3SGA (unified storage fee from 2027-02-01)",
+    "S19": "https://sellercentral.amazon.com/help/hub/reference/external/GV43F6S76Y9DHYRH (low-inventory-level fee and exemptions)",
+    "S21": "https://sellercentral.amazon.com/help/hub/reference/external/GC3Q44PBK8BXQW3Z (inbound placement fee, $400 new-seller credit)",
+    "S22": "https://sellercentral.amazon.com/help/hub/reference/external/GZGEQLTM3RZXUV6T (returns processing fee thresholds)",
+    "S23": "https://sellercentral.amazon.com/help/hub/reference/external/G201023020 (Amazon prep service discontinued 2026-01-01)"
+  },
+  "not_modelled": [
+    "Low-inventory-level fee: $0.32-$1.11 a unit (standard size) when days of supply < 28; products selling under 20 units in 7 days are exempt, as are new Professional sellers for 365 days (S19). A pilot this small is under the 20-unit line.",
+    "Returns processing fee: only on returns above the category threshold (Home and Kitchen 8.1%, Office 4.4%, Sports 8.7%, Tools 8.7%, Pet 10.2%) and only for products shipping 25+ units a month (S22). Set defaults.returns_processing_fee if that changes.",
+    "Storage utilization surcharge: new and Individual sellers pay base only (S16); replaced on 2027-02-01 (S17).",
+    "Aged inventory: from 2027-02-01 storage rises to $2.78/cu ft at 181-270 days (S17); the pilot assumes stock sells within 180 days.",
+    "The $400 inbound placement credit for new sellers (S21) is not applied, so placement is overstated for the first shipment.",
+    "Dangerous goods, apparel and bulky rate cards (S12): this file covers non-apparel, non-dangerous standard-size items only."
+  ],
+  "plan": {
+    "individual_per_item": 0.99,
+    "professional_monthly": 39.99,
+    "source": "S4, S8"
+  },
+  "referral": {
+    "source": "S5",
+    "min_fee": 0.3,
+    "categories": {
+      "home_kitchen": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Home and Kitchen (includes kitchen)"
+      },
+      "office_products": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Office Products"
+      },
+      "sports_outdoors": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Sports and Outdoors"
+      },
+      "tools_home_improvement": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Tools and Home Improvement"
+      },
+      "toys_games": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Toys and Games"
+      },
+      "pet_supplies": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Pet Products (veterinary diets 22% not modelled)"
+      },
+      "lawn_garden": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Lawn and Garden"
+      },
+      "luggage": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Backpacks, Handbags, and Luggage"
+      },
+      "musical_instruments": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Musical Instruments and AV Production"
+      },
+      "everything_else": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ],
+        "label": "Everything Else"
+      },
+      "business_industrial": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.12
+          }
+        ],
+        "label": "Business, Industrial, and Scientific Supplies"
+      },
+      "automotive": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.12
+          }
+        ],
+        "label": "Automotive and Powersports"
+      },
+      "consumer_electronics": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.08
+          }
+        ],
+        "label": "Consumer Electronics"
+      },
+      "computers": {
+        "mode": "whole",
+        "tiers": [
+          {
+            "pct": 0.08
+          }
+        ],
+        "label": "Computers"
+      },
+      "beauty_health": {
+        "label": "Beauty, Health and Personal Care",
+        "mode": "whole",
+        "tiers": [
+          {
+            "max_price": 10.0,
+            "pct": 0.08
+          },
+          {
+            "pct": 0.15
+          }
+        ]
+      },
+      "baby": {
+        "label": "Baby Products",
+        "mode": "whole",
+        "tiers": [
+          {
+            "max_price": 10.0,
+            "pct": 0.08
+          },
+          {
+            "pct": 0.15
+          }
+        ]
+      },
+      "grocery": {
+        "label": "Grocery and Gourmet",
+        "mode": "whole",
+        "min_fee": 0.0,
+        "tiers": [
+          {
+            "max_price": 15.0,
+            "pct": 0.08
+          },
+          {
+            "pct": 0.15
+          }
+        ]
+      },
+      "clothing": {
+        "label": "Clothing and Accessories (apparel FBA rates not in this file)",
+        "mode": "whole",
+        "tiers": [
+          {
+            "max_price": 15.0,
+            "pct": 0.05
+          },
+          {
+            "max_price": 20.0,
+            "pct": 0.1
+          },
+          {
+            "pct": 0.17
+          }
+        ]
+      },
+      "electronics_accessories": {
+        "label": "Electronics Accessories",
+        "mode": "marginal",
+        "tiers": [
+          {
+            "up_to": 100.0,
+            "pct": 0.15
+          },
+          {
+            "pct": 0.08
+          }
+        ]
+      },
+      "furniture": {
+        "label": "Furniture",
+        "mode": "marginal",
+        "tiers": [
+          {
+            "up_to": 200.0,
+            "pct": 0.15
+          },
+          {
+            "pct": 0.1
+          }
+        ]
+      },
+      "compact_appliances": {
+        "label": "Compact Appliances",
+        "mode": "marginal",
+        "tiers": [
+          {
+            "up_to": 300.0,
+            "pct": 0.15
+          },
+          {
+            "pct": 0.08
+          }
+        ]
+      },
+      "video_games": {
+        "label": "Video Games and Gaming Accessories (+$1.80 closing fee, S4)",
+        "mode": "whole",
+        "min_fee": 0.0,
+        "closing_fee": 1.8,
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ]
+      },
+      "books": {
+        "label": "Media - Books, DVD, Music, Software, Video (+$1.80 closing fee, S4)",
+        "mode": "whole",
+        "min_fee": 0.0,
+        "closing_fee": 1.8,
+        "tiers": [
+          {
+            "pct": 0.15
+          }
+        ]
+      }
+    }
+  },
+  "fba": {
+    "source": "S12 (2027 non-peak, non-apparel, non-dangerous goods), S13, S14, S15, S16, S17, S21",
+    "fuel_surcharge_pct": 0.035,
+    "fuel_surcharge_note": "3.5% of the fulfilment fee since 2026-04-17 (S11); assumed to continue in 2027 (not confirmed)",
+    "dim_divisor": 139,
+    "size_tiers": [
+      {
+        "name": "small_standard",
+        "max_weight_lb": 1.0,
+        "max_dims_in": [
+          15,
+          12,
+          0.75
+        ],
+        "uses_dim_weight": false
+      },
+      {
+        "name": "large_standard",
+        "max_weight_lb": 20.0,
+        "max_dims_in": [
+          18,
+          14,
+          8
+        ],
+        "uses_dim_weight": true
+      }
+    ],
+    "low_price_excluded": [
+      "automotive",
+      "compact_appliances",
+      "computers",
+      "musical_instruments",
+      "books"
+    ],
+    "fulfillment": {
+      "small_standard": [
+        {
+          "price_below": 10,
+          "rows": [
+            {
+              "max_oz": 2,
+              "fee": 2.64
+            },
+            {
+              "max_oz": 4,
+              "fee": 2.72
+            },
+            {
+              "max_oz": 6,
+              "fee": 2.8
+            },
+            {
+              "max_oz": 8,
+              "fee": 2.83
+            },
+            {
+              "max_oz": 10,
+              "fee": 2.87
+            },
+            {
+              "max_oz": 12,
+              "fee": 2.92
+            },
+            {
+              "max_oz": 14,
+              "fee": 2.96
+            },
+            {
+              "max_oz": 16,
+              "fee": 2.99
+            }
+          ]
+        },
+        {
+          "price_max": 50,
+          "rows": [
+            {
+              "max_oz": 2,
+              "fee": 3.75
+            },
+            {
+              "max_oz": 4,
+              "fee": 3.78
+            },
+            {
+              "max_oz": 6,
+              "fee": 3.92
+            },
+            {
+              "max_oz": 8,
+              "fee": 3.97
+            },
+            {
+              "max_oz": 10,
+              "fee": 4.06
+            },
+            {
+              "max_oz": 12,
+              "fee": 4.16
+            },
+            {
+              "max_oz": 14,
+              "fee": 4.3
+            },
+            {
+              "max_oz": 16,
+              "fee": 4.32
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "max_oz": 2,
+              "fee": 4.31
+            },
+            {
+              "max_oz": 4,
+              "fee": 4.34
+            },
+            {
+              "max_oz": 6,
+              "fee": 4.47
+            },
+            {
+              "max_oz": 8,
+              "fee": 4.53
+            },
+            {
+              "max_oz": 10,
+              "fee": 4.62
+            },
+            {
+              "max_oz": 12,
+              "fee": 4.73
+            },
+            {
+              "max_oz": 14,
+              "fee": 4.85
+            },
+            {
+              "max_oz": 16,
+              "fee": 4.88
+            }
+          ]
+        }
+      ],
+      "large_standard": [
+        {
+          "price_below": 10,
+          "rows": [
+            {
+              "max_oz": 4,
+              "fee": 2.91
+            },
+            {
+              "max_oz": 8,
+              "fee": 3.13
+            },
+            {
+              "max_oz": 12,
+              "fee": 3.38
+            },
+            {
+              "max_oz": 16,
+              "fee": 3.78
+            },
+            {
+              "max_oz": 20,
+              "fee": 4.22
+            },
+            {
+              "max_oz": 24,
+              "fee": 4.6
+            },
+            {
+              "max_oz": 28,
+              "fee": 4.75
+            },
+            {
+              "max_oz": 32,
+              "fee": 5.0
+            },
+            {
+              "max_oz": 36,
+              "fee": 5.1
+            },
+            {
+              "max_oz": 40,
+              "fee": 5.28
+            },
+            {
+              "max_oz": 44,
+              "fee": 5.44
+            },
+            {
+              "max_oz": 48,
+              "fee": 5.85
+            },
+            {
+              "max_oz": 320,
+              "fee": 6.15,
+              "from_oz": 48,
+              "step_oz": 4,
+              "per_step": 0.08
+            }
+          ]
+        },
+        {
+          "price_max": 50,
+          "rows": [
+            {
+              "max_oz": 4,
+              "fee": 3.79
+            },
+            {
+              "max_oz": 8,
+              "fee": 4.01
+            },
+            {
+              "max_oz": 12,
+              "fee": 4.26
+            },
+            {
+              "max_oz": 16,
+              "fee": 4.67
+            },
+            {
+              "max_oz": 20,
+              "fee": 5.19
+            },
+            {
+              "max_oz": 24,
+              "fee": 5.57
+            },
+            {
+              "max_oz": 28,
+              "fee": 5.72
+            },
+            {
+              "max_oz": 32,
+              "fee": 5.98
+            },
+            {
+              "max_oz": 36,
+              "fee": 6.08
+            },
+            {
+              "max_oz": 40,
+              "fee": 6.26
+            },
+            {
+              "max_oz": 44,
+              "fee": 6.42
+            },
+            {
+              "max_oz": 48,
+              "fee": 6.85
+            },
+            {
+              "max_oz": 320,
+              "fee": 7.16,
+              "from_oz": 48,
+              "step_oz": 4,
+              "per_step": 0.08
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "max_oz": 4,
+              "fee": 4.35
+            },
+            {
+              "max_oz": 8,
+              "fee": 4.57
+            },
+            {
+              "max_oz": 12,
+              "fee": 4.83
+            },
+            {
+              "max_oz": 16,
+              "fee": 5.23
+            },
+            {
+              "max_oz": 20,
+              "fee": 5.75
+            },
+            {
+              "max_oz": 24,
+              "fee": 6.14
+            },
+            {
+              "max_oz": 28,
+              "fee": 6.29
+            },
+            {
+              "max_oz": 32,
+              "fee": 6.54
+            },
+            {
+              "max_oz": 36,
+              "fee": 6.64
+            },
+            {
+              "max_oz": 40,
+              "fee": 6.83
+            },
+            {
+              "max_oz": 44,
+              "fee": 6.99
+            },
+            {
+              "max_oz": 48,
+              "fee": 7.41
+            },
+            {
+              "max_oz": 320,
+              "fee": 7.73,
+              "from_oz": 48,
+              "step_oz": 4,
+              "per_step": 0.08
+            }
+          ]
+        }
+      ]
+    },
+    "storage_per_cuft": {
+      "jan_sep": 0.78,
+      "oct_dec": 2.4,
+      "note": "0-180 day rate; Oct-Dec = 0.78 + 1.62 peak add-on from 2027-02-01 (S17), same as the 2026 rates (S16)"
+    },
+    "inbound_placement_per_unit": {
+      "note": "Minimal shipment split (one location), TOP of Amazon's published range (S21); free with Amazon-optimized splits (5+ identical cartons per item)",
+      "small_standard": [
+        {
+          "max_oz": 8,
+          "fee": 0.32
+        },
+        {
+          "max_oz": 16,
+          "fee": 0.32
+        }
+      ],
+      "large_standard": [
+        {
+          "max_oz": 12,
+          "fee": 0.4
+        },
+        {
+          "max_oz": 24,
+          "fee": 0.5
+        },
+        {
+          "max_oz": 48,
+          "fee": 0.6
+        },
+        {
+          "max_oz": 80,
+          "fee": 0.76
+        },
+        {
+          "max_oz": 112,
+          "fee": 0.98
+        },
+        {
+          "max_oz": 160,
+          "fee": 1.2
+        },
+        {
+          "max_oz": 240,
+          "fee": 1.5
+        },
+        {
+          "max_oz": 320,
+          "fee": 1.9
+        }
+      ]
+    }
+  },
+  "defaults": {
+    "note": "ESTIMATES unless marked: change them when real figures exist",
+    "prep_per_unit": 0.5,
+    "prep_note": "estimate: FNSKU label + poly bag done yourself; Amazon stopped offering prep on 2026-01-01 (S23)",
+    "inbound_ship_per_lb": 0.75,
+    "inbound_note": "estimate: Amazon partnered-carrier small parcel, per lb of shipping weight; replace with the quote in the shipment workflow",
+    "return_rate": 0.05,
+    "unsellable_share": 0.5,
+    "returns_note": "estimates: 5% of units returned, half of those unsellable",
+    "refund_admin_pct": 0.2,
+    "refund_admin_max": 5.0,
+    "refund_admin_note": "official: lesser of $5.00 or 20% of the referral fee (S4)",
+    "returns_processing_fee": 0.0,
+    "storage_months": 2,
+    "storage_note": "estimate: months a unit sits in FBA before it sells"
+  }
+}
