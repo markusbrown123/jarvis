@@ -24,10 +24,27 @@ Each answer gets a source (URL, app screen, or written reply from the supplier) 
 | 14 | Exports | Orders and products export as CSV |
 | 15 | Product risk | Not fragile, not regulated (no cosmetics, supplements, kids' toys, chargers without certification), few sizes, low return risk |
 
-## Candidates
+## Comparison (seen 2026-12-07)
 
-Filled from the research note (see *Comparison* below once written): Zendrop, CJdropshipping, DSers (AliExpress), Spocket, Syncee, AutoDS, and Shopify Collective / Dropcommerce from Shopify's own recommended list.
+Full research with a URL for every fact and a label for how sure it is: `research/suppliers-2026-12-07.md`. Public pages only; no sign-ups. Figures for his account come from the supplier app once the store exists.
 
-## Comparison
+| | Cheapest way to fulfil orders | US stock | Tracking to Shopify | Manual approval | Returns | Images | Fits under $100? |
+|---|---|---|---|---|---|---|---|
+| **CJdropshipping** | Free app, pay per order | Yes, US warehouses (CJ: 3-7 days) | Yes, where supported | Default: review and pay each order | Damage claims in a short window (3 days ordinary, 7 electronics; search excerpt only) | Content belongs to CJ/suppliers: licence unclear, get it in writing | **Yes** |
+| **DSers (AliExpress)** | Free Basic plan | Some sellers ship from the US | Yes (7-day sync window on free) | Default: you place each order | Per AliExpress listing (e.g. refund if lost or not delivered in 20-30 days) | Per seller | **Yes** |
+| Zendrop | $29/mo Beginner (free plan links no products; pricing page and Shopify listing disagree) | Yes, 3-5 business days + 1-3 processing | Yes | Default manual | Damage within 30 days with photo; no buyer's-remorse returns; you need your own US return address | Terms grant no image licence | Tight: $29 + plan + samples, and samples only on paid plans |
+| Spocket | $39.99/mo Starter (7-day trial) | US/EU suppliers | Customer notified; mechanism not stated | Manual only | Damaged/wrong: photo within 15 days | Not stated | No: $39.99 + Shopify plan |
+| Syncee | $39.99/mo Basic (3 days, then $1 for 30 days) | Per supplier | Yes | Manual | Per supplier | Not found | No |
+| AutoDS | $26.90/mo + $9.90 order add-on + credits | Through suppliers | Yes, with add-on | "Semi-automation" holds orders | Up to 30 days, capped at 5% of orders | Explicitly no right to supplier images | No |
 
-_Pending: research under way 2026-12-07._
+Not checked yet: Shopify Collective and Dropcommerce (on Shopify's own recommended list for US merchants).
+
+### Lead candidate: CJdropshipping
+Free app, US warehouses, manual review by default, custom packaging from one unit. Gaps to close before choosing it:
+1. Product cost and US shipping for the exact products: CJ's product pages sit behind a "verify you are human" check, which JARVIS doesn't complete. Markus opens them in his own browser and uses the shipping calculator with a US ZIP, or the figures come from the CJ app once it's connected (his OK first).
+2. Written OK from CJ to use its product photos, or use our own photos of the sample.
+3. The exact dispute window and what CJ covers for lost or damaged parcels, from its policy page.
+
+Backup: DSers with a US-stock AliExpress seller. The AliExpress prices seen were one-time new-shopper deals, so the repeat cost needs the DSers view.
+
+Zendrop doesn't fit the first month: linking products needs at least $29/mo, samples need a paid plan, and its catalog needs a login.

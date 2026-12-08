@@ -1,0 +1,23 @@
+{
+  "_about": "Carry-on packing kit (cubes + toiletry bag + cable pouch), cost BRACKETS only, 2026-12-07. Landed cost per kit is an estimate from AliExpress US-stock listings (one-time deal prices $2-$10 per item, crossed-out prices far higher: research/suppliers-2026-12-07.md B1); not a quote. Retail anchor: Walmart cubes $12-$20, toiletry bags $8-$22, cable pouches $7-$20. Real figures come from the supplier app for Markus's account.",
+  "name": "carry-on kit, cost brackets (estimates)",
+  "plan": "basic",
+  "billing": "monthly",
+  "payments": "shopify_payments",
+  "assumptions": {
+    "return_rate": {"value": 0.06, "source": "estimate", "note": "colour/size mix-ups are a common return reason in this category"},
+    "discount_share": {"value": 0.3, "source": "estimate"},
+    "discount_pct": {"value": 10, "source": "estimate"},
+    "refund_fee_returned": false,
+    "refund_shipping": false
+  },
+  "fixed_monthly": [
+    {"item": "CJdropshipping app (free; pay per order)", "usd": {"value": 0, "source": "published"}}
+  ],
+  "products": [
+    {"sku": "KIT-LOW", "name": "Kit $39, landed $13", "price": {"value": 39, "source": "estimate"}, "supplier_cost": {"value": 13, "source": "estimate"}, "supplier_shipping": {"value": 0, "source": "estimate"}},
+    {"sku": "KIT-MID", "name": "Kit $39, landed $19", "price": {"value": 39, "source": "estimate"}, "supplier_cost": {"value": 15, "source": "estimate"}, "supplier_shipping": {"value": 4, "source": "estimate"}},
+    {"sku": "KIT-HIGH", "name": "Kit $39, landed $25", "price": {"value": 39, "source": "estimate"}, "supplier_cost": {"value": 19, "source": "estimate"}, "supplier_shipping": {"value": 6, "source": "estimate"}},
+    {"sku": "KIT-HIGH-45", "name": "Kit $45, landed $25", "price": {"value": 45, "source": "estimate"}, "supplier_cost": {"value": 19, "source": "estimate"}, "supplier_shipping": {"value": 6, "source": "estimate"}}
+  ]
+}

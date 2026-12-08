@@ -9,7 +9,7 @@ First milestone: **one checked product, one working checkout, one order tracked 
 ## Markus's answers (2026-12-07)
 - Market: **United States**.
 - Budget, month one before ads: **under $100** (Shopify plan, apps, sample orders). Ads are approved separately later.
-- Niche: **JARVIS suggests three**, Markus picks one.
+- Niche: JARVIS suggested three; Markus picked **carry-on packing** (packing cubes + toiletry bag + cable pouch, as one kit).
 - Store: **none yet**. Markus creates the Shopify account himself.
 
 ## How it works
@@ -25,8 +25,9 @@ First milestone: **one checked product, one working checkout, one order tracked 
 - [x] Opening questions answered (2026-12-07)
 - [x] Margin calculator built and tested: `margin.py`, 11 tests, Shopify's published US fees dated 2026-12-07 in `shopify_fees.json`
 - [x] Supplier checklist, sample-order plan, order-path test plan and launch checklist written
-- [ ] Three customer problems proposed, with rough US costs; Markus picks one
-- [ ] Supplier comparison for the chosen problem; one supplier and one to three products chosen
+- [x] Three customer problems proposed with rough US costs (travel packing, pet hair, desk cables); Markus picked carry-on packing (2026-12-07)
+- [x] Supplier comparison from public pages (`SUPPLIERS.md`, full research in `research/suppliers-2026-12-07.md`): CJdropshipping leads (free app, US warehouses, manual review by default); DSers backup; Zendrop, Spocket, Syncee, AutoDS don't fit the under-$100 month
+- [ ] Real kit costs from the supplier for his account: three items from ONE US warehouse in one parcel (CJ pages are behind a human check JARVIS doesn't complete); then one supplier and the products chosen
 - [ ] Margin sheet filled with the supplier's real figures for his account (`data/pilot.json`)
 - [ ] Sample order: charge shown, Markus's yes, ordered, checked on arrival
 - [ ] Markus creates the Shopify account; plan choice and its charge shown to him before he picks it
@@ -46,3 +47,5 @@ First milestone: **one checked product, one working checkout, one order tracked 
 
 ## Status
 2026-12-07: Stream set up. Markus: US market, under $100 for month one before ads, wants three niche options, no store yet. Shopify's published US figures (seen 2026-12-07, shopify.com/pricing): Basic $39/month ($29 billed yearly), Shopify Payments online 2.9% + 30c, 2% extra on a third-party gateway; trial page says 3 days free, pricing page says "then $1/month for 3 months" (unconfirmed until it appears in his checkout). Shopify's test-order page says test orders need a paid plan, so the test order comes after he picks one. Margin calculator built and tested on illustrative figures; supplier research for three candidate problems is under way.
+
+2026-12-07 (later): Markus picked carry-on packing. Supplier comparison written from public pages: CJdropshipping is the lead (free app, US warehouses, review-and-pay each order by default, custom packaging from one unit); gaps are its prices (behind a "verify you are human" page), its image licence and its exact damage-claim window. DSers/AliExpress is the backup, but a three-item kit there would come from three sellers in three parcels. Zendrop doesn't fit month one ($29/mo to link products, samples only on paid plans). Kit margin on cost brackets (estimates, `fixtures/travel-kit-scenarios.json`): at $39 the kit leaves about $21 / $15 / $9 per order at $13 / $19 / $25 landed cost; at $25 landed, $45 brings it back to about $14. Next: real CJ figures, then the Shopify trial (only 3 days free, so start it once the supplier figures hold up).
