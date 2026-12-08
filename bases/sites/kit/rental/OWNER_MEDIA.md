@@ -112,6 +112,44 @@ For every car, from the owner's own vehicle, in even light, parked:
 The demo has none of these from a real owner: all six cars need all seven. `missingShots(vehicle)`
 in `lib/rental.mjs` gives the list for any car.
 
+### The G 63's windscreen and the photo it needs (checked 2026-12-08)
+
+- **No cabin behind the glass.** Rays cast inward through every window of the model (windscreen,
+  front door glass, rear window) meet the body shell's own window surface 1 to 4 cm behind the
+  modelled glass, and then only the far side of the shell from inside, 1.3 to 4.5 m away: no
+  dashboard, steering wheel or seats in between. The shell behind the glass is opaque, so a
+  clearer glass material can't show a cabin; it would show the inside of an empty shell. The
+  glass stays dark and tinted, and the 3D view stays an illustrative preview of the model.
+- **The photo that replaces it** (shot 1 above, made exact for this view). The viewer's front ¾
+  camera sits 35° off the nose on the car's left side, 7.7 m from the car, 1.13 m above the ground,
+  with a vertical field of view of 38° on a desktop screen (about a 35 mm lens on full frame).
+  - Side: the car's left side, the same side as the viewer's view, whichever side the steering
+    wheel is on. If the car is right-hand drive, say so: the dashboard then shows on the far side.
+  - Position: 35 to 45° off the nose, 6 to 8 m from the car, the lens 1.0 to 1.2 m above the ground.
+  - Lens: 35 to 50 mm on a full-frame camera, or a phone's main 1x camera (not the wide one).
+  - Frame: landscape 3:2, the whole car with both bumpers and both visible wheels, with room to
+    crop a 4:5 portrait. Front wheels straight.
+  - Light: even daylight or open shade, no sun on the glass or the paint. To see through the
+    windscreen, use a circular polariser (a clip-on one on a phone) turned until the dashboard
+    shows. Without one, shoot in open shade and move a step left or right until the sky's
+    reflection leaves the windscreen.
+  - Exposure: keep detail in the black paint and the tyres. Nothing crushed to pure black, no
+    blown highlights on the chrome. The largest file the camera makes (at least 4000 px wide),
+    JPEG or HEIC, unedited apart from straightening.
+  - The car: as rented, with its own wheels, doors closed, sun visors up, nothing on the
+    dashboard or seats, no dealer plates or stickers. The number plate is fine (the page can
+    blur it). No photographer or phone reflected in the paint.
+  - Passes when: the steering wheel rim, the top of the dashboard and the rear-view mirror can be
+    seen through the windscreen, with no glare over them, and the whole car is sharp.
+  - Plus shot 4 with the front wheel straight on, filling a third of the frame. A three-quarter
+    view foreshortens the wheel face, so this is the photo that verifies the wheel design.
+- **Before the page presents the wheels or the cabin as this car's,** the owner's photos must show
+  them: shot 4 for the wheel design (the sample model's dark wheels with red calipers are a stand-in
+  for the real car's two-tone machined ones), shots 5 and 6 for the cabin. Until then the 3D view
+  carries the label "Illustrative 3D model, not this exact car" under its controls (set
+  `model3dVerified: true` on the car once the owner's photos confirm the model), its renders say
+  "Representative image, not this exact car", and the cabin view says the photos are on their way.
+
 ## Next phase: the owner's phone flow (design only, not built)
 
 1. **Add vehicle.** The dashboard's fleet editor creates a draft with a stable id. The owner enters

@@ -140,6 +140,7 @@ export function showCar(car) {
     panel.hidden = true
     return
   }
+  $('#vb-note').hidden = Boolean(car.model3dVerified)
   if (!changed && !panel.hidden) return
   panel.hidden = false
   panel.classList.remove('swap')
