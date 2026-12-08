@@ -236,7 +236,7 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
 
 /* the renter's dates in the panel, carried into Reserve */
 .p-dates { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .7rem; margin: 0 0 1rem; }
-.p-dates label { font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: grid; gap: .2rem; }
+.p-dates label { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: grid; gap: .2rem; }
 .p-dates input { font: inherit; font-size: .86rem; letter-spacing: 0; text-transform: none; color: var(--ink); background: #0006; border: 1px solid var(--line); border-radius: var(--r); padding: .4rem .5rem; color-scheme: dark; min-width: 0; }
 .p-dates span { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); }
 @media (max-width: 860px) {

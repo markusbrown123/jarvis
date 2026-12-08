@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "public/rental/index.html"
+        ],
+        "createdAt": "2026-12-08T03:09:23.193Z",
+        "reason": "Claude: #hero-photo is hidden until ui.mjs applyBrand sets src/srcset from the company record; never shown without a src"
+      }
+    ]
+  }
+}
