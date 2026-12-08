@@ -45,7 +45,7 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
         ch,
         res: ch.classList.contains('t-res'),
         stage: $('.t-stage', el),
-        frames: $$('.t-frame', el).map((f) => ({ el: f, world: $('.t-world', f), img: $('img', f), ready: false, a: Number(f.dataset.in), b: Number(f.dataset.out), w: Number(f.dataset.w), h: Number(f.dataset.h), keys: JSON.parse(f.dataset.keys || '[]'), box: null })),
+        frames: $$('.t-frame', el).map((f) => ({ el: f, world: $('.t-world', f), img: $('img', f), ready: false, a: Number(f.dataset.in), b: Number(f.dataset.out), w: Number(f.dataset.w), h: Number(f.dataset.h), wm: Number(f.dataset.wm) || 0, hm: Number(f.dataset.hm) || 0, keys: JSON.parse(f.dataset.keys || '[]'), box: null })),
         timed: $$('[data-in]:not(.t-frame)', el).map((t) => ({ el: t, a: Number(t.dataset.in), b: Number(t.dataset.out) })),
         shade: $('.t-shade', el),
         anchors: $$('.t-anchor', ch).map((a) => ({ el: a, at: Number(a.dataset.at) || 0 })),
@@ -97,7 +97,8 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
           f.box = null
           continue
         }
-        const A = f.w / f.h
+        // a frame with a phone crop of its own (a <picture> source) is sized by that crop on phones
+        const A = narrowQ.matches && f.wm ? f.wm / f.hm : f.w / f.h
         const W = vw / vh > A ? vw : vh * A
         const H = W / A
         f.box = { W, H }

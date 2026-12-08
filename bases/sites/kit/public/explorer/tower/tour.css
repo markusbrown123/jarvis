@@ -11,6 +11,7 @@
 /* frames: a still image, or (live) a world moved by the camera */
 .t-frame { position: absolute; inset: 0; overflow: hidden; background: #0b1124; }
 .t-world { position: absolute; inset: 0; }
+.t-world picture { display: contents; }
 .t-world img { width: 100%; height: 100%; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 50%); user-select: none; }
 .t-ch.live .t-world { inset: auto; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .t-ch.live .t-world img { object-fit: fill; }
@@ -269,3 +270,13 @@ html.return-bridge body::after { content: ""; position: fixed; z-index: 300; lef
 .t-facts dd, .t-price b { font-family: var(--body); font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums lining-nums; }
 .t-facts dd { font-size: clamp(22px, 2.2vw, 30px); }
 .t-price b { font-size: clamp(20px, 1.9vw, 26px); }
+/* phones: the concept disclosure is a small line in the hero copy (the corner tag would sit on the crown), and a soft
+   scrim behind the copy keeps the title readable over the façade; wider screens keep the corner tag */
+.t-tag-line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; font-size: 13px; color: #f3efe8cc; }
+@media (max-width: 759px) {
+  .t-arrival .t-tag { display: none; }
+  .t-tag-line { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .t-hero-copy { isolation: isolate; }
+  .t-hero-copy::before { content: ""; position: absolute; z-index: -1; inset: -18% 0 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(5, 8, 18, .62), rgba(5, 8, 18, .42) 55%, transparent); }
+}

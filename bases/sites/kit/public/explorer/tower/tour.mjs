@@ -66,7 +66,9 @@ export function tourModel(m) {
   const img = (key) => {
     const i = (t.images ?? {})[key]
     if (!i) return null
-    return { key, src: m.asset(i.src), small: i.small ? m.asset(i.small) : null, alt: i.alt ?? '', w: i.size?.[0] ?? 2000, h: i.size?.[1] ?? 1131, caption: i.caption ?? '' }
+    // `phone`: an optional crop of its own for phones ({src, small, size}), e.g. more sky so a tower's crown clears the header
+    const ph = i.phone?.src ? { src: m.asset(i.phone.src), small: i.phone.small ? m.asset(i.phone.small) : null, w: i.phone.size?.[0] ?? 2000, h: i.phone.size?.[1] ?? 1131 } : null
+    return { key, src: m.asset(i.src), small: i.small ? m.asset(i.small) : null, alt: i.alt ?? '', w: i.size?.[0] ?? 2000, h: i.size?.[1] ?? 1131, caption: i.caption ?? '', phone: ph }
   }
   const units = [...m.ix.units.values()]
   const outdoorOf = (u) => m.p.types?.[u.typeKey]?.outdoor ?? null
@@ -76,15 +78,19 @@ export function tourModel(m) {
   return { t, c, img, units, available, outdoorOf, selected }
 }
 
+const PHONE_MQ = '(max-width: 759px)'
+// a camera frame covers the screen: it is as wide as the screen or as wide as its aspect needs at full height
+const coverSizes = (w, h) => `max(100vw, ${Math.ceil((w / h) * 100)}vh)`
+const phoneSrc = (ph) => (ph.small ? `${esc(ph.small)} ${Math.round(ph.w / 2)}w, ${esc(ph.src)} ${ph.w}w` : esc(ph.src))
 const imgTag = (x, { eager = false, cls = '', sizes = '100vw', alt } = {}) =>
   x
-    ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(x.small ?? x.src)}"${x.small ? ` srcset="${esc(x.small)} 960w, ${esc(x.src)} ${x.w}w" sizes="${esc(sizes)}"` : ''} alt="${esc(alt ?? x.alt)}" width="${x.w}" height="${x.h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" draggable="false">`
+    ? `${x.phone ? `<picture><source media="${PHONE_MQ}" srcset="${phoneSrc(x.phone)}" sizes="${esc(sizes === 'cover' ? coverSizes(x.phone.w, x.phone.h) : sizes)}" width="${x.phone.w}" height="${x.phone.h}">` : ''}<img${cls ? ` class="${cls}"` : ''} src="${esc(x.small ?? x.src)}"${x.small ? ` srcset="${esc(x.small)} 960w, ${esc(x.src)} ${x.w}w" sizes="${esc(sizes === 'cover' ? coverSizes(x.w, x.h) : sizes)}"` : ''} alt="${esc(alt ?? x.alt)}" width="${x.w}" height="${x.h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" draggable="false">${x.phone ? '</picture>' : ''}`
     : ''
 
 // One camera frame: an image and the camera keys it moves through ({at:[x,y] of the image, z: zoom, s:[x,y] of the screen}).
 function frame(x, keys, { from, to, key = false, eager = false, decorative = true } = {}) {
   if (!x) return ''
-  return `<div class="t-frame${key ? ' key' : ''}" data-in="${from}" data-out="${to}" data-w="${x.w}" data-h="${x.h}" data-keys="${esc(JSON.stringify(keys))}" style="--fx:${((keys[0]?.at?.[0] ?? 0.5) * 100).toFixed(1)}%;--fy:${((keys[0]?.at?.[1] ?? 0.5) * 100).toFixed(1)}%"><div class="t-world">${imgTag(x, { eager, alt: decorative ? '' : undefined })}</div></div>`
+  return `<div class="t-frame${key ? ' key' : ''}" data-in="${from}" data-out="${to}" data-w="${x.w}" data-h="${x.h}"${x.phone ? ` data-wm="${x.phone.w}" data-hm="${x.phone.h}"` : ''} data-keys="${esc(JSON.stringify(keys))}" style="--fx:${((keys[0]?.at?.[0] ?? 0.5) * 100).toFixed(1)}%;--fy:${((keys[0]?.at?.[1] ?? 0.5) * 100).toFixed(1)}%"><div class="t-world">${imgTag(x, { eager, sizes: 'cover', alt: decorative ? '' : undefined })}</div></div>`
 }
 
 const cap = (from, to, eyebrow, text) => `<p class="t-cap" data-in="${from}" data-out="${to}" aria-hidden="true">${eyebrow ? `<span>${esc(eyebrow)}</span>` : ''}${esc(text)}</p>`
@@ -115,8 +121,9 @@ export function renderArrival(m, tm) {
         <h1 id="t-hero-title">${esc(fillPath(a.title ?? m.c.heroTitle, m.textCtx))}</h1>
         <p class="lede">${esc(fillPath(a.lede ?? m.c.heroSub, m.textCtx))}</p>
         <div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a></div>
+        ${m.concept ? `<p class="t-tag-line">${esc(m.c.conceptTag)}</p>` : ''}
       </div>
-      ${m.concept ? `<p class="t-tag">${esc(m.c.conceptTag)}</p>` : ''}
+      ${m.concept ? `<p class="t-tag" aria-hidden="true">${esc(m.c.conceptTag)}</p>` : ''}
       <p class="t-cue" aria-hidden="true"><span>${esc(m.c.scrollCue)}</span><i></i></p>
     </div>
   </div>

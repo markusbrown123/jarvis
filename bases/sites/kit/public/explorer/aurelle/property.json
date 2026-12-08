@@ -1116,6 +1116,23 @@
           ],
           "alt": "Aurelle Tower at sunset on Biscayne Bay: a slender white tower whose balconies flow in soft waves, an open sail-shaped crown, royal palms around a white podium and calm turquoise water under a pink and gold sky"
         },
+        "opening": {
+          "src": "img/hero-wide.jpg",
+          "small": "img/hero-wide-960.jpg",
+          "size": [
+            3440,
+            1440
+          ],
+          "phone": {
+            "src": "img/hero-tall.jpg",
+            "small": "img/hero-tall-1280.jpg",
+            "size": [
+              2560,
+              1620
+            ]
+          },
+          "alt": "Aurelle Tower at sunset on Biscayne Bay: a slender white tower whose balconies flow in soft waves, an open sail-shaped crown, royal palms around a white podium and calm turquoise water under a pink and gold sky"
+        },
         "detail": {
           "src": "img/detail.jpg",
           "small": "img/detail-960.jpg",
@@ -1140,7 +1157,7 @@
       "arrival": {
         "frames": [
           {
-            "image": "hero",
+            "image": "opening",
             "keys": [
               {
                 "at": [
@@ -1152,9 +1169,9 @@
               {
                 "at": [
                   0.5,
-                  0.56
+                  0.58
                 ],
-                "z": 1.08
+                "z": 1.06
               }
             ]
           },
