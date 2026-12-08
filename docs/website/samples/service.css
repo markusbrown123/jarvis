@@ -37,3 +37,19 @@ body.svc { background: var(--paper, #f6f6f4); color: #15191e; font: 16px/1.55 Ge
 .err-box { background: #fbe9e7; color: #8a2a1d; border-radius: 12px; padding: 14px 16px; margin-top: 16px; }
 .svc-note { font-size: 13px; color: #5b636e; margin-top: 28px; }
 @media (max-width: 600px) { .q dl { grid-template-columns: 1fr; } .q dt { margin-top: 6px; } .actions .btn, .actions select { flex: 1 1 100%; } }
+
+/* Status page shell: the view inside is the business's own */
+.st { background: var(--paper); color: var(--ink); }
+.st-top { background: color-mix(in srgb, var(--paper) 90%, #fff); border-bottom: 1px solid var(--line); }
+.st-top .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; }
+.st-brand svg { width: 26px; height: 30px; flex: none; margin-right: 10px; }
+.st-brand { min-width: 0; line-height: 1.1; font-family: var(--display); font-weight: 800; font-size: 19px; color: var(--ink) !important; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
+body[data-biz="tallpine"] .st-brand { text-transform: uppercase; font-size: 21px; letter-spacing: .02em; }
+.st-call { min-height: 44px; font-size: 14px !important; white-space: nowrap; }
+.st-main { max-width: 640px; margin: 0 auto; padding: 20px 16px 56px; }
+.st-loading { color: var(--muted); }
+.st-checked { min-height: 1.4em; margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.st-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 6px; }
+.st-refresh, .st-back { min-height: 44px; display: inline-flex; align-items: center; padding: 0; background: none; border: 0; font: 600 15px Geist, sans-serif; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.st-refresh:focus-visible, .st-back:focus-visible, .st-brand:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+body[data-biz="brightwater"] .st-main .ap { box-shadow: 0 30px 60px -36px rgba(15,42,74,.6); }

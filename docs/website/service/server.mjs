@@ -19,6 +19,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DATA = process.env.SERVICE_DATA || join(ROOT, '.data/service.json')
 const { state, save } = openStore(DATA)
 const now = () => Number(process.env.SERVICE_NOW) || Date.now()
+// Test hook: SERVICE_NO_SLOTS=tallpine shows that business with no open times (the empty-schedule screen)
+const noSlots = (biz) => (process.env.SERVICE_NO_SLOTS || '').split(',').includes(biz)
 
 // Staff keys: one per business, from STAFF_KEY_<BIZ> or made once and kept next to the data.
 const keyFile = join(dirname(DATA), 'staff-keys.json')
@@ -29,9 +31,12 @@ const same = (a, b) => typeof a === 'string' && a.length === b.length && timingS
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.avif': 'image/avif' }
 const json = (res, status, body) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)) }
+// Reads the whole body even when it is too big, so the client always gets an answer
 const readBody = (req) => new Promise((ok, bad) => {
-  let s = ''; req.on('data', (c) => { s += c; if (s.length > 10_000) { bad(new Error('too large')); req.destroy() } })
-  req.on('end', () => { try { ok(JSON.parse(s || '{}')) } catch { bad(new Error('bad json')) } })
+  let s = '', big = false
+  req.on('data', (c) => { if (big) return; s += c; if (s.length > 10_000) { big = true; s = '' } })
+  req.on('end', () => { if (big) return bad(new Error('too large')); try { ok(JSON.parse(s || '{}')) } catch { bad(new Error('bad json')) } })
+  req.on('error', bad)
 })
 
 async function api(req, res, url) {
@@ -39,7 +44,7 @@ async function api(req, res, url) {
   if (url.pathname === '/api/health') return json(res, 200, { ok: true })
   if (url.pathname === '/api/slots' && req.method === 'GET') {
     if (!BUSINESSES[biz]) return json(res, 404, { error: 'Unknown business.' })
-    return json(res, 200, { slots: openSlots(state, biz, now()) })
+    return json(res, 200, { slots: noSlots(biz) ? [] : openSlots(state, biz, now()) })
   }
   if (url.pathname === '/api/requests' && req.method === 'POST') {
     const body = await readBody(req)
@@ -77,7 +82,7 @@ async function file(req, res, url) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local')
   try { return url.pathname.startsWith('/api/') ? await api(req, res, url) : await file(req, res, url) }
-  catch (e) { json(res, 400, { error: e.message === 'too large' ? 'Request too large.' : 'Bad request.' }) }
+  catch (e) { e.message === 'too large' ? json(res, 413, { error: 'That’s more text than the form takes. Please shorten the note and send again.' }) : json(res, 400, { error: 'Bad request.' }) }
 })
 server.listen(Number(process.env.PORT ?? 8787), '127.0.0.1', () => {
   const base = `http://127.0.0.1:${server.address().port}`

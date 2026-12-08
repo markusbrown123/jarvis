@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../sample.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="booking.css">
 <style>
   body { --paper: #f6f4ef; --paper-2: #ecebe4; --ink: #17211b; --muted: #59635c; --line: #dcdad1; --line-strong: #b9b8ad;
     --accent: #1f5b3a; --accent-hi: #174a2f; --accent-ink: #1f5b3a; --accent-soft: #dcebe0; --on-accent: #fff;
@@ -48,7 +49,7 @@
           <a class="btn btn-glass" href="tel:+13035550177">Call (303) 555-0177</a>
         </div>
       </div>
-      <div class="glass rv" style="--d:4"><span class="k">Next open inspection</span><b>Thursday, 9 AM</b><small>Lakewood and west Denver. Book it below.</small></div>
+      <div class="glass rv" style="--d:4"><span class="k">Next open inspection</span><b id="tp-next">See the times below</b><small id="tp-next-note">Lakewood and west Denver. Book it below.</small></div>
     </div>
     <div class="tickbar"><ul class="wrap"><li>Fixed written price</li><li>Photo report with every inspection</li><li>Licensed and insured</li><li>Our own crews, never subcontracted</li></ul></div>
   </section>
@@ -82,7 +83,7 @@
             <p class="f-k">What it means</p>
             <p class="f-text">Select a finding to see what it means for the work. Each one is in the written report, with its photo.</p>
           </div>
-          <a class="btn btn-pop" href="#request">Request an inspection <span aria-hidden="true">→</span></a>
+          <a class="btn btn-pop" href="?concern=hail#request" data-concern="Hail or wind damage">Request an inspection <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </div>
@@ -99,15 +100,15 @@
       <div class="cards3 rows">
         <article class="icard rv">
           <div class="ph"><img src="../../media/samples/tallpine-hail.jpg" alt="A gloved hand points at chalk-circled hail hits on a shingle roof" loading="lazy" width="1600" height="1200"><span class="tag">Sample photo · AI</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span></div>
-          <div class="bd"><h3>Storm inspection</h3><p>After hail or high wind: every slope walked, hits counted, everything photographed. About an hour on site.</p><ul><li>Shingles, flashing, vents, gutters</li><li>Attic checked for leaks</li></ul><a class="more" href="#request">Request an inspection <span aria-hidden="true">→</span></a></div>
+          <div class="bd"><h3>Storm inspection</h3><p>After hail or high wind: every slope walked, hits counted, everything photographed. About an hour on site.</p><ul><li>Shingles, flashing, vents, gutters</li><li>Attic checked for leaks</li></ul><a class="more" href="?concern=hail#request" data-concern="Hail or wind damage">Request an inspection <span aria-hidden="true">→</span></a></div>
         </article>
         <article class="icard rv" style="--d:1">
           <div class="ph"><img src="../../media/samples/tallpine-crew.jpg" alt="Two roofers nailing new shingles, with the Denver skyline behind" loading="lazy" width="1920" height="1080"><span class="tag">Sample photo · AI</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span></div>
-          <div class="bd"><h3>Repair</h3><p>Damage in one area: flashing, vent boots, a few shingles, the roof edge. Itemised in writing, like the four findings above.</p><ul><li>When the rest of the roof has years left</li><li>Usually done in one visit</li></ul><a class="more" href="#request">Ask about a repair <span aria-hidden="true">→</span></a></div>
+          <div class="bd"><h3>Repair</h3><p>Damage in one area: flashing, vent boots, a few shingles, the roof edge. Itemised in writing, like the four findings above.</p><ul><li>When the rest of the roof has years left</li><li>Usually done in one visit</li></ul><a class="more" href="?concern=repair#request" data-concern="A repair">Ask about a repair <span aria-hidden="true">→</span></a></div>
         </article>
         <article class="icard rv" style="--d:2">
           <div class="ph"><img src="../../media/samples/tallpine-job.jpg" alt="A tear-off in progress: roll-off dumpster in the driveway and the Tallpine van at the curb" loading="lazy" width="1600" height="1200"><span class="tag">Sample photo · AI</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg></span></div>
-          <div class="bd"><h3>Replacement</h3><p>Hits spread across a slope, or a roof near the end of its life: torn off to the deck and rebuilt, usually in one or two days.</p><ul><li>Soft deck boards replaced</li><li>New underlayment and flashing</li></ul><a class="more" href="#request">Get a replacement price <span aria-hidden="true">→</span></a></div>
+          <div class="bd"><h3>Replacement</h3><p>Hits spread across a slope, or a roof near the end of its life: torn off to the deck and rebuilt, usually in one or two days.</p><ul><li>Soft deck boards replaced</li><li>New underlayment and flashing</li></ul><a class="more" href="?concern=replacement#request" data-concern="A replacement quote">Get a replacement price <span aria-hidden="true">→</span></a></div>
         </article>
       </div>
     </div>
@@ -168,29 +169,57 @@
   <section class="sec request" id="request" aria-labelledby="req-h">
     <div class="wrap req-grid">
       <div class="req-info">
+        <span class="tp-k">Inspection request</span>
         <h2 id="req-h">Request an inspection</h2>
-        <p>Free, across Denver, Aurora, Lakewood and Arvada.</p>
-        <ol class="req-steps">
-          <li>We call you back the same business day.</li>
-          <li>We set a time and inspect: about an hour on site.</li>
-          <li>You get the photo report and a written price, or a note that nothing needs doing.</li>
-        </ol>
-        <p class="req-call">Rather talk? <a href="tel:+13035550177">(303) 555-0177</a></p>
+        <p>Free, across Denver, Aurora, Lakewood and Arvada. About an hour on site, with a photo report after.</p>
+        <p class="req-call">Rather talk? <a href="tel:+13035550177">(303) 555-0177</a> · storm line 24/7</p>
       </div>
-      <form class="form req-form" novalidate data-demo data-biz="tallpine">
-        <div class="two">
-          <label>Name<input name="name" data-label="your name" autocomplete="name" required aria-describedby="t-err-name"><span class="err" id="t-err-name"></span></label>
-          <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" required aria-describedby="t-err-contact"><span class="err" id="t-err-contact"></span></label>
-        </div>
-        <label>Property address or ZIP<input name="address" data-label="the address or ZIP" autocomplete="street-address" required aria-describedby="t-err-address"><span class="err" id="t-err-address"></span></label>
-        <label>What's the concern?
-          <select name="concern"><option>Hail or wind damage</option><option>A leak</option><option>A replacement quote</option><option>Something else</option></select></label>
-        <label class="slot-field" hidden><span class="lbl">Pick a time <span class="optional">(optional)</span></span><select name="slot" aria-describedby="t-err-slot"><option value="">Call me back to set a time</option></select><span class="err" id="t-err-slot"></span></label>
-        <label><span class="lbl">Anything we should know? <span class="optional">(optional)</span></span><textarea name="details" placeholder="Water stain on the bedroom ceiling after last week's storm…"></textarea></label>
-        <button class="btn btn-pop" type="submit">Request my inspection</button>
-        <p class="status" role="status" hidden></p>
-        <p class="sample-note">This is a sample form, so nothing is sent anywhere.</p>
-      </form>
+      <div class="tp-book">
+        <form class="form req-form sheet" novalidate data-demo data-biz="tallpine">
+          <fieldset class="sh">
+            <legend><span class="sh-n" aria-hidden="true"></span>The roof</legend>
+            <label>Property address or ZIP<input name="address" data-label="the address or ZIP" autocomplete="street-address" required aria-describedby="t-err-address"><span class="err" id="t-err-address"></span></label>
+            <fieldset class="tp-concerns" aria-describedby="t-err-concern">
+              <legend class="lbl">What's the concern?</legend>
+                <label class="rc tp-c"><input type="radio" name="concern" value="Hail or wind damage" required data-label="what the concern is"><span><b>Hail or wind damage</b><small>Hits, lifted or missing shingles</small></span></label>
+                <label class="rc tp-c"><input type="radio" name="concern" value="A leak" required data-label="what the concern is"><span><b>A leak</b><small>Water inside, a stain on the ceiling</small></span></label>
+                <label class="rc tp-c"><input type="radio" name="concern" value="A repair" required data-label="what the concern is"><span><b>A repair</b><small>Flashing, vents, a damaged area</small></span></label>
+                <label class="rc tp-c"><input type="radio" name="concern" value="A replacement quote" required data-label="what the concern is"><span><b>A replacement quote</b><small>The roof is near the end of its life</small></span></label>
+                <label class="rc tp-c"><input type="radio" name="concern" value="Something else" required data-label="what the concern is"><span><b>Something else</b><small>Gutters, skylights, a question</small></span></label>
+              <span class="err" id="t-err-concern"></span>
+            </fieldset>
+          </fieldset>
+          <fieldset class="sh" data-live-only hidden>
+            <legend><span class="sh-n" aria-hidden="true"></span>Inspection time</legend>
+            <div class="tp-mode">
+              <label class="rc"><input type="radio" name="mode" value="slot" checked><span>Pick an open time</span></label>
+              <label class="rc"><input type="radio" name="mode" value="callback"><span>Let us arrange it</span></label>
+            </div>
+            <div class="tp-slots" data-slot-group role="group" aria-label="Open inspection times" aria-describedby="t-err-slot">
+              <div id="tp-days"></div>
+            </div>
+            <p class="tp-empty" id="tp-empty" hidden></p>
+            <div class="tp-cb" id="tp-cb" hidden>
+              <p>We call you the same business day to set the time. When suits you best?</p>
+              <div class="tp-prefs" role="radiogroup" aria-label="Preferred time"><label class="rc tp-p"><input type="radio" name="preference" value="any" checked><span>Any time</span></label><label class="rc tp-p"><input type="radio" name="preference" value="mornings"><span>Weekday mornings</span></label><label class="rc tp-p"><input type="radio" name="preference" value="afternoons"><span>Weekday afternoons</span></label><label class="rc tp-p"><input type="radio" name="preference" value="saturday"><span>Saturday</span></label></div>
+            </div>
+            <span class="err" id="t-err-slot"></span>
+          </fieldset>
+          <fieldset class="sh">
+            <legend><span class="sh-n" aria-hidden="true"></span>Who to call</legend>
+            <div class="two">
+              <label>Name<input name="name" data-label="your name" autocomplete="name" required aria-describedby="t-err-name"><span class="err" id="t-err-name"></span></label>
+              <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" inputmode="tel" required aria-describedby="t-err-contact"><span class="err" id="t-err-contact"></span></label>
+            </div>
+            <label><span class="lbl">Anything we should know? <span class="optional">(optional)</span></span><textarea name="details" maxlength="1000" placeholder="Water stain on the bedroom ceiling after last week's storm…"></textarea></label>
+          </fieldset>
+          <p class="tp-review" id="tp-review" data-live-only hidden></p>
+          <button class="btn btn-pop" type="submit">Request my inspection</button>
+          <p class="status" role="status" hidden></p>
+          <p class="sample-note">This is a sample form, so nothing is sent anywhere.</p>
+        </form>
+        <div class="tp-done" id="tp-done" tabindex="-1" hidden></div>
+      </div>
     </div>
   </section>
 </main>
@@ -202,8 +231,11 @@
     <p class="by">Sample site built by Automaton. Tallpine Roofing &amp; Exteriors is fictional: every name, number, review and photo here is made up, and the photos are AI-generated.</p>
   </div>
 </footer>
+<script src="../nav.js"></script>
 <script src="../reveal.js"></script>
 <script src="../form.js"></script>
 <script src="findings.js"></script>
+<script src="receipt.js"></script>
+<script src="booking.js"></script>
 </body>
 </html>

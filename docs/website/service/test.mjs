@@ -60,6 +60,19 @@ test('staff reserve → booked; release and cancel free the slot; done needs a b
   assert.ok(openSlots(st, 'tallpine', NOW).some((s) => s.start === slot))
 })
 
+test('the same submission twice makes one record', () => {
+  const st = fresh(); const a = createRequest(st, 'tallpine', { ...tp, nonce: 'n1' }, NOW); const b = createRequest(st, 'tallpine', { ...tp, nonce: 'n1' }, NOW)
+  assert.equal(st.requests.length, 1); assert.equal(a.body.token, b.body.token); assert.equal(b.status, 200)
+})
+
+test('optional preference is checked when given, and shows on the record', () => {
+  const st = fresh()
+  assert.equal(createRequest(st, 'tallpine', { ...tp, preference: 'midnight' }, NOW).status, 400)
+  const ok = createRequest(st, 'tallpine', { ...tp, preference: 'mornings' }, NOW)
+  assert.equal(ok.body.preference, 'Weekday mornings'); assert.match(ok.body.ref, /^TP-[0-9A-F]{8}$/)
+  assert.equal(createRequest(st, 'brightwater', bw, NOW).body.urgent, true)
+})
+
 test('bad input is refused with field errors', () => {
   const out = createRequest(fresh(), 'brightwater', { ...bw, contact: 'x', zip: '146', issue: 'free stuff' }, NOW)
   assert.equal(out.status, 400); assert.deepEqual(Object.keys(out.body.errors).sort(), ['contact', 'issue', 'zip'])

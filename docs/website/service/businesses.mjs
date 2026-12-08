@@ -7,6 +7,9 @@ export const BUSINESSES = {
     phone: '(585) 555-0142',
     tel: '+15855550142',
     tz: 'America/New_York',
+    ref: 'BW',
+    hours: 'Mon–Fri 7 AM–6 PM, Sat 8 AM–2 PM',
+    urgent: 'no-heat',
     page: '/samples/brightwater/',
     visit: 'visit',
     // [weekday 0=Sun..6, start hour, end hour] for each arrival window
@@ -22,12 +25,15 @@ export const BUSINESSES = {
     phone: '(303) 555-0177',
     tel: '+13035550177',
     tz: 'America/Denver',
+    ref: 'TP',
+    hours: 'Mon–Fri 7 AM–5 PM, Sat 8 AM–noon',
     page: '/samples/tallpine/',
     visit: 'inspection',
     windows: [1, 2, 3, 4, 5].flatMap((d) => [[d, 8, 9], [d, 10, 11], [d, 13, 14], [d, 15, 16]]).concat([[6, 8, 9], [6, 10, 11]]),
     fields: {
-      concern: { label: 'Concern', options: { 'Hail or wind damage': 'Hail or wind damage', 'A leak': 'A leak', 'A replacement quote': 'A replacement quote', 'Something else': 'Something else' } },
-      address: { label: 'Address or ZIP', min: 3, max: 160 },
+      address: { label: 'Property', min: 3, max: 160 },
+      concern: { label: 'Concern', options: { 'Hail or wind damage': 'Hail or wind damage', 'A leak': 'A leak', 'A repair': 'A repair', 'A replacement quote': 'A replacement quote', 'Something else': 'Something else' } },
+      preference: { label: 'Preferred time', optional: true, options: { any: 'Any time', mornings: 'Weekday mornings', afternoons: 'Weekday afternoons', saturday: 'Saturday' } },
     },
   },
 }

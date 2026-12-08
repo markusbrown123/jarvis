@@ -24,7 +24,7 @@
     const row = (k, v) => dl.append(el('dt', { textContent: k }), el('dd', {}, v))
     row('Contact', contact)
     for (const [k, v] of r.rows) if (v) row(k, v)
-    row('Sent', when(r.createdAt))
+    row('Sent', r.sent || when(r.createdAt))
     if (r.slot) row('Reserved', el('b', { textContent: r.slot.label }))
     const acts = el('div', { className: 'actions' })
     if (r.status === 'received') {

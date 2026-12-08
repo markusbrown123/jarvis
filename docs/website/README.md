@@ -22,11 +22,31 @@ Opened from disk, the sample forms only confirm on the page. Served by the local
 node docs/website/service/server.mjs   # http://127.0.0.1:8787/samples/brightwater/ and /samples/tallpine/
 ```
 
-- **Customer:** the form sends the request to that business's queue. It offers that business's open times. Picking one reserves it on the server, and only then does the customer see **Booked**. With no time picked, the request is **Request received**. Afterwards a link opens `samples/status.html`, which shows the status the staff set and refreshes every 10 seconds.
-- **Staff:** the server prints one staff link per business when it starts (`samples/staff.html?biz=…#key=…`). Each queue lists only that business's requests. Staff can reserve a time (which books it), release it, mark it done or cancel it. A key for one business is refused by the other's queue.
-- **Rules:** a time can be reserved once. Taken, made-up or past times are refused, and **Booked** is set only by the reserve step (`service/core.mjs`). Times are each business's local hours (Rochester and Denver).
-- **Data:** requests and staff keys live in `docs/website/.data/` (git-ignored). The service listens on 127.0.0.1 only and sends nothing: no email, no texts.
-- **Tests:** `node --test docs/website/service/test.mjs` covers the rules. `node docs/website/service/e2e.mjs` drives a phone customer and both staff queues in Chromium on a throwaway store, and writes screenshots and a phone video to `service/out/` (git-ignored).
+- **Brightwater (appointment):**
+  - The service chosen in the problem selector, a service card or `?issue=` carries into a frosted visit summary. No heat puts the 24/7 call first.
+  - The customer either picks a real arrival window, grouped by day, or chooses "Call me to arrange it".
+  - The confirmation is an appointment view: the date and window first, then service, reference and one action. A callback leads with who will be in touch and how.
+- **Tallpine (inspection receipt):**
+  - The request is a ruled sheet in the report's style: property and concern first (carried from `a[data-concern]` links or `?concern=`), then an open inspection time or "Let us arrange it" with a preferred time, then contact.
+  - The confirmation is a receipt: property, concern, reference, status, the time only once reserved, the next step, and a short history on the status page.
+- **Status:**
+  - **Booked** appears only after the server has reserved a real slot (`reserve()` in `service/core.mjs`). Otherwise the status is **Request received**.
+  - Each confirmation comes from the saved record, so it doesn't change if form inputs change afterwards. It survives a reload and back navigation.
+  - The private status link (`samples/status.html#t=…`) draws the business's own view and refreshes every 10 seconds.
+- **Staff:**
+  - The server prints one staff link per business (`samples/staff.html?biz=…#key=…`). Each queue lists only its own business's requests.
+  - Staff can reserve a time (which books it), release it, mark it done or cancel.
+- **Safety:**
+  - Entries survive errors, retries and back navigation, kept in a session draft.
+  - One request id per submission means a double tap or a retry after a lost reply saves one record.
+  - A time can be held once. Taken, made-up or past times are refused.
+  - The service listens on 127.0.0.1 only, keeps data in `docs/website/.data/` (git-ignored), and sends nothing: no email, texts or calendar invites.
+- **Below 960px** both sites have a Menu button for the header's links.
+- **Tests:**
+  - `node --test docs/website/service/test.mjs` checks the rules.
+  - `node docs/website/service/e2e.mjs` runs both phone journeys, the staff queues, a window taken meanwhile, an empty schedule, a lost reply and reduced motion. It writes screenshots and one phone recording per site to `service/out/`.
+  - `node docs/website/service/captures.mjs` writes full-size phone captures at 320, 390 and 430 (booking, error, keyboard open, booked, callback, status), plus logo-free grayscale copies, to `service/out/captures/`.
+  - `service/out/` is git-ignored.
 
 ## Before every screenshot or commit
 

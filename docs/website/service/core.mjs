@@ -28,8 +28,21 @@ export const label = (slot, tz) => {
   return `${day}, ${t(slot.start)}–${t(slot.end)}`
 }
 
+export const parts = (slot, tz) => {
+  const f = (o) => new Intl.DateTimeFormat('en-US', { timeZone: tz, ...o })
+  const hm = (ts) => f({ hour: 'numeric', minute: '2-digit' }).format(ts).replace(':00', '')
+  const [h0, h1] = [hm(slot.start), hm(slot.end)]
+  const same = h0.slice(-2) === h1.slice(-2)
+  return {
+    label: label(slot, tz),
+    day: f({ weekday: 'long', month: 'long', day: 'numeric' }).format(slot.start),
+    dayShort: f({ weekday: 'short', month: 'short', day: 'numeric' }).format(slot.start),
+    time: same ? `${h0.slice(0, -3)}–${h1}` : `${h0}–${h1}`,
+  }
+}
+
 /* ---- slots ---- */
-const active = (r) => r.status === 'booked'
+const active = (r) => r.status === 'booked' || (r.status === 'done' && r.slot) // a completed visit still used its window
 export function allSlots(biz, now) {
   const b = BUSINESSES[biz]; const out = []
   for (let i = 0; i <= DAYS_AHEAD; i++) {
@@ -40,7 +53,7 @@ export function allSlots(biz, now) {
 }
 export function openSlots(state, biz, now) {
   const taken = new Set(state.requests.filter((r) => r.biz === biz && active(r)).map((r) => r.slot.start))
-  return allSlots(biz, now).filter((s) => !taken.has(s.start)).map((s) => ({ ...s, label: label(s, BUSINESSES[biz].tz) }))
+  return allSlots(biz, now).filter((s) => !taken.has(s.start)).map((s) => ({ ...s, ...parts(s, BUSINESSES[biz].tz) }))
 }
 
 /* ---- validation ---- */
@@ -55,6 +68,7 @@ export function validate(biz, body) {
   const fields = {}
   for (const [k, f] of Object.entries(b.fields)) {
     const v = str(body[k], f.max || 120)
+    if (f.optional && !v) { fields[k] = ''; continue }
     if (f.options && !(v in f.options)) errors[k] = `Please choose ${f.label.toLowerCase()}.`
     else if (f.pattern && !f.pattern.test(v)) errors[k] = `Please enter a valid ${f.label}.`
     else if (f.min && v.length < f.min) errors[k] = `Please add the ${f.label.toLowerCase()}.`
@@ -67,8 +81,12 @@ export function validate(biz, body) {
 /* ---- requests ---- */
 const newId = () => randomBytes(4).toString('hex')
 export function createRequest(state, biz, body, now) {
+  // the same submission sent twice (double tap, retry after a dropped reply) returns the first record
+  const nonce = typeof body.nonce === 'string' ? body.nonce.slice(0, 64) : ''
+  const seen = nonce && state.requests.find((x) => x.biz === biz && x.nonce === nonce)
+  if (seen) return { status: 200, body: { token: seen.token, ...customerView(seen) } }
   const v = validate(biz, body); if (!v.value) return { status: 400, body: v }
-  const r = { id: newId(), token: randomBytes(18).toString('base64url'), biz, createdAt: now, ...v.value, status: 'received', slot: null, history: [{ at: now, status: 'received', by: 'customer' }] }
+  const r = { id: newId(), token: randomBytes(18).toString('base64url'), nonce, biz, createdAt: now, ...v.value, status: 'received', slot: null, history: [{ at: now, status: 'received', by: 'customer' }] }
   if (body.slot) { // the customer picked a time: reserve it or refuse the whole request
     const res = reserve(state, r, Number(body.slot), now, 'customer', true)
     if (res.status !== 200) return res
@@ -105,18 +123,24 @@ export const STATUS_TEXT = {
 }
 export function customerView(r) {
   const b = BUSINESSES[r.biz]
+  const opt = (k) => (b.fields[k] && b.fields[k].options ? b.fields[k].options[r.fields[k]] || '' : '')
   return {
-    biz: b.id, business: b.name, phone: b.phone, tel: b.tel, page: b.page, visit: b.visit,
+    biz: b.id, business: b.name, phone: b.phone, tel: b.tel, page: b.page, visit: b.visit, hours: b.hours,
+    ref: `${b.ref}-${r.id.toUpperCase()}`, name: r.name, contact: r.contact,
+    place: r.fields.zip || r.fields.address || '', preference: opt('preference'), details: r.fields.details,
+    urgent: !!b.urgent && r.fields.issue === b.urgent,
+    history: r.history.map((h) => { const p = h.slot && parts(h.slot, b.tz); return { at: h.at, status: h.status, text: STATUS_TEXT[h.status], slot: p ? `${p.dayShort}, ${p.time}` : '' } }),
     status: r.status, statusText: STATUS_TEXT[r.status],
-    slot: r.status === 'booked' || r.status === 'done' ? { ...r.slot, label: label(r.slot, b.tz) } : null,
+    slot: r.status === 'booked' || r.status === 'done' ? { ...r.slot, ...parts(r.slot, b.tz) } : null,
     what: Object.entries(b.fields).filter(([, f]) => f.options).map(([k, f]) => f.options[r.fields[k]])[0] || '',
     createdAt: r.createdAt,
   }
 }
 export function staffView(r) {
   const b = BUSINESSES[r.biz]
-  const rows = Object.entries(b.fields).map(([k, f]) => [f.label, f.options ? f.options[r.fields[k]] : r.fields[k]])
+  const rows = Object.entries(b.fields).map(([k, f]) => [f.label, f.options ? f.options[r.fields[k]] || '' : r.fields[k]])
   if (r.fields.details) rows.push(['Notes', r.fields.details])
-  return { id: r.id, biz: r.biz, createdAt: r.createdAt, name: r.name, contact: r.contact, fields: r.fields, rows, status: r.status, statusText: STATUS_TEXT[r.status], slot: r.slot ? { ...r.slot, label: label(r.slot, b.tz) } : null, history: r.history }
+  const sent = new Intl.DateTimeFormat('en-US', { timeZone: b.tz, weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(r.createdAt)
+  return { id: r.id, sent, ref: `${b.ref}-${r.id.toUpperCase()}`, biz: r.biz, createdAt: r.createdAt, name: r.name, contact: r.contact, fields: r.fields, rows, status: r.status, statusText: STATUS_TEXT[r.status], slot: r.slot ? { ...r.slot, label: label(r.slot, b.tz) } : null, history: r.history }
 }
 export const queue = (state, biz) => state.requests.filter((r) => r.biz === biz).sort((a, b) => b.createdAt - a.createdAt).map(staffView)

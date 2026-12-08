@@ -115,7 +115,7 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
   for (const k of ['no-heat', 'replace', 'no-cooling', 'maintenance']) { await p.click(`.opts [data-issue="${k}"]`); rh.push(await p.evaluate(() => document.getElementById('help-result').offsetHeight)) }
   t(new Set(rh).size === 1, `Brightwater result changes height between choices (${rh.join(', ')})`)
   await p.click('.icard .more[data-issue="replace"]')
-  t(await p.inputValue('#issue') === 'replace' && await p.evaluate(() => document.activeElement?.name) === 'name', 'Brightwater service card link does not preselect and focus the form')
+  t(await p.inputValue('#issue') === 'replace' && await p.evaluate(() => document.activeElement?.id) === 'issue', 'Brightwater service card link does not preselect the visit and hand focus to it')
   await p.fill('#book-form [name=contact]', 'x'); await p.click('#book-form button[type=submit]')
   t(/phone number or an email/.test(await p.textContent('#err-contact')), 'Brightwater accepts "x" as a phone or email')
   await p.goto(bw + '?issue=replace#book')
@@ -138,7 +138,10 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
   t(await p.getAttribute('.pin[data-f="1"]', 'aria-pressed') === 'true', 'Tallpine list item does not select its pin')
   t(await p.evaluate(() => document.getElementById('f-panel').offsetHeight) === h0, 'Tallpine panel changes size when switching')
   await p.click('.req-form button[type=submit]')
-  t(await p.locator('.req-form [aria-invalid="true"]').count() === 3, 'Tallpine empty submit does not flag the 3 required fields')
+  t(await p.locator('.req-form [aria-invalid="true"]').count() === 4, 'Tallpine empty submit does not flag address, concern, name and contact')
+  t(await p.evaluate(() => document.activeElement?.name) === 'address', 'Tallpine empty submit does not focus the first error')
+  await p.click('#services a[data-concern="A repair"]')
+  t(await p.isChecked('.req-form input[name=concern][value="A repair"]') && await p.evaluate(() => document.activeElement?.name) === 'address', 'Tallpine repair link does not carry the concern into the request')
   await ctx.close()
 }
 await b.close()

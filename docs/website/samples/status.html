@@ -8,23 +8,24 @@
 <title>Your request</title>
 <link rel="stylesheet" href="sample.css">
 <link rel="stylesheet" href="service.css">
+<link rel="stylesheet" href="brightwater/booking.css">
+<link rel="stylesheet" href="tallpine/booking.css">
 </head>
-<body class="svc">
-<header class="svc-top"><div class="wrap"><b id="biz-name">Your request</b><a id="biz-call" class="btn btn-line" href="#" hidden>Call</a></div></header>
-<main class="svc-main">
-  <h1 id="title">Your request</h1>
-  <p class="muted" id="sub">Loading…</p>
-  <div class="svc-card" id="card" hidden>
-    <span class="badge" id="badge"></span>
-    <p class="slotline" id="slot" hidden></p>
-    <p id="what" class="muted"></p>
-    <ol class="steps3" aria-label="Progress"><li data-k="received">Received</li><li data-k="booked">Time reserved</li><li data-k="done">Visit done</li></ol>
-    <div class="actions"><a class="btn btn-line" id="back" href="/">Back to the site</a><button class="btn btn-line" id="refresh" type="button">Refresh</button></div>
-    <p class="muted" id="checked" aria-live="polite"></p>
-  </div>
+<body class="svc st">
+<header class="st-top"><div class="wrap"><a class="st-brand" id="st-brand" href="/">Your request</a><a class="btn btn-line st-call" id="st-call" href="#" hidden>Call</a></div></header>
+<main class="st-main" id="st-main">
+  <p class="st-loading" id="st-loading">Loading your request…</p>
+  <div id="st-view"></div>
+  <p class="st-checked" id="st-checked" aria-live="polite"></p>
   <div class="err-box" id="err" hidden></div>
+  <div class="st-foot">
+    <button class="st-refresh" id="refresh" type="button">Check for updates</button>
+    <a class="st-back" id="back" href="/">Back to the site</a>
+  </div>
   <p class="svc-note">Sample business, local demo. This page shows the status the business’s staff set in their queue. Keep the link to come back to it.</p>
 </main>
+<script src="brightwater/appointment.js"></script>
+<script src="tallpine/receipt.js"></script>
 <script src="status.js"></script>
 </body>
 </html>

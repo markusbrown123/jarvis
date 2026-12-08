@@ -63,15 +63,7 @@ body { --band-bg: #142019; --band-shade: linear-gradient(90deg, rgba(20,32,25,.9
 .nearby li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
 .nearby li b { display: block; color: var(--ink); font-weight: 600; }
 
-.request { background: var(--hero-bg); color: #eef2ec; }
 .req-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: start; }
-.request h2 { font-size: clamp(38px, 4.6vw, 64px); }
-.req-info > p { color: rgba(238,242,236,.75); margin: 14px 0 26px; }
-.req-steps { list-style: none; counter-reset: r; padding: 0; margin: 0 0 26px; }
-.req-steps li { counter-increment: r; display: grid; grid-template-columns: 36px 1fr; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.18); }
-.req-steps li::before { content: counter(r); font-weight: 700; color: var(--pop); }
-.req-call a { color: var(--pop); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.req-form { background: #fff; color: var(--ink); border-radius: 14px; padding: 28px; }
 
 @media (max-width: 960px) {
   .cards3.rows .icard { grid-template-columns: 1fr; }
@@ -86,5 +78,4 @@ body { --band-bg: #142019; --band-shade: linear-gradient(90deg, rgba(20,32,25,.9
   .pin { width: 32px; height: 32px; font-size: 14px; border-width: 2px; }
   .f-panel { min-height: 0; }
   .report .btn { width: 100%; justify-content: center; }
-  .req-form { padding: 20px; }
 }

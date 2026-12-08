@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../sample.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="booking.css">
 <style>
   body { --paper: #f7f8fa; --paper-2: #edf1f6; --ink: #0f1d2e; --muted: #556275; --line: #dde3ea; --line-strong: #b8c2ce;
     --accent: #1f68c9; --accent-hi: #1857ab; --accent-ink: #1a5fb8; --accent-soft: #e1ecfa; --on-accent: #fff;
@@ -144,29 +145,50 @@
       <div class="book-info">
         <span class="eyebrow">Book a visit</span>
         <h2 id="book-h" class="sec-title">Schedule a visit</h2>
-        <p>Send this and we call back to set a time. With no heat, call instead: it's quicker.</p>
+        <p>Pick an arrival window and it's yours, or ask us to call and arrange one. With no heat, call: it's quicker.</p>
         <dl>
           <div><dt>Phone</dt><dd><a href="tel:+15855550142">(585) 555-0142</a>, 24/7 for no heat</dd></div>
           <div><dt>Office hours</dt><dd>Mon–Fri 7 AM – 6 PM · Sat 8 AM – 2 PM</dd></div>
           <div><dt>Service area</dt><dd>Rochester, Pittsford, Brighton, Webster, Greece</dd></div>
         </dl>
       </div>
-      <form class="form book-form" id="book-form" novalidate data-demo data-biz="brightwater">
-        <label>What do you need?
-          <select name="issue" id="issue">
-            <option value="no-heat">No heat</option><option value="no-cooling">No cooling</option><option value="replace">Replace a system</option><option value="maintenance">Maintenance</option><option value="other">Something else</option>
-          </select></label>
-        <div class="two">
-          <label>Name<input name="name" data-label="your name" autocomplete="name" required aria-describedby="err-name"><span class="err" id="err-name"></span></label>
-          <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" required aria-describedby="err-contact"><span class="err" id="err-contact"></span></label>
-        </div>
-        <label>ZIP code<input name="zip" data-label="your ZIP code" inputmode="numeric" autocomplete="postal-code" required pattern="[0-9]{5}" maxlength="5" aria-describedby="err-zip"><span class="err" id="err-zip"></span></label>
-        <label class="slot-field" hidden><span class="lbl">Pick a time <span class="optional">(optional)</span></span><select name="slot" aria-describedby="err-slot"><option value="">Call me back to set a time</option></select><span class="err" id="err-slot"></span></label>
-        <label><span class="lbl">What's happening? <span class="optional">(optional)</span></span><textarea name="details" placeholder="Furnace clicks but won't light…"></textarea></label>
-        <button class="btn btn-main" type="submit">Request a visit</button>
-        <p class="status" role="status" hidden></p>
-        <p class="sample-note">This is a sample form, so nothing is sent anywhere.</p>
-      </form>
+      <div class="bk">
+        <form class="form book-form" id="book-form" novalidate data-demo data-biz="brightwater">
+          <div class="bk-visit">
+            <span class="bk-ic" id="bk-ic" aria-hidden="true"></span>
+            <label class="bk-svc"><span class="lbl">Your visit</span>
+              <select name="issue" id="issue">
+                <option value="no-heat">No heat</option><option value="no-cooling">No cooling</option><option value="replace">Replace a system</option><option value="maintenance">Maintenance</option><option value="other">Something else</option>
+              </select></label>
+          </div>
+          <p class="bk-urgent" id="bk-urgent"><span><b>No heat right now?</b> The 24/7 line gets a technician to you fastest.</span><a class="btn btn-pop" href="tel:+15855550142">Call (585) 555-0142</a></p>
+          <fieldset class="bk-when" data-live-only hidden>
+            <legend>When should we come?</legend>
+            <div class="bk-mode">
+              <label class="rc"><input type="radio" name="mode" value="slot" checked><span><b>Pick an arrival window</b><small>Reserved for you when you send this</small></span></label>
+              <label class="rc"><input type="radio" name="mode" value="callback"><span><b>Call me to arrange it</b><small>The office calls in office hours</small></span></label>
+            </div>
+            <div class="bk-slots" data-slot-group role="group" aria-label="Arrival windows" aria-describedby="err-slot">
+              <div class="bk-days" id="bk-days"></div>
+              <div class="bk-wins" id="bk-wins"></div>
+            </div>
+            <p class="bk-empty" id="bk-empty" hidden></p>
+            <p class="bk-cb" id="bk-cb" hidden>We'll call you in office hours (Mon–Fri 7 AM–6 PM, Sat 8 AM–2 PM) to agree a window.</p>
+            <span class="err" id="err-slot"></span>
+          </fieldset>
+          <div class="two">
+            <label>Name<input name="name" data-label="your name" autocomplete="name" required aria-describedby="err-name"><span class="err" id="err-name"></span></label>
+            <label>Phone or email<input name="contact" data-label="a phone number or email" autocomplete="tel" inputmode="tel" required aria-describedby="err-contact"><span class="err" id="err-contact"></span></label>
+          </div>
+          <label>ZIP code<input name="zip" data-label="your ZIP code" inputmode="numeric" autocomplete="postal-code" required pattern="[0-9]{5}" maxlength="5" aria-describedby="err-zip"><span class="err" id="err-zip"></span></label>
+          <label><span class="lbl">What's happening? <span class="optional">(optional)</span></span><textarea name="details" maxlength="1000" placeholder="Furnace clicks but won't light…"></textarea></label>
+          <p class="bk-review" id="bk-review" data-live-only hidden></p>
+          <button class="btn btn-main" type="submit">Request a visit</button>
+          <p class="status" role="status" hidden></p>
+          <p class="sample-note">This is a sample form, so nothing is sent anywhere.</p>
+        </form>
+        <div class="bk-done" id="bk-done" tabindex="-1" hidden></div>
+      </div>
     </div>
   </section>
 </main>
@@ -178,8 +200,11 @@
     <p class="by">Sample site built by Automaton. Brightwater Climate Co. is fictional: every name, number, review and photo here is made up, and the photos are AI-generated.</p>
   </div>
 </footer>
+<script src="../nav.js"></script>
 <script src="../reveal.js"></script>
 <script src="../form.js"></script>
 <script src="selector.js"></script>
+<script src="appointment.js"></script>
+<script src="booking.js"></script>
 </body>
 </html>
