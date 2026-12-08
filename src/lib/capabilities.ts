@@ -67,6 +67,15 @@ export async function probeCapabilities(): Promise<Capabilities> {
   return current
 }
 
+/** ElevenLabs refused to transcribe for good — credits used up, or the key
+ *  revoked (Scribe answers 401 for both). The key is still there, so the boot
+ *  probe still says yes; this turns speech-to-text off until the next boot so
+ *  the voice loop listens with the browser's recogniser instead of sending
+ *  every sentence to a service that will refuse it. */
+export function sttRefused(): void {
+  current = { ...current, stt: false }
+}
+
 /** A short human label for the HUD: what voice stack is actually in play. */
 export function engineLabel(): string {
   const c = current

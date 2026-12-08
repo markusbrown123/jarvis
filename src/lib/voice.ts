@@ -2,7 +2,7 @@ import { BRIDGE_HTTP_URL } from '../config'
 import { getMic, micLevel, releaseMic, startAnalyser } from './audio'
 import { speakingNow } from './tts'
 import { SILENCE_MS, startVad, type Vad, type VadHandlers } from './vad'
-import { caps } from './capabilities'
+import { caps, sttRefused } from './capabilities'
 
 /**
  * The voice loop.
@@ -529,8 +529,39 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice> {
 }
 
 function startEngine(h: VoiceHandlers): Promise<Voice> | Voice {
-  diag.engine = caps().stt ? 'elevenlabs' : 'browser'
-  return caps().stt ? startElevenVoice(h) : startBrowserVoice(h)
+  if (!caps().stt) {
+    diag.engine = 'browser'
+    return startBrowserVoice(h)
+  }
+  diag.engine = 'elevenlabs'
+  // Scribe can stop answering for good while the page runs — the credits run
+  // out, the key is revoked. The wake word then "just doesn't work": the level
+  // meter moves, every sentence comes back 401, nothing is sent. So the
+  // ElevenLabs engine hands over to the browser's recogniser in place, behind
+  // the same Voice the app already holds.
+  let inner: Voice | null = null
+  let handedOver = false
+  const toBrowser = () => {
+    if (handedOver) return
+    handedOver = true
+    sttRefused()
+    inner?.stop()
+    diag.engine = 'browser'
+    h.onWarn?.('ElevenLabs refused transcription (out of credits or key revoked) — listening with the browser instead.')
+    inner = startBrowserVoice(h)
+  }
+  return startElevenVoice(h, toBrowser).then((v) => {
+    if (!handedOver) inner = v
+    else v.stop()
+    return {
+      stop: () => inner?.stop(),
+      finish: async () => {
+        await inner?.finish()
+      },
+      live: () => inner?.live() ?? false,
+      refresh: () => inner?.refresh(),
+    }
+  })
 }
 
 /**
@@ -593,7 +624,7 @@ function startWhenMicReturns(h: VoiceHandlers, first: unknown): Voice {
 }
 
 /** VAD + ElevenLabs Scribe. */
-async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
+async function startElevenVoice(h: VoiceHandlers, refused: () => void): Promise<Voice> {
   let lastWake = 0
   let vad: Vad | null = null
   let ended = false
@@ -718,6 +749,13 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       if (ended) return
       if (!res.ok) {
         diag.lastError = `stt ${res.status}`
+        // 401 from Scribe is final for this key (no credits left, or revoked):
+        // retrying sentence after sentence only loses every one of them.
+        if (res.status === 401 || res.status === 402) {
+          drop(`ElevenLabs refused transcription (${res.status})`)
+          refused()
+          return
+        }
         failed(`transcription failed (${res.status})`)
         return
       }
