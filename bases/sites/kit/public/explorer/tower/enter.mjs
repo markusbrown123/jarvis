@@ -25,7 +25,9 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   // ?fx=off leaves out the signature glint (for comparing the move with and without it)
   const fx = new URLSearchParams(location.search).get('fx') !== 'off'
   html.classList.toggle('fx-off', !fx)
-  if (reduced || !live) {
+  // on a phone a floor opens its residence directly (the push into the room is for larger screens), as under reduced motion
+  const phone = matchMedia('(max-width: 760px)').matches
+  if (reduced || !live || phone) {
     // no move to make, but the floor chosen is still remembered on the tour's own entry, so Back finds it chosen
     document.addEventListener('click', (e) => {
       const a = e.target.closest?.('.t-hpick a.t-hfl, #t-hsel a[data-unit], .t-flist a[data-unit], #t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')

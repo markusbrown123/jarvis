@@ -1209,7 +1209,8 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
       } catch {}
       // the tour paints this room first and pulls the camera back out of it to the same floor
       const room = roomOpen() && current.id ? ix.units.get(current.id)?.rooms.find((r) => r.id === current.room) : null
-      if (room?.image && !reduced) {
+      // (not on a phone or under reduced motion, where the tour opened the room directly and its return is direct too)
+      if (room?.image && !reduced && !matchMedia('(max-width: 760px)').matches) {
         try {
           sessionStorage.setItem('tour-return', JSON.stringify({ t: Date.now(), unit: String(current.id), frame: asset(room.image) }))
         } catch {}
