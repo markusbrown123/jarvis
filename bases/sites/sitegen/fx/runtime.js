@@ -13,6 +13,10 @@
   var D = document, R = D.documentElement
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   var saveData = !!(navigator.connection && navigator.connection.saveData)
+  // ?fx=off (or Save-Data, unless ?fx=on): decorative layers hide and every effect takes its reduced-motion path;
+  // the marquee pause and the before/after slider keep working
+  var fxq = /[?&]fx=(on|off)\b/.exec(location.search), fxOff = fxq ? fxq[1] === 'off' : saveData
+  if (fxOff) { reduce = true; R.classList.add('fx-off') }
   var vh = innerHeight, vw = innerWidth
   var cl = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x }
   var sm = function (x) { x = cl(x); return x * x * (3 - 2 * x) }

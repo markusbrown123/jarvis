@@ -105,14 +105,14 @@ const hasWork = (m) => m.photos?.length >= 3 || m.preview || m.sample
 // Palmetto's signature (m.signature.treatment 'windowlight'): the lit window the film flies through is cast, as a 2×2
 // pane of light, onto the wall of the cream room it lands in. One SVG: a warm shade over the room with the panes cut out,
 // and soft beams back toward the viewer. Decorative, aria-hidden; the record lives in the business JSON's signature.
-function windowLight(id) {
+function windowLight(id, fit = 'xMidYMid slice', lit = false) {
   const Q = [[812, 132], [1268, 176], [1312, 690], [770, 632]]
   const at = (u, w) => { const t = Q[0].map((a, k) => a + (Q[1][k] - a) * u), b = Q[3].map((a, k) => a + (Q[2][k] - a) * u); return t.map((a, k) => Math.round(a + (b[k] - a) * w)) }
   const g = 0.035, cuts = [[0, 0.5 - g / 2], [0.5 + g / 2, 1]]
   const panes = cuts.flatMap(([u0, u1]) => cuts.map(([w0, w1]) => [at(u0, w0), at(u1, w0), at(u1, w1), at(u0, w1)]))
   const poly = (pts) => 'M' + pts.map((pt) => pt.join(' ')).join('L') + 'Z'
   const beams = [[at(0, 0), at(0.5, 0), [560, -400], [-300, -400]], [at(1, 0), at(1, 0.5), [2400, -200], [2400, -700]], [at(0, 1), at(0, 0.5), [-500, 900], [-500, 1500]], [at(0.5, 1), at(1, 1), [2000, 1500], [700, 1500]]]
-  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><filter id="${id}-s" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter><filter id="${id}-b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="38"/></filter></defs><g class="wl-move"><path class="wl-shade" filter="url(#${id}-s)" fill-rule="evenodd" d="M-1600 -900H3200V1800H-1600Z${panes.map(poly).join('')}"/><g class="wl-beam" filter="url(#${id}-b)">${beams.map((b) => `<path d="${poly(b)}"/>`).join('')}</g></g></svg>`
+  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="${fit}" aria-hidden="true" focusable="false"><defs><filter id="${id}-s" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter><filter id="${id}-b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="38"/></filter></defs><g class="wl-move"><path class="${lit ? 'wl-lit' : 'wl-shade'}" filter="url(#${id}-s)" fill-rule="evenodd" d="${lit ? '' : 'M-1600 -900H3200V1800H-1600Z'}${panes.map(poly).join('')}"/><g class="wl-beam" filter="url(#${id}-b)">${beams.map((b) => `<path d="${poly(b)}"/>`).join('')}</g></g></svg>`
 }
 
 function heroFilm(m, d, v, h, ctx) {
@@ -131,7 +131,7 @@ function heroFilm(m, d, v, h, ctx) {
   const wl = m.signature?.treatment === 'windowlight' ? windowLight('wl') : ''
   const textOnly = ch.beats
     .slice(1)
-    .map(([title, sub], i) => `<li${wl && i === n - 2 ? ' class="ft-sun"' : ''}>${wl && i === n - 2 ? `<div class="ft-sun-bg" aria-hidden="true">${windowLight('wlt')}</div>` : ''}<span class="chip">${pad2(i + 2)} / ${pad2(n)} &nbsp; ${esc(ch.labels[i + 1])}</span><h2>${esc(Array.isArray(title) ? title.join(' ') : title)}</h2><p>${esc(sub)}</p></li>`)
+    .map(([title, sub], i) => `<li${wl && i === n - 2 ? ' class="ft-sun"' : ''}>${wl && i === n - 2 ? `<div class="ft-sun-bg" aria-hidden="true">${windowLight('wlt', 'xMaxYMid meet', true)}</div>` : ''}<span class="chip">${pad2(i + 2)} / ${pad2(n)} &nbsp; ${esc(ch.labels[i + 1])}</span><h2>${esc(Array.isArray(title) ? title.join(' ') : title)}</h2><p>${esc(sub)}</p></li>`)
     .join('')
   return `<section class="film hero-film" data-film data-beats="${n}" data-labels="${esc(ch.labels.join('|'))}"${d.letterbox ? ' data-letterbox' : ''} aria-label="Introduction">
   <div class="film-stage">

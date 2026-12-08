@@ -29,11 +29,11 @@
     "surface": "Home hero film, beat 4 'Step inside' (the flood room). Static: the last item of the film's text list.",
     "touch": "Same as desktop; on phones the pane is moved left so it sits behind the headline column. Decorative layer only, pointer-events none, aria-hidden.",
     "reducedMotion": "No film, no drift: the 'Step inside' item is shown as a cream panel with the window light drawn still. No-JS gets the same.",
-    "fxOff": "sitegen has no ?fx=off switch; no-JS and reduced motion are the static versions.",
+    "fxOff": "?fx=off (or Save-Data without ?fx=on) hides the window light, with the aurora, particles, grain, glow and footer word, and shows the still film; tested in sitegen/fx/fxoff.test.mjs.",
     "route": "/",
     "review": {
       "builder": "2026-12-07, Claude (effects session): 1440 and 390, motion and reduced motion",
-      "independent": "Pending"
+      "independent": "2026-12-07, independent agent: PASS in all 6 conditions (on, off, reduced motion, no-JS; 1440 and 390). Contrast 14.4:1 or better, every tap lands, pacing matches off. Notes 1-2 fixed the same day: the still panel keeps the window's bars clear of the text on phones and shows the whole pane on desktop. Report: bases/sites/out/effects-review/palmetto/ (not in git)."
     }
   }
 }

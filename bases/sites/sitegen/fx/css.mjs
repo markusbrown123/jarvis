@@ -129,9 +129,11 @@ canvas.aur.fl{opacity:.9}
 .fl-glow{background:radial-gradient(70% 45% at 50% 82%,color-mix(in oklab,var(--accent) 34%,transparent),transparent 72%)}
 .fl-flood{background:var(--flood);opacity:0}
 .fl-sun{opacity:var(--f,0)}.fl-sun .wl-move{transform:translateX(calc((1 - var(--p,1)) * 220px))}
-.wl-shade{fill:color-mix(in oklab,var(--accent) 38%,#4a2e0c);opacity:.17}.wl-beam path{fill:var(--flood);opacity:.6}
-.ft-sun{position:relative;isolation:isolate;overflow:hidden;background:var(--flood);color:var(--deep);padding:2.6rem 1.5rem 3rem}.ft-sun .chip{color:var(--deep)}
-.ft-sun-bg{position:absolute;inset:0;z-index:-1;pointer-events:none}.ft-sun-bg svg{position:absolute;right:-4%;top:50%;height:180%;width:auto;aspect-ratio:16/9;transform:translateY(-50%);display:block;overflow:visible}
+.wl-shade{fill:color-mix(in oklab,var(--accent) 38%,#4a2e0c);opacity:.17}.wl-beam path{fill:var(--flood);opacity:.6}.wl-lit{fill:var(--flood)}
+html.fx-off :is(canvas.aur,canvas.prt,.fl-grain,.fl-glow,.fl-sun,.ft-sun-bg,.foot-mark){display:none}html.fx-off .ft-sun{background:var(--flood)}html.fx.fx-off .marq-in{animation:none}
+.ft-sun{position:relative;isolation:isolate;overflow:hidden;background:color-mix(in srgb,var(--flood) 83%,color-mix(in oklab,var(--accent) 38%,#4a2e0c));color:var(--deep);padding:2.6rem 1.5rem 3rem}.ft-sun .chip{color:var(--deep)}
+.ft-sun-bg{position:absolute;inset:0;z-index:-1;pointer-events:none}.ft-sun-bg svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+@media(max-width:47.99rem){.ft-sun-bg svg{inset:auto -20% -6% auto;width:auto;aspect-ratio:16/9}}
 @media(max-width:59.99rem){.fl-sun svg{transform:translateX(-26vw)}}
 .fl-grain{inset:-50%;opacity:var(--grain);background-image:${GRAIN};mix-blend-mode:overlay}
 .fl-vig{background:radial-gradient(120% 90% at 50% 45%,transparent 52%,rgba(0,0,0,.6) 100%)}
@@ -153,6 +155,7 @@ html.fx:not(.still) .fl-beat .chip{opacity:calc(var(--v,1) * (1 - var(--x,0)))}
 html.fx:not(.still) .fl-beat:not(.on) .ctas,html.fx:not(.still) .fl-beat:not(.on) .chips{visibility:hidden}
 .hud-ch{position:absolute;left:5vw;bottom:2.4rem;color:color-mix(in oklab,var(--ink) calc((1 - var(--tf,0)) * 100%),var(--deep))}.hud-ch .bn{color:color-mix(in oklab,var(--accent-text) calc((1 - var(--tf,0)) * 100%),var(--deep));font-weight:600}
 .hud-pc{position:absolute;right:5vw;bottom:2.4rem;color:color-mix(in oklab,var(--muted) calc((1 - var(--tf,0)) * 100%),var(--deep))}
+@media(max-width:47.99rem){.hud-ch,.hud-pc{bottom:5.6rem}.hud .c3,.hud .c4{bottom:5rem}}
 .hud-rail{position:absolute;right:3vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
 .hud-rail span{display:block;width:2px;height:30px;background:color-mix(in oklab,var(--ink) 24%,transparent);position:relative}.hud-rail span::after{content:"";position:absolute;inset:0;background:var(--accent);transform-origin:0 0;transform:scaleY(var(--t,0))}
 html:not(.fx) .hud-ch,html:not(.fx) .hud-rail,html:not(.fx) .hud-pc,.still .hud-ch,.still .hud-rail,.still .hud-pc{display:none}
@@ -228,7 +231,7 @@ html:not(.fx) .ir-b,.still .ir-b{clip-path:none}
 .marq .track{display:flex;flex:none;gap:0;list-style:none;margin:0;padding:0;align-items:center}
 .marq li{white-space:nowrap;padding:0 1.6rem;display:flex;align-items:center;gap:3.2rem;color:var(--ink)}.marq li::after{content:"";width:.55rem;height:.55rem;background:var(--accent);transform:rotate(45deg);flex:none}
 @media(prefers-reduced-motion:no-preference){html.fx .marq-in{animation:marq 46s linear infinite}html.fx .marq.paused .marq-in{animation-play-state:paused}@keyframes marq{to{transform:translateX(-50%)}}}
-html:not(.fx) .marq-in,.still .marq-in{width:auto;flex-wrap:wrap}html:not(.fx) .marq .track[aria-hidden],.still .marq .track[aria-hidden]{display:none}
+html:not(.fx) .marq-in,.still .marq-in{width:auto;flex-wrap:wrap}html:not(.fx) .marq .track,.still .marq .track{flex:1 1 auto;flex-wrap:wrap;row-gap:.4rem}html:not(.fx) .marq .track[aria-hidden],.still .marq .track[aria-hidden]{display:none}
 html:not(.fx) .marq-pause,.still .marq-pause{display:none}
 .marq-pause{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);z-index:2;font:600 .68rem var(--mono);letter-spacing:.14em;text-transform:uppercase;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:.45rem .7rem;cursor:pointer;min-height:32px}
 
