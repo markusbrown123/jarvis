@@ -250,10 +250,23 @@ export function makeZone(t: Record<SetName, TexSet>, envMap: THREE.Texture) {
     carGlass: phys({ color: '#05070b', roughness: 0.03, metalness: 0.95, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6 }),
     brake: std({ color: '#7d828c', roughness: 0.4, metalness: 1, envMapIntensity: 1.2 }),
     chrome: std({ color: '#e8ecf2', roughness: 0.06, metalness: 1, envMapIntensity: 2.2 }),
-    /** The Tumbler's armour: dark gunmetal satin plates, no clear coat, light enough that each facet reads by its own light. */
-    armour: phys({ color: '#3a3f47', roughness: 0.52, metalness: 0.62, envMapIntensity: 1.7 }),
+    /** The turntable car's body: satin graphite under a thin soft coat, so a long overhead reflection runs over its curves. */
+    armour: phys({ color: '#2e3238', roughness: 0.4, metalness: 0.6, clearcoat: 0.45, clearcoatRoughness: 0.22, envMapIntensity: 1.8 }),
+    /** The turntable car's canopy: dark tinted glass you can see the cockpit through. */
+    canopyGlass: phys({ color: '#0d1117', transparent: true, opacity: 0.62, roughness: 0.03, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, depthWrite: false }),
     /** The armour suit's gold trim: warm gold metal under a light clear coat. */
     suitGold: phys({ color: '#dcaa48', metalness: 1, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 1.8 }),
+    /** The steel prototype suit: brushed steel plates (their seams, rivets and wear in `map`), and its dark joints. */
+    suitSteel: (map: THREE.Texture) => {
+      const k = `steel|${map.uuid}`
+      let m = paintCache.get(k)
+      if (!m) {
+        m = phys({ color: '#d4d8de', map, roughness: 0.42, metalness: 0.92, clearcoat: 0, envMapIntensity: 1.6 })
+        paintCache.set(k, m)
+      }
+      return m
+    },
+    suitJoint: phys({ color: '#1b1d21', roughness: 0.55, metalness: 0.8, envMapIntensity: 1.1 }),
     /** The armour suit's plates: a red (or any) metal under a hard clear coat. */
     suitPaint: (colour: string) => {
       const k = `suit|${colour}`

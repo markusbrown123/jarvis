@@ -206,7 +206,8 @@ export function buildHall(): HallPart[] {
       96,
     )
     h.geo('steel', rim, HERO[0], 0, HERO[1])
-    h.ring('blue', HERO[0], 0.004, HERO[1], 3.7, 3.76, false, 96)
+    // A plain steel groove round the deck, not a light: the car is the first thing you see.
+    h.ring('steel', HERO[0], 0.004, HERO[1], 3.7, 3.74, false, 96)
   }
 
   // ---- the walking path: a rubber strip from the portal down the right of the drive aisle, steel edges

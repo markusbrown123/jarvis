@@ -9,9 +9,9 @@
     { "model": "/garage/hf/hennessey_trx.glb", "stand": "pickup", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [-10, 24.25], "rotation": 90, "label": "Dodge Ram TRX — blue, black rims" },
     { "model": "naked", "file": "/garage/hf/m1000r.glb", "colour": "#141416", "pos": [-9, 10.8], "rotation": 90, "label": "BMW M1000R — M colours, on its paddock stand" },
     { "model": "supermoto", "file": "/garage/hf/supermoto.glb", "colour": "#c8202a", "pos": [-13, 10.8], "rotation": 90, "label": "Honda 450 supermoto — holographic wrap" },
-    { "model": "tumbler", "colour": "#121418", "pos": [11.5, 5], "rotation": -35, "label": "The Tumbler, on its turntable" }
+    { "model": "tumbler", "colour": "#121418", "pos": [11.5, 5], "rotation": -35, "label": "The graphite supercar, on its turntable" }
   ],
   "cases": [
-    { "colour": "#b3202a", "label": "The red-and-gold suit: last case, nothing parked in front of it, seen from the entrance" }
+    { "colour": "steel", "label": "The steel prototype suit: last case, nothing parked in front of it, seen from the entrance" }
   ]
 }
