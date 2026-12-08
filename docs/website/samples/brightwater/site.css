@@ -56,3 +56,11 @@ h2, h3 { letter-spacing: -.025em; }
   .book-form { padding: 20px; }
 }
 
+/* Services as an image accordion on desktop (effects/accordion.css); phones keep the cards */
+@media (min-width: 961px) and (hover: hover) {
+  .js .acc .icard .ic { bottom: auto; top: 16px; right: 16px; width: 48px; height: 48px; border-width: 3px; z-index: 1; }
+  .js .acc .icard .ic svg { width: 22px; height: 22px; }
+  .js .acc .icard .ph .tag { z-index: 1; }
+  .js .acc .icard li::before { color: #9cc7ff; }
+  .js .acc .icard .more { color: #fff; }
+}

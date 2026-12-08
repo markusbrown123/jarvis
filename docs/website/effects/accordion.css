@@ -1,0 +1,26 @@
+/* Image accordion (named effect 7). Reusable: put class "acc" on a row of
+   2–5 panels, each with a full-bleed photo (.ph img) and a text block (.bd).
+   Desktop with a mouse: panels share the row and the open one widens; the
+   others show photo + title. Phones, touch and no-JS keep the plain stacked
+   cards. Hidden text stays in the page for screen readers and keyboard
+   focus opens a panel. Reduced motion: the width changes at once. */
+@media (min-width: 961px) and (hover: hover) {
+  .js .acc { display: flex; gap: 16px; height: var(--acc-h, 470px); max-width: none; }
+  .js .acc > * { flex: 1 1 0; min-width: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; transition: flex-grow .55s cubic-bezier(.2, .7, .2, 1), opacity .2s ease-out; }
+  .js .acc > .is-open { flex-grow: var(--acc-open, 3); }
+  .js .acc > *:hover { transform: none; }
+  .js .acc .ph { position: absolute; inset: 0; }
+  .js .acc .ph img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+  .js .acc > .is-open .ph img { transform: scale(1.03); }
+  .js .acc .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 16, 32, 0) 35%, rgba(6, 16, 32, .88) 100%); pointer-events: none; }
+  /* the text keeps the open width, so it never re-wraps while a panel grows */
+  .js .acc .bd { position: relative; flex: none; width: var(--acc-text, 520px); max-width: none; color: #fff; padding: 26px 28px 24px; }
+  .js .acc .bd > :not(h3) { opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+  .js .acc > .is-open .bd > :not(h3) { opacity: 1; transform: none; transition-delay: .18s; }
+  .js .acc h3 { color: #fff; width: fit-content; max-width: 100%; }
+  .js .acc p, .js .acc li { color: rgba(255, 255, 255, .86); }
+  @media (prefers-reduced-motion: reduce) {
+    .js .acc > *, .js .acc .ph img, .js .acc .bd > * { transition: none !important; }
+    .js .acc > .is-open .ph img { transform: none; }
+  }
+}

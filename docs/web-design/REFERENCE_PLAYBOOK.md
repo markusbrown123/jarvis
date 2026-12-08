@@ -15,3 +15,17 @@ Use the references to make specific decisions about hierarchy, motion, and navig
 - For the tower, start with **Venus for camera pacing**, **Contra for the transition into information**, and **111 West 57th for the property navigation**. Those three cover the main design decisions.
 - For the client kit, start with **Instrument for how projects are presented** and **one relevant Lovable pattern** for page structure. Decide the art direction from the client’s approved work.
 - Before importing a template, buying an asset, or generating a new sequence, identify the screen it improves and what becomes easier for the visitor. Try the existing assets first. Capture the change in the working site at desktop and mobile widths. Keep the version that communicates the property or client’s work more clearly.
+
+## Named effects for client sites
+
+An AI builder doesn't add any of these unless the brief names them. Name an effect only when it does a job the client needs. On every client site it has to work on a phone without slowing the first view, stop completely under reduced motion, stay out of the way of the call and book buttons, and use real or clearly labelled photos.
+
+| Effect | Use it when | Built |
+| --- | --- | --- |
+| **Before/after hero** (drag slider) | The trade's result is visible: roofing, siding, painting, landscaping, cleaning, remodels. It needs a matched pair: the same view, same framing, before and after. | `docs/website/effects/before-after.{css,js}`. It uses a native range input, so drag, tap, arrow keys and screen readers all work. |
+| **Image accordion** | A business has 3–5 services or projects, each with a strong photo. On desktop the hovered panel widens; phones keep stacked cards. | `docs/website/effects/accordion.{css,js}`, live on Brightwater's services. |
+| **Exploded view** | The product has parts worth explaining (HVAC units, equipment, devices). It needs a 3D model or a layered illustration. | Not yet |
+| **3D parallax** | A light layered tilt in a hero, for portfolio or real-estate pages. Keep it subtle. | Not yet (the Tallpine hero cutout is the same idea) |
+| **Liquid distortion, venom button, spiral gallery, particle portrait, ASCII animation, dither explosion** | Only on Automaton's own studio pages or a client who asks for a showpiece brand. Never on a service business's booking path. | Not built |
+
+Start each new client with the effect that sells their result. For a trade, that's usually the before/after slider over their own job photos.
