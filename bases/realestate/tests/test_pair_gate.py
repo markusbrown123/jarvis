@@ -84,7 +84,7 @@ class RunGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             ps = transitions.pairs(lst, pathlib.Path(td))
             a = types.SimpleNamespace(go=True, out=td, mode="pro", duration=5, max_credits=50, cap_usd=None,
-                                      allow_unverified=False)
+                                      allow_unverified=False, aspect="16:9")
             created = []
             with mock.patch.object(transitions, "hf_cli_ready", return_value=True), \
                  mock.patch.object(transitions, "quote", return_value=6.25), \

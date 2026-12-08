@@ -141,14 +141,20 @@ def pairs(listing: dict, photos: pathlib.Path, ignore_cuts: bool = False) -> lis
     return out
 
 
-def args(p: dict, mode: str, dur: int, start=True) -> list[str]:
+ASPECTS = {"16:9": (1280, 720), "9:16": (720, 1280)}
+
+
+def args(p: dict, mode: str, dur: int, aspect: str = "16:9") -> list[str]:
+    """16:9 is the model's default and is left off the command line, so a landscape
+    run is byte-identical to before; 9:16 asks for true portrait clips."""
+    extra = ["--aspect_ratio", aspect] if aspect != "16:9" else []
     return ["--prompt", p["prompt"], "--duration", str(dur), "--mode", mode,
-            "--sound", "off", "--start-image", str(p["start"]),
+            "--sound", "off", *extra, "--start-image", str(p["start"]),
             "--end-image", str(p["end"])]
 
 
-def quote(p: dict, mode: str, dur: int) -> float | None:
-    r = subprocess.run([HF_CLI, "generate", "cost", JOB, *args(p, mode, dur), "--json"],
+def quote(p: dict, mode: str, dur: int, aspect: str = "16:9") -> float | None:
+    r = subprocess.run([HF_CLI, "generate", "cost", JOB, *args(p, mode, dur, aspect), "--json"],
                        capture_output=True, text=True, timeout=120)
     try:
         return float(json.loads(r.stdout)["credits"])
@@ -189,7 +195,7 @@ def cmd_plan(a, listing, ps):
     total = 0.0
     for p in ps:
         k = p["compat"]
-        c = quote(p, a.mode, a.duration) if hf_cli_ready() and k["status"] == "ok" else None
+        c = quote(p, a.mode, a.duration, a.aspect) if hf_cli_ready() and k["status"] == "ok" else None
         total += c or 0
         verdict = {"ok": "buy", "unverified": "NOT BOUGHT (unverified)", "incompatible": "NOT BOUGHT (incompatible)"}[k["status"]]
         free = "" if k["status"] == "ok" else f"  -> free whip join ({k['plan'] and k['dir']})"
@@ -202,12 +208,13 @@ def cmd_plan(a, listing, ps):
           f"(at ${USD_PER_CREDIT}/credit; Higgsfield Plus balance is separate, `higgsfield account status`)")
 
 
-def crossfade(p: dict, dst: pathlib.Path) -> None:
+def crossfade(p: dict, dst: pathlib.Path, aspect: str = "16:9") -> None:
     """A free 5 s ffmpeg crossfade from the start still to the end still."""
+    w, h = ASPECTS[aspect]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", "5", "-i", str(p["start"]),
                     "-loop", "1", "-t", "5", "-i", str(p["end"]), "-filter_complex",
-                    "[0:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30[a];"
-                    "[1:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=30[b];"
+                    f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30[a];"
+                    f"[1:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30[b];"
                     "[a][b]xfade=transition=fade:duration=2:offset=1.5,format=yuv420p",
                     "-t", "5", str(dst)], check=True)
 
@@ -218,7 +225,7 @@ def cmd_control(a, listing, ps):
     d = pathlib.Path(a.out) / "crossfade-control"
     d.mkdir(parents=True, exist_ok=True)
     for p in ps:
-        crossfade(p, d / f"t-{p['index']:02d}.mp4")
+        crossfade(p, d / f"t-{p['index']:02d}.mp4", a.aspect)
     qc_run(ps, d)
 
 
@@ -260,7 +267,7 @@ def cmd_run(a, listing, ps):
             print(f"  t{p['index']:02d} {p['from']} -> {p['to']}: NOT BOUGHT, {k['status']}: {'; '.join(k['reasons'])}. "
                   f"Plan a {k['dir']} whip join or make the end still from the start still.")
             continue
-        c = quote(p, a.mode, a.duration)
+        c = quote(p, a.mode, a.duration, a.aspect)
         if c is None:
             sys.exit("could not get a credit quote; not creating")
         if not job:
@@ -271,7 +278,7 @@ def cmd_run(a, listing, ps):
                 print(f"stopping: next clip ({c} credits) would take this listing's logged spend "
                       f"{(logged + spent) * USD_PER_CREDIT:.2f} past --cap-usd {a.cap_usd}")
                 break
-            r = subprocess.run([HF_CLI, "generate", "create", JOB, *args(p, a.mode, a.duration), "--json"],
+            r = subprocess.run([HF_CLI, "generate", "create", JOB, *args(p, a.mode, a.duration, a.aspect), "--json"],
                                capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
                 sys.exit("create failed: " + (r.stderr or r.stdout)[-300:])
@@ -313,6 +320,8 @@ def main() -> int:
     ap.add_argument("--out", default=None)
     ap.add_argument("--mode", default="pro", choices=["std", "pro", "4k"])
     ap.add_argument("--duration", type=int, default=5)
+    ap.add_argument("--aspect", default="16:9", choices=sorted(ASPECTS),
+                    help="9:16 = true portrait clips: pass portrait start/end stills; output goes to <out>-9x16")
     ap.add_argument("--max-credits", type=float, default=0)
     ap.add_argument("--cap-usd", type=float, default=None,
                     help="hard ceiling on this listing's TOTAL logged Higgsfield spend, earlier runs included")
@@ -326,7 +335,7 @@ def main() -> int:
     ap.add_argument("--go", action="store_true")
     a = ap.parse_args()
     listing = json.loads(pathlib.Path(a.listing).read_text())
-    a.out = a.out or f"out/{listing['listing_id']}/transitions"
+    a.out = a.out or f"out/{listing['listing_id']}/transitions" + ("-9x16" if a.aspect == "9:16" else "")
     ps = pairs(listing, pathlib.Path(a.photos), ignore_cuts=a.all_pairs)
     if a.only:
         keep = {int(x) for x in a.only.split(",")}
