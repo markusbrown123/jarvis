@@ -1,0 +1,5 @@
+# Markus's business data (supplier quotes for his account, his store's figures, order exports): never committed
+data/
+# Generated sheets and reports (also covered by the repo-wide bases/*/out/ rule)
+out/
+__pycache__/

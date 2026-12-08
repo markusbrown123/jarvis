@@ -1,0 +1,27 @@
+{
+  "_about": "ILLUSTRATIVE ONLY: made-up round numbers to show the format and test the maths. Not a supplier quote. The real sheet lives in data/pilot.json (git-ignored) once a supplier and product are chosen.",
+  "name": "example (illustrative figures)",
+  "plan": "basic",
+  "billing": "monthly",
+  "payments": "shopify_payments",
+  "assumptions": {
+    "return_rate": {"value": 0.05, "source": "estimate", "note": "5% of orders refunded; replace after the first 30 orders"},
+    "discount_share": {"value": 0.3, "source": "estimate"},
+    "discount_pct": {"value": 10, "source": "estimate"},
+    "refund_fee_returned": false,
+    "refund_shipping": false
+  },
+  "fixed_monthly": [
+    {"item": "Supplier app (free plan assumed)", "usd": {"value": 0, "source": "estimate"}}
+  ],
+  "products": [
+    {
+      "sku": "EX-1", "name": "Example product",
+      "price": {"value": 29.0, "source": "set"},
+      "shipping_charged": {"value": 0, "source": "set", "note": "free shipping"},
+      "supplier_cost": {"value": 8.0, "source": "estimate"},
+      "supplier_shipping": {"value": 5.0, "source": "estimate"},
+      "mix": 1
+    }
+  ]
+}

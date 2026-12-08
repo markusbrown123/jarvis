@@ -1,0 +1,26 @@
+{
+  "_about": "Shopify's published US figures, copied from its own pages. Replace with the figures shown in Markus's admin (Settings > Plan, Settings > Payments) once the store exists, and change 'source' to 'account'.",
+  "seen": "2026-12-07",
+  "source": "published",
+  "urls": {
+    "pricing": "https://www.shopify.com/pricing",
+    "trial": "https://www.shopify.com/free-trial",
+    "test_orders": "https://help.shopify.com/en/manual/checkout-settings/test-orders"
+  },
+  "plans": {
+    "basic":    {"monthly": 39,  "monthly_if_yearly": 29,  "online_pct": 2.9, "online_fixed": 0.30, "premium_card_pct": 3.5, "third_party_fee_pct": 2.0},
+    "grow":     {"monthly": 105, "monthly_if_yearly": 79,  "online_pct": 2.7, "online_fixed": 0.30, "premium_card_pct": 3.3, "third_party_fee_pct": 1.0},
+    "advanced": {"monthly": 399, "monthly_if_yearly": 299, "online_pct": 2.5, "online_fixed": 0.30, "premium_card_pct": 3.1, "third_party_fee_pct": 0.6}
+  },
+  "international_card_extra_pct": 1.0,
+  "paypal_wallet": "starting at 3.49% + 49c (published; not modelled)",
+  "trial_offer": {
+    "text": "Try 3 days free, then $1/month for 3 months",
+    "status": "unconfirmed: count it only once it appears in Markus's own checkout",
+    "note": "The free-trial page says 3 days free, no card required. Test orders need a paid plan (test-orders help page)."
+  },
+  "not_published": [
+    "Shopify Payments chargeback fee (not on the pages read 2026-12-07)",
+    "Whether processing fees are returned on refunds: the calculator assumes they are not (refund_fee_returned=false); confirm in the account's payout details after the refund test"
+  ]
+}
