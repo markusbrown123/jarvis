@@ -435,9 +435,44 @@ function storageWall(h: Hall) {
   h.box('cool', bc, 2.1, back - 0.24, bw - 0.2, 0.01, 0.012)
   let n = 7
   for (const y of [1.85, 1.45]) for (let d = r + 0.25; d < STORAGE.r1 - 0.2; d += 0.32) farTool(h, n++, d, y, back - 0.05)
-  // A vise at one end of the worktop, a parts tray at the other.
-  h.box('steel', r + 0.3, 1.0, back - 0.62, 0.16, 0.12, 0.2)
-  h.box('dark', STORAGE.r1 - 0.4, 0.95, back - 0.4, 0.4, 0.05, 0.28)
+  // On the worktop: a bench vise at its gun-wall end, a socket tray, a torque wrench, a mug, and a parts organiser against the pegboard.
+  const wt = 0.925
+  {
+    const vr = r + 0.3
+    const vd = back - 0.6
+    h.box('dark', vr, wt + 0.015, vd + 0.04, 0.17, 0.03, 0.2)
+    h.box('dark', vr, wt + 0.075, vd + 0.04, 0.1, 0.09, 0.16)
+    for (const k of [-1, 1]) h.box('steel', vr, wt + 0.115, vd - 0.04 + k * 0.025, 0.16, 0.06, 0.02)
+    h.cyl('steel', vr, wt + 0.075, vd - 0.12, 0.012, 0.12, 'z', 10)
+    h.cyl('steel', vr, wt + 0.075, vd - 0.18, 0.006, 0.24, 'x', 8)
+    for (const k of [-1, 1]) h.geo('steel', new THREE.SphereGeometry(0.014, 10, 8), vr + k * 0.12, wt + 0.075, vd - 0.18)
+  }
+  {
+    const tr = r + 0.75
+    const td = back - 0.42
+    h.box('paintRed', tr, wt + 0.012, td, 0.34, 0.024, 0.13)
+    for (let i = 0; i < 9; i++)
+      for (const [k, s0] of [[-1, 0.008], [1, 0.011]] as const) h.cyl('steel', tr - 0.15 + i * 0.037, wt + 0.03 + s0, td + k * 0.03, s0 + i * 0.0012, 0.03 + s0, 'y', 10)
+    h.cyl('steel', tr + 0.05, wt + 0.012, back - 0.62, 0.008, 0.46, 'x', 8)
+    h.cyl('rubber', tr + 0.24, wt + 0.014, back - 0.62, 0.014, 0.12, 'x', 10)
+    h.box('dark', tr - 0.19, wt + 0.014, back - 0.62, 0.05, 0.022, 0.04)
+  }
+  {
+    const mr = STORAGE.r1 - 0.75
+    const md = back - 0.55
+    h.cyl('plastic', mr, wt + 0.048, md, 0.04, 0.095, 'y', 16)
+    h.geo('plastic', new THREE.TorusGeometry(0.026, 0.007, 8, 14, Math.PI).rotateZ(-Math.PI / 2), mr + 0.04, wt + 0.05, md)
+  }
+  {
+    const or = STORAGE.r1 - 0.35
+    const od = back - 0.12
+    h.box('plastic', or, wt + 0.11, od, 0.34, 0.22, 0.16)
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 3; j++) {
+        h.box(j === 1 ? 'paintYellow' : 'paintRed', or - 0.12 + j * 0.12, wt + 0.03 + i * 0.05, od - 0.081, 0.1, 0.04, 0.004)
+        h.box('steel', or - 0.12 + j * 0.12, wt + 0.03 + i * 0.05, od - 0.085, 0.03, 0.006, 0.006)
+      }
+  }
 }
 
 /** A tool hung on the far wall's pegboard, facing into the room (`tool` hangs them on the left wall). */
@@ -541,7 +576,45 @@ function workBay(h: Hall) {
   }
   h.box('paintRed', ar - 0.41, 0.95, ad, 0.03, 1.9, 0.8)
   h.box('paintRed', ar + 0.41, 0.95, ad, 0.03, 1.9, 0.8)
+  tyreRack(h)
+  toolChest(h)
   h.zone = 'bay'
+}
+
+/** The tyre rack against the work bay's side wall, past the jack: two steel end frames, three levels of bars, a set of tyres standing on each. */
+export const TYRE_RACK = { right: -(HW - 0.32), deep: 10.3, len: 1.9, depth: 0.6 }
+function tyreRack(h: Hall) {
+  const { right: rr, deep: rd, len } = TYRE_RACK
+  for (const k of [-1, 1]) {
+    for (const s of [-1, 1]) h.box('dark', rr + s * 0.26, 1.1, rd + k * (len / 2), 0.05, 2.2, 0.05)
+    for (const y of [0.15, 0.9, 1.65]) h.box('dark', rr, y, rd + k * (len / 2), 0.57, 0.04, 0.05)
+  }
+  const tyre = new THREE.LatheGeometry([[0.2, -0.1], [0.3, -0.1], [0.33, -0.06], [0.34, 0], [0.33, 0.06], [0.3, 0.1], [0.2, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 24).rotateX(Math.PI / 2)
+  for (const y of [0.15, 0.9, 1.65]) {
+    for (const s of [-1, 1]) h.cyl('steel', rr + s * 0.14, y, rd, 0.016, len, 'z', 8)
+    for (let i = 0; i < 6; i++) h.geo('tyre', tyre.clone(), rr, y + 0.35, rd - len / 2 + 0.2 + i * 0.3)
+  }
+  tyre.dispose()
+}
+
+/** A mechanic's rolling tool chest by the lift, drawers towards it: a roller cabinet with a top chest, steel pulls, casters. */
+export const TOOL_CHEST = { right: -7.65, deep: 7.2, w: 1.0, d: 0.48 }
+function toolChest(h: Hall) {
+  const { right: cr, deep: cd, w, d } = TOOL_CHEST
+  const face = cr - d / 2
+  h.box('paintRed', cr, 0.52, cd, d, 0.84, w)
+  h.box('carbon', cr, 0.955, cd, d + 0.02, 0.03, w + 0.02)
+  h.box('paintRed', cr + 0.03, 1.18, cd, d - 0.06, 0.42, w - 0.02)
+  h.box('dark', cr + 0.03, 1.405, cd, d - 0.04, 0.03, w)
+  for (const [y0, n, hgt] of [[0.18, 5, 0.15], [1.0, 4, 0.085]] as const)
+    for (let i = 0; i < n; i++) {
+      const y = y0 + i * (hgt + 0.01) + hgt / 2
+      const f = y0 > 0.5 ? face + 0.03 : face
+      h.box('dark', f - 0.002, y - hgt / 2 - 0.004, cd, 0.006, 0.006, w - 0.04)
+      h.box('steel', f - 0.012, y + hgt * 0.25, cd, 0.014, 0.014, w * 0.7)
+    }
+  for (const k of [-1, 1]) for (const s of [-1, 1]) h.cyl('dark', cr + s * 0.17, 0.05, cd + k * 0.42, 0.045, 0.035, 'z', 12)
+  h.cyl('steel', cr + d / 2 + 0.04, 0.85, cd, 0.012, w - 0.1, 'z', 8)
 }
 
 /** The polished floor, with UVs for four-metre tiles. */
@@ -580,6 +653,9 @@ export function hallSolids() {
   line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42)
   // The arcade cabinet from its back to the front of its control deck; you stand at the deck to play.
   box(ARCADE.right, ARCADE.deep + 0.175, 0.84, 1.15, 0.05)
+  // The tyre rack and the rolling tool chest.
+  box(TYRE_RACK.right, TYRE_RACK.deep, TYRE_RACK.depth, TYRE_RACK.len + 0.05, 0.05)
+  box(TOOL_CHEST.right + 0.01, TOOL_CHEST.deep, TOOL_CHEST.d + 0.1, TOOL_CHEST.w + 0.04, 0.05)
   // The lift's posts, to the edge of their base plates; its lowered arms can be stepped over.
   for (const k of [-1, 1]) box(WORKBAY.lift[0] + k * 1.75, WORKBAY.lift[1], 0.7, 0.7, 0.05)
   line(-(HW - 1.3), 7.8, -(HW - 0.5), 8.5, 0.45)

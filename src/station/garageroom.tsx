@@ -8,6 +8,7 @@ import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_
 import { Car, Suit } from './garagecars'
 import { Blueprints, Lifts, Neon } from './garagedress'
 import { buildHall, floorGeometry, GUN_LABELS, hallSolids, type HallPart } from './garagehall'
+import { GarageSigns } from './garagesigns'
 import { applyLevels, LIGHT, LV, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
 import { enableReflect, makePlanar } from './garagereflect'
 import { GRADE } from './cinegrade'
@@ -926,6 +927,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       ))}
       <Lifts cars={data.cars} zone={zones.bay} />
       <GunLabels parts={parts} />
+      <GarageSigns />
       <Blueprints />
       <Neon />
 
