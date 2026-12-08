@@ -1003,6 +1003,48 @@ const LAST = new Map<string, string>()
  * a slow or failed upgrade, or the graphics stepping down, never empties a bay. The built-in shape shows only
  * if the light copy fails to load.
  */
+/**
+ * Compile every material in the scene before it is first seen, the way the frame draws it and off the frame
+ * (three's parallel compile): the house's things seen through the portal included, which otherwise compile on
+ * first sight in a half-second stall; and upload their textures ahead too, a couple a frame. Checked once a
+ * second; it runs again only when the scene gains meshes (a model streamed in) or its count of lit lights
+ * changes (which changes every lit shader).
+ */
+export function SceneWarm() {
+  const sig = useRef('')
+  const next = useRef(0)
+  /** Textures in the scene not yet on the GPU: two are uploaded a frame, so none arrives in one lump on first sight. */
+  const uploads = useRef<THREE.Texture[]>([])
+  useFrame((st) => {
+    for (let i = 0; i < 2 && uploads.current.length; i++) {
+      const tex = uploads.current.pop()!
+      if (!(st.gl.properties.get(tex) as { __webglTexture?: unknown }).__webglTexture) st.gl.initTexture(tex)
+    }
+    const t = st.clock.elapsedTime
+    if (t < next.current) return
+    next.current = t + 1
+    let meshes = 0
+    let lights = 0
+    st.scene.traverseVisible((o) => {
+      if ((o as THREE.Mesh).isMesh) meshes++
+      else if ((o as THREE.Light).isLight) lights++
+    })
+    const s = `${meshes}:${lights}`
+    if (s === sig.current) return
+    sig.current = s
+    void compileLikeFrame(st.gl, st.scene, st.camera, st.scene)
+    const seen = new Set<THREE.Texture>()
+    st.scene.traverseVisible((o) => {
+      const m = (o as THREE.Mesh).material
+      if (!m) return
+      for (const mat of Array.isArray(m) ? m : [m])
+        for (const v of Object.values(mat)) if ((v as THREE.Texture)?.isTexture && !(v as THREE.CubeTexture).isCubeTexture && !(v as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) seen.add(v as THREE.Texture)
+    })
+    uploads.current = [...seen].filter((tex) => !(st.gl.properties.get(tex) as { __webglTexture?: unknown }).__webglTexture)
+  })
+  return null
+}
+
 /** The Tumbler's turntable deck, inside the fixed steel rim (garagehall.ts): 7 m across, 4 cm thick. */
 export const DECK = { r: 3.5, h: 0.04, lap: 90 }
 
@@ -1033,7 +1075,7 @@ function Turntable({ zone, glows, children }: { zone: Zone; glows: Glows; childr
     spin.current.rotation.y += (Math.min(dt, 0.1) * 2 * Math.PI) / DECK.lap
   })
   return (
-    <group ref={spin}>
+    <group ref={spin} name="turntable">
       <mesh geometry={geo.deck} material={zone.carbon} receiveShadow />
       <mesh geometry={geo.steel} material={zone.steel} />
       <mesh geometry={geo.ring} material={glows.purple} />

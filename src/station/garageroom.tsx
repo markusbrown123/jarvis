@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
 import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STORAGE, STRIPS, stripWorld, SWITCHES, TOOLS, useGarageData, type CarEntry } from './garage'
-import { Car, Suit } from './garagecars'
+import { Car, SceneWarm, Suit } from './garagecars'
 import { Blueprints, Lifts, Neon } from './garagedress'
 import { buildHall, floorGeometry, GUN_LABELS, hallSolids, type HallPart } from './garagehall'
 import { GarageSigns } from './garagesigns'
@@ -1026,6 +1026,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       <Sconces glows={glows} />
       <Decals cars={data.cars} />
       <BenchWash />
+      <SceneWarm />
       {q.shafts > 0 && <Shafts count={q.shafts} />}
       {/* Keyed on the count: drei's Sparkles keeps its per-particle arrays when only the count changes. */}
       {q.dust > 0 && <Sparkles key={q.dust} count={q.dust} scale={[18, 5, 22]} position={[0, 3.2, cx]} size={1.4} speed={0.06} opacity={0.22} color="#bfe6ff" noise={1} />}
