@@ -426,7 +426,7 @@ function useMatsA() {
     const wood = walnutTex()
     return {
       walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#f0be8c', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, metalness: 0, envMapIntensity: 0.55 }),
-      walnutSide: new THREE.MeshPhysicalMaterial({ map: wood, color: '#8c6c54', roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.4 }),
+      walnutSide: new THREE.MeshPhysicalMaterial({ color: '#4a3022', roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.4 }),
       // Brushed brass, with a faint warmth of its own so the strip reads along the whole curve even where no light falls on it.
       brass: new THREE.MeshPhysicalMaterial({ color: '#d6aa68', metalness: 1, roughness: 0.24, clearcoat: 0.3, emissive: '#8a5e2c', emissiveIntensity: 0.6 }),
       chrome: new THREE.MeshPhysicalMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.14 }),

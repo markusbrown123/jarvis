@@ -272,7 +272,7 @@ function Garden({ pad }: { pad: ProjectPad }) {
   const mats = useMemo(
     () => ({
       stone: new THREE.MeshStandardMaterial({ color: '#d8cbb6', roughness: 0.78 }),
-      rock: new THREE.MeshStandardMaterial({ color: '#cbbfa9', roughness: 0.92, flatShading: true }),
+      rock: new THREE.MeshStandardMaterial({ color: '#e6d6bc', roughness: 0.9, flatShading: true }),
       soil: new THREE.MeshStandardMaterial({ color: '#2a2119', roughness: 1 }),
       grass: new THREE.MeshStandardMaterial({ color: '#56603c', roughness: 0.8 }),
       rim: new THREE.MeshBasicMaterial({ color: WARM, toneMapped: false }),
@@ -319,6 +319,8 @@ function Garden({ pad }: { pad: ProjectPad }) {
       <mesh rotation-x={Math.PI / 2} position-y={TOP + 0.002} material={mats.rim}>
         <torusGeometry args={[PROJECT_PAD - 0.035, 0.006, 6, 128]} />
       </mesh>
+      {/* a soft warm uplight on the boulders */}
+      <pointLight position={[-0.3, TOP + 0.08, 0.55]} color="#ffb877" intensity={3} distance={2.2} decay={2} />
       <mesh geometry={geo.rocks[0]} material={mats.rock} position={[0.12, TOP + 0.12, -0.12]} scale={[0.46, 0.36, 0.4]} castShadow />
       <mesh geometry={geo.rocks[1]} material={mats.rock} position={[-0.45, TOP + 0.04, 0.28]} scale={[0.24, 0.18, 0.22]} castShadow />
       <mesh geometry={geo.rocks[2]} material={mats.rock} position={[0.5, TOP + 0.02, 0.42]} scale={[0.15, 0.11, 0.14]} castShadow />
