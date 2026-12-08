@@ -8,6 +8,7 @@ const $ = UI.$
 const params = new URLSearchParams(location.search)
 const SHOT = params.get('shot')
 const touch = matchMedia('(hover: none)').matches
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const company = UI.S.company
 const FLEET = company.fleet
 UI.wire({ select: (id, o) => selectById(id, o) })
@@ -15,6 +16,7 @@ UI.wire({ select: (id, o) => selectById(id, o) })
 /* ------------------------------------------------------------------ renderer and scene */
 
 const stage = $('#stage')
+const viewbar = $('#viewbar')
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Boolean(SHOT) })
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.6 : 2))       // sharp on 4K screens
 renderer.setSize(innerWidth, innerHeight)
@@ -26,7 +28,9 @@ renderer.shadowMap.type = THREE.PCFShadowMap
 stage.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(touch && innerWidth < innerHeight ? 50 : 38, innerWidth / innerHeight, 0.05, 900)
+// a phone held upright sees through a wider lens, so a whole car fits across the narrow screen
+const baseFov = () => (innerWidth < innerHeight ? 52 : 38)
+const camera = new THREE.PerspectiveCamera(baseFov(), innerWidth / innerHeight, 0.05, 900)
 const pmrem = new THREE.PMREMGenerator(renderer)
 const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x3a3128, 0.6)
 scene.add(hemi)
@@ -140,7 +144,7 @@ if (glossy) {
 }
 
 // ceiling, beams, walls
-const ceilMat = new THREE.MeshStandardMaterial({ map: concreteTex, color: 0x6f7273, roughness: 0.95, emissive: 0x2a2c2d, emissiveMap: concreteTex })
+const ceilMat = new THREE.MeshStandardMaterial({ map: concreteTex, color: 0x6f7273, roughness: 0.95, emissive: 0x4a4d4f, emissiveMap: concreteTex })
 const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * WALL_X, LEN), ceilMat)
 ceil.rotation.x = Math.PI / 2
 ceil.position.set(0, CEIL, MIDZ)
@@ -472,7 +476,14 @@ function fixPaint(m) {
   n.metalness *= 0.5
   n.envMapIntensity = 1
   n.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.28);')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.28);')
+      // A scan's black paint comes out pure black, so its panels vanish: lift it to a deep charcoal that
+      // takes the light. Glass and black trim come up with it, which is how black glass photographs.
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = max(diffuseColor.rgb, vec3(0.022));')
+      // The tube lights are far brighter than anything else in the reflections and blow out the glass
+      // in white patches: cap what the environment reflects, like a polarising filter on a car shoot.
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance = min(radiance, vec3(0.85));\n#endif')
   }
   n.customProgramCacheKey = () => 'carpaint'
   for (const t of [n.map, n.roughnessMap, n.metalnessMap, n.normalMap]) if (t) t.anisotropy = Math.min(8, maxAniso)
@@ -584,7 +595,7 @@ const seat = new THREE.Vector3()
 
 const N = cars.length
 const MAX_S = N + 1                                   // 0 the air, 1 over the lot, 2 … N+1 each car
-const view = { mode: 'scroll', s: 0, sTarget: 0, index: 0, az: 0.55, polar: 1.2, dist: 7.2, azT: 0.55, polarT: 1.2, distT: 7.2, interior: false, lookAz: 0, lookUp: -0.08, fov: 62 }
+const view = { side: 'exterior', angle: 'front34', mode: 'scroll', s: 0, sTarget: 0, index: 0, az: 0.55, polar: 1.2, dist: 1, azT: 0.55, polarT: 1.2, distT: 1, detail: null, interior: false, lookAz: 0, lookUp: -0.08, fov: 62 }
 const camPos = new THREE.Vector3(0, 70, 40)
 const camLook = new THREE.Vector3()
 const tmpA = new THREE.Vector3()
@@ -604,11 +615,13 @@ function aerial(t, pos, look) {
   // down the ramp from the street: from the top of the ramp, looking in, to a look down the aisle
   const e = ease(Math.min(1, Math.max(0, t)))
   const top = [0, rampY(Z_FRONT + RAMP_L * 0.72) + 1.8, Z_FRONT + RAMP_L * 0.72]
-  const inside = [portrait() ? 0 : 0.8, 2.35, Z_FRONT - 2.2]
+  // at the bottom: from the aisle's left, past the first pillar, along the row of cars on the right,
+  // so the first car fills the frame and the rest of the row runs back into the garage
+  const inside = portrait() ? [-1.2, 1.7, Z0 + 6.2] : [-3.4, 1.4, Z0 + 7.8]
   pos.set(...top.map((v, i) => THREE.MathUtils.lerp(v, inside[i], e)))
-  look.set(0, THREE.MathUtils.lerp(0.2, 0.9, e), THREE.MathUtils.lerp(Z0 - 2, bayZ(PER_SIDE - 1), e))
-  // a phone's narrow view would see only the aisle: turn towards the first car on the way down
-  if (portrait()) look.lerp(tmpB.set(CX, 0.8, bayZ(0) - 1), e * 0.75)
+  const far = [0, 0.2, Z0 - 2]
+  const row = portrait() ? [CX + 0.6, 0.6, bayZ(0) - 0.4] : [CX - 1.4, 0.85, bayZ(1) + 2.5]
+  look.set(...far.map((v, i) => THREE.MathUtils.lerp(v, row[i], e)))
 }
 /** Keep the camera inside the garage once it is down the ramp: under the ceiling, off the walls. */
 function inside(pos) {
@@ -616,18 +629,162 @@ function inside(pos) {
   pos.z = Math.max(Z_BACK + 0.6, Math.min(Z_FRONT - 0.5, pos.z))
   pos.y = Math.max(0.35, Math.min(CEIL - 0.45, pos.y))
 }
-function carPose(c, pos, look, az = 0.6, polar = 1.3, dist = portrait() ? 9.8 : 7.4) {
+/* Framing: the screen the panel (desktop) or the sheet (phone) leaves free, in clip-space units. */
+const free = { cx: 0, cy: 0, w: 2, h: 2 }
+function measureFree() {
+  const W = innerWidth
+  const H = innerHeight
+  let [l, r, t, b] = [0, W, 0, H]
+  const nav = $('header.top')
+  if (nav) t = nav.offsetTop + nav.offsetHeight
+  const panel = $('#panel')
+  if (panel && !panel.hidden && panel.offsetWidth) {
+    // offsetLeft/offsetTop ignore the panel's slide-in transform, so the frame does not chase the animation
+    if (panel.offsetWidth < W * 0.7) r = Math.min(r, panel.offsetLeft - 12)
+    else b = Math.min(b, Math.max(H * 0.5, panel.offsetTop - 8))   // an expanded sheet may cover the car
+  }
+  const bar = $('#viewbar')
+  if (bar && !bar.hidden && bar.offsetHeight) {
+    if (bar.offsetTop > H / 2) b = Math.min(b, bar.offsetTop - 8)
+    else t = Math.max(t, bar.offsetTop + bar.offsetHeight + 6)
+  }
+  const css = document.body.style
+  css.setProperty('--free-l', `${l}px`)
+  css.setProperty('--free-r', `${W - r}px`)
+  css.setProperty('--free-t', `${t}px`)
+  css.setProperty('--free-b', `${H - b}px`)
+  free.w = Math.max(0.4, ((r - l) / W) * 2)
+  free.h = Math.max(0.4, ((b - t) / H) * 2)
+  free.cx = ((l + r) / W) - 1
+  free.cy = 1 - ((t + b) / H)
+}
+let freeAt = 0
+const pose = { fov: 0 }                                  // a wider lens a car view asked for, 0 for none
+const rayO = new THREE.Vector3()
+const rayD = new THREE.Vector3()
+/** How far the camera can back away from p along dir before a wall, the ceiling, the floor or another car. */
+function roomBehind(p, dir, self) {
+  let t = 60
+  const lim = [[-WALL_X + 0.6, WALL_X - 0.6], [0.35, CEIL - 0.45], [Z_BACK + 0.6, Z_FRONT - 0.5]]
+  ;['x', 'y', 'z'].forEach((k, i) => {
+    if (dir[k] > 1e-4) t = Math.min(t, (lim[i][1] - p[k]) / dir[k])
+    if (dir[k] < -1e-4) t = Math.min(t, (lim[i][0] - p[k]) / dir[k])
+  })
+  // the next car along the row: stop short of it (a slab test against its box, in its own frame)
+  for (const o of cars) {
+    if (o === self) continue
+    rayO.subVectors(p, o.g.position).applyAxisAngle(camera.up, -o.yaw)
+    rayD.copy(dir).applyAxisAngle(camera.up, -o.yaw)
+    const half = [o.size.x / 2 + 0.5, o.size.y + 0.3, o.size.z / 2 + 0.5]
+    const lo = [-half[0], -1, -half[2]]
+    let t0 = 0
+    let t1 = t
+    ;['x', 'y', 'z'].forEach((k, i) => {
+      const hi = i === 1 ? half[1] : half[i]
+      if (Math.abs(rayD[k]) < 1e-6) {
+        if (rayO[k] < lo[i] || rayO[k] > hi) t1 = -1
+        return
+      }
+      let a = (lo[i] - rayO[k]) / rayD[k]
+      let b = (hi - rayO[k]) / rayD[k]
+      if (a > b) [a, b] = [b, a]
+      t0 = Math.max(t0, a)
+      t1 = Math.min(t1, b)
+    })
+    if (t0 <= t1 && t0 > 0) t = Math.min(t, t0)
+  }
+  return Math.max(1.5, t)
+}
+const fitDir = new THREE.Vector3()
+const fitR = new THREE.Vector3()
+const fitU = new THREE.Vector3()
+const fitV = new THREE.Vector3()
+const fitBox = [0, 0, 0, 0]
+/** The car's box as the camera sees it from distance d along fitDir: [left, right, bottom, top] in clip space. */
+function extents(c, d, tanH, tanV) {
+  const { x: w, y: h, z: l } = c.size
+  const cy = Math.cos(c.yaw)
+  const sy = Math.sin(c.yaw)
+  fitBox[0] = fitBox[2] = Infinity
+  fitBox[1] = fitBox[3] = -Infinity
+  for (let i = 0; i < 8; i++) {
+    const lx = (i & 1 ? 0.5 : -0.5) * w
+    const ly = (i & 2 ? 0.5 : -0.5) * h
+    const lz = (i & 4 ? 0.5 : -0.5) * l
+    fitV.set(lx * cy + lz * sy, ly, -lx * sy + lz * cy)        // the corner from the car's centre
+    const depth = d - fitV.dot(fitDir)
+    const x = fitV.dot(fitR) / (depth * tanH)
+    const y = fitV.dot(fitU) / (depth * tanV)
+    fitBox[0] = Math.min(fitBox[0], x)
+    fitBox[1] = Math.max(fitBox[1], x)
+    fitBox[2] = Math.min(fitBox[2], y)
+    fitBox[3] = Math.max(fitBox[3], y)
+  }
+  return fitBox
+}
+/**
+ * A car seen from a direction (az round from its nose, polar down from overhead), at the distance that
+ * fits the whole car, bumpers and wheels, into the free part of the screen with a margin, and aimed so it
+ * sits in the middle of that part. zoom < 1 goes closer than the fit.
+ */
+function carPose(c, pos, look, az = 0.62, polar = 1.42, zoom = 1) {
   const a = c.yaw + az
   look.copy(c.g.position)
-  look.y = c.size.y * 0.42
-  // with the panel open on the right (desktop), look a little to the right of the car so it sits left of centre
-  pos.set(look.x + Math.sin(a) * Math.sin(polar) * dist, look.y + Math.cos(polar) * dist, look.z + Math.cos(a) * Math.sin(polar) * dist)
-  if (!portrait() && !SHOT) {
-    fwd.subVectors(look, pos).normalize()
-    side.crossVectors(fwd, camera.up).normalize()
-    look.addScaledVector(side, dist * 0.17)
+  look.y = c.size.y * 0.5
+  fitDir.set(Math.sin(a) * Math.sin(polar), Math.cos(polar), Math.cos(a) * Math.sin(polar))
+  fitR.set(fitDir.z, 0, -fitDir.x).normalize()             // the camera's right: forward (-fitDir) × up
+  fitU.crossVectors(fitR, fitDir).negate()                 // and its up
+  let tanV = Math.tan(THREE.MathUtils.degToRad(baseFov()) / 2)
+  const fill = 0.84
+  const fits = (d, tv) => {
+    const [x0, x1, y0, y1] = extents(c, d, tv * camera.aspect, tv)
+    return x1 - x0 <= free.w * fill && y1 - y0 <= free.h * fill
   }
-  if (portrait()) look.y -= 0.9                        // the bottom sheet covers the lower part of the screen
+  let lo = 1.5
+  let hi = 40
+  for (let i = 0; i < 22; i++) {
+    const mid = (lo + hi) / 2
+    if (fits(mid, tanV)) hi = mid
+    else lo = mid
+  }
+  let d = hi * zoom
+  // a wall or the ceiling behind the camera: stay inside and take a wider lens instead
+  const room = roomBehind(look, fitDir, c)
+  pose.fov = 0
+  if (d > room) {
+    d = room
+    if (zoom >= 1 && !fits(d, tanV)) {
+      let a = tanV
+      let b = Math.tan(THREE.MathUtils.degToRad(84) / 2)
+      for (let i = 0; i < 16; i++) {
+        const mid = (a + b) / 2
+        if (fits(d, mid)) b = mid
+        else a = mid
+      }
+      tanV = b
+      pose.fov = THREE.MathUtils.radToDeg(Math.atan(b) * 2)
+    }
+  }
+  const tanH = tanV * camera.aspect
+  const [x0, x1, y0, y1] = extents(c, d, tanH, tanV)
+  pos.copy(look).addScaledVector(fitDir, d)
+  if (SHOT) return
+  look.addScaledVector(fitR, ((x0 + x1) / 2 - free.cx) * d * tanH)
+  look.addScaledVector(fitU, ((y0 + y1) / 2 - free.cy) * d * tanV)
+}
+/** A closer look at the front corner, wheel and headlamp, on the side facing the camera's way round. */
+function wheelPose(c, pos, look, zoom = 1) {
+  const s = Math.sign(Math.sin(view.az)) || 1
+  look.set(s * c.size.x * 0.42, c.size.y * 0.36, c.size.z * 0.3).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
+  const a = c.yaw + s * 0.85
+  const d = 3.7 * zoom * (portrait() ? 1.4 : 1)
+  pos.set(look.x + Math.sin(a) * d, look.y + 0.25, look.z + Math.cos(a) * d)
+  if (!portrait()) {
+    // keep the wheel in the middle of the free part of the screen
+    fitDir.subVectors(look, pos).normalize()
+    fitR.set(-fitDir.z, 0, fitDir.x).normalize()
+    look.addScaledVector(fitR, -free.cx * d * Math.tan(THREE.MathUtils.degToRad(baseFov()) / 2) * camera.aspect)
+  }
 }
 function tourPose(k, pos, look) {
   // the car at index k, seen from the aisle, front three-quarter
@@ -645,7 +802,7 @@ function tourPose(k, pos, look) {
 function desired(pos, look) {
   if (view.mode === 'car') {
     const c = cars[view.index]
-    if (view.interior && c.v.interior360) {
+    if (view.angle === '360') {
       // in the driver's seat, looking where you drag
       seatOf(c, pos)
       const a = c.yaw + view.lookAz
@@ -653,12 +810,21 @@ function desired(pos, look) {
       return
     }
     if (view.interior) {
-      // through the open driver's window (left-hand drive: the car's left, +x)
-      pos.set(c.size.x * 0.5 + 1.15, c.size.y * 0.95, -0.15).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
-      look.set(0.1, c.size.y * 0.55, 0.45).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
+      // up to the open passenger door (left-hand drive: the passenger sits on the car's right, -x),
+      // at eye height, looking across the cabin, while the cabin photo comes up over the scene
+      const xs = view.angle === 'driver' ? 1 : -1
+      const zs = view.angle === 'rear' ? -0.55 : view.angle === 'cargo' ? -1 : 0
+      if (view.angle === 'cargo') {
+        pos.set(0, c.size.y * 0.85, -c.size.z * 0.5 - 1.4).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
+        look.set(0, c.size.y * 0.45, -c.size.z * 0.2).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
+        return
+      }
+      pos.set(xs * (c.size.x * 0.5 + 1.1), c.size.y * 0.8, zs * 0.5 + 0.1).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
+      look.set(-xs * 0.2, c.size.y * 0.55, zs * 0.5 + 0.35).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
       return
     }
-    carPose(c, pos, look, view.az, view.polar, view.dist)
+    if (view.detail) wheelPose(c, pos, look, view.dist)
+    else carPose(c, pos, look, view.az, view.polar, view.dist)
     return inside(pos)
   }
   const s = view.s
@@ -681,27 +847,53 @@ function focusCar() {
 
 /* ------------------------------------------------------------------ input */
 
-const VIEWS = { front: [0, 1.3, 6.8], side: [Math.PI / 2, 1.38, 8.6], rear: [Math.PI, 1.34, 6.8], three: [0.62, 1.28, 7.4] }
+// The named angles. Outside: az round from the nose, polar down from overhead, zoom on the fitted
+// distance. Inside: the company's approved cabin photos for that car, and its 360 photo if it has one.
+const EXTERIOR = { front34: [0.62, 1.47, 1], profile: [Math.PI / 2, 1.52, 1], rear34: [-(Math.PI - 0.62), 1.47, 1], detail: [1.05, 1.38, 1] }
+const OLD_NAMES = { three: 'front34', side: 'profile', rear: 'rear34', front: 'front34' }
+const SHOTS = company.shots ?? []
+const label = (v) => SHOTS.find((s) => s.view === v)?.label ?? v
+const cabinShots = (c) => {
+  const media = (c.v.media ?? []).filter((m) => m.kind === 'interior')
+  const order = (m) => SHOTS.findIndex((s) => s.view === m.view)
+  return [...media.sort((x, y) => order(x) - order(y)), ...(c.v.interior360 ? [{ view: '360', kind: 'interior' }] : [])]
+}
+const anglesFor = (c, side) => (side === 'interior' ? cabinShots(c).map((m) => m.view) : Object.keys(EXTERIOR))
+let lastExterior = 'front34'
+function paintAngles() {
+  const c = cars[view.index]
+  const box = $('#angles')
+  const names = anglesFor(c, view.side)
+  box.innerHTML = names.map((n) => `<button type="button" data-angle="${n}" aria-pressed="${n === view.angle}">${n === '360' ? '360°' : label(n)}</button>`).join('')
+  box.hidden = !names.length
+  document.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === view.side)))
+}
 function setView(name) {
-  view.interior = name === 'interior'
-  if (view.interior) {
-    const c = cars[view.index]
-    view.lookAz = 0
-    view.lookUp = -0.08
-    if (c.v.interior360) panoFor(c)
-    note(c.v.interior360 ? 'Inside the car: drag to look around, scroll or pinch to zoom.'
-      : c.v.photos?.length ? 'Interior photos are in View details.'
-      : 'The 3D scan shows the outside of the car; the company adds a 360° interior photo from its dashboard.')
-  }
-  const v = VIEWS[name]
-  if (v) {
+  name = OLD_NAMES[name] ?? name
+  const c = cars[view.index]
+  if (name === 'interior') name = cabinShots(c)[0]?.view ?? 'none'
+  const outside = name in EXTERIOR
+  view.side = outside ? 'exterior' : 'interior'
+  view.angle = name
+  view.detail = name === 'detail' ? 'detail' : null
+  view.interior = !outside
+  if (outside) {
+    lastExterior = name
+    const v = EXTERIOR[name]
     // turn the short way round
     let a = v[0]
     while (a - view.azT > Math.PI) a -= Math.PI * 2
     while (view.azT - a > Math.PI) a += Math.PI * 2
-    ;[view.azT, view.polarT, view.distT] = [a, v[1], v[2] * (portrait() ? 1.3 : 1)]
+    ;[view.azT, view.polarT, view.distT] = [a, v[1], v[2]]
+  } else if (name === '360') {
+    view.lookAz = 0
+    view.lookUp = -0.08
+    panoFor(c)
+    note('Inside the car: drag to look around, scroll or pinch to zoom.')
   }
-  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)))
+  measureFree()
+  UI.cabin(c.v, outside || name === '360' ? null : name)
+  paintAngles()
 }
 let noteTimer = 0
 function note(text) {
@@ -718,7 +910,7 @@ function note(text) {
   clearTimeout(noteTimer)
   noteTimer = setTimeout(() => (n.hidden = true), 4200)
 }
-function enterCar(i, viewName = 'three') {
+function enterCar(i, viewName = view.side === 'interior' ? 'interior' : lastExterior) {
   tag.hidden = true
   hovered = null
   view.mode = 'car'
@@ -728,19 +920,21 @@ function enterCar(i, viewName = 'three') {
   const rel = tmpA.subVectors(camPos, c.g.position)
   view.az = Math.atan2(rel.x, rel.z) - c.yaw
   view.azT = view.az
-  setView(viewName)
   document.body.classList.add('car-mode')
   UI.showCar(c.v)
+  setView(viewName)
   $('#count').textContent = `${view.index + 1} / ${N}`
   pump()
 }
 function leaveCar(toS = 1) {
   view.mode = 'scroll'
   view.interior = false
+  view.detail = null
+  view.side = 'exterior'
   view.sTarget = toS
   view.s = Math.max(view.s, 1)
   document.body.classList.remove('car-mode')
-  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'))
+  UI.cabin(null)
 }
 function selectById(id, { quiet } = {}) {
   const i = cars.findIndex((c) => c.v.id === id)
@@ -749,7 +943,7 @@ function selectById(id, { quiet } = {}) {
     view.sTarget = 2 + i
     return
   }
-  enterCar(i, view.interior ? 'three' : 'three')
+  enterCar(i)
 }
 
 let snapTimer = 0
@@ -761,7 +955,16 @@ function nudge(ds) {
     if (view.sTarget >= 0.92) view.sTarget = Math.max(1, Math.round(view.sTarget))
   }, 160)
 }
-const inCabin = () => view.mode === 'car' && view.interior && Boolean(cars[view.index].v.interior360)
+const inCabin = () => view.mode === 'car' && view.angle === '360' && Boolean(cars[view.index].v.interior360)
+// orbiting or zooming by hand leaves a named angle: back outside, off the wheel close-up
+function freeOrbit() {
+  if (view.side === 'interior') setView(lastExterior)
+  if (view.angle) {
+    view.angle = null
+    view.detail = null
+    paintAngles()
+  }
+}
 const dialogOpen = () => Boolean(document.querySelector('dialog[open]'))
 addEventListener('wheel', (e) => {
   if (dialogOpen() || e.target.closest('.panel')) return
@@ -770,8 +973,8 @@ addEventListener('wheel', (e) => {
   if (view.mode === 'car') {
     if (inCabin()) view.fov = Math.max(30, Math.min(80, view.fov * (1 + d * 0.001)))
     else {
-      view.distT = Math.max(3.4, Math.min(16, view.distT * (1 + d * 0.0012)))
-      view.interior = false
+      if (view.side === 'interior') return
+      view.distT = Math.max(0.4, Math.min(2.2, view.distT * (1 + d * 0.0012)))
     }
     return
   }
@@ -821,7 +1024,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (pointers.size === 2 && view.mode === 'car') {
     const d = pinchDist()
     if (drag.pinch && inCabin()) view.fov = Math.max(30, Math.min(80, view.fov * (drag.pinch / d)))
-    else if (drag.pinch) view.distT = Math.max(3.4, Math.min(16, view.distT * (drag.pinch / d)))
+    else if (drag.pinch) view.distT = Math.max(0.4, Math.min(2.2, view.distT * (drag.pinch / d)))
     drag.pinch = d
     return
   }
@@ -834,7 +1037,7 @@ canvas.addEventListener('pointermove', (e) => {
     view.lookAz += dx * 0.005 * f
     view.lookUp = Math.max(-1.2, Math.min(1.2, view.lookUp + dy * 0.005 * f))
   } else if (view.mode === 'car') {
-    view.interior = false
+    freeOrbit()
     view.azT -= dx * 0.008
     view.polarT = Math.max(0.42, Math.min(1.45, view.polarT - dy * 0.006))
   } else if (e.pointerType !== 'mouse') {
@@ -877,16 +1080,34 @@ function placeTag() {
   tag.style.top = `${(-tmpA.y * 0.5 + 0.5) * innerHeight}px`
 }
 
-document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => {
+// Exterior / Interior and the angles: buttons, and the arrow keys move along a group
+function pickAngle(name) {
   const c = focusCar() ?? cars[0]
-  if (view.mode !== 'car') enterCar(c.i, b.dataset.view)
-  else setView(b.dataset.view)
-}))
+  if (view.mode !== 'car') enterCar(c.i, name)
+  else setView(name)
+}
+document.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => pickAngle(b.dataset.side === 'interior' ? 'interior' : lastExterior)))
+$('#angles').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-angle]')
+  if (b) pickAngle(b.dataset.angle)
+})
+viewbar.addEventListener('keydown', (e) => {
+  const group = e.target.closest('.views')
+  if (!group || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+  e.preventDefault()
+  e.stopPropagation()
+  const bs = [...group.querySelectorAll('button')]
+  const i = bs.indexOf(e.target)
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length
+  bs[j].click()
+  // the buttons are drawn again for the new angle: put the focus back on the one chosen
+  ;(group.querySelectorAll('button')[j] ?? bs[j]).focus()
+})
 $('#btn-fleet').onclick = () => leaveCar(1)
 $('#prev').onclick = () => (view.mode === 'car' ? enterCar(view.index - 1) : nudge(-1))
 $('#next').onclick = () => (view.mode === 'car' ? enterCar(view.index + 1) : nudge(1))
-$('#zoom-in').onclick = () => (view.distT = Math.max(3.4, view.distT * 0.8))
-$('#zoom-out').onclick = () => (view.distT = Math.min(16, view.distT * 1.25))
+$('#zoom-in').onclick = () => (view.distT = Math.max(0.4, view.distT * 0.8))
+$('#zoom-out').onclick = () => (view.distT = Math.min(2.2, view.distT * 1.25))
 
 /* ------------------------------------------------------------------ day and dusk */
 
@@ -924,13 +1145,17 @@ lighting()
 const timer = new THREE.Timer()
 const hero = $('#hero')
 const heroPhoto = $('#hero-photo:not([hidden])')
-const viewbar = $('#viewbar')
 let shown = null
 let first = true
 function frame() {
   timer.update()
+  if (performance.now() - freeAt > 300) {
+    measureFree()
+    freeAt = performance.now()
+  }
   const dt = Math.min(0.05, timer.getDelta())
-  const k = 1 - Math.exp(-dt * (view.mode === 'car' ? 4.5 : 3.2))
+  // with reduced motion the camera cuts to each new view instead of flying there
+  const k = reduceMotion.matches ? 1 : 1 - Math.exp(-dt * (view.mode === 'car' ? 4.5 : 3.2))
   view.s += (view.sTarget - view.s) * k
   view.az += (view.azT - view.az) * k * 1.3
   view.polar += (view.polarT - view.polar) * k * 1.3
@@ -947,7 +1172,7 @@ function frame() {
   camera.lookAt(camLook)
   // the cabin photo fades in over the last stretch into the seat, and out again on the way back
   const cabin = view.mode === 'car' ? cars[view.index] : null
-  const tex = cabin && view.interior ? panoFor(cabin) : null
+  const tex = cabin && view.angle === '360' ? panoFor(cabin) : null
   let o = 0
   if (tex?.userData.ready) {
     const d = camPos.distanceTo(seatOf(cabin, seat))
@@ -961,7 +1186,8 @@ function frame() {
   pano.visible = o > 0.001
   pano.material.opacity = o
   pano.position.copy(camPos)
-  const fov = o > 0.5 ? view.fov : touch && portrait() ? 50 : 38
+  const wide = view.mode === 'car' ? 0 : view.s <= 1 ? 8 : Math.max(0, 8 * (2 - view.s))
+  const fov = o > 0.5 ? view.fov : view.mode === 'car' && pose.fov && !view.interior && !view.detail ? pose.fov : baseFov() + wide
   if (Math.abs(camera.fov - fov) > 0.05) {
     camera.fov += (fov - camera.fov) * k
     camera.updateProjectionMatrix()
@@ -982,6 +1208,12 @@ function frame() {
     }
   }
 
+  // a car the camera has backed into, on the far side of the aisle, steps out of the way
+  for (const c of cars) {
+    tmpA.subVectors(camPos, c.g.position).applyAxisAngle(camera.up, -c.yaw)
+    const inCar = view.mode === 'car' && c.i !== view.index && Math.abs(tmpA.x) < c.size.x / 2 + 0.4 && Math.abs(tmpA.z) < c.size.z / 2 + 0.4 && tmpA.y < c.size.y + 0.3
+    c.g.visible = !inCar
+  }
   for (const c of cars) {
     if (c.reveal == null) continue
     c.reveal = Math.min(1, c.reveal + dt / 0.9)
@@ -1014,8 +1246,9 @@ function frame() {
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight
-  camera.fov = touch && portrait() ? 50 : 38
+  camera.fov = baseFov()
   camera.updateProjectionMatrix()
+  measureFree()
   renderer.setSize(innerWidth, innerHeight)
 })
 

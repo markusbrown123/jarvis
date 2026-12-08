@@ -2,7 +2,7 @@
 // npm test
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, checkVehicle, DAY, HOUR } from '../lib/rental.mjs'
+import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, checkVehicle, missingShots, SHOTS, DAY, HOUR } from '../lib/rental.mjs'
 import rental, { deps as rdeps } from '../netlify/functions/rental.mjs'
 import admin from '../netlify/functions/rental-admin.mjs'
 import demo from '../rental/companies/demo.mjs'
@@ -165,4 +165,24 @@ test('an estimate (trip cost, compare): no address needed, expected miles priced
   const r = await call(rental, post('/api/rental', booking({ delivery: 'hotel', estimate: true })))
   assert.equal(r.status, 422)                                          // reserve ignores the estimate flag
   assert.match(r.body.error, /hotel/)
+})
+
+test('vehicle media: named views only, renters see approved items, and the owner is asked for what is missing', () => {
+  const car = { ...demo.fleet[0], media: [
+    { view: 'front34', kind: 'exterior', src: '/rental/media/x/front34.jpg', approved: true, representative: true },
+    { view: 'cockpit', kind: 'interior', src: '/api/rental?action=file&key=demo/a/cockpit.jpg', approved: true },
+    { view: 'driver', kind: 'interior', src: '/api/rental?action=file&key=demo/a/driver.jpg', approved: false },
+  ] }
+  assert.deepEqual(checkVehicle(car), [])
+  assert.match(checkVehicle({ ...car, media: [{ view: 'selfie', src: '/a.jpg' }] }).join(), /unknown view/)
+  assert.match(checkVehicle({ ...car, media: [{ view: 'profile', src: 'javascript:alert(1)' }] }).join(), /media src/)
+  const pub = publicCompany({ ...demo, fleet: [car] })
+  assert.deepEqual(pub.fleet[0].media.map((m) => m.view), ['front34', 'cockpit'])   // the unapproved draft stays out
+  assert.equal(pub.shots.length, SHOTS.length)
+  assert.equal(pub.shots[0].ask, undefined)                                          // the owner's instructions stay private
+  const missing = missingShots(car).map((s) => s.view)
+  assert.ok(missing.includes('front34'))          // a representative render does not count as the owner's photo
+  assert.ok(!missing.includes('cockpit'))
+  assert.ok(missing.includes('driver'))           // not approved yet
+  assert.ok(!missingShots({ ...car, media: [...car.media, { view: 'cargo', src: '/c.jpg', approved: true }] }).some((s) => s.view === 'rear'))
 })

@@ -7,6 +7,15 @@
  * mileage and deposits are invented for the demo. The photos and 3D models are AI-generated
  * samples made for the demo (Higgsfield GPT Image and Hunyuan3D); a real company uploads its own.
  */
+// Each car's exterior angles, rendered from its sample 3D model in the garage
+// (node tools/rental-capture.mjs stills): representative imagery, labelled so on the page, until the
+// owner's own photos are approved. No cabin photos yet; the page says so instead of inventing one.
+const renders = (id) => ['front34', 'profile', 'rear34', 'detail'].map((view) => ({
+  view, kind: 'exterior', src: `/rental/media/${id}/${view}.jpg`, width: 1600, sizes: [800],
+  source: 'Render of the AI sample 3D model', representative: true, approved: true,
+  focus: { desktop: '50% 55%', mobile: '50% 60%' },
+}))
+
 export default {
   id: 'demo',
   demo: true,
@@ -83,22 +92,22 @@ export default {
     { q: 'What insurance do I need?', a: 'Full-coverage insurance that transfers to rentals, or one of our protection packages.' },
   ],
   fleet: [
-    { id: 'lamborghini-urus', make: 'Lamborghini', model: 'Urus S', year: 2024, bay: 1, model3d: '/rental/models/lamborghini-urus.glb', length: 5.12, color: 'Giallo Auge', colorHex: '#f2c200',
+    { id: 'lamborghini-urus', make: 'Lamborghini', model: 'Urus S', year: 2024, bay: 1, model3d: '/rental/models/lamborghini-urus.glb', media: renders('lamborghini-urus'), length: 5.12, color: 'Giallo Auge', colorHex: '#f2c200',
       photos: ['/rental/photos/lamborghini-urus.jpg'], daily: 1295, weekly: 7795, hp: 657, transmission: '8-speed automatic', seats: 5, mileagePerDay: 100, deposit: 7500, minAge: 25,
       description: 'A twin-turbo V8, five seats and a Lamborghini badge: the one everyone asks for.' },
-    { id: 'rolls-cullinan', make: 'Rolls-Royce', model: 'Cullinan', year: 2024, bay: 2, model3d: '/rental/models/rolls-cullinan.glb', length: 5.34, color: 'Arctic White', colorHex: '#eeeeea',
+    { id: 'rolls-cullinan', make: 'Rolls-Royce', model: 'Cullinan', year: 2024, bay: 2, model3d: '/rental/models/rolls-cullinan.glb', media: renders('rolls-cullinan'), length: 5.34, color: 'Arctic White', colorHex: '#eeeeea',
       photos: ['/rental/photos/rolls-cullinan.jpg'], daily: 1695, weekly: 9995, hp: 563, transmission: '8-speed automatic', seats: 5, mileagePerDay: 100, deposit: 10000, minAge: 30, minDays: 2,
       description: 'A V12, a silent cabin and coach doors. Also with a chauffeur, for weddings and arrivals.' },
-    { id: 'amg-g63', make: 'Mercedes-AMG', model: 'G 63', year: 2024, bay: 3, model3d: '/rental/models/amg-g63.glb', length: 4.87, color: 'Obsidian Black', colorHex: '#121212',
+    { id: 'amg-g63', make: 'Mercedes-AMG', model: 'G 63', year: 2024, bay: 3, model3d: '/rental/models/amg-g63.glb', media: renders('amg-g63'), length: 4.87, color: 'Obsidian Black', colorHex: '#121212',
       photos: ['/rental/photos/amg-g63.jpg'], daily: 995, weekly: 5995, hp: 577, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 5000, minAge: 25,
       description: 'The square one: a hand-built V8 and side pipes.' },
-    { id: 'mercedes-s580', make: 'Mercedes-Benz', model: 'S 580 4MATIC', year: 2024, bay: 4, model3d: '/rental/models/mercedes-s580.glb', length: 5.29, color: 'Selenite Grey', colorHex: '#5f6366',
+    { id: 'mercedes-s580', make: 'Mercedes-Benz', model: 'S 580 4MATIC', year: 2024, bay: 4, model3d: '/rental/models/mercedes-s580.glb', media: renders('mercedes-s580'), length: 5.29, color: 'Selenite Grey', colorHex: '#5f6366',
       photos: ['/rental/photos/mercedes-s580.jpg'], daily: 595, weekly: 3495, hp: 496, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 3000, minAge: 25,
       description: 'The long-wheelbase S-Class: rear seats that recline, for business trips and airport runs.' },
-    { id: 'range-rover-sport', make: 'Land Rover', model: 'Range Rover Sport', year: 2024, bay: 5, model3d: '/rental/models/range-rover-sport.glb', length: 4.95, color: 'Charente Grey', colorHex: '#55595c',
+    { id: 'range-rover-sport', make: 'Land Rover', model: 'Range Rover Sport', year: 2024, bay: 5, model3d: '/rental/models/range-rover-sport.glb', media: renders('range-rover-sport'), length: 4.95, color: 'Charente Grey', colorHex: '#55595c',
       photos: ['/rental/photos/range-rover-sport.jpg'], daily: 495, weekly: 2895, hp: 523, transmission: '8-speed automatic', seats: 5, mileagePerDay: 150, deposit: 2500, minAge: 25,
       description: 'Quiet, high and made for luggage and long drives.' },
-    { id: 'cadillac-escalade', make: 'Cadillac', model: 'Escalade', year: 2024, bay: 6, model3d: '/rental/models/cadillac-escalade.glb', length: 5.38, color: 'Black Raven', colorHex: '#0d0d0f',
+    { id: 'cadillac-escalade', make: 'Cadillac', model: 'Escalade', year: 2024, bay: 6, model3d: '/rental/models/cadillac-escalade.glb', media: renders('cadillac-escalade'), length: 5.38, color: 'Black Raven', colorHex: '#0d0d0f',
       photos: ['/rental/photos/cadillac-escalade.jpg'], daily: 395, weekly: 2395, hp: 420, transmission: '10-speed automatic', seats: 7, mileagePerDay: 200, deposit: 2000, minAge: 25,
       description: 'Seven seats and a V8: groups, families and events.' },
   ],

@@ -28,10 +28,40 @@ export function mergeCompany(base, saved) {
   return out
 }
 
-/** What the public page may know: no staff keys, no internal notes. */
+/**
+ * The pictures every car needs, in the order a renter sees them. Each media item on a vehicle names one
+ * of these views; `ask` is what the owner is told to shoot. Photos alone are enough to list a car.
+ */
+export const SHOTS = [
+  { view: 'front34', kind: 'exterior', label: 'Front ¾', ask: 'Front three-quarter from headlamp height, the whole car with both bumpers and wheels in frame' },
+  { view: 'profile', kind: 'exterior', label: 'Profile', ask: 'Full side profile, level, the whole car from bumper to bumper' },
+  { view: 'rear34', kind: 'exterior', label: 'Rear ¾', ask: 'Rear three-quarter from the opposite side, the whole car in frame' },
+  { view: 'detail', kind: 'exterior', label: 'Detail', ask: 'The front corner close up: wheel, brake and headlamp' },
+  { view: 'cockpit', kind: 'interior', label: 'Cockpit', ask: 'From just outside the open passenger door at eye height, across the dashboard to the steering wheel' },
+  { view: 'driver', kind: 'interior', label: "Driver's seat", ask: "From the driver's seat: the whole steering wheel, the instruments and the centre screen switched on" },
+  { view: 'rear', kind: 'interior', label: 'Rear seats', ask: 'The rear seats through the open rear door' },
+  { view: 'cargo', kind: 'interior', label: 'Cargo', ask: 'The boot or cargo space, tailgate open' },
+]
+const SHOT_VIEWS = new Set(SHOTS.map((s) => s.view))
+
+/** What the public page may know: no staff keys, no internal notes, and only the media the owner approved. */
 export function publicCompany(c) {
   const { admin, internal, ...rest } = c
-  return { ...rest, fleet: rest.fleet.filter((v) => !v.hidden).map(({ internal: _i, ...v }) => v) }
+  return {
+    ...rest,
+    shots: SHOTS.map(({ ask: _a, ...s }) => s),
+    fleet: rest.fleet.filter((v) => !v.hidden).map(({ internal: _i, ...v }) => (v.media ? { ...v, media: v.media.filter((m) => m.approved) } : v)),
+  }
+}
+
+/**
+ * The shots a car still lacks from its owner: none approved, or only representative imagery (renders
+ * of a sample model, illustrations). A car without the rear seats has a cargo shot instead, and the
+ * other way round, so only one of the two is asked for.
+ */
+export function missingShots(v) {
+  const own = new Set((v.media ?? []).filter((m) => m.approved && !m.representative).map((m) => m.view))
+  return SHOTS.filter((s) => !own.has(s.view) && !(s.view === 'cargo' && own.has('rear')) && !(s.view === 'rear' && own.has('cargo')))
 }
 
 export const money = (n, cur = 'USD') =>
@@ -224,5 +254,10 @@ export function checkVehicle(v) {
   if (v.model3d && !/^(\/|https:\/\/)/.test(v.model3d)) errs.push('model3d must be a site path or https URL')
   if (v.interior360 && !/^(\/|https:\/\/)/.test(v.interior360)) errs.push('interior360 must be a site path or https URL')
   for (const b of v.blocks ?? []) if (!(Date.parse(b.from) < Date.parse(b.to))) errs.push('a blocked range ends before it starts')
+  if (v.media != null && !Array.isArray(v.media)) errs.push('media must be a list')
+  for (const m of Array.isArray(v.media) ? v.media : []) {
+    if (!SHOT_VIEWS.has(m?.view)) errs.push(`media: unknown view ${String(m?.view).slice(0, 20)}`)
+    if (!/^(\/|https:\/\/)/.test(m?.src ?? '')) errs.push('media src must be a site path or https URL')
+  }
   return errs
 }

@@ -3,6 +3,9 @@
 //
 //   PORT=8899 KIT_FAKE_MODEL=1 node dev.mjs &      then
 //   node tools/rental-capture.mjs posters                          the photo-mode posters, public/rental/posters/<car>.jpg
+//   node tools/rental-capture.mjs stills [car ...]                 each car's exterior angles (front34, profile, rear34, detail),
+//                                                                  public/rental/media/<car>/<view>.jpg (1600 px) and -800.jpg,
+//                                                                  masters at 2400 px in out/rental/media/
 //   node tools/rental-capture.mjs turntable <car> [--night] [--out file.mp4] [--seconds 6]
 //                                                                  a 4K (3840x2160) 360° turn round one car, 25 fps
 //   options: --c <company> (default demo)  --base http://localhost:8899  --pw <playwright index.mjs>
@@ -38,6 +41,30 @@ async function posters() {
   await b.close()
 }
 
+async function stills(only) {
+  const { fleet } = await (await fetch(`${BASE}/api/rental?action=company&c=${C}`)).json()
+  const b = await launch()
+  const p = await b.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.5 })
+  for (const v of fleet.filter((x) => x.model3d && (!only.length || only.includes(x.id)))) {
+    const site = join(KIT, 'public/rental/media', v.id)
+    const masters = join(KIT, 'out/rental/media', v.id)
+    mkdirSync(site, { recursive: true })
+    mkdirSync(masters, { recursive: true })
+    for (const view of ['front34', 'profile', 'rear34', 'detail']) {
+      await p.goto(`${BASE}/rental/?c=${C}&shot=${v.id}&view=${view}`)
+      await ready(p)
+      await p.waitForTimeout(3000)
+      const master = join(masters, `${view}.jpg`)
+      await p.screenshot({ path: master, quality: 95 })
+      for (const [w, name] of [[1600, `${view}.jpg`], [800, `${view}-800.jpg`]]) {
+        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', master, '-vf', `scale=${w}:-2:flags=lanczos`, '-q:v', '4', join(site, name)])
+      }
+      console.log('still', v.id, view)
+    }
+  }
+  await b.close()
+}
+
 async function turntable(car) {
   if (!car) throw new Error('which car? e.g. turntable ram-trx')
   const night = args.includes('--night')
@@ -51,7 +78,7 @@ async function turntable(car) {
   for (let k = 0; k < frames; k++) {
     await p.evaluate((a) => {
       const r = window.__rental
-      Object.assign(r.view, { az: a, azT: a, polar: 1.24, polarT: 1.24, dist: 7.2, distT: 7.2 })
+      Object.assign(r.view, { az: a, azT: a, polar: 1.4, polarT: 1.4, dist: 1, distT: 1 })
       r.snap()
     }, 0.6 + (k / frames) * Math.PI * 2)
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -67,5 +94,6 @@ async function turntable(car) {
 
 const cmd = args[0]
 if (cmd === 'posters') await posters()
+else if (cmd === 'stills') await stills(args.slice(1).filter((a) => !a.startsWith('--')))
 else if (cmd === 'turntable') await turntable(args[1])
-else console.log('usage: rental-capture.mjs posters | turntable <car> [--night]')
+else console.log('usage: rental-capture.mjs posters | stills [car ...] | turntable <car> [--night]')

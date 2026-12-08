@@ -233,3 +233,48 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .p-more { flex-direction: column; gap: 0; }
   .sh-foot:has(> button + button) { flex-wrap: wrap; } .sh-foot > button { flex: 1; }
 }
+
+/* the renter's dates in the panel, carried into Reserve */
+.p-dates { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .7rem; margin: 0 0 1rem; }
+.p-dates label { font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: grid; gap: .2rem; }
+.p-dates input { font: inherit; font-size: .86rem; letter-spacing: 0; text-transform: none; color: var(--ink); background: #0006; border: 1px solid var(--line); border-radius: var(--r); padding: .4rem .5rem; color-scheme: dark; min-width: 0; }
+.p-dates span { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); }
+@media (max-width: 860px) {
+  .p-dates { margin: .5rem 0 0; }
+  .p-dates input { padding: .45rem .4rem; font-size: 16px; }   /* 16px: iOS does not zoom into the field */
+}
+
+/* the cabin: the owner's photo over the scene, in the part of the screen the panel or sheet leaves free */
+.cabin { position: fixed; z-index: 3; margin: 0; left: calc(var(--free-l, 0px) + clamp(12px, 2.4vw, 36px)); right: calc(var(--free-r, 0px) + 0px); top: calc(var(--free-t, 0px) + 8px); bottom: calc(var(--free-b, 0px) + 8px); border: 1px solid var(--line); background: #000; overflow: hidden; animation: cabinIn .7s .3s var(--ease) both; }
+@keyframes cabinIn { from { opacity: 0; transform: scale(1.04); } }
+.cabin img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cabin figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: .8rem; align-items: baseline; flex-wrap: wrap; padding: 2.4rem 1rem .8rem; background: linear-gradient(transparent, #000b); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+.rep { color: var(--accent); letter-spacing: .06em; text-transform: none; font-size: .78rem; }
+.cabin.empty { background: var(--panel); backdrop-filter: blur(14px); display: grid; place-items: center; text-align: center; }
+.cabin-empty { max-width: 22rem; padding: 1.4rem; }
+.cabin-empty p:not(.p-make) { font: 400 1.25rem/1.3 var(--display); margin: .5rem 0 1rem; }
+@media (max-width: 860px) { .cabin { left: 10px; right: 10px; } }
+
+/* the details gallery: one big picture and named thumbnails */
+.gallery { margin: 0; position: relative; background: #000; }
+.gallery img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+.gallery figcaption { position: absolute; left: 0; bottom: 0; padding: .6rem .8rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; background: linear-gradient(90deg, #000a, transparent); }
+.gal-thumbs { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem 0 .2rem; }
+.gal-thumbs button { padding: 0; flex: 0 0 auto; width: 104px; text-transform: none; letter-spacing: 0; text-align: left; }
+.gal-thumbs button img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; opacity: .7; }
+.gal-thumbs button span { display: block; padding: .25rem .4rem; font-size: .7rem; }
+.gal-thumbs button[aria-pressed="true"] { border-color: var(--accent); }
+.gal-thumbs button[aria-pressed="true"] img { opacity: 1; }
+.views.sides button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #111; }
+.views[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  /* a phone: two rows of controls over the car (back, outside or inside, which car; then the angles),
+     and a compact sheet under it with the rate, the dates and Reserve; the rest when the sheet is pulled up */
+  #btn-fleet { order: 1; } .views.sides { order: 2; } .step { order: 3; margin-left: auto; } #angles { order: 4; flex-basis: 100%; }
+  #angles button { flex: 1; }
+  body.car-mode #btn-light { display: none; }
+  .panel:not(.open) .p-more, .panel:not(.open) .p-actions button:not(.solid) { display: none; }
+  .panel:not(.open) .p-actions { grid-template-columns: 1fr; }
+  .panel:not(.open) .p-make { display: none; }
+  .panel:not(.open) .p-model { font-size: 1.35rem; margin: 0 0 .2rem; }
+}

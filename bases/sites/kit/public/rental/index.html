@@ -40,6 +40,8 @@
 
 <div class="hover-tag" id="hover-tag" hidden></div>
 
+<figure class="cabin" id="cabin" hidden aria-live="polite"></figure>
+
 <aside class="panel" id="panel" aria-live="polite" hidden>
   <button type="button" class="sheet-grip" id="sheet-grip" aria-label="Show more"></button>
   <p class="p-make" id="p-make"></p>
@@ -47,6 +49,7 @@
   <p class="p-meta" id="p-meta"></p>
   <div class="p-price"><div><b id="p-daily"></b><span>per day</span></div><div><b id="p-weekly"></b><span>per week</span></div></div>
   <p class="p-avail" id="p-avail"></p>
+  <div class="p-dates"><label>Pick up<input type="date" id="p-from"></label><label>Return<input type="date" id="p-to"></label><span id="p-days"></span></div>
   <dl class="p-specs" id="p-specs"></dl>
   <p class="p-desc" id="p-desc"></p>
   <div class="p-actions">
@@ -59,13 +62,11 @@
 
 <div class="viewbar" id="viewbar" hidden>
   <button type="button" id="btn-fleet" class="pill">← Fleet</button>
-  <div class="views" role="group" aria-label="Views">
-    <button type="button" data-view="front">Front</button>
-    <button type="button" data-view="side">Side</button>
-    <button type="button" data-view="rear">Rear</button>
-    <button type="button" data-view="three">¾</button>
-    <button type="button" data-view="interior">Interior</button>
+  <div class="views sides" role="group" aria-label="Outside or inside">
+    <button type="button" data-side="exterior" aria-pressed="true">Exterior</button>
+    <button type="button" data-side="interior" aria-pressed="false">Interior</button>
   </div>
+  <div class="views" id="angles" role="group" aria-label="Angles"></div>
   <div class="zoom" role="group" aria-label="Zoom"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button></div>
   <div class="step"><button type="button" id="prev" aria-label="Previous car">‹</button><span id="count"></span><button type="button" id="next" aria-label="Next car">›</button></div>
   <button type="button" id="btn-light" class="pill" aria-pressed="false">Night</button>

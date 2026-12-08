@@ -6,7 +6,7 @@
 export const $ = (s, el = document) => el.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-export const S = { company: null, cid: 'demo', car: null, onSelect: () => {} }
+export const S = { company: null, cid: 'demo', car: null, dates: null, onSelect: () => {} }
 
 export const api = {
   async get(action, params = {}) {
@@ -46,6 +46,31 @@ function zonedISO(date, time, zone) {
   return new Date(t).toISOString()
 }
 const localDate = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: tz() })
+const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400e3)
+/** The first morning a car can be picked up. */
+const firstDay = () => localDate(Date.now() + ((S.company.booking?.minLeadHours ?? 0) + 24) * 3.6e6)
+/**
+ * The renter's dates, kept while they move between cars, views and dialogs, and carried into Reserve.
+ * A car that rents for longer than the dates chosen stretches the return, and says so.
+ */
+function datesFor(car) {
+  S.dates ??= { from: firstDay(), to: addDays(firstDay(), 3) }
+  const min = car?.minDays ?? S.company.booking?.minDays ?? 1
+  const to = daysBetween(S.dates.from, S.dates.to) < min ? addDays(S.dates.from, min) : S.dates.to
+  return { from: S.dates.from, to, stretched: to !== S.dates.to }
+}
+function paintDates(car) {
+  const { from, to, stretched } = datesFor(car)
+  const f = $('#p-from')
+  const t = $('#p-to')
+  f.min = localDate(Date.now())
+  f.value = from
+  t.min = addDays(from, 1)
+  t.value = to
+  const n = daysBetween(from, to)
+  $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${stretched ? ` (the ${car.model} rents for at least ${n})` : ''}`
+}
 
 /* ------------------------------------------------------------------ brand */
 
@@ -108,6 +133,7 @@ export function showCar(car) {
   ].filter(([, v]) => v != null && v !== '')
   $('#p-specs').innerHTML = spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
   $('#p-desc').textContent = car.description ?? ''
+  paintDates(car)
   const av = $('#p-avail')
   av.className = 'p-avail'
   av.textContent = 'Checking availability…'
@@ -124,6 +150,35 @@ export function showCar(car) {
       av.textContent = `Booked until ${fmtDay(now.to)}`
     }
   })
+}
+
+/* ------------------------------------------------------------------ the cabin: the owner's approved photos */
+
+const shotLabel = (view) => S.company.shots?.find((s) => s.view === view)?.label ?? view
+const mediaOf = (car, kind) => {
+  const order = (m) => (S.company.shots ?? []).findIndex((s) => s.view === m.view)
+  return (car.media ?? []).filter((m) => !kind || m.kind === kind).sort((a, b) => order(a) - order(b))
+}
+const srcset = (m) => [...(m.sizes ?? []).map((w) => `${m.src.replace(/\.jpg$/, `-${w}.jpg`)} ${w}w`), `${m.src} ${m.width ?? 1600}w`].join(', ')
+/** Shows one cabin photo of the car over the scene (view), its empty state ('none'), or nothing (null). */
+export function cabin(car, view) {
+  const box = $('#cabin')
+  if (!car || !view) {
+    box.hidden = true
+    return
+  }
+  const m = mediaOf(car, 'interior').find((x) => x.view === view)
+  box.hidden = false
+  box.classList.toggle('empty', !m)
+  if (!m) {
+    box.innerHTML = `<div class="cabin-empty"><p class="p-make">Interior</p><p>Cabin photos of this ${esc(car.model)} are on their way.</p>
+      <button type="button" data-contact="${esc(car.id)}">Ask for a video walk-round</button></div>`
+    return
+  }
+  const narrow = innerWidth < innerHeight
+  box.innerHTML = `<img src="${esc(m.src)}" ${m.sizes ? `srcset="${esc(srcset(m))}" sizes="(max-width: 860px) 100vw, 66vw"` : ''}
+      alt="${esc(`${shotLabel(m.view)}: ${carName(car)}`)}" style="object-position:${esc((narrow ? m.focus?.mobile : m.focus?.desktop) ?? '50% 50%')}">
+    <figcaption><span>${esc(shotLabel(m.view))}</span>${m.representative ? '<span class="rep">Representative image, not this exact car</span>' : ''}</figcaption>`
 }
 
 /* ------------------------------------------------------------------ dialogs */
@@ -149,12 +204,17 @@ export function details(car = S.car) {
   const c = S.company
   const pol = c.policies ?? {}
   const photos = car.photos ?? []
+  const media = [...mediaOf(car, 'exterior'), ...mediaOf(car, 'interior')]
   const d = dlg('details')
+  const gallery = media.length ? `<figure class="gallery" id="d-gal"><img id="d-gal-img" alt=""><figcaption id="d-gal-cap"></figcaption></figure>
+    <div class="gal-thumbs" role="group" aria-label="Photos">${media.map((m, i) => `<button type="button" data-gal="${i}" aria-pressed="${!i}"><img src="${esc(m.src)}" alt="" loading="lazy"><span>${esc(shotLabel(m.view))}</span></button>`).join('')}</div>
+    ${mediaOf(car, 'interior').length ? '' : '<p class="empty-photos">Cabin photos of this car are on their way.</p>'}`
+    : photos.length ? `<div class="photos">${photos.map((p) => `<img src="${esc(p)}" alt="${esc(carName(car))}" loading="lazy">`).join('')}</div>`
+    : `<img src="/rental/posters/${esc(car.id)}.jpg" alt="${esc(carName(car))}" style="width:100%;display:block" onerror="this.remove()">
+       <p class="empty-photos">Interior and detail photos: the company adds them from its dashboard.</p>`
   d.innerHTML = `${head(carName(car), 'd-title')}<div class="sh-body">
     <p class="p-make" style="margin-bottom:.8rem">${esc(car.year)} · ${esc(car.color ?? '')}</p>
-    ${photos.length ? `<div class="photos">${photos.map((p) => `<img src="${esc(p)}" alt="${esc(carName(car))}" loading="lazy">`).join('')}</div>`
-      : `<img src="/rental/posters/${esc(car.id)}.jpg" alt="${esc(carName(car))}" style="width:100%;display:block" onerror="this.remove()">
-         <p class="empty-photos">Interior and detail photos: the company adds them from its dashboard.</p>`}
+    ${gallery}
     <p style="margin:1.2rem 0">${esc(car.description ?? '')}</p>
     <table class="lines">
       <tr><td>Daily rate</td><td>${money(car.daily)}</td></tr>
@@ -169,6 +229,30 @@ export function details(car = S.car) {
     <h3 style="font:400 1.2rem var(--display);margin:1.6rem 0 .4rem">Requirements</h3>
     <p class="note">${esc(pol.license ?? '')} ${esc(pol.mileage ?? '')}</p>
   </div><div class="sh-foot"><button type="button" data-close>Back</button><button type="button" class="solid" data-reserve="${esc(car.id)}">Reserve now</button></div>`
+  const show = (i) => {
+    const m = media[i]
+    if (!m) return
+    const img = $('#d-gal-img', d)
+    img.src = m.src
+    if (m.sizes) img.srcset = srcset(m)
+    img.sizes = '(max-width: 860px) 100vw, 640px'
+    img.alt = `${shotLabel(m.view)}: ${carName(car)}`
+    $('#d-gal-cap', d).innerHTML = `${esc(shotLabel(m.view))}${m.representative ? ' <span class="rep">Representative image, not this exact car</span>' : ''}`
+    d.querySelectorAll('[data-gal]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.gal === i)))
+  }
+  show(0)
+  d.onclick = (e) => {
+    const b = e.target.closest('[data-gal]')
+    if (b) show(+b.dataset.gal)
+  }
+  d.onkeydown = (e) => {
+    const b = e.target.closest('[data-gal]')
+    if (!b || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+    e.preventDefault()
+    const i = (+b.dataset.gal + (e.key === 'ArrowRight' ? 1 : -1) + media.length) % media.length
+    show(i)
+    d.querySelector(`[data-gal="${i}"]`).focus()
+  }
   d.showModal()
 }
 
@@ -295,6 +379,8 @@ export function tripCost(car = S.car ?? S.company.fleet[0]) {
   d.onclick = (e) => {
     if (e.target.closest('[data-trip-reserve]')) {
       d.close()
+      const from = datesFor().from
+      S.dates = { from, to: addDays(from, trip.days) }
       reserve(c.fleet.find((x) => x.id === carId), { ...trip })
     }
   }
@@ -418,14 +504,13 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
   const [ch, cm] = (bk.times?.close ?? '21:00').split(':').map(Number)
   for (let m = oh * 60 + om; m <= ch * 60 + cm; m += bk.times?.stepMinutes ?? 30) times.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
   const label = (t) => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` }
-  const first = localDate(Date.now() + ((bk.minLeadHours ?? 0) + 24) * 3.6e6)
-  const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
+  const dates = datesFor(car)
   const st = {
-    step: 0, car: car.id, fromD: first, fromT: '10:00', toD: addDays(first, Math.max(3, car.minDays ?? 1)), toT: '10:00',
+    step: 0, car: car.id, fromD: dates.from, fromT: '10:00', toD: dates.to, toT: '10:00',
     delivery: 'pickup', address: '', protection: c.protection?.[0]?.id ?? null, extras: [], quote: null, error: '',
   }
   if (pre) {                                         // from the trip-cost estimate: same length, handover and protection
-    st.toD = addDays(first, Math.max(pre.days, car.minDays ?? 1))
+    st.toD = addDays(st.fromD, Math.max(pre.days, car.minDays ?? 1))
     st.delivery = pre.delivery ?? st.delivery
     st.protection = pre.protection ?? st.protection
   }
@@ -535,6 +620,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
     const g = (n) => f.elements[n]
     if (st.step === 0) {
       st.car = g('car').value; st.fromD = g('fromD').value; st.fromT = g('fromT').value; st.toD = g('toD').value; st.toT = g('toT').value
+      if (st.fromD && st.toD > st.fromD) S.dates = { from: st.fromD, to: st.toD }
     } else if (st.step === 1) {
       st.delivery = f.querySelector('[name=delivery]:checked')?.value ?? 'pickup'
       st.address = g('address')?.value ?? ''
@@ -700,4 +786,16 @@ export function wire({ select }) {
   $('#btn-trip').onclick = () => tripCost(S.car)
   $('#btn-compare').onclick = () => compare(S.car?.id)
   $('#sheet-grip').onclick = () => $('#panel').classList.toggle('open')
+  // the dates in the panel: kept while the renter looks round, carried into Reserve
+  const onDates = (e) => {
+    const from = $('#p-from').value
+    let to = $('#p-to').value
+    if (!from) return
+    const len = S.dates ? Math.max(1, daysBetween(S.dates.from, S.dates.to)) : 3
+    if (e.target.id === 'p-from' || !(to > from)) to = addDays(from, len)
+    S.dates = { from, to }
+    if (S.car) paintDates(S.car)
+  }
+  $('#p-from').onchange = onDates
+  $('#p-to').onchange = onDates
 }
