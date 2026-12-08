@@ -31,7 +31,9 @@ import { SCREENS, useStation, type ScreenSlot, type Sel } from './stationStore'
 export const W = 1024
 export const H = 640
 const SCREEN_W = 1.08
-const RAISE = 0.08
+/** How far a desk screen's picture sits above its mount's position. */
+export const SCREEN_RAISE = 0.08
+const RAISE = SCREEN_RAISE
 
 export type Draw = (g: CanvasRenderingContext2D) => void
 

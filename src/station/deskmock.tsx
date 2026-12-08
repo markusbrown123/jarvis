@@ -10,7 +10,7 @@ import { useStation } from './stationStore'
 import { Blob } from './floor'
 import type { Graphics } from '../hub/client'
 import { DECK_TOP, DESK_A_ARC, DESK_A_HOLO, DESK_A_LOUNGE, DESK_MOCK, DESK_MOCK_PLAN } from './layout'
-import { AMBER, DeskScreens, DIM, fileUrl, fit, H, INK, message, MUTED, screen, STEEL, W, wrap, type Draw } from './monitors'
+import { AMBER, DeskScreens, DIM, SCREEN_RAISE, fileUrl, fit, H, INK, message, MUTED, screen, STEEL, W, wrap, type Draw } from './monitors'
 
 /**
  * Two mock-ups of a bigger, cleaner desk, for Markus to choose between (dev
@@ -699,15 +699,15 @@ function DeskA({ graphics }: { graphics: Graphics }) {
   const step = useMemo(() => softArc(plan.r - 0.05, STEP_R, -180, 180, DAIS_H / 2, 0.012), [plan.r])
   const daisGlow = useMemo(() => softArc(plan.r + 0.004, plan.r + 0.03, -180, 180, 0.012, 0.002), [plan.r])
   const stepGlow = useMemo(() => softArc(STEP_R, STEP_R + 0.026, -180, 180, 0.01, 0.002), [])
-  // The four work screens low, a gap in the middle for the orb; the conversation, renders and cameras above.
-  // Placed to the concept frame (renders/desk/desk-a-concept-1.png) from the seat camera.
-  const LOW_W = 1.18
-  const LOW_R = 2.4
-  const LOW_Y = 1.15
-  const angles = [52, 23, -23, -52]
-  const mounts = useMemo(() => angles.map((ang, i) => mountAt(`mon_${i}`, seat, LOW_R, ang, LOW_Y, eye)), [seat])
-  const upper = useMemo(() => ({ main: mountAt('main', seat, 2.62, 0, 2.25, eye), renders: mountAt('renders', seat, 2.55, -40, 2.07, eye), cams: mountAt('cams', seat, 2.55, 40, 2.07, eye) }), [seat])
-  const lowH = (LOW_W * H) / W
+  // Only the four work screens, as gaming monitors standing on the desk: a black bezel, a housing
+  // behind, a neck down to a foot on the walnut; a gap in the middle for the orb.
+  const MON_W = 0.75
+  const MON_R = 1.4
+  const monH = (MON_W * H) / W
+  const deskTop = DAIS_H + DESK_TOP_Y
+  // The picture's centre: its foot on the desk, 12 cm of neck showing under it (DeskScreens lifts it by SCREEN_RAISE).
+  const MON_Y = deskTop + 0.12 + monH / 2 - SCREEN_RAISE
+  const mounts = useMemo(() => [60, 26, -26, -60].map((ang, i) => mountAt(`mon_${i}`, seat, MON_R, ang, MON_Y, eye)), [seat, MON_Y])
   // The concept's floor: the travertine warmer and polished, so the room's light pools in it.
   const floor = useMemo(() => {
     const f = m.stone.clone()
@@ -762,24 +762,20 @@ function DeskA({ graphics }: { graphics: Graphics }) {
       <pointLight position={[seat[0] - 1.7, 2.5, seat[1] - 0.3]} color="#ffb877" intensity={6} distance={4.5} decay={2} />
       <pointLight position={[seat[0] + 1.7, 2.5, seat[1] - 0.3]} color="#ffb877" intensity={6} distance={4.5} decay={2} />
       <spotLight position={[seat[0], 3.6, seat[1] + 1.6]} target-position={[seat[0], 0.8, seat[1] - 1.2]} angle={0.75} penumbra={0.8} color="#ffc48a" intensity={18} distance={9} decay={2} />
-      <DeskScreens mounts={mounts} width={LOW_W} bezel={0.012} />
-      {/* slim stands: one round post per screen down to a small foot on the dais */}
-      {[...angles.map((ang) => ({ ang, r: LOW_R + 0.03, top: LOW_Y + 0.08 - lowH / 2 })), { ang: 0, r: 2.65, top: 2.25 - 0.62 }, { ang: -40, r: 2.58, top: 2.07 - 0.41 }, { ang: 40, r: 2.58, top: 2.07 - 0.41 }].map(({ ang, r, top: y }) => {
-        const [x, z] = polar(seat, r, ang)
+      <DeskScreens mounts={mounts} width={MON_W} bezel={0.028} />
+      {mounts.map((mt) => {
+        const cy = mt.position.y + SCREEN_RAISE
+        const neck = cy - deskTop
         return (
-          <group key={`${ang}:${r}`} position={[x, DAIS_H, z]}>
-            <mesh material={a.stand} position-y={(y - DAIS_H) / 2}>
-              <cylinderGeometry args={[0.024, 0.024, y - DAIS_H, 16]} />
-            </mesh>
-            <mesh material={a.stand} position-y={0.006}>
-              <cylinderGeometry args={[0.11, 0.12, 0.012, 32]} />
-            </mesh>
+          <group key={mt.name} position={[mt.position.x, cy, mt.position.z]} quaternion={mt.quaternion}>
+            {/* the housing behind the panel, a little smaller than it, rounded */}
+            <RoundedBox args={[MON_W - 0.05, monH - 0.06, 0.05]} radius={0.018} smoothness={3} position-z={-0.05} material={a.stand} castShadow />
+            {/* the neck, from the housing's back down to the foot */}
+            <RoundedBox args={[0.06, neck, 0.026]} radius={0.008} smoothness={2} position={[0, -neck / 2, -0.09]} material={a.stand} castShadow />
+            <RoundedBox args={[0.32, 0.012, 0.2]} radius={0.005} smoothness={2} position={[0, -neck + 0.006, -0.07]} material={a.stand} castShadow receiveShadow />
           </group>
         )
       })}
-      <ConversationScreen mount={upper.main} width={2.06} m={m} />
-      <RendersScreen mount={upper.renders} width={1.35} m={m} />
-      <CamerasScreen mount={upper.cams} width={1.35} m={m} />
       <mesh name="desk_hit" position={[seat[0], 0.7, seat[1]]} {...sit}>
         <cylinderGeometry args={[2.2, 2.2, 1.4, 24]} />
         <meshBasicMaterial visible={false} />

@@ -133,7 +133,7 @@ export const DESK_A_LOUNGE = (() => {
 export const DESK_SOLIDS: [number, number, number][] =
   DESK_MOCK === 'a'
     ? [
-        // A: the desk's arc (its open back left free to walk in to the chair), the screens' stands behind it, and the lounge corner.
+        // A: the desk's arc (its open back left free to walk in to the chair; the monitors stand on it), and the lounge corner.
         ...Array.from({ length: 13 }, (_, i): [number, number, number] => {
           const d = ((-DESK_A_ARC.span + (i * 2 * DESK_A_ARC.span) / 12) * Math.PI) / 180
           const r = (DESK_A_ARC.rIn + DESK_A_ARC.rOut) / 2
@@ -141,7 +141,6 @@ export const DESK_SOLIDS: [number, number, number][] =
         }),
         [DESK_A_LOUNGE.table[0], DESK_A_LOUNGE.table[1], 0.5],
         ...DESK_A_LOUNGE.chairs.map(([x, z]): [number, number, number] => [x, z, 0.5]),
-        ...([[52, 2.43], [23, 2.43], [-23, 2.43], [-52, 2.43], [0, 2.65], [40, 2.58], [-40, 2.58]] as const).map(([d, r]): [number, number, number] => [r * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - r * Math.cos((d * Math.PI) / 180), 0.14]),
       ]
     : DESK_MOCK === 'b'
       ? [
@@ -153,8 +152,8 @@ export const DESK_SOLIDS: [number, number, number][] =
 export function seatCamera(aspect: number): { pos: [number, number, number]; target: [number, number, number]; fov?: number } {
   const k = Math.max(1, 1.6 / aspect)
   // Desks A and B: far enough back that every screen, both tiers, is in view from the seat.
-  // Desk A: framed like its concept (docs: desk-a-concept-1), wider lens, just behind the chair.
-  if (DESK_MOCK === 'a') return { pos: [0, 1.97, -0.2 + 2.63 * k], target: [0, 1.52, -2.7], fov: 46.6 }
+  // Desk A: just behind the chair, over its back to the four monitors on the desk, a slightly wider lens.
+  if (DESK_MOCK === 'a') return { pos: [0, 2.2, -0.2 + 2.25 * k], target: [0, 0.98, -1.75], fov: 42 }
   if (DESK_MOCK === 'b') return { pos: [0, 2.05, DESK_MOCK_PLAN.b.seat[1] + 3.5 * k], target: [0, 1.5, DESK_MOCK_PLAN.b.seat[1] - 3.1] }
   // Over the chair's shoulder, like the workshop shots: the chair, the desk
   // and its monitors across the lower half, the room beyond — close enough
