@@ -36,8 +36,8 @@ before(async () => {
 })
 after(async () => { await browser?.close(); server?.close() })
 
-async function open(query, { saveData = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+async function open(query, { saveData = false, reducedMotion = 'no-preference' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion })
   if (saveData) await ctx.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
   const page = await ctx.newPage()
   const errors = []
@@ -86,5 +86,14 @@ test('with ?fx=off the marquee stands still as one readable list, so it needs no
     return { anim: getComputedStyle(inner).animationName, wrap: getComputedStyle(inner).flexWrap, pause: pause ? getComputedStyle(pause).display : 'none' }
   })
   assert.deepEqual(m, { anim: 'none', wrap: 'wrap', pause: 'none' })
+  const over = await r.page.evaluate(() => [...document.querySelectorAll('.marq-in *')].filter((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().right > innerWidth + 0.5).map((e) => e.textContent.trim().slice(0, 40)))
+  assert.deepEqual(over, [], 'nothing in the still marquee runs past the screen at 390')
+  await r.ctx.close()
+})
+
+test('under reduced motion the still marquee also stays inside the screen at 390', async () => {
+  const r = await open('', { reducedMotion: 'reduce' })
+  const over = await r.page.evaluate(() => [...document.querySelectorAll('.marq-in *')].filter((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().right > innerWidth + 0.5).map((e) => e.textContent.trim().slice(0, 40)))
+  assert.deepEqual(over, [])
   await r.ctx.close()
 })
