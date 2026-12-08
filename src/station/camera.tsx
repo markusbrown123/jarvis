@@ -28,6 +28,8 @@ export function CameraRig() {
   const nonce = useStation((s) => s.viewNonce)
   const mode = useStation((s) => s.mode)
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null)
+  // The seat may want its own lens (desk A); every other view keeps the scene's 38°.
+  const fovGoal = useRef(38)
   const first = useRef(true)
   const had = useRef<Orbit | null>(null)
 
@@ -36,9 +38,10 @@ export function CameraRig() {
     // Walking drives the camera itself (walk.tsx).
     if (!size.width || !size.height || mode === 'walk') return
     const aspect = size.width / size.height
-    const c = mode === 'talk' && view === 'overview' ? seatCamera(aspect) : cameraFor(view, aspect)
+    const c: { pos: [number, number, number]; target: [number, number, number]; fov?: number } = mode === 'talk' && view === 'overview' ? seatCamera(aspect) : cameraFor(view, aspect)
     const pos = new THREE.Vector3(...c.pos)
     const target = new THREE.Vector3(...c.target)
+    fovGoal.current = c.fov ?? 38
     if (mode === 'cinematic' && view === 'overview') {
       // Inside the house, up near the ceiling, drifting round the stage.
       pos.set(0, 3.4, 12.2)
@@ -51,6 +54,8 @@ export function CameraRig() {
     if (first.current && controls) {
       first.current = false
       camera.position.copy(pos)
+      ;(camera as THREE.PerspectiveCamera).fov = fovGoal.current
+      ;(camera as THREE.PerspectiveCamera).updateProjectionMatrix()
       controls.target.copy(target)
       controls.update()
     } else if (controls && controls !== had.current && mode === 'talk') {
@@ -82,6 +87,11 @@ export function CameraRig() {
   useFrame((_, dt) => {
     const st = useStation.getState()
     if (!controls || st.mode === 'walk') return
+    const cam = camera as THREE.PerspectiveCamera
+    if (st.intro === 'done' && !st.screen && st.idleCine !== 'on' && Math.abs(cam.fov - fovGoal.current) > 0.01) {
+      cam.fov += (fovGoal.current - cam.fov) * (useHub.getState().prefs.reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6))
+      cam.updateProjectionMatrix()
+    }
     const g = goal.current
     if (g) {
       const k = useHub.getState().prefs.reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6)
@@ -113,7 +123,9 @@ export function TalkFraming() {
     if (!size.width || !size.height) return
     // Matches .st-talk: left 24px, width clamp(340px, 28vw, 440px).
     const panel = 24 + Math.min(440, Math.max(340, size.width * 0.28))
-    const want = talk && size.width > 900 ? -panel / 2 : 0
+    // Dev: __noTalkShift drops the panel's shift (__talkShiftPx sets one), for comparing against concept frames.
+    const dev = import.meta.env.DEV ? (window as { __noTalkShift?: boolean; __talkShiftPx?: number }) : {}
+    const want = talk && size.width > 900 && !dev.__noTalkShift ? -panel / 2 : dev.__talkShiftPx ? -dev.__talkShiftPx : 0
     shown.current += (want - shown.current) * Math.min(1, dt * 5)
     if (Math.abs(want - shown.current) < 0.5) shown.current = want
     const key = `${shown.current}|${size.width}|${size.height}`

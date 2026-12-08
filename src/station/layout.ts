@@ -112,17 +112,16 @@ export const DESK_MOCK_PLAN = {
   a: { seat: [0, -0.2] as [number, number], r: 3.3 },
   b: { seat: [0, 5.6] as [number, number], r: 0 },
 }
-/**
- * Desk A's scanned desk (deskmock.tsx ScanDesk): `dz` moves the scan (front at -z, its open side
- * towards the chair) so its inner edge is 0.98 m in front of the seat, as on the drawn desk; `foot`
- * is its plan, as 0.3 m circles relative to the seat, fitted to the mesh's own footprint seen from
- * above (covers 99.9% of it, overreach a few cm at the curved edges).
- */
-export const DESK_A_SCAN = {
-  dz: -0.7798,
-  foot: [[-1.85, -0.95], [-1.85, -0.7], [-1.85, -0.45], [-1.85, -0.2], [-1.85, 0.05], [-1.6, -1.2], [-1.6, -0.95], [-1.6, -0.7], [-1.6, -0.45], [-1.6, -0.2], [-1.6, 0.05], [-1.35, -1.45], [-1.35, -1.2], [-1.35, -0.95], [-1.35, -0.7], [-1.35, -0.45], [-1.35, -0.2], [-1.1, -1.45], [-1.1, -1.2], [-1.1, -0.95], [-1.1, -0.7], [-0.85, -1.7], [-0.85, -1.45], [-0.85, -1.2], [-0.85, -0.95], [-0.6, -1.7], [-0.6, -1.45], [-0.6, -1.2], [-0.35, -1.7], [-0.35, -1.45], [-0.35, -1.2], [-0.1, -1.7], [-0.1, -1.45], [-0.1, -1.2], [0.15, -1.7], [0.15, -1.45], [0.15, -1.2], [0.4, -1.7], [0.4, -1.45], [0.4, -1.2], [0.65, -1.7], [0.65, -1.45], [0.65, -1.2], [0.65, -0.95], [0.9, -1.45], [0.9, -1.2], [0.9, -0.95], [1.15, -1.45], [1.15, -1.2], [1.15, -0.95], [1.15, -0.7], [1.15, -0.45], [1.4, -1.2], [1.4, -0.95], [1.4, -0.7], [1.4, -0.45], [1.4, -0.2], [1.65, -0.95], [1.65, -0.7], [1.65, -0.45], [1.65, -0.2], [1.65, 0.05], [1.9, -0.7], [1.9, -0.45], [1.9, -0.2], [1.9, 0.05]] as [number, number][],
-}
 /** Desk A's surroundings: a low travertine step ring round the dais out to `step` from the seat, and a lounge corner (a low table, two chairs) on the stage to its right and behind. */
+/**
+ * Desk A's drawn desk, shaped to its concept (renders/desk/desk-a-concept-1.png) from the seat camera:
+ * an arc centred `dz` behind the seat, `rIn`..`rOut` from that centre, ending `span`° either side.
+ */
+export const DESK_A_ARC = { dz: 0.4, rIn: 0.95, rOut: 1.95, span: 85 }
+
+/** Desk A: the hologram over its own plinth on the desk (world y of the projector face and the orb centre, z, size). */
+export const DESK_A_HOLO = { base: 1.28, y: 1.52, z: -1.5, r: 0.2 }
+
 export const DESK_A_LOUNGE = (() => {
   const [sx, sz] = DESK_MOCK_PLAN.a.seat
   const at = (r: number, deg: number): [number, number] => [sx + r * Math.sin((deg * Math.PI) / 180), sz - r * Math.cos((deg * Math.PI) / 180)]
@@ -134,11 +133,15 @@ export const DESK_A_LOUNGE = (() => {
 export const DESK_SOLIDS: [number, number, number][] =
   DESK_MOCK === 'a'
     ? [
-        // A: the scanned desk's plan (its open back left free to walk in to the chair), the screens' stands behind it, and the lounge corner.
-        ...DESK_A_SCAN.foot.map(([x, z]): [number, number, number] => [DESK_MOCK_PLAN.a.seat[0] + x, DESK_MOCK_PLAN.a.seat[1] + z, 0.3]),
+        // A: the desk's arc (its open back left free to walk in to the chair), the screens' stands behind it, and the lounge corner.
+        ...Array.from({ length: 13 }, (_, i): [number, number, number] => {
+          const d = ((-DESK_A_ARC.span + (i * 2 * DESK_A_ARC.span) / 12) * Math.PI) / 180
+          const r = (DESK_A_ARC.rIn + DESK_A_ARC.rOut) / 2
+          return [DESK_MOCK_PLAN.a.seat[0] + r * Math.sin(d), DESK_MOCK_PLAN.a.seat[1] + DESK_A_ARC.dz - r * Math.cos(d), (DESK_A_ARC.rOut - DESK_A_ARC.rIn) / 2]
+        }),
         [DESK_A_LOUNGE.table[0], DESK_A_LOUNGE.table[1], 0.5],
         ...DESK_A_LOUNGE.chairs.map(([x, z]): [number, number, number] => [x, z, 0.5]),
-        ...([[50, 2.43], [20, 2.43], [-20, 2.43], [-50, 2.43], [0, 2.65], [40, 2.58], [-40, 2.58]] as const).map(([d, r]): [number, number, number] => [r * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - r * Math.cos((d * Math.PI) / 180), 0.14]),
+        ...([[52, 2.43], [23, 2.43], [-23, 2.43], [-52, 2.43], [0, 2.65], [40, 2.58], [-40, 2.58]] as const).map(([d, r]): [number, number, number] => [r * Math.sin((d * Math.PI) / 180), DESK_MOCK_PLAN.a.seat[1] - r * Math.cos((d * Math.PI) / 180), 0.14]),
       ]
     : DESK_MOCK === 'b'
       ? [
@@ -147,10 +150,11 @@ export const DESK_SOLIDS: [number, number, number][] =
         ]
       : [[0, 0, CONSOLE_R]]
 
-export function seatCamera(aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
+export function seatCamera(aspect: number): { pos: [number, number, number]; target: [number, number, number]; fov?: number } {
   const k = Math.max(1, 1.6 / aspect)
   // Desks A and B: far enough back that every screen, both tiers, is in view from the seat.
-  if (DESK_MOCK === 'a') return { pos: [0, 1.9, -0.2 + 3.45 * k], target: [0, 1.62, -2.6] }
+  // Desk A: framed like its concept (docs: desk-a-concept-1), wider lens, just behind the chair.
+  if (DESK_MOCK === 'a') return { pos: [0, 1.97, -0.2 + 2.63 * k], target: [0, 1.52, -2.7], fov: 46.6 }
   if (DESK_MOCK === 'b') return { pos: [0, 2.05, DESK_MOCK_PLAN.b.seat[1] + 3.5 * k], target: [0, 1.5, DESK_MOCK_PLAN.b.seat[1] - 3.1] }
   // Over the chair's shoulder, like the workshop shots: the chair, the desk
   // and its monitors across the lower half, the room beyond — close enough

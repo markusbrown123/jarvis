@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { DECK_TOP } from './layout'
+import { DECK_TOP, DESK_A_HOLO, DESK_MOCK } from './layout'
 import { beatPulse } from './beatdrive'
 import { motion, reactorState } from './shared'
 
@@ -20,9 +20,11 @@ import { motion, reactorState } from './shared'
  * About a dozen draw calls, no shadows, nothing that lights the room.
  */
 
-const DESK_Y = DECK_TOP + 0.99
-const AT = new THREE.Vector3(0, DESK_Y + 0.52, -1.32)
-const R = 0.17
+// Desk A has its own plinth for it (layout.ts); the classic desk's projector is set into the desk top.
+const A = DESK_MOCK === 'a' ? DESK_A_HOLO : null
+const DESK_Y = A ? A.base : DECK_TOP + 0.99
+const AT = new THREE.Vector3(0, A ? A.y : DESK_Y + 0.52, A ? A.z : -1.32)
+const R = A ? A.r : 0.17
 
 const glow = (opacity = 1) =>
   new THREE.MeshBasicMaterial({ color: '#7c8bff', transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })

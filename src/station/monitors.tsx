@@ -7,7 +7,7 @@ import { useHub, type View as Page } from '../hub/client'
 import { useStreams, useStreamsLive } from '../hub/streams'
 import type { HubState, Item, Job, TermLine } from '../hub/types'
 import { useCanvasTex } from './shared'
-import { PROJECT_PADS, ZONE, ZONES, zoneOfProject } from './layout'
+import { DESK_MOCK, PROJECT_PADS, ZONE, ZONES, zoneOfProject } from './layout'
 import { buildMission, type TileView } from './mission'
 import { SCREENS, useStation, type ScreenSlot, type Sel } from './stationStore'
 
@@ -49,6 +49,9 @@ const STONE = '#cbb99d'
 const SAGE = '#a9c29a'
 
 /** Brushed metal: faint horizontal grain, the same every time it's drawn. */
+/** Desk A's screens follow its concept: a lighter header, fewer rows with more air (renders/desk/desk-a-concept-1.png). */
+const CALM = DESK_MOCK === 'a'
+
 function brushed(g: CanvasRenderingContext2D) {
   let seed = 7
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
@@ -65,18 +68,19 @@ function brushed(g: CanvasRenderingContext2D) {
 export function screen(title: string, accent: string, body: Draw, size = 52): Draw {
   return (g) => {
     const bg = g.createLinearGradient(0, 0, 0, H)
-    bg.addColorStop(0, '#1b1916')
-    bg.addColorStop(1, '#0f0e0c')
+    // Desk A: smoked glass, a cool grey sheen from the top.
+    bg.addColorStop(0, CALM ? '#22252a' : '#1b1916')
+    bg.addColorStop(1, CALM ? '#0e1013' : '#0f0e0c')
     g.fillStyle = bg
     g.fillRect(0, 0, W, H)
     brushed(g)
-    g.strokeStyle = '#3a342c'
+    g.strokeStyle = CALM ? '#3b4048' : '#3a342c'
     g.lineWidth = 4
     g.strokeRect(2, 2, W - 4, H - 4)
     g.fillStyle = INK
-    g.font = `600 ${size}px "Barlow Condensed", sans-serif`
+    g.font = CALM ? `600 ${Math.round(size * 0.72)}px "Barlow", sans-serif` : `600 ${size}px "Barlow Condensed", sans-serif`
     g.textBaseline = 'alphabetic'
-    g.fillText(title.toUpperCase().split('').join(String.fromCharCode(8202)), 40, 80)
+    g.fillText(title.toUpperCase().split('').join(String.fromCharCode(CALM ? 8201 : 8202)), 40, CALM ? 74 : 80)
     g.fillStyle = RULE
     g.fillRect(40, 100, W - 80, 2)
     g.fillStyle = accent
@@ -705,8 +709,8 @@ function needsOf(s: HubState, now: number): Need[] {
 }
 
 const NEED_TOP = 168
-const NEED_STEP = 70
-const NEED_ROWS = 6
+const NEED_STEP = CALM ? 92 : 70
+const NEED_ROWS = CALM ? 4 : 6
 
 function attentionView(s: HubState | null, link: string, now: number): View {
   const accent = AMBER
@@ -744,6 +748,7 @@ function attentionView(s: HubState | null, link: string, now: number): View {
 
 const PROJ_TOP = 128
 const PROJ_STEP = 100
+const PROJ_ROWS = CALM ? 4 : 5
 
 function projectsView(tiles: TileView[] | null, err: string | null): View {
   const accent = STONE
@@ -754,6 +759,7 @@ function projectsView(tiles: TileView[] | null, err: string | null): View {
       hits: [],
       draw: screen('Projects', accent, (g) => message(g, err ? 'Briefs unavailable' : 'Reading the briefs…', err ? [`The bridge’s /api/streams answered: ${err}`, 'The project milestones come from bases/*/BRIEF.md.'] : ['Milestones come from each project’s bases/*/BRIEF.md.'])),
     }
+  tiles = tiles.slice(0, PROJ_ROWS)
   const hits: Hit[] = tiles.map((_, i) => ({ y0: PROJ_TOP + i * PROJ_STEP, y1: PROJ_TOP + (i + 1) * PROJ_STEP, act: { kind: 'page', page: 'projects' } }))
   const sig = JSON.stringify(tiles.map((t) => [t.id, t.working.length, t.needs.length, t.progress]))
   const draw = screen('Projects', accent, (g) => {
@@ -761,8 +767,8 @@ function projectsView(tiles: TileView[] | null, err: string | null): View {
       const y = PROJ_TOP + i * PROJ_STEP
       const state = t.needs.length ? `${t.needs.length} NEED${t.needs.length === 1 ? 'S' : ''} YOU` : t.working.length ? `${t.working.length} WORKING` : 'IDLE'
       g.fillStyle = INK
-      g.font = '600 40px "Barlow Condensed", sans-serif'
-      g.fillText(t.name.toUpperCase(), 40, y + 42)
+      g.font = CALM ? '500 40px "Barlow", sans-serif' : '600 40px "Barlow Condensed", sans-serif'
+      g.fillText(CALM ? t.name : t.name.toUpperCase(), 40, y + 42)
       g.textAlign = 'right'
       g.font = '600 32px "Barlow Condensed", sans-serif'
       g.fillStyle = t.needs.length ? AMBER : t.working.length ? STEEL : DIM
@@ -798,7 +804,7 @@ function projectsView(tiles: TileView[] | null, err: string | null): View {
 // ---- Work
 
 const WORK_TOP = 178
-const WORK_STEP = 62
+const WORK_STEP = CALM ? 80 : 62
 
 function workView(s: HubState | null, link: string, now: number): View {
   const accent = STEEL
@@ -808,8 +814,8 @@ function workView(s: HubState | null, link: string, now: number): View {
   const live = all.filter((j) => ACTIVE.has(j.state)).sort(by)
   const queued = all.filter((j) => j.state === 'queued').sort(by)
   const review = all.filter((j) => (j.state === 'completed' || j.state === 'failed') && now - j.updatedAt < DAY).sort((a, b) => b.updatedAt - a.updatedAt)
-  const going = [...live, ...queued].slice(0, 3)
-  const done = review.slice(0, 7 - Math.max(1, going.length) - 1)
+  const going = [...live, ...queued].slice(0, CALM ? 2 : 3)
+  const done = review.slice(0, (CALM ? 5 : 7) - Math.max(1, going.length) - 1)
   const rows: { j: Job; y: number; act: Act }[] = []
   let y = WORK_TOP
   going.forEach((j) => {
@@ -858,7 +864,7 @@ function workView(s: HubState | null, link: string, now: number): View {
 // ---- Business
 
 const BIZ_TOP = 170
-const BIZ_STEP = 60
+const BIZ_STEP = CALM ? 84 : 60
 
 const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
 
@@ -929,6 +935,8 @@ function businessView(s: HubState | null, link: string, now: number): View {
       act: { kind: 'page', page: 'finance' },
     },
   ]
+  // Desk A: the five that need the most attention, more on the Automaton and Finance pages.
+  if (CALM) lines.splice(5)
   const hits = lines.map((l, i) => ({ y0: BIZ_TOP + i * BIZ_STEP - 44, y1: BIZ_TOP + i * BIZ_STEP + 16, act: l.act }))
   const draw = screen('Business', accent, (g) => {
     lines.forEach((l, i) => row(g, BIZ_TOP + i * BIZ_STEP, l.state, l.label, l.value))

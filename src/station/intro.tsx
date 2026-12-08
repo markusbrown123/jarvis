@@ -48,7 +48,7 @@ function flight(aspect: number) {
   const seat = seatCamera(aspect)
   let t = 0
   const shots = SHOTS.map((sh) => {
-    const to: Cam = sh.to === 'seat' ? { pos: seat.pos, look: seat.target, fov: 38 } : sh.to
+    const to: Cam = sh.to === 'seat' ? { pos: seat.pos, look: seat.target, fov: seat.fov ?? 38 } : sh.to
     const cams = [sh.from, ...(sh.via ?? []), to]
     const shot = {
       start: t,
