@@ -5,8 +5,10 @@ import { useHub } from '../hub/client'
 import { activate, barTable, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
-import { CAR_SPOTS, COLLECTION, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
-import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SHELF, stairDrop, TABLE, wadeDepth, ZONES } from './layout'
+import { ARCADE, CAR_SPOTS, COLLECTION, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
+import { ARCADE_SCREEN } from './arcadecabinet'
+import { arcadeInput, enterArcade, leaveArcade, useArcade, type ArcadeKey } from './garagearcade'
+import { BONG, CONSOLE_R, FOUNDRY, GARAGE, hallToWorld, onIsland, PROJECT_PADS, SCULPTURES, SHELF, stairDrop, TABLE, wadeDepth, ZONES } from './layout'
 import { canStand, CLEAN_WALK, stepWalker } from './walkphys'
 import { canSit, couchSeat, SEAT_EYE, seatLook, SIT_SECONDS, sitEase } from './couchseat'
 import { SCREENS, useStation } from './stationStore'
@@ -56,6 +58,21 @@ const uiHasFocus = (e: Event, canvas: HTMLElement) => {
   return own(e.target as Element | null) || own(document.activeElement)
 }
 
+/** At the arcade: what each key does to the game (Escape, E or Q leaves). */
+const ARCADE_KEYS: Record<string, ArcadeKey> = {
+  arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+  enter: 'start', ' ': 'start', m: 'menu', tab: 'menu',
+}
+/** Where you stand to play: in front of the control deck, the screen at eye level ahead. */
+const ARCADE_STAND = { x: ARCADE_SCREEN.x, z: ARCADE_SCREEN.z + 0.95 }
+
+/** Leave the cabinet: the keys and the view go back to walking (the overlay's buttons give the keyboard back too). */
+export function leaveCabinet() {
+  leaveArcade()
+  const el = document.activeElement as HTMLElement | null
+  if (el && el !== document.body) el.blur()
+}
+
 /** Within this distance (m) of the terrace bar table, facing it, E uses it (balconystate.ts barTable). */
 const BAR_REACH = 1.6
 
@@ -83,6 +100,8 @@ export function WalkControls() {
   /** Sitting in the gorilla couch (couchseat.ts): `on` while seated, `k` the view's way down into the seat (0 to 1). */
   const seat = useRef({ on: false, k: 0, from: 0 })
   const seatAt = useMemo(couchSeat, [])
+  /** Where you stood and looked before stepping up to the arcade: put back when you leave it. */
+  const arcadeFrom = useRef<{ x: number; z: number; yaw: number; pitch: number } | null>(null)
 
   // Development: stand anywhere, facing any way (render tests and screenshots).
   useEffect(() => {
@@ -122,6 +141,16 @@ export function WalkControls() {
     const down = (e: KeyboardEvent) => {
       if (typingIn(e) || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
+      // Playing at the arcade: every key goes to the game (the app's Space, Enter and Escape included), and
+      // Escape, E or Q steps back from it.
+      if (useArcade.getState().active) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (e.repeat && !k.startsWith('arrow')) return
+        if (k === 'escape' || k === 'e' || k === 'q') leaveCabinet()
+        else if (ARCADE_KEYS[k]) arcadeInput(ARCADE_KEYS[k])
+        return
+      }
       if (wheelKey(e, true)) {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -172,7 +201,7 @@ export function WalkControls() {
     // The first click takes the mouse; with it taken, pressing Mouse 1 uses what is equipped (a smoke is drawn
     // on for as long as it is held, and breathed out when it is let go), else does what E does at the desk or a zone.
     const capture = (e: MouseEvent) => {
-      if (e.button !== 0) return
+      if (e.button !== 0 || useArcade.getState().active) return
       if (wheelOpen()) commitWheel()
       else if (document.pointerLockElement !== el) void Promise.resolve(el.requestPointerLock()).catch(() => {})
       else if (act.current && actWins.current) act.current()
@@ -185,6 +214,7 @@ export function WalkControls() {
         aimWheel(e.movementX, e.movementY, false)
         return
       }
+      if (useArcade.getState().active) return
       // Captured, or dragging on the room itself.
       if (document.pointerLockElement !== el && !((e.buttons & 1) && e.target === el)) return
       look.current.yaw -= e.movementX * TURN
@@ -228,6 +258,31 @@ export function WalkControls() {
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05)
     const k = keys.current
+    // At the arcade: you stand at its deck looking at the screen; leaving puts you back where you were.
+    const playing = useArcade.getState().active
+    if (playing && !arcadeFrom.current) {
+      arcadeFrom.current = { x: pos.x, z: pos.z, ...look.current }
+      k.clear()
+      // The mouse is let go so the overlay's buttons can be clicked (and Escape reaches the page).
+      if (document.pointerLockElement === gl.domElement) document.exitPointerLock()
+    } else if (!playing && arcadeFrom.current) {
+      const f = arcadeFrom.current
+      pos.set(f.x, 0, f.z)
+      look.current = { yaw: f.yaw, pitch: f.pitch }
+      arcadeFrom.current = null
+    }
+    if (playing) {
+      const e = Math.min(1, d * 6)
+      pos.x += (ARCADE_STAND.x - pos.x) * e
+      pos.z += (ARCADE_STAND.z - pos.z) * e
+      const pitch = Math.atan2(ARCADE_SCREEN.y - (ground.current + EYE), ARCADE_STAND.z - ARCADE_SCREEN.z)
+      const turn = Math.atan2(Math.sin(-look.current.yaw), Math.cos(-look.current.yaw))
+      look.current = { yaw: look.current.yaw + turn * e, pitch: look.current.pitch + (pitch - look.current.pitch) * e }
+      camera.position.set(pos.x, ground.current + EYE, pos.z)
+      camera.rotation.set(look.current.pitch, look.current.yaw, 0, 'YXZ')
+      useStation.getState().setWalk({ hint: null })
+      return
+    }
     const ahead = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0)
     const side = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0)
     // In the couch a move key stands you up where you were; seated, the view turns to face out into the room
@@ -323,7 +378,8 @@ export function WalkControls() {
           go: () => st.select({ kind: 'zone', id: z.id, zone: z.id }),
         })),
         ...PROJECT_PADS.map((p) => ({ x: p.pos[0], z: p.pos[2], hint: `${p.label} · open it on the Projects page`, go: () => useHub.getState().setPrefs({ view: 'projects' }) })),
-        // The garage's cars: just their names, there is nothing to open.
+        // The two sculptures either side of the portal, and the garage's cars: just their names, there is nothing to open.
+        ...SCULPTURES.map((c) => ({ x: c.x, z: c.z, hint: c.label, go: () => {}, reach: 3.2, plain: true })),
         ...CAR_SPOTS.map((c) => ({ x: c.x, z: c.z, hint: c.label, go: () => {}, reach: 5, plain: true })),
         // The garage's wall switches (LEDs, main lights), and its far door, which is locked and only rattles.
         ...SWITCHES.map((sw) => {
@@ -331,6 +387,11 @@ export function WalkControls() {
           const on = (sw.kind === 'led' ? LIGHTS.ledTo : LIGHTS.mainTo) > 0.5
           return { x, z, hint: `${sw.label} ${on ? 'off' : 'on'}`, go: () => toggleLights(sw.kind), reach: 1.7 }
         }),
+        // The arcade: E steps up to it and plays (the keys go to the game until you leave).
+        (() => {
+          const [x, z] = hallToWorld(ARCADE.right, ARCADE.deep + 1.25)
+          return { x, z, hint: 'play the arcade', go: enterArcade, reach: 1.7 }
+        })(),
         (() => {
           const [x, z] = hallToWorld(DOOR.right, GARAGE.depth)
           return { x, z, hint: 'try the door', go: () => void (DOOR_TRY.at = clock.elapsedTime), reach: 4.6 }

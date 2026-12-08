@@ -34,6 +34,7 @@ import { DeskRgbButton } from '../ui/DeskRgb'
 import { RoomLightButton } from '../ui/RoomLight'
 import { WisprFlow } from './wispr'
 import { ItemWheel } from './wheelhud'
+import { ArcadeOverlay } from './arcadeoverlay'
 import './station.css'
 import './clean.css'
 import './liquidglass.css'
@@ -656,6 +657,7 @@ function WalkHud() {
       <div className="st-cross" aria-hidden />
       {hint && <p className="st-walk-hint">{hint}</p>}
       <ItemWheel />
+      <ArcadeOverlay />
       <HintIcon
         className="st-walk-keys"
         text={`${locked ? '' : 'Click the room to look around with the mouse (Esc lets go). '}W A S D move · Shift run · mouse look · Q left hand · E right hand · Tab items · Space talk · F sit back down`}

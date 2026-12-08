@@ -32,7 +32,7 @@ export const FOOTPRINT: Record<string, [number, number]> = {
   coupe: [2.3, 5.0],
   supercar: [2.5, 5.2],
   suv: [2.5, 5.4],
-  tumbler: [3.2, 5.6],
+  tumbler: [3.45, 5.7],
   sedan: [2.4, 5.5],
   gt: [2.4, 5.2],
   hyper: [2.5, 5.3],

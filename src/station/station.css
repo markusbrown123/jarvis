@@ -2233,3 +2233,77 @@
     top: 118px;
   }
 }
+
+/* The garage arcade's controls while you play at the cabinet (arcadeoverlay.tsx): a pad on the left, actions on the right. */
+.st-arcade {
+  position: absolute;
+  inset: auto 0 28px 0;
+  z-index: 21;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 16px;
+  padding: 0 28px;
+  pointer-events: none;
+}
+.st-arcade-status {
+  grid-column: 2;
+  justify-self: center;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid rgba(140, 220, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(6, 10, 18, 0.72);
+  font: 600 14px var(--head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #dff1ff;
+}
+.st-arcade-pad {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template: 'a up b' 48px 'left down right' 48px / 48px 48px 48px;
+  gap: 6px;
+}
+.st-arcade-up { grid-area: up; }
+.st-arcade-left { grid-area: left; }
+.st-arcade-down { grid-area: down; }
+.st-arcade-right { grid-area: right; }
+.st-arcade-actions {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  gap: 8px;
+}
+.st-arcade-key,
+.st-arcade-btn {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid rgba(140, 220, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(6, 10, 18, 0.78);
+  color: #dff1ff;
+  font: 600 15px var(--head);
+  letter-spacing: 0.06em;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+.st-arcade-btn {
+  padding: 0 16px;
+}
+.st-arcade-key:hover,
+.st-arcade-btn:hover {
+  border-color: rgba(160, 235, 255, 0.85);
+}
+.st-arcade-key:focus-visible,
+.st-arcade-btn:focus-visible {
+  outline: 2px solid #8fe6ff;
+  outline-offset: 2px;
+}
+.st-arcade-leave kbd {
+  margin-left: 6px;
+  font: 500 11px var(--head);
+  opacity: 0.7;
+}

@@ -250,8 +250,8 @@ export function makeZone(t: Record<SetName, TexSet>, envMap: THREE.Texture) {
     carGlass: phys({ color: '#05070b', roughness: 0.03, metalness: 0.95, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6 }),
     brake: std({ color: '#7d828c', roughness: 0.4, metalness: 1, envMapIntensity: 1.2 }),
     chrome: std({ color: '#e8ecf2', roughness: 0.06, metalness: 1, envMapIntensity: 2.2 }),
-    /** The Tumbler's armour: near-black, satin. */
-    armour: phys({ color: '#121418', roughness: 0.5, metalness: 0.75, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 1.5 }),
+    /** The Tumbler's armour: near-black matte plates, no clear coat, so each plate's facet reads by its own light. */
+    armour: phys({ color: '#1a1d22', roughness: 0.74, metalness: 0.5, envMapIntensity: 1.3 }),
     /** Painted steel for the props along the walls. */
     paintRed: phys({ color: '#9c1f1b', roughness: 0.45, metalness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1.2 }),
     paintYellow: phys({ color: '#c99a14', roughness: 0.5, metalness: 0.15, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 1.1 }),

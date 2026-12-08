@@ -408,12 +408,15 @@ export const ESTATE = {
  */
 export const SCULPTURE_R = 14.1
 export const SCULPTURES = [
-  // Left: the bronze Batman statue (Markus's photo made 3D) on a wide drum, its cape and base reaching 0.8 m out.
-  { deg: 245.4, r: 0.9 },
-  { deg: 294.4, r: 0.44 },
-].map(({ deg, r }) => {
+  // Right of the portal as you come from the gallery: the bronze Batman statue (Markus's photo made 3D) on a wide drum,
+  // its cape and base reaching 0.8 m out.
+  { deg: 245.4, r: 0.9, label: 'Batman  ·  bronze' },
+  // Left of it: the KAWS Companion on its round plinth, set well out from the portal's frame (it was at 294.4, close
+  // enough to crowd the doorway in the approach view). Its plinth, light, label and walk circle all follow `deg`.
+  { deg: 297.5, r: 0.44, label: 'KAWS  ·  Companion' },
+].map(({ deg, r, label }) => {
   const a = (deg * Math.PI) / 180
-  return { deg, r, x: +(SCULPTURE_R * Math.cos(a)).toFixed(3), z: +(-SCULPTURE_R * Math.sin(a)).toFixed(3) }
+  return { deg, r, label, x: +(SCULPTURE_R * Math.cos(a)).toFixed(3), z: +(-SCULPTURE_R * Math.sin(a)).toFixed(3) }
 })
 
 /** A floor point's angle, the house's way (see HOUSE). */

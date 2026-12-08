@@ -130,30 +130,6 @@ class Hall {
   }
 }
 
-/** A small hand tool, hung on the pegboard: a wrench, a hammer, a screwdriver or pliers. */
-function tool(h: Hall, type: number, deep: number, y: number) {
-  const x = -(HW - 0.08)
-  switch (type % 4) {
-    case 0: // spanner: shaft and an open jaw
-      h.box('steel', x, y, deep, 0.03, 0.62, 0.05)
-      h.box('steel', x, y + 0.33, deep, 0.03, 0.14, 0.15)
-      h.box('dark', x, y + 0.34, deep, 0.032, 0.07, 0.07)
-      break
-    case 1: // hammer
-      h.box('dark', x, y, deep, 0.035, 0.6, 0.045)
-      h.box('steel', x, y + 0.27, deep, 0.05, 0.1, 0.22)
-      break
-    case 2: // screwdriver
-      h.box('steel', x, y - 0.12, deep, 0.015, 0.34, 0.015)
-      h.box('amber', x, y + 0.16, deep, 0.035, 0.2, 0.05)
-      break
-    default: // pliers
-      h.box('dark', x, y - 0.1, deep - 0.03, 0.03, 0.3, 0.035)
-      h.box('dark', x, y - 0.1, deep + 0.03, 0.03, 0.3, 0.035)
-      h.box('steel', x, y + 0.1, deep, 0.03, 0.14, 0.12)
-  }
-}
-
 /** The gun wall's labels: their text and where they hang (world), facing the room. Filled by buildHall. */
 export const GUN_LABELS: { text: string; x: number; y: number; z: number }[] = []
 
@@ -251,18 +227,8 @@ export function buildHall(): HallPart[] {
   }
   const wall = -HW
 
-  // ---- the tool wall: pegboard in an amber frame, tools by the row, a roller chest below
-  const tw = TOOLS.width
-  h.box('steel', wall + 0.03, 2.35, TOOLS.deep, 0.05, 2.5, tw)
-  for (const y of [1.08, 3.62]) h.box('amber', wall + 0.07, y, TOOLS.deep, 0.03, 0.04, tw + 0.1)
-  for (const k of [-1, 1]) h.box('amber', wall + 0.07, 2.35, TOOLS.deep + k * (tw / 2 + 0.03), 0.03, 2.56, 0.04)
-  let n = 0
-  for (const y of [3.1, 2.6, 2.1, 1.6]) {
-    for (let d = TOOLS.deep - tw / 2 + 0.3; d < TOOLS.deep + tw / 2 - 0.2; d += 0.36) tool(h, n++ + Math.floor(y * 2), d, y)
-  }
-  h.box('dark', wall + 0.4, 0.5, TOOLS.deep, 0.75, 1.0, 2.2)
-  h.box('carbon', wall + 0.4, 1.02, TOOLS.deep, 0.78, 0.05, 2.25)
-  for (const y of [0.2, 0.4, 0.6, 0.8]) h.box('steel', wall + 0.78, y, TOOLS.deep, 0.02, 0.012, 2.0)
+  // ---- the tool wall: pegboard in an amber frame over the mechanic's bench (toolWall below)
+  toolWall(h, wall)
 
   // The storage and gun wall is built for a far wall: mirrored, it stands on the work bay's near wall.
   h.flip = L
@@ -433,20 +399,12 @@ function storageWall(h: Hall) {
   h.box('steel', bc, 1.55, back - 0.02, bw - 0.1, 1.1, 0.02)
   h.box('dark', bc, 2.12, back - 0.13, bw - 0.1, 0.03, 0.24)
   h.box('cool', bc, 2.1, back - 0.24, bw - 0.2, 0.01, 0.012)
-  let n = 7
-  for (const y of [1.85, 1.45]) for (let d = r + 0.25; d < STORAGE.r1 - 0.2; d += 0.32) farTool(h, n++, d, y, back - 0.05)
-  // On the worktop: a bench vise at its gun-wall end, a socket tray, a torque wrench, a mug, and a parts organiser against the pegboard.
+  // The pegboard over it: screwdrivers in a rack and pliers on pegs, every one seated on its hook against the board.
+  const board: Board = { wall: 'far', face: back - 0.03 }
+  screwdriverRack(h, board, r + 0.55, 1.42, 7)
+  for (let i = 0; i < 3; i++) pliers(h, board, r + 1.2 + i * 0.16, 1.78, i)
+  // On the worktop (the vise is on the mechanic's bench under the tool wall): a socket tray, a torque wrench, a mug, and a parts organiser against the pegboard.
   const wt = 0.925
-  {
-    const vr = r + 0.3
-    const vd = back - 0.6
-    h.box('dark', vr, wt + 0.015, vd + 0.04, 0.17, 0.03, 0.2)
-    h.box('dark', vr, wt + 0.075, vd + 0.04, 0.1, 0.09, 0.16)
-    for (const k of [-1, 1]) h.box('steel', vr, wt + 0.115, vd - 0.04 + k * 0.025, 0.16, 0.06, 0.02)
-    h.cyl('steel', vr, wt + 0.075, vd - 0.12, 0.012, 0.12, 'z', 10)
-    h.cyl('steel', vr, wt + 0.075, vd - 0.18, 0.006, 0.24, 'x', 8)
-    for (const k of [-1, 1]) h.geo('steel', new THREE.SphereGeometry(0.014, 10, 8), vr + k * 0.12, wt + 0.075, vd - 0.18)
-  }
   {
     const tr = r + 0.75
     const td = back - 0.42
@@ -475,25 +433,266 @@ function storageWall(h: Hall) {
   }
 }
 
-/** A tool hung on the far wall's pegboard, facing into the room (`tool` hangs them on the left wall). */
-function farTool(h: Hall, type: number, right: number, y: number, deep: number) {
-  switch (type % 4) {
-    case 0:
-      h.box('steel', right, y, deep, 0.03, 0.26, 0.02)
-      h.box('steel', right, y + 0.14, deep, 0.07, 0.04, 0.02)
-      break
-    case 1:
-      h.box('paintRed', right, y - 0.06, deep, 0.035, 0.12, 0.03)
-      h.box('steel', right, y + 0.06, deep, 0.012, 0.13, 0.012)
-      break
-    case 2:
-      h.box('steel', right, y, deep, 0.025, 0.22, 0.015)
-      h.box('dark', right, y - 0.1, deep, 0.05, 0.06, 0.03)
-      break
-    default:
-      h.box('paintYellow', right, y - 0.04, deep, 0.06, 0.1, 0.04)
-      h.box('dark', right, y + 0.06, deep, 0.04, 0.08, 0.03)
+// ---------------------------------------------------------------- the mechanic's tools
+
+/**
+ * A wall to hang tools on: `u` runs along it, `n` out of it into the room. `side` is the work bay's side
+ * wall (the tool wall, right = -HW + face); `far` is the far wall as the storage wall is built (mirrored onto
+ * the near wall by Hall.flip). Tools are made in a frame with x along the wall, y up and z out of it.
+ */
+type Board = { wall: 'side' | 'far'; face: number }
+function onBoard(h: Hall, b: Board, kind: Kind, g: THREE.BufferGeometry, u: number, y: number, n = 0) {
+  if (b.wall === 'side') {
+    g.rotateY(-Math.PI / 2)
+    h.geo(kind, g, b.face + n, y, u)
+  } else {
+    g.rotateY(Math.PI)
+    h.geo(kind, g, u, y, b.face - n)
   }
+}
+const boardBox = (h: Hall, b: Board, kind: Kind, u: number, y: number, n: number, sx: number, sy: number, sz: number) => onBoard(h, b, kind, new THREE.BoxGeometry(sx, sy, sz), u, y, n)
+/** A peg out of the board, its tip `len` out. */
+const peg = (h: Hall, b: Board, u: number, y: number, len = 0.05) => onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.0035, 0.0035, len, 8).rotateX(Math.PI / 2), u, y, len / 2)
+
+/** A combination wrench `len` long hanging by its ring end on a peg at (u, y): ring, tapered shaft, open jaw at the bottom. */
+function wrench(h: Hall, b: Board, u: number, y: number, len: number) {
+  const ringR = len * 0.072
+  const n = 0.012
+  peg(h, b, u, y)
+  const cy = y - ringR + 0.006
+  onBoard(h, b, 'steel', new THREE.TorusGeometry(ringR, 0.0055 + len * 0.012, 8, 20), u, cy, n)
+  const shaft = len - 2 * ringR - len * 0.1
+  onBoard(h, b, 'steel', new THREE.BoxGeometry(len * 0.07, shaft, 0.007), u, cy - ringR - shaft / 2, n)
+  const jawR = len * 0.07
+  const gap = 0.72 * Math.PI
+  onBoard(h, b, 'steel', new THREE.TorusGeometry(jawR, 0.007 + len * 0.012, 8, 16, 2 * Math.PI - gap).rotateZ(-Math.PI / 2 + gap / 2), u, cy - ringR - shaft - jawR * 0.8, n)
+}
+
+/** A rail of sockets sorted by size, smallest at the left: a red rail on two brackets, each socket on its clip, open end out. */
+function socketRail(h: Hall, b: Board, u0: number, y: number, count: number, r0: number, r1: number) {
+  const pitch = 0.012
+  const radii = Array.from({ length: count }, (_, i) => r0 + ((r1 - r0) * i) / (count - 1))
+  const len = radii.reduce((a, r) => a + 2 * r + pitch, pitch)
+  boardBox(h, b, 'paintRed', u0 + len / 2, y, 0.012, len, 0.026, 0.024)
+  for (const k of [0.04, len - 0.04]) boardBox(h, b, 'dark', u0 + k, y, 0.006, 0.02, 0.04, 0.012)
+  let u = u0 + pitch
+  for (const r of radii) {
+    u += r
+    const l = 0.026 + r * 1.1
+    onBoard(h, b, 'dark', new THREE.BoxGeometry(0.012, 0.012, 0.012), u, y, 0.03)
+    onBoard(h, b, 'steel', new THREE.CylinderGeometry(r, r, l, 18, 1, true).rotateX(Math.PI / 2), u, y, 0.036 + l / 2)
+    onBoard(h, b, 'dark', new THREE.CircleGeometry(r * 0.72, 6), u, y, 0.036 + l - 0.002)
+    onBoard(h, b, 'steel', new THREE.RingGeometry(r * 0.72, r, 18), u, y, 0.036 + l)
+    u += r + pitch
+  }
+}
+
+/** A rack of screwdrivers, handles up, shafts through a slotted bar. */
+function screwdriverRack(h: Hall, b: Board, u0: number, y: number, count: number) {
+  const pitch = 0.055
+  boardBox(h, b, 'dark', u0 + ((count - 1) * pitch) / 2, y, 0.035, count * pitch + 0.04, 0.02, 0.07)
+  for (let i = 0; i < count; i++) {
+    const u = u0 + i * pitch
+    const shaft = 0.09 + (i % 3) * 0.04
+    onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.003, 0.003, shaft, 8), u, y - shaft / 2 + 0.01, 0.04)
+    onBoard(h, b, i % 2 ? 'paintYellow' : 'paintRed', new THREE.CylinderGeometry(0.013, 0.015, 0.1, 12), u, y + 0.06, 0.04)
+    onBoard(h, b, 'dark', new THREE.CylinderGeometry(0.009, 0.013, 0.025, 12), u, y + 0.122, 0.04)
+  }
+}
+
+/** Pliers hanging jaws up from a peg: two gripped handles spreading down, the steel jaws and pivot over the peg. */
+function pliers(h: Hall, b: Board, u: number, y: number, kind: number) {
+  peg(h, b, u, y)
+  const n = 0.014
+  const jaw = kind === 1 ? 0.07 : 0.045
+  onBoard(h, b, 'steel', new THREE.BoxGeometry(0.022, jaw, 0.01), u, y + jaw / 2 + 0.008, n)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.011, 0.011, 0.014, 12).rotateX(Math.PI / 2), u, y, n)
+  for (const k of [-1, 1]) {
+    onBoard(h, b, 'steel', new THREE.BoxGeometry(0.012, 0.07, 0.008).rotateZ(-k * 0.12), u + k * 0.008, y - 0.04, n)
+    onBoard(h, b, kind === 2 ? 'paintYellow' : 'paintRed', new THREE.BoxGeometry(0.018, 0.11, 0.014).rotateZ(-k * 0.12), u + k * 0.02, y - 0.13, n)
+  }
+}
+
+/** A hammer hung head up across two pegs. */
+function hammer(h: Hall, b: Board, u: number, y: number, len: number) {
+  for (const k of [-1, 1]) peg(h, b, u + k * 0.03, y - 0.02)
+  onBoard(h, b, 'dark', new THREE.BoxGeometry(0.026, len, 0.02), u, y - len / 2 + 0.03, 0.03)
+  onBoard(h, b, 'steel', new THREE.BoxGeometry(0.13, 0.034, 0.03), u, y + 0.045, 0.03)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.018, 0.018, 0.03, 12).rotateZ(Math.PI / 2), u + 0.075, y + 0.045, 0.03)
+}
+
+/** A long bar (torque wrench, breaker bar) lying across two hooks: grip, shaft, a ratchet head. */
+function longBar(h: Hall, b: Board, u: number, y: number, len: number, grip: Kind) {
+  for (const k of [-1, 1]) {
+    peg(h, b, u + k * len * 0.32, y - 0.016, 0.06)
+    onBoard(h, b, 'steel', new THREE.BoxGeometry(0.006, 0.02, 0.006), u + k * len * 0.32, y - 0.008, 0.058)
+  }
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.009, 0.009, len * 0.72, 12).rotateZ(Math.PI / 2), u + len * 0.08, y, 0.045)
+  onBoard(h, b, grip, new THREE.CylinderGeometry(0.014, 0.014, len * 0.26, 12).rotateZ(Math.PI / 2), u - len * 0.37, y, 0.045)
+  onBoard(h, b, 'steel', new THREE.CylinderGeometry(0.022, 0.022, 0.02, 16).rotateX(Math.PI / 2), u + len * 0.47, y, 0.045)
+}
+
+/**
+ * The tool wall and the mechanic's bench under it, on the work bay's side wall: a pegboard in an amber frame
+ * with a combination-wrench set on pegs (8 to 19 mm, longest at the left), two socket rails sorted by size,
+ * hammers, pliers, a torque wrench and a breaker bar on hooks, all within reach (up to 2.4 m); a bench at
+ * standing height (0.95 m) with a drawer cabinet at one end and a rolling tool chest parked under the other,
+ * a bench vise clamped at its front edge with its jaws clear of the edge, and a cordless driver docked in its
+ * charger beside a holder of bits. Its top is left clear between them to work on.
+ */
+function toolWall(h: Hall, wall: number) {
+  const tw = TOOLS.width
+  const d0 = TOOLS.deep - tw / 2
+  // A dark board, so the steel tools stand out against it.
+  h.box('dark', wall + 0.03, 1.95, TOOLS.deep, 0.05, 1.7, tw)
+  for (const y of [1.08, 2.82]) h.box('amber', wall + 0.07, y, TOOLS.deep, 0.03, 0.04, tw + 0.1)
+  for (const k of [-1, 1]) h.box('amber', wall + 0.07, 1.95, TOOLS.deep + k * (tw / 2 + 0.03), 0.03, 1.78, 0.04)
+  const b: Board = { wall: 'side', face: wall + 0.055 }
+  // Wrenches, longest first, ring ends on a level row of pegs.
+  for (let i = 0; i < 12; i++) wrench(h, b, d0 + 0.35 + i * 0.075, 2.3, 0.3 - i * 0.014)
+  // Sockets: 3/8 in drive on top, 1/4 in under it, each rail smallest to largest.
+  socketRail(h, b, d0 + 0.3, 1.62, 11, 0.0125, 0.021)
+  socketRail(h, b, d0 + 0.3, 1.45, 12, 0.008, 0.013)
+  hammer(h, b, d0 + 1.55, 2.25, 0.3)
+  hammer(h, b, d0 + 1.8, 2.25, 0.26)
+  for (let i = 0; i < 3; i++) pliers(h, b, d0 + 2.15 + i * 0.13, 2.25, i)
+  longBar(h, b, d0 + 3.05, 2.35, 0.58, 'dark')
+  longBar(h, b, d0 + 3.05, 2.12, 0.5, 'rubber')
+  screwdriverRack(h, b, d0 + 2.6, 1.55, 8)
+
+  // The bench: a 0.95 m top over a drawer cabinet (towards the entrance) and an open bay with the rolling chest.
+  const front = wall + 0.78
+  const top = 0.95
+  const bench0 = TOOLS.deep - 1.1
+  const bench1 = TOOLS.deep + 1.1
+  h.box('carbon', wall + 0.4, top - 0.025, TOOLS.deep, 0.78, 0.05, 2.25)
+  h.box('steel', front + 0.006, top - 0.025, TOOLS.deep, 0.012, 0.05, 2.25)
+  const cab1 = bench0 + 1.05
+  h.box('dark', wall + 0.39, (top - 0.05) / 2, (bench0 + cab1) / 2, 0.74, top - 0.05, cab1 - bench0)
+  for (let i = 0; i < 5; i++) {
+    const hgt = 0.16
+    const y = 0.07 + i * (hgt + 0.01) + hgt / 2
+    h.box('steel', front - 0.01, y, (bench0 + cab1) / 2, 0.012, hgt, cab1 - bench0 - 0.06)
+    h.box('dark', front + 0.004, y + hgt * 0.25, (bench0 + cab1) / 2, 0.016, 0.016, 0.4)
+  }
+  // The open bay's legs, and the rolling chest parked under the top with its drawers to the room.
+  for (const d of [cab1 + 0.02, bench1 - 0.03]) h.box('steel', front - 0.04, (top - 0.05) / 2, d, 0.05, top - 0.05, 0.05)
+  {
+    const cw = bench1 - cab1 - 0.17
+    const cd = (cab1 + bench1) / 2
+    const cr = wall + 0.36
+    const ch = 0.72
+    const y0 = 0.1
+    h.box('paintRed', cr, y0 + ch / 2, cd, 0.56, ch, cw)
+    h.box('carbon', cr, y0 + ch + 0.008, cd, 0.57, 0.016, cw + 0.01)
+    for (let i = 0; i < 5; i++) {
+      const hgt = i < 3 ? 0.1 : 0.17
+      const y = y0 + 0.03 + (i < 3 ? i * 0.11 : 0.33 + (i - 3) * 0.18) + hgt / 2
+      h.box('dark', cr + 0.281, y - hgt / 2 - 0.004, cd, 0.004, 0.006, cw - 0.03)
+      h.box('steel', cr + 0.29, y + hgt * 0.2, cd, 0.014, 0.014, cw * 0.62)
+    }
+    for (const k of [-1, 1]) for (const s of [-1, 1]) {
+      h.box('dark', cr + s * 0.22, 0.085, cd + k * (cw / 2 - 0.06), 0.05, 0.02, 0.05)
+      h.cyl('rubber', cr + s * 0.22, 0.04, cd + k * (cw / 2 - 0.06), 0.04, 0.03, 'z', 14)
+    }
+    h.cyl('steel', cr + 0.31, y0 + ch - 0.06, cd, 0.01, cw - 0.12, 'z', 8)
+  }
+  benchVise(h, front, top, bench0 + 0.3)
+  cordlessDriver(h, wall + 0.17, top, bench1 - 0.42)
+}
+
+/**
+ * A bench vise clamped at the bench's front edge (`front`, the top at `top`, along the edge at `deep`): its
+ * swivel base and body on the top, the jaws just past the edge with clearance between them, the screw and its
+ * T-bar handle towards the room, an anvil behind the fixed jaw.
+ */
+function benchVise(h: Hall, front: number, top: number, deep: number) {
+  const out = (dr: number) => front + dr
+  h.cyl('dark', out(-0.1), top + 0.012, deep, 0.075, 0.024, 'y', 20)
+  h.box('dark', out(-0.06), top + 0.07, deep, 0.15, 0.09, 0.13)
+  h.box('dark', out(-0.13), top + 0.125, deep, 0.07, 0.02, 0.1)
+  // Fixed jaw at the edge, moving jaw out over the floor, 6 cm apart; serrated steel plates on both.
+  h.box('dark', out(0.0), top + 0.135, deep, 0.05, 0.06, 0.17)
+  h.box('steel', out(0.028), top + 0.137, deep, 0.006, 0.05, 0.16)
+  h.box('dark', out(0.12), top + 0.135, deep, 0.05, 0.06, 0.17)
+  h.box('steel', out(0.092), top + 0.137, deep, 0.006, 0.05, 0.16)
+  h.box('dark', out(0.1), top + 0.085, deep, 0.2, 0.04, 0.07)
+  h.cyl('steel', out(0.22), top + 0.085, deep, 0.011, 0.2, 'x', 12)
+  h.cyl('steel', out(0.31), top + 0.085, deep, 0.0065, 0.26, 'z', 10)
+  for (const k of [-1, 1]) h.geo('steel', new THREE.SphereGeometry(0.013, 12, 8), out(0.31), top + 0.085, deep + k * 0.13)
+  // The clamp under the top's lip.
+  h.box('dark', out(-0.04), top - 0.075, deep, 0.06, 0.05, 0.05)
+  h.cyl('steel', out(-0.04), top - 0.06, deep, 0.008, 0.08, 'y', 8)
+}
+
+/** A cordless driver standing in its charger on the bench (pistol grip, motor body pointing along the bench, chuck and bit), a bit holder beside it. */
+function cordlessDriver(h: Hall, right: number, top: number, deep: number) {
+  h.box('dark', right, top + 0.025, deep, 0.13, 0.05, 0.17)
+  h.box('cool', right + 0.066, top + 0.03, deep + 0.05, 0.003, 0.008, 0.02)
+  h.box('dark', right, top + 0.087, deep, 0.085, 0.075, 0.12)
+  h.box('paintYellow', right, top + 0.185, deep - 0.01, 0.038, 0.12, 0.048)
+  h.box('dark', right, top + 0.215, deep + 0.025, 0.02, 0.035, 0.015)
+  h.cyl('paintYellow', right, top + 0.275, deep + 0.025, 0.034, 0.15, 'z', 16)
+  h.cyl('dark', right, top + 0.275, deep - 0.055, 0.035, 0.012, 'z', 16)
+  h.cyl('dark', right, top + 0.275, deep + 0.115, 0.02, 0.04, 'z', 14)
+  h.cyl('steel', right, top + 0.275, deep + 0.155, 0.0035, 0.04, 'z', 6)
+  // The bit holder: a block with two rows of bits standing in it.
+  const bd = deep - 0.2
+  h.box('plastic', right, top + 0.02, bd, 0.07, 0.04, 0.15)
+  for (let i = 0; i < 6; i++) for (const k of [-1, 1]) h.cyl('steel', right + k * 0.018, top + 0.055, bd - 0.06 + i * 0.024, 0.0035, 0.032, 'y', 6)
+}
+
+/** The floor jack's middle (right, deep), its handle raised towards the tool wall; and the axle stands, stored in pairs. */
+export const JACK = { right: -(HW - 1.1), deep: 8.8 }
+export const AXLE_STANDS: [number, number][] = [
+  [-(HW - 0.32), 6.45],
+  [-(HW - 0.32), 6.85],
+  [-(HW - 0.7), 6.45],
+  [-(HW - 0.7), 6.85],
+]
+
+/** A floor jack: a low red chassis on two front wheels and rear casters, the lifting arm with its round saddle, and the long handle raised. */
+function floorJack(h: Hall, right: number, deep: number) {
+  const len = 0.8
+  for (const k of [-1, 1]) h.box('paintRed', right + k * 0.11, 0.12, deep, 0.02, 0.13, len)
+  h.box('paintRed', right, 0.07, deep, 0.24, 0.02, len - 0.05)
+  h.cyl('dark', right, 0.13, deep + len * 0.2, 0.04, 0.16, 'y', 14)
+  // The lifting arm, rising gently from the back to the saddle at the front.
+  const arm = new THREE.BoxGeometry(0.1, 0.035, 0.5)
+  arm.rotateX(0.12)
+  h.geo('paintRed', arm, right, 0.2, deep - 0.08)
+  h.cyl('steel', right, 0.245, deep - len / 2 + 0.06, 0.06, 0.02, 'y', 20)
+  h.cyl('dark', right, 0.257, deep - len / 2 + 0.06, 0.055, 0.008, 'y', 20)
+  for (const k of [-1, 1]) {
+    h.cyl('dark', right + k * 0.135, 0.055, deep - len / 2 + 0.09, 0.055, 0.035, 'x', 16)
+    h.cyl('steel', right + k * 0.135, 0.055, deep - len / 2 + 0.09, 0.02, 0.04, 'x', 10)
+    h.cyl('dark', right + k * 0.1, 0.035, deep + len / 2 - 0.06, 0.035, 0.03, 'x', 12)
+  }
+  // The handle: a socket at the back, the bar raised up towards the wall, a grip at its end.
+  h.box('dark', right, 0.15, deep + len / 2 + 0.02, 0.08, 0.06, 0.06)
+  const bar = new THREE.CylinderGeometry(0.014, 0.014, 1.05, 10)
+  bar.rotateX(-0.3)
+  h.geo('steel', bar, right, 0.65, deep + len / 2 + 0.17)
+  const grip = new THREE.CylinderGeometry(0.019, 0.019, 0.16, 12)
+  grip.rotateX(-0.3)
+  h.geo('rubber', grip, right, 1.13, deep + len / 2 + 0.32)
+}
+
+/** An axle stand: a pyramid of four splayed legs on a foot ring, a ratchet column with its pin, a saddle on top. */
+function axleStand(h: Hall, right: number, deep: number) {
+  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+    const leg = new THREE.BoxGeometry(0.025, 0.34, 0.025)
+    leg.rotateX(b * 0.3)
+    leg.rotateZ(-a * 0.3)
+    h.geo('paintRed', leg, right + a * 0.05, 0.16, deep + b * 0.05)
+  }
+  h.box('paintRed', right, 0.012, deep, 0.27, 0.024, 0.27)
+  h.box('dark', right, 0.012, deep, 0.2, 0.026, 0.2)
+  h.cyl('paintRed', right, 0.34, deep, 0.032, 0.08, 'y', 12)
+  h.box('steel', right, 0.44, deep, 0.036, 0.2, 0.036)
+  h.cyl('steel', right + 0.035, 0.36, deep, 0.007, 0.07, 'x', 8)
+  h.box('dark', right, 0.55, deep, 0.1, 0.03, 0.05)
+  for (const k of [-1, 1]) h.box('dark', right + k * 0.045, 0.575, deep, 0.012, 0.03, 0.05)
 }
 
 function props(h: Hall) {
@@ -516,14 +715,15 @@ function props(h: Hall) {
     for (const y of [0.3, 0.5, 0.7, 0.9]) h.box('dark', r + 0.315, y - 0.1, d, 0.012, 0.01, 0.76)
   }
   // Fire extinguishers on the walls.
-  for (const [r, d] of [[HW - 0.12, 11.5], [-(HW - 0.13), 4.0]] as const) {
+  // (The work bay's one hangs left of the tool wall's frame, clear of the bench.)
+  for (const [r, d] of [[HW - 0.12, 11.5], [-(HW - 0.13), 2.25]] as const) {
     h.cyl('paintRed', r, 0.95, d, 0.075, 0.42, 'y', 14)
     h.cyl('steel', r, 1.2, d, 0.03, 0.08, 'y', 10)
     h.box('dark', r, 1.1, d, 0.02, 0.04, 0.1)
   }
-  // A trolley jack and a few jerrycans in the work bay, by the tool wall.
-  h.box('paintRed', -(HW - 1.3), 0.13, 8.2, 0.28, 0.16, 0.8)
-  h.cyl('steel', -(HW - 1.3), 0.22, 7.8, 0.05, 0.3, 'z', 10)
+  // The service side by the tool wall: a floor jack parked handle up, two pairs of axle stands, and a few jerrycans.
+  floorJack(h, JACK.right, JACK.deep)
+  for (const [r, d] of AXLE_STANDS) axleStand(h, r, d)
   for (let i = 0; i < 3; i++) h.box('paintYellow', -(HW - 0.5), 0.22, 7.6 + i * 0.28, 0.2, 0.44, 0.22)
 }
 
@@ -567,7 +767,8 @@ function workBay(h: Hall) {
   const { right: ar, deep: ad } = ARCADE
   h.box('dark', ar, 0.95, ad, 0.78, 1.9, 0.8)
   h.box('carbon', ar, 1.55, ad + 0.36, 0.7, 0.62, 0.12)
-  h.box('blue', ar, 1.56, ad + 0.43, 0.56, 0.44, 0.01)
+  // The screen's bezel (the screen itself, 4:3, is arcadecabinet.tsx).
+  h.box('dark', ar, 1.56, ad + 0.43, 0.6, 0.46, 0.01)
   h.box('purple', ar, 2.02, ad + 0.38, 0.7, 0.16, 0.04)
   h.box('carbon', ar, 1.0, ad + 0.55, 0.76, 0.08, 0.4)
   for (const k of [-1, 1]) {
@@ -648,7 +849,7 @@ export function hallSolids() {
   // The armour case from its back to its glass, post to post.
   for (const c of CASES) box(c.right, c.deep + 0.57, 2.5, 1.14, 0.05)
   // The roller chest under the tool wall, and the two red roller cabinets by the entrance.
-  box(-HW + 0.4, TOOLS.deep, 0.8, 2.27, 0.05)
+  box(-HW + 0.47, TOOLS.deep, 0.94, 2.27, 0.05)
   box(-(HW - 0.45), 1.525, 0.68, 1.7, 0.05)
   line(STORAGE.r0 + 0.3, 0.42, STORAGE.r1 - 0.3, 0.42, 0.42)
   // The arcade cabinet from its back to the front of its control deck; you stand at the deck to play.
@@ -658,7 +859,10 @@ export function hallSolids() {
   box(TOOL_CHEST.right + 0.01, TOOL_CHEST.deep, TOOL_CHEST.d + 0.1, TOOL_CHEST.w + 0.04, 0.05)
   // The lift's posts, to the edge of their base plates; its lowered arms can be stepped over.
   for (const k of [-1, 1]) box(WORKBAY.lift[0] + k * 1.75, WORKBAY.lift[1], 0.7, 0.7, 0.05)
-  line(-(HW - 1.3), 7.8, -(HW - 0.5), 8.5, 0.45)
+  // The floor jack (body and raised handle) and the jerrycans beside it, and the axle stands.
+  box(JACK.right, JACK.deep + 0.05, 0.42, 0.95, 0.05)
+  box(-(HW - 0.5), 7.88, 0.26, 0.82, 0.05)
+  for (const [r, d] of AXLE_STANDS) at(r, d, 0.17)
   for (const [right, deep] of TYRE_STACKS) at(right, deep, 0.5)
   for (const [right, deep] of DRUMS) at(right, deep, 0.45)
   for (const [right, deep] of CRATES) at(right, deep, 0.7)
