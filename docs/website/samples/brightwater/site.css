@@ -71,5 +71,6 @@ h2, h3 { letter-spacing: -.025em; }
 .band.fx-grain, .book.fx-grain {
   --grain-bg: radial-gradient(85% 120% at 6% -12%, rgba(143, 185, 232, .26), transparent 62%), linear-gradient(165deg, #163961 0%, #0f2a4a 52%, #0b2240 100%);
   --grain-amount: .15;
+  --grain-color: #0f2a4a;
 }
 .band.fx-grain { --band-shade: radial-gradient(circle at 85% 30%, rgba(31, 104, 201, .4), transparent 60%); }

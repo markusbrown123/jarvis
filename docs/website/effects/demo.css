@@ -40,17 +40,17 @@ code { font: 400 .86em/1 var(--mono); color: var(--amber-hi); }
 .scene-plain, .scene-bend { margin: 0; }
 .tag { position: absolute; left: 12px; bottom: 12px; z-index: 3; margin: 0; font: 400 11px/1 var(--mono); letter-spacing: .04em; color: #fff; background: rgba(0, 0, 0, .58); padding: 6px 9px; border-radius: 99px; }
 .scene .cut, .scene .subject { position: absolute; inset: 0; height: 100%; z-index: 2; }
-.px-type { position: absolute; left: 6%; top: 21%; z-index: 1; font: 900 clamp(40px, 7vw, 104px)/.85 var(--display); text-transform: uppercase; color: #fff; text-shadow: 0 10px 40px rgba(10, 40, 80, .35); }
+.px-type { position: absolute; left: 6%; top: 21%; z-index: 1; font: 900 clamp(40px, 7vw, 104px)/.85 var(--display); text-transform: uppercase; color: #fff; text-shadow: 0 8px 30px rgba(0, 0, 0, .28); }
 
 /* Grain swatches: three materials, the same tile */
 .swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .sw { min-height: 340px; border-radius: 6px; padding: 22px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
 .sw b { font: 800 34px/1 var(--display); text-transform: uppercase; }
 .sw span { font-size: 14px; line-height: 1.4; }
-.sw-sky { --grain-bg: radial-gradient(120% 90% at 12% 0%, #8fb9e8 0%, #3c6fae 38%, #0f2a4a 80%); --grain-amount: .16; color: #fff; }
+.sw-sky { --grain-bg: radial-gradient(120% 90% at 12% 0%, #8fb9e8 0%, #3c6fae 38%, #0f2a4a 80%); --grain-amount: .16; --grain-color: #2c5a91; color: #fff; }
 .sw-sky span { color: #d8e7f8; }
-.sw-plaster { --grain-bg: radial-gradient(140% 100% at 80% 10%, #cfc6b8, #a99f90 70%); --grain-amount: .22; --grain-blend: soft-light; color: #221d16; }
-.sw-dusk { --grain-bg: linear-gradient(170deg, #3e2c6e 0%, #8a4f8c 45%, #e58a5a 82%, #f3b06d 100%); --grain-amount: .14; color: #fff; }
+.sw-plaster { --grain-bg: radial-gradient(140% 100% at 80% 10%, #cfc6b8, #a99f90 70%); --grain-amount: .22; --grain-blend: soft-light; --grain-color: #b9b0a2; color: #221d16; }
+.sw-dusk { --grain-bg: linear-gradient(170deg, #3e2c6e 0%, #8a4f8c 45%, #e58a5a 82%, #f3b06d 100%); --grain-amount: .14; --grain-color: #7d4a86; color: #fff; }
 .sw-dusk span { color: #fbe6da; }
 
 /* Materials per scene */
