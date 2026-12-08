@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useHub, type Autopilot, type Stream } from '../hub/client'
 import { useStreams } from '../hub/streams'
 import { motion, useMaterials } from './shared'
-import { PROJECT_PAD, PROJECT_PADS, PROJECT_RING, STAGE_R, STATUS, type ProjectPad, type ProjectPadId } from './layout'
+import { DESK_MOCK, PROJECT_PAD, PROJECT_PADS, PROJECT_RING, STAGE_R, STATUS, type ProjectPad, type ProjectPadId } from './layout'
 import { Blob } from './floor'
 import { beatPulse } from './beatdrive'
 import { flowMaterial } from './links'
@@ -224,6 +224,124 @@ function Wing({ pad }: { pad: ProjectPad }) {
   )
 }
 
+/** A rough boulder: an icosahedron pushed in and out a little, the same every load. */
+function boulderGeo(seed: number) {
+  const g = new THREE.IcosahedronGeometry(1, 2)
+  const p = g.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    const k = 1 + 0.12 * Math.sin(v.x * 3.1 + seed) * Math.cos(v.y * 2.7 + seed * 1.7) + 0.06 * Math.sin(v.z * 5.3 + seed * 2.3)
+    p.setXYZ(i, v.x * k, v.y * k, v.z * k)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+const WARM = new THREE.Color('#ffc58a')
+
+/**
+ * Desk A (layout.ts DESK_MOCK): the real-estate pad as its concept has it, a low stone planter with
+ * boulders and grasses under soft warm uplights. Still the project's pad: click it as before, its
+ * milestones are the uplights round the rim (lit when done, the next one breathing while he works
+ * on it), and the rim goes the project's colour while he works and amber while it waits on Markus.
+ */
+function Garden({ pad }: { pad: ProjectPad }) {
+  const { done, total, live, ap } = useProjectPad(pad.id)
+  const n = Math.max(1, total)
+  const waiting = Boolean(ap && (ap.blocked || ap.waiting > 0))
+  const geo = useMemo(
+    () => ({
+      planter: new THREE.LatheGeometry(
+        [
+          [0, 0],
+          [PROJECT_PAD, 0],
+          [PROJECT_PAD, TOP],
+          [PROJECT_PAD - 0.07, TOP],
+          [PROJECT_PAD - 0.07, TOP - 0.03],
+          [0, TOP - 0.03],
+        ].map(([x, y]) => new THREE.Vector2(x, y)),
+        96,
+      ),
+      rocks: [boulderGeo(1), boulderGeo(4), boulderGeo(7)],
+      blade: new THREE.ConeGeometry(0.018, 0.34, 4),
+    }),
+    [],
+  )
+  useEffect(() => () => (geo.planter.dispose(), geo.rocks.forEach((r) => r.dispose()), geo.blade.dispose()), [geo])
+  const mats = useMemo(
+    () => ({
+      stone: new THREE.MeshStandardMaterial({ color: '#d8cbb6', roughness: 0.78 }),
+      rock: new THREE.MeshStandardMaterial({ color: '#cbbfa9', roughness: 0.92, flatShading: true }),
+      soil: new THREE.MeshStandardMaterial({ color: '#2a2119', roughness: 1 }),
+      grass: new THREE.MeshStandardMaterial({ color: '#56603c', roughness: 0.8 }),
+      rim: new THREE.MeshBasicMaterial({ color: WARM, toneMapped: false }),
+      glow: new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(1.3), toneMapped: false }),
+      lit: new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(1.6), toneMapped: false }),
+      next: new THREE.MeshBasicMaterial({ color: WARM.clone(), toneMapped: false }),
+      dim: new THREE.MeshBasicMaterial({ color: '#4a3c2e', toneMapped: false }),
+    }),
+    [],
+  )
+  useEffect(() => () => Object.values(mats).forEach((x) => x.dispose()), [mats])
+  const color = useMemo(() => new THREE.Color(pad.color), [pad.color])
+  useFrame((st) => {
+    const t = st.clock.elapsedTime * motion()
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.2)
+    if (live) mats.rim.color.copy(color).multiplyScalar(1.2 + pulse * 0.6)
+    else if (waiting) mats.rim.color.copy(amber).multiplyScalar(1.1 + 0.4 * Math.sin(t * 1.6))
+    else mats.rim.color.copy(WARM).multiplyScalar(ap?.paused ? 0.4 : 1)
+    mats.next.color.copy(WARM).multiplyScalar(live ? 0.6 + pulse : 0.6)
+  })
+  const tufts = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ a: i * 2.39 + 0.4, r: 0.35 + ((i * 37) % 10) / 22, h: 0.7 + ((i * 53) % 10) / 20 })), [])
+  return (
+    <group
+      position={pad.pos}
+      onClick={(e) => {
+        e.stopPropagation()
+        openProject(pad.id)
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => (document.body.style.cursor = '')}
+    >
+      <Blob radius={PROJECT_PAD * 1.45} position={[0, 0, 0]} opacity={0.5} />
+      <mesh geometry={geo.planter} material={mats.stone} castShadow receiveShadow />
+      <mesh rotation-x={-Math.PI / 2} position-y={TOP - 0.03} material={mats.soil}>
+        <circleGeometry args={[PROJECT_PAD - 0.07, 64]} />
+      </mesh>
+      {/* warm light where the planter meets the floor, and its status rim along the top */}
+      <mesh rotation-x={Math.PI / 2} position-y={0.012} material={mats.glow}>
+        <torusGeometry args={[PROJECT_PAD + 0.015, 0.012, 6, 128]} />
+      </mesh>
+      <mesh rotation-x={Math.PI / 2} position-y={TOP + 0.002} material={mats.rim}>
+        <torusGeometry args={[PROJECT_PAD - 0.035, 0.006, 6, 128]} />
+      </mesh>
+      <mesh geometry={geo.rocks[0]} material={mats.rock} position={[0.12, TOP + 0.12, -0.12]} scale={[0.46, 0.36, 0.4]} castShadow />
+      <mesh geometry={geo.rocks[1]} material={mats.rock} position={[-0.45, TOP + 0.04, 0.28]} scale={[0.24, 0.18, 0.22]} castShadow />
+      <mesh geometry={geo.rocks[2]} material={mats.rock} position={[0.5, TOP + 0.02, 0.42]} scale={[0.15, 0.11, 0.14]} castShadow />
+      {tufts.map((u, i) => (
+        <group key={i} position={[Math.cos(u.a) * u.r, TOP - 0.03, Math.sin(u.a) * u.r]} scale={u.h}>
+          {[-0.3, 0, 0.3].map((tilt) => (
+            <mesh key={tilt} geometry={geo.blade} material={mats.grass} position-y={0.16} rotation={[tilt, i, tilt * 0.6]} />
+          ))}
+        </group>
+      ))}
+      {/* the milestones: one uplight each round the rim */}
+      {Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2 + Math.PI / 2
+        return (
+          <mesh key={i} position={[Math.cos(a) * (PROJECT_PAD - 0.035), TOP + 0.006, Math.sin(a) * (PROJECT_PAD - 0.035)]} rotation-x={-Math.PI / 2} material={i < done ? mats.lit : i === done ? mats.next : mats.dim}>
+            <circleGeometry args={[0.022, 16]} />
+          </mesh>
+        )
+      })}
+    </group>
+  )
+}
+
 /** The pathway from the stage's edge out to a pad: flowing out while he builds it, amber and back while it waits on Markus. */
 function Feed({ pad }: { pad: ProjectPad }) {
   const { live, ap } = useProjectPad(pad.id)
@@ -299,9 +417,7 @@ export function ProjectPads() {
       {PROJECT_PADS.map((p) => (
         <Feed key={`feed-${p.id}`} pad={p} />
       ))}
-      {PROJECT_PADS.map((p) => (
-        <Wing key={p.id} pad={p} />
-      ))}
+      {PROJECT_PADS.map((p) => (DESK_MOCK === 'a' && p.id === 'realestate' ? <Garden key={p.id} pad={p} /> : <Wing key={p.id} pad={p} />))}
     </>
   )
 }

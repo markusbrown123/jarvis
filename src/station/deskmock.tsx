@@ -386,7 +386,7 @@ function walnutTex() {
     const amp = 2 + rnd() * 9
     const f = 0.004 + rnd() * 0.01
     const ph = rnd() * 6
-    g.strokeStyle = rnd() < 0.6 ? `rgba(16, 8, 4, ${0.2 + rnd() * 0.45})` : `rgba(150, 96, 56, ${0.14 + rnd() * 0.24})`
+    g.strokeStyle = rnd() < 0.6 ? `rgba(16, 8, 4, ${0.1 + rnd() * 0.22})` : `rgba(150, 96, 56, ${0.1 + rnd() * 0.18})`
     g.lineWidth = 0.5 + rnd() * 2.2
     g.beginPath()
     for (let x = 0; x <= 1024; x += 8) {
@@ -399,7 +399,7 @@ function walnutTex() {
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(0.55, 1.4)
+  t.repeat.set(0.4, 0.8)
   t.anisotropy = 8
   return t
 }
@@ -425,8 +425,8 @@ function useMatsA() {
   return useMemo(() => {
     const wood = walnutTex()
     return {
-      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#e09a68', roughness: 0.34, clearcoat: 0.9, clearcoatRoughness: 0.08, metalness: 0, envMapIntensity: 0.3 }),
-      walnutSide: new THREE.MeshPhysicalMaterial({ map: wood, color: '#6e5040', roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.4 }),
+      walnut: new THREE.MeshPhysicalMaterial({ map: wood, color: '#f0be8c', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, metalness: 0, envMapIntensity: 0.55 }),
+      walnutSide: new THREE.MeshPhysicalMaterial({ map: wood, color: '#8c6c54', roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.4 }),
       // Brushed brass, with a faint warmth of its own so the strip reads along the whole curve even where no light falls on it.
       brass: new THREE.MeshPhysicalMaterial({ color: '#d6aa68', metalness: 1, roughness: 0.24, clearcoat: 0.3, emissive: '#8a5e2c', emissiveIntensity: 0.6 }),
       chrome: new THREE.MeshPhysicalMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.14 }),
@@ -579,7 +579,8 @@ const chairPick = (r: number, g: number, b: number): [number, number, number, bo
   const [s, v] = sv(r, g, b)
   if (s < 0.22 && v > 0.35) return [215, 218, 222, true]
   if (v < 0.2) return [r, g, b, false]
-  return [r * 0.74, g * 0.58, b * 0.47, false]
+  const l = 0.3 * r + 0.59 * g + 0.11 * b
+  return [Math.min(255, l * 1.3), Math.min(255, l * 0.95), l * 0.62, false]
 }
 
 /** A scan's materials, made physical: its texture split into colour and metal, a clearcoat for the walnut's sheen or a soft leather sheen. */
@@ -691,7 +692,9 @@ function DeskA({ graphics }: { graphics: Graphics }) {
   const body = useMemo(() => softArc(RI + 0.12, RO - 0.12, -SP + 3, SP - 3, DESK_TOP_Y - 0.045, 0.012), [RI, RO, SP])
   const brassIn = useMemo(() => softArc(RI - 0.031, RI - 0.012, -SP, SP, 0.05, 0.004), [RI, SP])
   const brassOut = useMemo(() => softArc(RO + 0.012, RO + 0.031, -SP, SP, 0.05, 0.004), [RO, SP])
-  const glowIn = useMemo(() => arcSlab(RI + 0.1, RI + 0.12, -SP + 3, SP - 3, 0.006), [RI, SP])
+  const glowIn = useMemo(() => arcSlab(RI + 0.07, RI + 0.12, -SP + 3, SP - 3, 0.006), [RI, SP])
+  // The warm line under the desk's front edge: a strip along the top of the body's inner face.
+  const glowLip = useMemo(() => arcSlab(RI + 0.112, RI + 0.122, -SP + 3, SP - 3, 0.03), [RI, SP])
   const glowOut = useMemo(() => arcSlab(RO - 0.12, RO - 0.1, -SP + 3, SP - 3, 0.006), [RO, SP])
   const dais = useMemo(() => softArc(0.001, plan.r, -180, 180, DAIS_H, 0.02), [plan.r])
   const trim = useMemo(() => softArc(plan.r - 0.012, plan.r + 0.004, -180, 180, DAIS_H - 0.01, 0.003), [plan.r])
@@ -711,8 +714,8 @@ function DeskA({ graphics }: { graphics: Graphics }) {
   // The concept's floor: the travertine warmer and polished, so the room's light pools in it.
   const floor = useMemo(() => {
     const f = m.stone.clone()
-    f.color.set('#e6bc90')
-    f.roughness = 0.26
+    f.color.set('#f4c896')
+    f.roughness = 0.22
     return f
   }, [m.stone])
   useEffect(() => () => floor.dispose(), [floor])
@@ -738,11 +741,12 @@ function DeskA({ graphics }: { graphics: Graphics }) {
           <mesh geometry={brassIn} material={a.brass} position-y={DESK_TOP_Y - 0.047} />
           <mesh geometry={brassOut} material={a.brass} position-y={DESK_TOP_Y - 0.047} />
           <mesh geometry={glowIn} material={a.warm} position-y={0.002} />
+          <mesh geometry={glowLip} material={a.warm} position-y={DESK_TOP_Y - 0.085} />
           <mesh geometry={glowOut} material={a.warm} position-y={0.002} />
         </group>
         {/* on the desk, as in the concept: only the orb's plinth, walnut with a brass ring, the hologram over it (DESK_A_HOLO) */}
         <group position={[0, DESK_TOP_Y, DESK_A_HOLO.z - seat[1]]}>
-          <mesh material={a.walnut} position-y={(DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y) / 2} castShadow>
+          <mesh material={a.walnutSide} position-y={(DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y) / 2} castShadow>
             <cylinderGeometry args={[0.22, 0.24, DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y, 48]} />
           </mesh>
           <mesh material={a.brass} position-y={DESK_A_HOLO.base - DECK_TOP - DAIS_H - DESK_TOP_Y - 0.004} rotation-x={Math.PI / 2}>
@@ -758,10 +762,12 @@ function DeskA({ graphics }: { graphics: Graphics }) {
         </Suspense>
       )}
       {/* warm light over the desk, as in the concept's golden hour, whatever the time outside */}
-      <pointLight position={[seat[0], 3.0, seat[1] - 0.8]} color="#ffbf80" intensity={12} distance={6} decay={2} />
-      <pointLight position={[seat[0] - 1.7, 2.5, seat[1] - 0.3]} color="#ffb877" intensity={6} distance={4.5} decay={2} />
-      <pointLight position={[seat[0] + 1.7, 2.5, seat[1] - 0.3]} color="#ffb877" intensity={6} distance={4.5} decay={2} />
-      <spotLight position={[seat[0], 3.6, seat[1] + 1.6]} target-position={[seat[0], 0.8, seat[1] - 1.2]} angle={0.75} penumbra={0.8} color="#ffc48a" intensity={18} distance={9} decay={2} />
+      <pointLight position={[seat[0], 3.0, seat[1] - 0.8]} color="#ffb874" intensity={40} distance={8} decay={2} />
+      <pointLight position={[seat[0] - 2.0, 2.6, seat[1] - 0.2]} color="#ffb070" intensity={22} distance={6} decay={2} />
+      <pointLight position={[seat[0] + 2.0, 2.6, seat[1] - 0.2]} color="#ffb070" intensity={22} distance={6} decay={2} />
+      <spotLight position={[seat[0], 3.6, seat[1] + 1.6]} target-position={[seat[0], 0.8, seat[1] - 1.2]} angle={0.8} penumbra={0.8} color="#ffbe82" intensity={60} distance={10} decay={2} />
+      {/* low sunset light from the glass, onto the desk's front and the monitors */}
+      <spotLight position={[seat[0], 1.6, seat[1] - 6]} target-position={[seat[0], 0.9, seat[1] - 0.6]} angle={0.6} penumbra={1} color="#ff9a52" intensity={70} distance={12} decay={2} />
       <DeskScreens mounts={mounts} width={MON_W} bezel={0.028} />
       {mounts.map((mt) => {
         const cy = mt.position.y + SCREEN_RAISE
