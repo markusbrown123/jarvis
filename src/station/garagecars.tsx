@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -775,12 +775,18 @@ function carKey(m: THREE.MeshStandardMaterial, u: KeyU) {
   m.customProgramCacheKey = () => key() + '|carkey'
 }
 
-function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; finish: Finish }) {
+/** The light copies (hf/low) skip the clear coat and the sharpest texture filtering: the paint's mirror is the dearest part of a car to draw. */
+const isLite = (url: string) => url.includes('/garage/hf/low/')
+function GlbCar({ url, probe, finish, onReady }: { url: string; probe: THREE.Texture; finish: Finish; onReady?: () => void }) {
   const { scene } = useGLTF(url, false)
+  const ready = useRef(onReady)
+  ready.current = onReady
   const { model, mats, keyU } = useMemo(() => {
     const c = scene.clone(true)
+    c.userData.carFile = url
     const mats: { m: THREE.MeshStandardMaterial; base: number }[] = []
-    const gloss = finish === 'gloss'
+    const lite = isLite(url)
+    const gloss = finish === 'gloss' && !lite
     const keyU: KeyU = { uKeyPos: { value: new THREE.Vector3() }, uKeyDir: { value: new THREE.Vector3(0, -1, 0) }, uKeyColour: { value: new THREE.Color() } }
     const lit = (m: THREE.Material) => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m
@@ -807,7 +813,7 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
       // Paint is a dielectric under its lacquer: half the scans' baked metalness, so the colour lights up instead of the hall's mirror image.
       n.metalness *= 0.5
       n.envMapIntensity = gloss ? 1.15 : 0.9
-      for (const t of [n.map, n.normalMap, n.roughnessMap, n.metalnessMap]) if (t) t.anisotropy = 8
+      for (const t of [n.map, n.normalMap, n.roughnessMap, n.metalnessMap]) if (t) t.anisotropy = lite ? 2 : 8
       mats.push({ m: n, base: n.envMapIntensity })
       return n
     }
@@ -819,7 +825,7 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
     const box = new THREE.Box3().setFromObject(c)
     c.position.y -= box.min.y
     return { model: c, mats, keyU }
-  }, [scene, probe, finish])
+  }, [scene, probe, finish, url])
   useFrame(() => {
     const k = (0.2 + 0.8 * GLOW.main) * GLOW.gain
     for (const { m, base } of mats) m.envMapIntensity = base * k
@@ -847,7 +853,9 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
         .catch(() => {})
         .finally(() => {
           if (!live) return
-          COLLECTION.have.add(url)
+          // Only the files the queue asked for count (the one kept on screen meanwhile is not news).
+          if (COLLECTION.want.has(url)) COLLECTION.have.add(url)
+          ready.current?.()
           if (COLLECTION.have.size >= COLLECTION.want.size && COLLECTION.times.done === undefined) COLLECTION.times.done = performance.now()
         })
     }
@@ -858,10 +866,13 @@ function GlbCar({ url, probe, finish }: { url: string; probe: THREE.Texture; fin
 }
 
 /** If a model won't load (a typo in the path, a file not copied over) the garage still draws, with the coupe. */
-class FileGuard extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+class FileGuard extends Component<{ fallback: ReactNode; children: ReactNode; onFail?: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  componentDidCatch() {
+    this.props.onFail?.()
   }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children
@@ -880,8 +891,9 @@ const idle = (f: () => void) => {
  * don't hold up the house: they start loading in the background once the house is up (its opening flight has
  * begun) and the browser has a free moment, or at once if you head for the garage first. Two load at a time,
  * the one nearest the camera first (in view counts double), so walking straight to the garage brings in the
- * ones by the portal first. Until each is in, it is its cheap built-in stand-in. Low graphics loads none and
- * keeps the stand-ins; High loads the lighter copies (tools/car_lods.mjs), Ultra the full scans.
+ * ones by the portal first, and every car's light copy (hf/low, 7.4 MB for all eight) before any detailed one.
+ * Until a car's first file is in, it is its cheap built-in stand-in. Low stops at the light copies, High goes
+ * on to hf/high, Ultra to the full scans (tools/car_lods.mjs makes both copies).
  */
 const FLIGHT = 2
 const reg = new Map<string, { x: number; z: number }>()
@@ -914,21 +926,25 @@ function schedule(camera: THREE.Camera, now: number) {
     const facing = ((p.x - cx) * ahead.x + (p.z - cz) * ahead.z) / d
     return { u, score: facing > 0.5 ? d / 2 : d }
   })
-  order.sort((a, b) => a.score - b.score)
+  // Every car's light copy before any car's detailed one, so the whole collection is in view early.
+  order.sort((a, b) => Number(!isLite(a.u)) - Number(!isLite(b.u)) || a.score - b.score)
   for (const { u } of order) {
     if (busy >= FLIGHT) break
     granted.add(u)
     busy++
   }
 }
-/** Whether this scan may load yet (see above). */
-function useGranted(url: string, x: number, z: number, on: boolean) {
-  const [go, setGo] = useState(() => granted.has(url))
+/** Whether this file may load yet (see above). */
+function useGranted(url: string, x: number, z: number) {
+  const [, recheck] = useState(0)
+  const go = !!url && granted.has(url)
+  const drawn = useRef(go)
+  drawn.current = go
   useEffect(() => {
-    if (!on || !url) return
+    if (!url) return
     reg.set(url, { x, z })
     if (sched.started) COLLECTION.want.add(url)
-    // When the file changes (graphics stepped between High and Ultra) the old one stops counting: it neither
+    // When the file changes (light copy done, or graphics stepped) the old one stops counting: it neither
     // holds a loading slot nor keeps the portal's counter waiting.
     return () => {
       reg.delete(url)
@@ -936,32 +952,56 @@ function useGranted(url: string, x: number, z: number, on: boolean) {
       COLLECTION.want.delete(url)
       COLLECTION.have.delete(url)
     }
-  }, [url, x, z, on])
+  }, [url, x, z])
   useFrame(({ camera, clock }) => {
-    if (go || !on || !url) return
-    schedule(camera, clock.elapsedTime)
-    if (granted.has(url)) setGo(true)
+    if (!url || drawn.current) return
+    // Another car's turn at the queue may have granted this one: render then too.
+    if (!granted.has(url)) schedule(camera, clock.elapsedTime)
+    if (granted.has(url)) recheck((n) => n + 1)
   })
   return go
 }
 
+/**
+ * The last file each car drew in full, by its full scan's path. A graphics change rebuilds the whole canvas
+ * (StationScene's key): the car's new self starts from this, drawn at once from the loader's cache, instead of
+ * from the built-in shape.
+ */
+const LAST = new Map<string, string>()
+
+/**
+ * One car of the collection, the same real car on every setting. Its light copy (hf/low: a quarter of High's
+ * triangles, 512 px maps, no underside) comes in first; then, on High or Ultra, that setting's own file
+ * streams in behind it. Whatever is on screen stays there until the next file is ready, so a slow or failed
+ * upgrade, or the graphics stepping down, never leaves a bay empty or drops it back to the built-in shape,
+ * which shows only until the first file arrives (or if no file loads at all).
+ */
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
   const placeholder = <PlaceholderCar kind={(entry.stand || (isGlb(entry.model) ? 'coupe' : entry.model)) as (typeof BUILT_IN)[number]} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   const full = entry.file || (isGlb(entry.model) ? entry.model : '')
-  // High draws the lighter copies in hf/high (tools/car_lods.mjs: 40% of the triangles, 1024 px maps); Ultra the full scans.
-  const url = detail === 1 ? full.replace('/garage/hf/', '/garage/hf/high/') : full
-  const go = useGranted(url, x, z, detail > 0)
+  const light = full.replace('/garage/hf/', '/garage/hf/low/')
+  const mine = !full ? '' : detail === 0 ? light : detail === 1 ? full.replace('/garage/hf/', '/garage/hf/high/') : full
+  // The last file drawn in full, and the files that failed to load.
+  const [shown, setShownState] = useState(() => LAST.get(full) ?? '')
+  const setShown = (u: string) => {
+    LAST.set(full, u)
+    setShownState(u)
+  }
+  const [failed, setFailed] = useState<string[]>([])
+  const target = !full ? '' : !shown && !failed.includes(light) ? light : failed.includes(mine) ? '' : mine
+  const go = useGranted(target, x, z)
+  const onScreen = shown ? <GlbCar url={shown} probe={probe} finish={entry.finish} /> : placeholder
   return (
-    <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={url ? entry.scale : 1}>
-      {url && detail > 0 && go ? (
-        <FileGuard fallback={placeholder}>
-          <Suspense fallback={placeholder}>
-            <GlbCar url={url} probe={probe} finish={entry.finish} />
+    <group position={[x, entry.lift, z]} rotation-y={(-entry.rotation * Math.PI) / 180} scale={full ? entry.scale : 1}>
+      {target && go ? (
+        <FileGuard key={target} fallback={onScreen} onFail={() => setFailed((f) => [...f, target])}>
+          <Suspense fallback={onScreen}>
+            <GlbCar url={target} probe={probe} finish={entry.finish} onReady={() => setShown(target)} />
           </Suspense>
         </FileGuard>
       ) : (
-        placeholder
+        onScreen
       )}
     </group>
   )

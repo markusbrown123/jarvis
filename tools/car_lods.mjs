@@ -1,6 +1,8 @@
-// Lighter copies of the garage car scans for High graphics: about 40% of the triangles and 1024 px maps.
-// Ultra keeps the full scans in public/garage/hf; Low draws the built-in stand-ins and loads none.
-//   node tools/car_lods.mjs            writes public/garage/hf/high/<name>.glb for every scan
+// Lighter copies of the garage car scans. Ultra draws the full scans in public/garage/hf.
+//   high: from the full scans, 40% of the triangles, 1024 px maps            -> public/garage/hf/high
+//   low:  from the high copies, a quarter of their triangles, 512 px maps,
+//         and the underside nobody sees (low, facing the floor) left out       -> public/garage/hf/low
+//   node tools/car_lods.mjs [high|low|all] [name ...]     (default: all tiers, every scan)
 // Uses meshoptimizer's simplifier (already in node_modules) and macOS `sips` for the maps.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -8,13 +10,15 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { MeshoptSimplifier } from 'meshoptimizer'
 
-const SRC = 'public/garage/hf'
-const OUT = join(SRC, 'high')
-const KEEP = 0.4
-const MAP = 1024
+const HF = 'public/garage/hf'
+const TIERS = {
+  high: { src: HF, out: join(HF, 'high'), keep: 0.4, error: 0.01, map: 1024, under: 0 },
+  // `error` lets the simplifier stop short of the target rather than close a bike's frame or a car's arches.
+  low: { src: join(HF, 'high'), out: join(HF, 'low'), keep: 0.4, error: 0.015, map: 512, under: 0.14 },
+}
+const [which = 'all', ...only] = process.argv.slice(2)
 
 await MeshoptSimplifier.ready
-mkdirSync(OUT, { recursive: true })
 const tmp = mkdtempSync(join(tmpdir(), 'carlod-'))
 
 function readGlb(buf) {
@@ -54,18 +58,36 @@ function readAccessor(json, bin, i) {
   return out
 }
 
-for (const name of readdirSync(SRC).filter((f) => f.endsWith('.glb'))) {
-  const { json, bin } = readGlb(readFileSync(join(SRC, name)))
+for (const [tier, T] of Object.entries(TIERS)) {
+if (which !== 'all' && which !== tier) continue
+mkdirSync(T.out, { recursive: true })
+for (const name of readdirSync(T.src).filter((f) => f.endsWith('.glb') && (!only.length || only.includes(f.replace('.glb', ''))))) {
+  const { json, bin } = readGlb(readFileSync(join(T.src, name)))
   const fresh = new Map() // bufferView index -> replacement bytes
   let before = 0
   let after = 0
   for (const mesh of json.meshes)
     for (const p of mesh.primitives) {
       if (p.indices === undefined || p.mode !== undefined && p.mode !== 4) continue
-      const idx = readAccessor(json, bin, p.indices)
+      let idx = readAccessor(json, bin, p.indices)
       const pos = readAccessor(json, bin, p.attributes.POSITION)
-      const [less] = MeshoptSimplifier.simplify(new Uint32Array(idx), pos, 3, Math.floor((idx.length * KEEP) / 3) * 3, 0.01, ['LockBorder'])
       before += idx.length / 3
+      if (T.under && p.attributes.NORMAL !== undefined) {
+        // The underside: triangles wholly in the bottom part of the model (scans stand on y 0) whose
+        // normals face the floor. From standing height in the garage none of it is ever in view.
+        const nrm = readAccessor(json, bin, p.attributes.NORMAL)
+        let top = 0
+        for (let v = 1; v < pos.length; v += 3) top = Math.max(top, pos[v])
+        const low = top * T.under
+        const kept = []
+        for (let t = 0; t < idx.length; t += 3) {
+          const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]]
+          const under = pos[a * 3 + 1] < low && pos[b * 3 + 1] < low && pos[c * 3 + 1] < low && nrm[a * 3 + 1] + nrm[b * 3 + 1] + nrm[c * 3 + 1] < -1.5
+          if (!under) kept.push(a, b, c)
+        }
+        idx = Uint32Array.from(kept)
+      }
+      const [less] = MeshoptSimplifier.simplify(new Uint32Array(idx), pos, 3, Math.floor((before * 3 * T.keep) / 3) * 3, T.error, ['LockBorder'])
       after += less.length / 3
       // Keep only the vertices the lighter mesh still uses: each attribute gets a packed copy of its own,
       // in new views and accessors, so views shared with anything else are left alone.
@@ -103,7 +125,7 @@ for (const name of readdirSync(SRC).filter((f) => f.endsWith('.glb'))) {
     const ext = img.mimeType === 'image/png' ? 'png' : 'jpg'
     const f = join(tmp, `${n}.${ext}`)
     writeFileSync(f, viewBytes(json, bin, img.bufferView))
-    execFileSync('sips', ['-Z', String(MAP), ...(ext === 'jpg' ? ['-s', 'formatOptions', '82'] : []), f], { stdio: 'ignore' })
+    execFileSync('sips', ['-Z', String(T.map), ...(ext === 'jpg' ? ['-s', 'formatOptions', '82'] : []), f], { stdio: 'ignore' })
     fresh.set(img.bufferView, readFileSync(f))
   }
   // Drop the accessors no mesh uses any more (the full-detail ones), then repack only the views still
@@ -136,7 +158,8 @@ for (const name of readdirSync(SRC).filter((f) => f.endsWith('.glb'))) {
   for (const i of json.images || []) if (i.bufferView !== undefined) i.bufferView = remap.get(i.bufferView)
   const out = Buffer.concat(parts)
   json.buffers = [{ byteLength: out.length }]
-  writeFileSync(join(OUT, name), writeGlb(json, out))
-  console.log(`${name}: ${before} -> ${after} triangles, ${(bin.length / 1e6).toFixed(1)} -> ${(out.length / 1e6).toFixed(1)} MB`)
+  writeFileSync(join(T.out, name), writeGlb(json, out))
+  console.log(`${tier} ${name}: ${before} -> ${after} triangles, ${(bin.length / 1e6).toFixed(2)} -> ${(out.length / 1e6).toFixed(2)} MB`)
+}
 }
 rmSync(tmp, { recursive: true, force: true })

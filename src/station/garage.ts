@@ -62,7 +62,7 @@ export function parseGarage(raw: unknown): GarageData {
     return {
       model: isGlb(model) || (BUILT_IN as readonly string[]).includes(model) ? model : 'coupe',
       file: typeof c.file === 'string' && isGlb(c.file.trim()) ? c.file.trim() : '',
-      // A scan's built-in look-alike (suv, pickup...): drawn until the scan is in, and on Low instead of it.
+      // A scan's built-in look-alike (suv, pickup...): drawn until its first file is in, or if none loads.
       stand: typeof c.stand === 'string' && (BUILT_IN as readonly string[]).includes(c.stand) ? c.stand : '',
       colour: str(c.colour ?? c.color, '#1a1c22'),
       pos: [clamp(num(p[0], 0), -GARAGE.half + 1.4, GARAGE.half - 1.4), clamp(num(p[1], 6), 1.6, GARAGE.depth - 1.6)],
@@ -174,7 +174,7 @@ export function toggleLights(kind: SwitchKind) {
 export const DOOR_TRY = { at: -1e9 }
 
 /**
- * The car scans to load (graphics above Low) and those ready so far (loaded, uploaded and compiled), by file:
+ * The car files to load (each car's current one, on every graphics setting) and those ready so far (loaded, uploaded and compiled), by file:
  * walk.tsx says so at the portal until they are all in. `times` (performance.now) is when loading started and
  * when the last was ready. Filled by garagecars.tsx.
  */
