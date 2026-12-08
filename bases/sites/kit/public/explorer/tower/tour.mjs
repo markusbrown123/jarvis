@@ -20,10 +20,12 @@ export const TOUR_COPY = {
   navContact: 'Contact',
   explore: 'Explore residences',
   floorsLabel: 'Floors',
-  floorsHint: 'Select a floor to see its residence. Up and down arrows move between floors.',
+  floorsHint: 'Each floor opens its residence. Up and down arrows move between floors and preview them; Enter or Space opens one.',
   selected: 'Selected residence',
   planDetails: 'Floor plan and details',
   enterFloor: 'Enter the 3D floor',
+  openResidence: 'Open this residence',
+  interior: 'Interior',
   conceptRender: 'Concept render',
   seeInside: 'See inside',
   inquire: 'Inquire',
@@ -166,6 +168,25 @@ const statusText = (m, u) => (u.status === 'available' ? (u.price != null ? m.f.
 const outdoorText = (m, o) => (o ? `${o.kind ?? ''}${o.area ? `${o.kind ? ', ' : ''}${m.f.area(o.area)}` : ''}` : '—')
 
 /** The elevation drawing: one button per residence floor, positioned by the same floor edges as the photograph. */
+// A slab's curve on the photograph: hero.tower.slabs holds per edge the offsets (1/10000 of the image height) from that
+// edge at evenly spaced points across the tower; without them the slab is the flat edge.
+const slabAt = (tw, i) => {
+  const s = tw.slabs?.[i]
+  return s ? s.trim().split(/\s+/).map((v) => tw.edges[i] + Number(v) / 1e4) : [tw.edges[i], tw.edges[i]]
+}
+// Floor i's band: between slab i and slab i + 1. Returns its box (fractions of the image height) and a clip-path
+// polygon in the box's own percentages, so it scales with the elevation at any crop, aspect or viewport.
+export function band(tw, i) {
+  const up = slabAt(tw, i)
+  const lo = slabAt(tw, i + 1)
+  const top = Math.min(...up)
+  const bot = Math.max(...lo)
+  const h = bot - top || 1e-6
+  const pt = (ys, k, n) => `${((k / (n - 1)) * 100).toFixed(2)}% ${(((ys[k] - top) / h) * 100).toFixed(2)}%`
+  const pts = [...up.map((_, k) => pt(up, k, up.length)), ...lo.map((_, k) => pt(lo, lo.length - 1 - k, lo.length))]
+  return { top, bot, clip: `polygon(${pts.join(',')})` }
+}
+
 export function renderElevation(m, tm, selectedId) {
   const tw = m.p.hero.tower
   const edges = tw.edges
@@ -175,16 +196,19 @@ export function renderElevation(m, tm, selectedId) {
   const levels = [...m.ix.floors].sort((a, b) => b.level - a.level)
   const n = levels.length
   const ar = (((tw.x[1] - tw.x[0]) * m.p.hero.size[0]) / (span * m.p.hero.size[1])).toFixed(4)
+  const pct = (v) => (v * 100).toFixed(3)
   const rows = levels
     .map((fl, i) => {
-      const top = (((edges[i] - e0) / span) * 100).toFixed(3)
-      const h = (((edges[i + 1] - edges[i]) / span) * 100).toFixed(3)
+      const style = `top:${pct((edges[i] - e0) / span)}%;height:${pct((edges[i + 1] - edges[i]) / span)}%`
       const u = fl.resolved?.[0]
-      const style = `top:${top}%;height:${h}%`
       if (!u) return `<div class="t-fl amen" style="${style}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></div>`
       const on = String(u.id) === String(selectedId)
       const label = `${m.c.floor} ${u.level}, ${u.name}, ${m.f.beds(u.beds)}, ${m.f.area(u.area)}, ${statusText(m, u)}`
-      return `<button type="button" class="t-fl" data-s="${esc(u.status)}" data-unit="${esc(u.id)}" data-act="t-pick" style="${style}" aria-pressed="${on}" aria-label="${esc(label)}" tabindex="${on ? 0 : -1}"><span class="lv num">${esc(pad2(fl.level))}</span><span class="tip num">${esc(`${m.c.floor} ${u.level} · ${statusText(m, u)}`)}</span></button>`
+      // the link is the floor's band between its two photographed slabs (its hit area and highlight); its level and
+      // tip sit beside it in a sibling, which the band's clip would otherwise cut off
+      const b = band(tw, i)
+      const box = `top:${pct((b.top - e0) / span)}%;height:${pct((b.bot - b.top) / span)}%;clip-path:${b.clip}`
+      return `<a class="t-fl" href="${esc(enterHref(m, u.id))}" data-s="${esc(u.status)}" data-unit="${esc(u.id)}" style="${box}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}" tabindex="${on ? 0 : -1}"></a><span class="t-fl-meta" data-s="${esc(u.status)}" style="${style}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span><span class="tip num">${esc(`${m.c.floor} ${u.level} · ${statusText(m, u)}`)}</span></span>`
     })
     .join('')
   const crop = `--x0:${tw.x[0]};--xw:${(tw.x[1] - tw.x[0]).toFixed(4)};--e0:${e0};--sp:${span.toFixed(4)}`
@@ -202,9 +226,10 @@ export function renderSelection(m, tm, unitId) {
   const u = m.ix.units.get(String(unitId))
   if (!u) return ''
   const c = tm.c
-  const o = tm.outdoorOf(u)
   const open = u.status === 'available'
-  const price = open ? (u.price != null ? `<p class="t-price num"><span>${esc(m.c.priceFrom)}</span> <b>${esc(m.f.price(u.price))}</b></p>` : `<p class="t-price"><b>${esc(m.c.priceOnRequest)}</b></p><p class="t-note">${esc(m.c.pendingNote)}</p>`) : `<p class="t-price"><span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span></p>`
+  // the preview keeps to price, beds and interior area; a price not yet released says so, and a residence that is not
+  // available says so where the price would be (it changes what an inquiry can be about)
+  const priceText = open ? (u.price != null ? m.f.price(u.price) : m.c.priceOnRequest) : m.f.status(u.status)
   const order = [...m.ix.units.values()].sort((a, b) => a.level - b.level)
   const at = order.findIndex((x) => String(x.id) === String(u.id))
   const lo = order[at - 1]
@@ -214,12 +239,9 @@ export function renderSelection(m, tm, unitId) {
   return `${step}<p class="eyebrow plain">${esc(c.selected)}</p>
 <p class="t-sel-floor num">${esc(`${m.c.floor} ${u.level}`)}${m.full ? ` · ${esc(m.c.wholeFloor)}` : ''}${u.elevation != null ? ` · ${esc(m.c.elevation)} ${esc(m.f.elev(u.elevation))}` : ''}</p>
 <h3 class="t-sel-name">${esc(u.name)}</h3>
-${price}
-<div class="t-spec-head"><span class="eyebrow plain">${esc(c.keyFacts)}</span><div class="seg unit-toggle" role="group" aria-label="${esc(c.unitsLabel)}">${['ft', 'm'].map((v) => `<button type="button" data-act="units" data-v="${v}" aria-pressed="${(m.system ?? 'ft') === v}">${esc(m.c[v])}</button>`).join('')}</div></div>
-<dl class="t-spec num"><div><dt>${esc(c.colBeds)}</dt><dd>${esc(m.f.beds(u.beds))}</dd></div><div><dt>${esc(c.colBaths)}</dt><dd>${esc(m.f.baths(u.baths))}</dd></div><div><dt>${esc(c.colArea)}</dt><dd>${esc(m.f.area(u.area))}</dd></div><div><dt>${esc(c.outdoor)}</dt><dd>${esc(outdoorText(m, o))}</dd></div></dl>
-${u.view ? `<p class="t-view"><span>${esc(m.c.facing)}</span> ${esc(u.view)}</p>` : ''}
-${u.image ? `<a class="t-plan" href="${esc(enterHref(m, u.id))}" aria-label="${esc(`${c.enterFloor}: ${m.c.floor} ${u.level}, ${u.name}`)}"><img src="${esc(m.asset(u.image))}" alt="" loading="lazy" decoding="async"><span>${esc(/\.svg($|\?)/.test(u.image) ? c.illustrative : c.conceptRender)}</span><b class="t-enter">${esc(c.enterFloor)}</b></a>` : ''}
-<div class="cta"><a class="btn primary small" href="${esc(enterHref(m, u.id))}">${esc(c.enterFloor)}</a>${u.status !== 'sold' ? `<a class="btn ghost small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}${open ? '' : `<span class="chip" data-s="${esc(u.status)}">${esc(m.f.status(u.status))}</span>`}<a class="t-link" href="${esc(m.links.explorer(u.id))}" data-act="res" data-unit="${esc(u.id)}" aria-haspopup="dialog">${esc(c.planDetails)}</a></div>`
+<dl class="t-spec t-spec3 num"><div><dt>${esc(c.colPrice)}</dt><dd>${open ? esc(priceText) : `<span class="chip" data-s="${esc(u.status)}">${esc(priceText)}</span>`}</dd></div><div><dt>${esc(c.colBeds)}</dt><dd>${esc(m.f.beds(u.beds))}</dd></div><div><dt>${esc(c.interior)}</dt><dd>${esc(m.f.area(u.area))}</dd></div></dl>
+${open && u.price == null ? `<p class="t-note">${esc(m.c.pendingNote)}</p>` : ''}
+<div class="cta"><a class="btn primary small" href="${esc(enterHref(m, u.id))}">${esc(c.openResidence)}</a>${u.status !== 'sold' ? `<a class="btn ghost small" href="#inquiry" data-act="inquire" data-unit="${esc(u.id)}">${esc(c.inquire)}</a>` : ''}</div>`
 }
 
 export const SORTS = ['level', 'beds', 'area', 'outdoor', 'price']
@@ -257,7 +279,7 @@ export function renderResidencesTour(m, tm) {
   const keys = r.keys ?? [
     { at: [0.5, 0.56], z: 1.3 },
     { at: [0.5, mid], z: 0.94 },
-    { at: [0.5, mid], z: 0.98, s: [0.26, 0.565], free: true },
+    { at: [0.5, mid], z: 0.98, s: [0.26, 0.565], free: true, fit: [+(tw.edges.at(-1) - tw.edges[0]).toFixed(4), 0.84] },
   ]
   const sel = tm.selected?.id
   return `<section class="t-ch t-res" data-sec="t-residences" aria-labelledby="t-res-title" data-tower="${esc(JSON.stringify({ x: tw.x, e0: tw.edges[0], eN: tw.edges.at(-1) }))}">

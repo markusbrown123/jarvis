@@ -85,15 +85,17 @@ try {
     ok((await page.locator('.t-ch').count()) === 5, `${name}: the five chapters are on the page`)
     await page.screenshot({ path: `${OUT}/${name}-01-arrival.png` })
 
-    // choose a floor: it is pressed, and its way into the 3D floor carries the tour hand-off
+    // a floor on the façade: focusing it previews it, and both it and the preview's primary action open that floor
+    // from the tour (a click or one tap on the façade is the normal route)
     await page.evaluate(() => document.querySelector('#residences').scrollIntoView({ behavior: 'instant' }))
     await wait(page, 700)
-    const fl = page.locator('.t-fl[data-unit][data-s="available"]').nth(1)
-    if (await fl.isVisible()) await fl.click()
-    else await page.locator('[data-act="pick"], .t-list [data-unit]').first().click().catch(() => {})
+    const fl = page.locator('.t-elev a.t-fl[data-unit][data-s="available"]').nth(1)
+    const unit = await fl.getAttribute('data-unit')
+    await fl.focus()
     await wait(page, 400)
-    const href = await page.locator('#t-sel a', { hasText: /Enter the 3D floor/i }).first().getAttribute('href')
-    ok(/\?p=aurelle&from=tour#\/u\/\d+$/.test(href ?? ''), `${name}: Enter the 3D floor opens that floor from the tour (${href})`)
+    const own = await fl.getAttribute('href')
+    const href = await page.locator('#t-sel a.btn.primary', { hasText: /Open this residence/i }).first().getAttribute('href')
+    ok(own === href && new RegExp(`\\?p=aurelle&from=tour#/u/${unit}$`).test(href ?? '') && (await fl.getAttribute('aria-current')) === 'true', `${name}: a façade floor previews on focus and opens that floor from the tour (${href}; own ${own}; unit ${unit}; current ${await fl.getAttribute("aria-current")})`)
     await page.screenshot({ path: `${OUT}/${name}-02-residences.png` })
 
     // reveal-safe scroll: after a full scroll nothing is left hidden

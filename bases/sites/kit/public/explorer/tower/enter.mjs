@@ -129,7 +129,7 @@ export function mountEnter({ m, reduced, live }) {
 
   const unitOf = (a) => /#\/u\/([\w-]+)/.exec(a?.getAttribute('href') ?? '')?.[1]
   document.addEventListener('click', (e) => {
-    const a = e.target.closest?.('#t-sel a[href*="from=tour"]')
+    const a = e.target.closest?.('#t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')
     if (!a || busy || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     const unit = unitOf(a)
     if (!unit || !floorOf(unit)) return

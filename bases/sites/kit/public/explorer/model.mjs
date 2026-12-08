@@ -327,6 +327,13 @@ export function validate(raw, { exists } = {}) {
     const okPair = (a) => Array.isArray(a) && a.length === 2 && a.every((n) => num(n) && n >= 0 && n <= 1) && a[0] < a[1]
     if (!isObj(t) || !okPair(t.x) || !okPair(t.y)) err('hero.tower needs x: [left, right] and y: [top, bottom], fractions of the image (0 to 1)')
     else if (t.edges && !(Array.isArray(t.edges) && t.edges.every((n, i) => num(n) && (i === 0 || n > t.edges[i - 1])))) err('hero.tower.edges must be rising fractions')
+    // slabs: per edge, the photographed slab's curve as offsets (1/10000 of the image height) from that edge, sampled
+    // evenly across the tower from x[0] to x[1]; floor bands on the façade follow them
+    if (isObj(t) && t.slabs !== undefined) {
+      const rows = Array.isArray(t.slabs) ? t.slabs.map((s) => (typeof s === 'string' ? s.trim().split(/\s+/).map(Number) : null)) : null
+      if (!rows || !Array.isArray(t.edges) || rows.length !== t.edges.length || rows.some((r) => !r || r.length < 2 || r.some((v) => !Number.isFinite(v))))
+        err('hero.tower.slabs needs one string of offsets per edge (at least two numbers each)')
+    }
   }
 
   const types = raw.types ?? {}

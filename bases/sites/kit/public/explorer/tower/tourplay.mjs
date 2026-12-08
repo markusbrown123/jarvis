@@ -114,7 +114,10 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
   // where a camera key puts the world: image point `at` lands on screen point `s`, zoomed by z
   const light = () => (narrowQ.matches ? 0.5 : 1)
   const place = (f, k) => {
-    const z = 1 + (k.z - 1) * light()
+    let z = 1 + (k.z - 1) * light()
+    // fit: [span, share]: zoom out until `span` (a fraction of the image height, e.g. the tower's floors) takes at most
+    // `share` of the screen height, so a wide screen (where cover framing enlarges the photo) still shows every floor
+    if (k.fit) z = Math.min(z, (vh * k.fit[1]) / (f.box.H * k.fit[0]))
     const sx = (k.s?.[0] ?? 0.5) * vw
     const sy = (k.s?.[1] ?? 0.5) * vh
     let x = sx - k.at[0] * f.box.W * z
@@ -228,16 +231,27 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
   // ------------------------------------------------------------------ the selection
   const insideStage = $('#t-inside-stage')
   const insidePanel = $('#t-inside-panel')
-  const select = (id, { focus = false } = {}) => {
+  // the preview: the panel and the façade show a floor at once (hover, focus, arrows); the rest of the tour follows it
+  // in select() below, which re-renders more and so waits until the pointer rests
+  const preview = (id, { focus = false, force = false } = {}) => {
     if (id == null) return
+    const same = !force && String(id) === selected && $('#t-sel').childElementCount
     selected = String(id)
-    $('#t-sel').innerHTML = renderSelection(m, tm, selected)
+    if (!same) $('#t-sel').innerHTML = renderSelection(m, tm, selected)
     $$('.t-fl[data-unit]').forEach((b) => {
       const on = b.dataset.unit === selected
-      b.setAttribute('aria-pressed', String(on))
+      if (on) b.setAttribute('aria-current', 'true')
+      else b.removeAttribute('aria-current')
       b.tabIndex = on ? 0 : -1
       if (on && focus) b.focus({ preventScroll: true })
     })
+  }
+  let committed = null
+  const select = (id, { focus = false } = {}) => {
+    if (id == null) return
+    clearTimeout(restT)
+    preview(id, { focus, force: true })
+    committed = selected
     $('#t-cmp').innerHTML = renderCompare(m, tm, sortKey, selected)
     if (insideStage) {
       insideStage.innerHTML = renderInsideStage(m, tm, selected)
@@ -249,6 +263,27 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     if (form && u && u.status !== 'sold' && !topicTouched) setTopic(form, selected)
     queue()
   }
+  // hovering a floor previews it straight away and stays on screen (no scrolling); leaving keeps the last preview, so
+  // the pointer can go on to the details. A click opens the floor (a link); a touch is one deliberate tap, the same.
+  let restT = 0
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return
+    const b = e.target.closest?.('.t-elev .t-fl[data-unit]')
+    if (!b || b.dataset.unit === selected) return
+    preview(b.dataset.unit)
+    clearTimeout(restT)
+    restT = setTimeout(() => select(b.dataset.unit), 350)
+  })
+  // a focused floor previews its facts; Enter opens it (a link), and Space does too
+  document.addEventListener('focusin', (e) => {
+    const b = e.target.closest?.('.t-elev .t-fl[data-unit]')
+    if (b && b.dataset.unit !== committed) select(b.dataset.unit)
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || !e.target.closest?.('.t-elev a.t-fl')) return
+    e.preventDefault()
+    e.target.click()
+  })
   const elevKeys = (e) => {
     const b = e.target.closest('.t-fl[data-unit]')
     if (!b || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return

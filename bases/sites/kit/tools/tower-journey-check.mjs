@@ -82,16 +82,17 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
   // direct chapter links from the header
   await page.click('#lp-nav a[href="#residences"]')
   await page.waitForTimeout(2500)
-  check('desktop: the Residences link lands on the settled elevation with a residence selected', (await page.locator('.t-res.settled').count()) === 1 && (await opacity(page, '.t-sel')) > 0.95 && (await page.locator('.t-fl[aria-pressed="true"]').count()) === 1)
+  check('desktop: the Residences link lands on the settled elevation with a residence selected', (await page.locator('.t-res.settled').count()) === 1 && (await opacity(page, '.t-sel')) > 0.95 && (await page.locator('.t-fl[aria-current="true"]').count()) === 1)
   await shot(page, 'd-03-residences')
 
-  // choose another floor with the mouse
-  const unit = await page.locator('.t-fl[data-s="available"][aria-pressed="false"]').nth(8).getAttribute('data-unit')
+  // point at another floor: it previews at once, without scrolling, and the rest of the tour follows once the pointer rests
+  const unit = await page.locator('.t-elev a.t-fl[data-s="available"]:not([aria-current])').nth(8).getAttribute('data-unit')
   const pick = page.locator(`.t-fl[data-unit="${unit}"]`)
-  await pick.click()
-  await settle(page, 200)
+  const y0 = await page.evaluate(() => scrollY)
+  await pick.hover()
+  await settle(page, 600)
   const name = await page.locator('.t-sel-name').innerText()
-  check('desktop: clicking a floor selects it and shows its residence', (await pick.getAttribute('aria-pressed')) === 'true' && (await page.locator('.t-sel-floor').innerText()).includes(`Floor ${unit}`), name)
+  check('desktop: pointing at a floor previews its residence (price, beds, interior) and stays on screen', (await pick.getAttribute('aria-current')) === 'true' && (await page.locator('.t-sel-floor').innerText()).includes(`Floor ${unit}`) && (await page.locator('#t-sel dt').allInnerTexts()).join() === 'Price,Beds,Interior' && (await page.evaluate(() => scrollY)) === y0, name)
   check('desktop: the choice is carried into the form', (await page.locator('#lp-iq-topic').inputValue()) === unit, unit)
   check('desktop: the choice is carried into Inside', (await page.locator('#t-inside-title').innerText()).includes(`Floor ${unit}`))
   await shot(page, 'd-04-picked')
@@ -101,12 +102,12 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
   await page.keyboard.press('ArrowUp')
   await settle(page, 150)
   const up = await page.evaluate(() => document.activeElement?.dataset.unit)
-  check('desktop: Arrow Up moves to the next floor up and selects it', up && up !== unit && (await page.locator(`.t-fl[data-unit="${up}"]`).getAttribute('aria-pressed')) === 'true', `${unit} → ${up}`)
+  check('desktop: Arrow Up moves to the next floor up and previews it', up && up !== unit && (await page.locator(`.t-fl[data-unit="${up}"]`).getAttribute('aria-current')) === 'true', `${unit} → ${up}`)
   await page.keyboard.press('ArrowDown')
   await settle(page, 150)
 
-  // the plan
-  await page.locator('.t-sel [data-act="res"]').first().click()
+  // the plan (from the comparison; the floor preview keeps to price, beds and interior)
+  await page.locator('.t-cmp [data-act="res"]').first().click()
   await settle(page, 400)
   check('desktop: Floor plan and details opens the residence with its plan', (await page.locator('#lp-res[open] .lp-res-plan img').count()) === 1)
   await shot(page, 'd-05-plan')
@@ -124,7 +125,7 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
   const rowUnit = await row.getAttribute('data-unit')
   await row.locator('[data-act="t-pick"]').click()
   await page.waitForTimeout(1600)
-  check('desktop: Select in the table makes that residence the choice and goes back to the drawing', (await page.locator(`.t-fl[data-unit="${rowUnit}"]`).getAttribute('aria-pressed')) === 'true' && (await page.locator('.t-res.settled').count()) === 1, rowUnit)
+  check('desktop: Select in the table makes that residence the choice and goes back to the drawing', (await page.locator(`.t-fl[data-unit="${rowUnit}"]`).getAttribute('aria-current')) === 'true' && (await page.locator('.t-res.settled').count()) === 1, rowUnit)
   await shot(page, 'd-06-compare')
 
   // architecture: a material opens its explanation
@@ -166,6 +167,13 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
   check('desktop: a success panel replaces the form and takes focus', (await page.locator('.iq-done').isVisible()) && (await page.evaluate(() => document.activeElement?.classList.contains('iq-done'))))
   await shot(page, 'd-09-sent')
   check('desktop: no script errors', errors.length === 0, errors.join(' | '))
+  // one click on a floor of the façade opens that exact residence
+  await page.evaluate(() => document.querySelector('#residences').scrollIntoView({ behavior: 'instant' }))
+  await settle(page, 600)
+  const floor = page.locator('.t-elev a.t-fl[data-s="available"]').nth(4)
+  const floorUnit = await floor.getAttribute('data-unit')
+  await Promise.all([page.waitForURL(new RegExp(`#/u/${floorUnit}$`), { timeout: 15000 }), floor.click()])
+  check('desktop: one click on a floor opens that exact residence', new RegExp(`from=tour#/u/${floorUnit}$`).test(page.url()), page.url())
   await ctx.close()
 }
 
@@ -188,9 +196,13 @@ const wheelTo = async (page, test, dir = 1, max = 400) => {
   check('reduced motion: the same chapters and actions are there', (await page.locator('.t-fl[data-unit]').count()) > 20 && (await page.locator('[data-act="viewing"]').isVisible() || true) && (await page.locator('.t-mat').count()) >= 3)
   await jump(page, '#residences')
   await settle(page)
-  await page.locator('.t-fl[data-s="available"]').nth(2).click()
-  check('reduced motion: choosing a floor still works', (await page.locator('.t-fl[data-s="available"]').nth(2).getAttribute('aria-pressed')) === 'true')
+  const rmFloor = page.locator('.t-elev a.t-fl[data-s="available"]').nth(2)
+  const rmUnit = await rmFloor.getAttribute('data-unit')
+  await rmFloor.focus()
+  check('reduced motion: focusing a floor previews it', (await rmFloor.getAttribute('aria-current')) === 'true' && (await page.locator('.t-sel-floor').innerText()).includes(`Floor ${rmUnit}`))
   await shot(page, 'rm-01-residences')
+  await Promise.all([page.waitForURL(new RegExp(`#/u/${rmUnit}$`), { timeout: 15000 }), page.keyboard.press('Enter')])
+  check('reduced motion: Enter on a floor opens that exact residence', new RegExp(`from=tour#/u/${rmUnit}$`).test(page.url()), page.url())
   check('reduced motion: no script errors', errors.length === 0, errors.join(' | '))
   await ctx.close()
 }
