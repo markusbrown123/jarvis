@@ -34,7 +34,9 @@ export const FIRE_BOWLS = [
 export const PLANTERS = [
   ...[12.5, LAIR_V3 ? 168 : 157].map((deg) => ({ ...polar(deg, 22.6), deg })),
   // Four more along the rail beyond the pool, each midway between two string-light posts, far enough out to walk round the pool's edge.
-  ...[52.2, 78.6, 105, 131.4].map((deg) => ({ ...polar(deg, 23.0), deg })),
+  // (v3 preview: 52.2 stood in the stair's opening, at the top step, so it moves past the opening's east side; the pool
+  // reaches the rail at 105 and 131.4, where they stood half in the water, so those two go.)
+  ...(LAIR_V3 ? [66, 78.6] : [52.2, 78.6, 105, 131.4]).map((deg) => ({ ...polar(deg, 23.0), deg })),
 ]
 
 /**

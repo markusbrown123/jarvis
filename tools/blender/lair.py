@@ -117,6 +117,10 @@ VIEW_AS = (math.radians(24), math.radians(80), math.radians(168))
 STAIR_W = 1.5  # clear width between the rails
 BRIDGE_FLARE = 1.0  # the bridge from the landing widens by this much each side at the landing's end
 STAIR_RISE, STAIR_RUN = 0.17, 0.26
+# The stair runs level for its first metres, on the top platform, and only steps down once it has cleared the
+# bridge's stone (it leaves the bridge's end at a right angle; before, its first three treads lay hidden under the
+# bridge and the walk sank half a metre while you were still on flat stone).
+STAIR_FLAT = 1.6
 DOCK_Z = SEA + 0.55
 
 
@@ -612,22 +616,35 @@ def stair_path():
     rs = [LANDING_R + 1.0] * len(angles)
     for _ in range(4):
         # heights along the current line, then the radius it needs there
-        zs, z = [], 0.0
+        zs, z, run = [], 0.0, 0.0
         for i, a in enumerate(angles):
             if i:
-                z = max(DOCK_Z, z - slope * math.hypot(rs[i] * da, rs[i] - rs[i - 1]))
+                ds = math.hypot(rs[i] * da, rs[i] - rs[i - 1])
+                run += ds
+                z = max(DOCK_Z, z - slope * max(0.0, min(ds, run - STAIR_FLAT)))
             zs.append(z)
         # clear of the rock from the treads up to head height (the face leans in higher up, but its ledges don't always)
         need = [max(face_r(a, zz), face_r(a, zz + 1.6)) + STAIR_W / 2 + 0.6 for a, zz in zip(angles, zs)]
         need[0] = max(need[0], LANDING_R + STAIR_W / 2)
         rs = need[:]
-        k = 0.45  # how fast the radius may change per metre along the stair
+        # How fast the radius may change per metre along the stair. At 0.45 the lower third ran out on one
+        # straight line to the foot, up to 5.9 m off the rock over open water; at 1.2 (with the easing below)
+        # it follows the face down closer and steps out later where the rock does.
+        k = 1.2
         for i in range(1, len(rs)):
             rs[i] = max(rs[i], rs[i - 1] - k * rs[i - 1] * da)
         # smooth back from the foot only: past it the coast turns away into the cove
         end = next((i for i, zz in enumerate(zs) if zz <= DOCK_Z + 1e-6), len(zs) - 1)
         for i in range(end - 1, -1, -1):
             rs[i] = max(rs[i], rs[i + 1] - k * rs[i + 1] * da)
+        # then ease the line: a running mean of the running maximum (each ±6 samples, about ±0.7 m), twice.
+        # The mean of a window's maxima is never below the middle sample, so the line stays as clear of the
+        # rock as it needs, and it turns smoothly (clipping it back to `need` instead put the rock's jags
+        # straight back into it: a zigzag up to 120 degrees a sample).
+        n = len(rs)
+        for _ in range(2):
+            dil = [max(rs[max(0, i - 6) : i + 7]) for i in range(n)]
+            rs = [sum(dil[max(0, i - 6) : i + 7]) / (min(n, i + 7) - max(0, i - 6)) for i in range(n)]
     end = next((i for i, zz in enumerate(zs) if zz <= DOCK_Z + 1e-6), len(zs) - 1)
     return [(angles[i], rs[i], zs[i]) for i in range(end + 1)]
 
@@ -696,43 +713,116 @@ def stairs_and_dock():
     a_mid = path[0][0]
     rad = Vector((math.cos(a_mid), math.sin(a_mid), 0))
     tan = Vector((-rad.y, rad.x, 0))
-    # (wider where it leaves the landing, BRIDGE_FLARE each side, so you meet it from anywhere in the opening)
-    b0, b1 = rad * (LANDING_R - 0.3), rad * path[0][1]
+    # (wider where it leaves the landing, BRIDGE_FLARE each side, so you meet it from anywhere in the opening;
+    # it starts 1 cm inside the landing's edge, not 0.3 m under the deck's top, so the two never share a face)
+    b0, b1 = rad * (LANDING_R - 0.01), rad * path[0][1]
     w0 = hw + BRIDGE_FLARE
     stone.append([tuple(b0 - tan * w0 + Vector((0, 0, -0.45))), tuple(b1 - tan * hw + Vector((0, 0, -0.45))), tuple(b1 + tan * hw + Vector((0, 0, -0.45))), tuple(b0 + tan * w0 + Vector((0, 0, -0.45))),
                   tuple(b0 - tan * w0), tuple(b1 - tan * hw), tuple(b1 + tan * hw), tuple(b0 + tan * w0)])
+    # and on past the stair's centre line to its outer edge: the top platform the stair turns off
+    b2 = b1 + rad * hw
+    stone.append([tuple(b1 - tan * hw + Vector((0, 0, -0.45))), tuple(b2 - tan * hw + Vector((0, 0, -0.45))), tuple(b2 + tan * hw + Vector((0, 0, -0.45))), tuple(b1 + tan * hw + Vector((0, 0, -0.45))),
+                  tuple(b1 - tan * hw), tuple(b2 - tan * hw), tuple(b2 + tan * hw), tuple(b1 + tan * hw)])
+
+    def bridge_half(rho):
+        """How far the bridge's stone reaches either side of its axis at a radius (it flares towards the landing)."""
+        t = (rho - b0.length) / max(1e-6, b1.length - b0.length)
+        return hw + BRIDGE_FLARE * (1 - min(1.0, max(0.0, t))) if rho <= b2.length else -1.0
+
     while s < cum[-1] - 1e-3:
         p, _ = at(s)
         q, _ = at(min(cum[-1], s + STAIR_RUN))
         n, _ = nrm(s)
         nq, d = nrm(min(cum[-1], s + STAIR_RUN))
-        z_top = p.z
+        z_top = min(p.z, -0.004)  # the level part: 4 mm under the platform's top, so the two never share a face
         corners = [p - n * hw, q - nq * hw, q + nq * hw, p + n * hw]
         stone.append([tuple(Vector((c.x, c.y, z_top - 0.42))) for c in corners] + [tuple(Vector((c.x, c.y, z_top))) for c in corners])
         # a warm LED strip tucked under the nosing, lighting the next tread down: the stair reads as a lit path at night
-        if s + STAIR_RUN < cum[-1]:
+        if s + STAIR_RUN < cum[-1] and q.z < p.z - 0.05:
             e = hw - 0.1
             strip = [q - nq * e, q - nq * e + d * 0.016, q + nq * e + d * 0.016, q + nq * e]
             lamps.append([tuple(Vector((c.x, c.y, z_top - 0.055))) for c in strip] + [tuple(Vector((c.x, c.y, z_top - 0.03))) for c in strip])
         s += STAIR_RUN
-    # Rails both sides: posts every ~1.6 m, a handrail 0.95 m over the nosing line.
-    s = 0.0
-    prev = None
-    while True:
-        p, _ = at(min(s, cum[-1]))
-        n, _ = nrm(min(s, cum[-1]))
-        cur = []
-        for side in (-1, 1):
-            foot = p + n * side * (STAIR_W / 2 + 0.06)
+    # Rails both sides: posts every ~1.6 m, a handrail 0.95 m over the nosing line, and between the posts a
+    # clear glass panel from just over the treads to just under the handrail, like the terrace's balustrade:
+    # a handrail alone over a 28 m drop read as unsafe.
+    panes = []
+
+    def pane(f0, f1, z0, z1, inset=0.035):
+        """A glass panel between two rail feet, z0..z1 over the line through them, 12 mm thick."""
+        f0, f1 = Vector(f0), Vector(f1)
+        d = f1 - f0
+        u = Vector((d.x, d.y, 0.0)).normalized()
+        a, b = f0 + d * (inset / max(1e-6, d.xy.length)), f1 - d * (inset / max(1e-6, d.xy.length))
+        side = Vector((-u.y, u.x, 0.0)) * 0.006
+        lo = [a - side, b - side, b + side, a + side]
+        return [tuple(c + Vector((0, 0, z0))) for c in lo] + [tuple(c + Vector((0, 0, z1))) for c in lo]
+
+    def guard(pts, h0, h1):
+        """The same rail round the landing: posts, a handrail from h0 to h1 high, glass between (pts on the deck)."""
+        pts = [Vector(p) for p in pts]
+        cum_g = [0.0]
+        for i in range(1, len(pts)):
+            cum_g.append(cum_g[-1] + (pts[i] - pts[i - 1]).length)
+        tops = []
+        for i, f in enumerate(pts):
+            h = h0 + (h1 - h0) * cum_g[i] / max(1e-6, cum_g[-1])
+            tops.append(f + Vector((0, 0, h)))
+            if i == 0 or i == len(pts) - 1:
+                continue  # the terrace rail's own end post, and the stair rail's first
+            rails.append([tuple(f + Vector((x, y, z))) for z in (0.0, h + 0.02) for x, y in ((-0.025, -0.025), (0.025, -0.025), (0.025, 0.025), (-0.025, 0.025))])
+        for i in range(1, len(pts)):
+            rails.append(beam(tuple(tops[i - 1]), tuple(tops[i]), 0.06, 0.05))
+            panes.append(pane(pts[i - 1], pts[i], 0.06, min(tops[i - 1].z, tops[i].z) - pts[i].z - 0.045))
+
+    def rail_foot(s_, side):
+        p_, _ = at(min(s_, cum[-1]))
+        n_, _ = nrm(min(s_, cum[-1]))
+        return p_ + n_ * side * (STAIR_W / 2 + 0.06)
+
+    def on_bridge(f):
+        # inside the bridge's stone (its edge inset like a rail)?
+        rho, tau = f.dot(rad), f.dot(tan)
+        return b0.length <= rho <= b2.length and abs(tau) < bridge_half(rho) - 0.06
+
+    # Each side's posts every ~1.6 m down the line. The rail on the bridge's side of the turn (the inner one)
+    # crosses the bridge's flared edge just after the stair leaves it: it starts there (J), not on the bridge.
+    first_posts = []
+    for side in (-1, 1):
+        s_j = 0.0
+        while on_bridge(rail_foot(s_j, side)) and s_j < 6:
+            s_j += 0.02
+        stations = [s_j] + [k * 1.6 for k in range(1, int(cum[-1] / 1.6) + 1) if k * 1.6 > s_j + 0.5] + [cum[-1]]
+        feet = [rail_foot(x, side) for x in stations]
+        first_posts.append((s_j, feet[0]))
+        for i, foot in enumerate(feet):
             rails.append([tuple(foot + Vector((x, y, z))) for z in (0.0, 1.0) for x, y in ((-0.025, -0.025), (0.025, -0.025), (0.025, 0.025), (-0.025, 0.025))])
-            cur.append(foot + Vector((0, 0, 0.98)))
-        if prev:
-            for k in range(2):
-                rails.append(beam(tuple(prev[k]), tuple(cur[k]), 0.06, 0.05))
-        prev = cur
-        if s >= cum[-1]:
-            break
-        s += 1.6
+            if i:
+                rails.append(beam(tuple(feet[i - 1] + Vector((0, 0, 0.98))), tuple(foot + Vector((0, 0, 0.98))), 0.06, 0.05))
+                panes.append(pane(feet[i - 1], foot, 0.07, 0.93))
+
+    # The landing: the terrace's rail used to stop at the opening, leaving the landing's sides and the bridge's
+    # flared edges open to the drop. Now a rail turns out from each end of the terrace's and runs round the
+    # landing's edge and along the bridge's, into the stair's rail on that side where it leaves the stone:
+    # on the clockwise side (where the stair goes) down the flared edge to the inner rail; on the other round the
+    # top platform's far corner to the outer rail. The one way on is the stair.
+    j_in, j_out = sorted((f for _, f in first_posts), key=lambda f: f.xy.length)
+    for ga, sgn in ((GAP_A0, -1), (GAP_A1, 1)):
+        r_edge = LANDING_R - 0.04
+        e0 = b0 + tan * sgn * (w0 - 0.06)  # the bridge's edge, inset like a rail, where it meets the landing
+        e1 = b1 + tan * sgn * (hw - 0.06)  # and where its flare ends
+        a_hit = math.atan2(e0.y, e0.x)
+        gp = [Vector((RAIL_R * math.cos(ga), RAIL_R * math.sin(ga), 0.0)), Vector((r_edge * math.cos(ga), r_edge * math.sin(ga), 0.0))]
+        for jj in range(1, 4):
+            a = ga + (a_hit - ga) * jj / 4
+            gp.append(Vector((r_edge * math.cos(a), r_edge * math.sin(a), 0.0)))
+        gp.append(Vector((e0.x, e0.y, 0.0)))
+        if sgn < 0:
+            gp.append(Vector((j_in.x, j_in.y, 0.0)))
+        else:
+            corner = b2 - rad * 0.06 + tan * (hw - 0.06)
+            gp += [Vector((e1.x, e1.y, 0.0)), Vector((corner.x, corner.y, 0.0)), Vector((j_out.x, j_out.y, 0.0))]
+        guard(gp, 1.065, 0.98)
 
     # What holds it up: a steel stringer under each edge, and every 2.4 m a bracket back into the rock
     # with a strut from the outer stringer down to the face (n points out, away from the cliff).
@@ -771,6 +861,18 @@ def stairs_and_dock():
             rails.append(beam(tuple(base + Vector((math.cos(a), math.sin(a), 0)) * (hw - 0.12)), tuple(foot), 0.1, 0.1))
         s += 2.4
 
+    # Where the stair has come out past the cliff's foot (its lower stretch, round the rock nose to the dock),
+    # it stands on stone piers into the sea like the dock's, every 3.2 m, so it reads as built, not hung out over
+    # the water.
+    s = STAIR_FLAT + 1.6
+    while s < cum[-1] - 1.0:
+        p, _ = at(s)
+        a = math.atan2(p.y, p.x)
+        if p.xy.length - hw > face_r(a, SEA + 0.3) - 0.2:
+            top = p.z - under - 0.09
+            stone.append([tuple(p + Vector((x, y, 0.0)) + Vector((0, 0, z - p.z))) for z in (SEA - 2.0, top) for x, y in ((-0.22, -0.22), (0.22, -0.22), (0.22, 0.22), (-0.22, 0.22))])
+        s += 3.2
+
     # Two lanterns down the stair, on the outer rail, a third of the way and two thirds: dim and warm,
     # enough to see the next steps by, not to light the cliff.
     lanterns = []
@@ -788,24 +890,61 @@ def stairs_and_dock():
         lamp_light(f'stair_lamp{k}', head + Vector((0, 0, 0.1)) - n * 0.15, 22)
         lanterns.append(head + Vector((0, 0, 0.1)))
 
-    # The dock: a stone platform straight out from the stair's foot, on piles, with a bench and a low light.
-    a_e, r_e, _ = path[-1]
-    rad = Vector((math.cos(a_e), math.sin(a_e), 0))
-    tan = Vector((-rad.y, rad.x, 0))
+    # The dock: a stone platform on piles, with a bench and a low light. It starts where the stair lands and
+    # carries on roughly the way the stair was going (before, it stood out sideways from the foot, so the last
+    # 13 steps ran along over its back edge, up to 1.7 m above it, and walking there lifted you onto them).
+    # Its inner edge keeps 0.35 m off the rock face from the stone up to head height.
+    foot = Vector(pts[-1][:2] + (0.0,))
+    u0 = (foot - Vector(pts[-12][:2] + (0.0,))).normalized()  # the way the last steps run
+    v0 = Vector((u0.y, -u0.x, 0.0))
+    if v0.dot(foot) < 0:
+        v0 = -v0  # out to sea
     L, W = 4.4, 3.6
-    # a little out from the foot and to the open side: its back corner otherwise sat in the rock
-    c0 = rad * (r_e - STAIR_W / 2 + 0.4) + tan * 0.6
-    dock = [c0 - tan * W / 2, c0 + rad * L - tan * W / 2, c0 + rad * L + tan * W / 2, c0 + tan * W / 2]
+
+    def dock_clear(u, v, off):
+        c = foot + v * (off - W / 2)
+        for j in range(12):
+            q = c + u * (L * j / 11)
+            a = math.atan2(q.y, q.x)
+            if q.xy.length < max(face_r(a, DOCK_Z + 0.2), face_r(a, DOCK_Z + 1.9)) + 0.35:
+                return False
+        return True
+
+    # Straight on runs into the rock nose at the foot, so the dock turns out to sea as little as it can (in 10 deg
+    # steps), and stands out from the stair's line as little as it can (0.9 m: its inner edge flush with the
+    # stair's; at most 1.4, so the stair still lands on it).
+    u, v, off = None, None, None
+    for deg in range(0, 70, 10):
+        t = math.radians(deg)
+        uu = u0 * math.cos(t) + v0 * math.sin(t)
+        vv = Vector((uu.y, -uu.x, 0.0))
+        if vv.dot(v0) < 0:
+            vv = -vv
+        o = next((o / 10 for o in range(9, 15) if dock_clear(uu, vv, o / 10)), None)
+        if o is not None:
+            u, v, off = uu, vv, o
+            print(f'dock: turned {deg} deg out to sea, {o:.1f} m out from the stair line', flush=True)
+            break
+    if u is None:
+        t = math.radians(60)
+        u = u0 * math.cos(t) + v0 * math.sin(t)
+        v = Vector((u.y, -u.x, 0.0))
+        v = v if v.dot(v0) > 0 else -v
+        off = 1.4
+        print('WARNING: dock: no heading clears the rock by 0.35 m; using 60 deg, 1.4 m', flush=True)
+    c0 = foot + v * off
+    rad, tan = v, u  # the bench below faces rad (out to sea) and runs along tan
+    dock = [c0 - rad * W / 2, c0 + tan * L - rad * W / 2, c0 + tan * L + rad * W / 2, c0 + rad * W / 2]
     stone.append([tuple(Vector((c.x, c.y, DOCK_Z - 0.3))) for c in dock] + [tuple(Vector((c.x, c.y, DOCK_Z))) for c in dock])
-    for u in (0.4, L - 0.4):
-        for v in (-W / 2 + 0.4, W / 2 - 0.4):
-            c = c0 + rad * u + tan * v
+    for uu in (0.4, L - 0.4):
+        for vv in (-W / 2 + 0.4, W / 2 - 0.4):
+            c = c0 + tan * uu + rad * vv
             stone.append([tuple(c + Vector((x, y, z))) for z in (SEA - 2.0, DOCK_Z - 0.3) for x, y in ((-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2))])
-    # Bench across the far end of the dock.
-    bc = c0 + rad * (L - 0.7)
+    # Bench along the dock's sea edge, facing out.
+    bc = c0 + tan * (L * 0.55) + rad * (W / 2 - 0.75)
     seat = [bc - tan * 0.9 - rad * 0.25, bc - tan * 0.9 + rad * 0.3, bc + tan * 0.9 + rad * 0.3, bc + tan * 0.9 - rad * 0.25]
     # A slatted teak bench on a dark steel frame, every edge eased: two U frames (foot bar, uprights, seat bearer,
-    # a back post), five seat slats and three back slats. It faces out over the end of the dock, to the sea and
+    # a back post), five seat slats and three back slats. It faces out over the dock's sea edge, to the sea and
     # the coast across the bay, its back to the cliff; the lamp stands off to one side, below eye level.
     rot = math.atan2(tan.y, tan.x)
 
@@ -831,7 +970,8 @@ def stairs_and_dock():
     furn.append(cyl('bollard', 0.05, DOCK_Z + 0.02, DOCK_Z + 0.8, lp, steel))
     glows.append(cyl('bollard_glass', 0.046, DOCK_Z + 0.8, DOCK_Z + 0.98, lp, None, bevel=0.004))
     furn.append(cyl('bollard_cap', 0.062, DOCK_Z + 0.98, DOCK_Z + 1.01, lp, steel, bevel=0.012))
-    lamp_light('dock_lamp', lp + up(DOCK_Z + 0.89) - tan * 0.15, 55)
+    # 90 W: at 55 its pool on the stone barely read at dusk
+    lamp_light('dock_lamp', lp + up(DOCK_Z + 0.89) - tan * 0.15, 90)
     lanterns.append(lp + up(DOCK_Z + 0.89))
 
     # For the browser (three.js: x, y up, z = -Blender y): the centre line and the dock and bench outlines.
@@ -849,7 +989,7 @@ def stairs_and_dock():
         'lanterns': [tj(v) for v in lanterns],
     }
     print(f'stair: {len(path)} samples, {cum[-1]:.1f} m long, from {math.degrees(path[0][0]):.1f} to {math.degrees(path[-1][0]):.1f} deg, r {path[0][1]:.1f} to {path[-1][1]:.1f}', flush=True)
-    return prisms('steps', stone), prisms('stair_rails', rails), prisms('dock_glow', lamps), data, join('furniture', furn), glows
+    return prisms('steps', stone), prisms('stair_rails', rails), prisms('dock_glow', lamps), data, join('furniture', furn), glows, prisms('stair_glass', panes)
 
 
 def plants(leaf_a, leaf_b, trunk):
@@ -958,7 +1098,7 @@ def build():
         rail.append(sector(f'handrail{k}', RAIL_R - 0.03, RAIL_R + 0.03, 1.04, 1.09, s0, s1, bevel=0.02))
     stair_data = None
     if V3:
-        steps_ob, stair_rails, dock_glow, stair_data, furniture, lamp_glass = stairs_and_dock()
+        steps_ob, stair_rails, dock_glow, stair_data, furniture, lamp_glass, stair_glass = stairs_and_dock()
         rail.append(stair_rails)
         # The view points: a bronze plaque set in the deck a step in from the rail.
         for i, a in enumerate(VIEW_AS):
@@ -1066,6 +1206,8 @@ def build():
         panes.append(sector(f'pane{i}', R - 0.01, R + 0.01, 0.05, H - 0.07, a0, a1, bevel=0.0, res=24))
     for k, (s0, s1) in enumerate(rail_spans()):
         panes.append(sector(f'balustrade{k}', RAIL_R - 0.01, RAIL_R + 0.01, 0.06, 1.04, s0, s1, bevel=0.0))
+    if V3:
+        panes.append(stair_glass)  # the stair's and the landing's glass panels
     glass = join('glass', panes)
 
     # Daylight: the sky all round (blue channel in the light bake).

@@ -354,16 +354,17 @@ function StairLanterns({ at }: { at: [number, number, number][] }) {
   useFrame(() => {
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.4) / 6))
     halo.opacity = 0.25 + 0.45 * dusk
+    // The dock's bollard (the last) is the one light down there: stronger and wider, so its pool reads on the stone and the bench at dusk.
     lights.current.forEach((l, i) => {
-      if (l) l.intensity = (i === at.length - 1 ? 0.55 : 0.6) * (0.6 + 3.4 * dusk)
+      if (l) l.intensity = (i === at.length - 1 ? 1.6 : 0.6) * (0.6 + 3.4 * dusk)
     })
   })
   return (
     <group>
       {at.map((p, i) => (
         <group key={i}>
-          <sprite material={halo} position={p} scale={0.26} renderOrder={3} />
-          <pointLight ref={(l) => (lights.current[i] = l)} position={[p[0], p[1] - 0.05, p[2]]} color="#ffad5e" distance={i === at.length - 1 ? 5 : 3.2} decay={2} />
+          <sprite material={halo} position={p} scale={i === at.length - 1 ? 0.34 : 0.26} renderOrder={3} />
+          <pointLight ref={(l) => (lights.current[i] = l)} position={[p[0], p[1] - 0.05, p[2]]} color="#ffad5e" distance={i === at.length - 1 ? 7.5 : 3.2} decay={2} />
         </group>
       ))}
     </group>

@@ -1,4 +1,4 @@
-import { DUME, FOUNDRY, OBSTACLE_RUNS, OBSTACLES, SOLIDS, walkable, type Solid } from './layout'
+import { DUME, FOUNDRY, OBSTACLE_RUNS, OBSTACLES, SOLIDS, stairDrop, walkable, type Solid } from './layout'
 import { TERRACE_SOLIDS } from './terraceplan'
 
 /**
@@ -49,6 +49,9 @@ function nearest(o: Solid, x: number, z: number): [number, number, number] {
 
 /** The solid a body at (x, z) would be inside, if any: the way out of it (a unit vector) and how deep. */
 function inside(x: number, z: number): { nx: number; nz: number; depth: number } | null {
+  // v3 preview: a metre and more down the cliff stair, nothing on the deck reaches you (the north pavilion's
+  // circle otherwise reached out over the stair 18 m below it). Without the preview stairDrop is always 0.
+  if (stairDrop(x, z) > 1) return null
   let best: { nx: number; nz: number; depth: number } | null = null
   for (const solids of SOLID_LISTS)
     for (let i = 0; i < solids.length; i++) {

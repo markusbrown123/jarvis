@@ -317,11 +317,20 @@ function onStairOrDock(x: number, z: number, body: number) {
     const side = Math.abs((x - ax) * dz - (z - az) * dx) / len
     if (t >= 0 && t <= 1 && side < s.width / 2 - body + s.flare * (1 - t)) return true
   }
-  // Where the last steps run alongside the dock the stone is continuous: no crack between the two to catch on.
+  // The stair lands square on the dock's back edge (lair.py), its walkway running on past the edge onto the
+  // dock, so the two meet as a plain T. (Before, the last steps ran alongside the dock and a wider strip here
+  // joined them; beside a square landing that strip stood you outside the stair's glass and left a pocket on the
+  // dock's edge to catch on.) Stepping off, you stay a body's width clear of where each rail ends: a quarter
+  // circle from the walkway's edge round to the dock's edge margin, so there's no inside corner to catch on.
   if (n) {
-    // (tapering off past the dock's corner, so the edge has no step in it)
-    const extra = inQuad(s.dock.corners, x, z, -0.2) ? 0.4 : inQuad(s.dock.corners, x, z, -0.5) ? 0.3 : inQuad(s.dock.corners, x, z, -0.8) ? 0.2 : inQuad(s.dock.corners, x, z, -1.1) ? 0.1 : 0
-    if (extra && n.d < s.width / 2 - body + extra) return true
+    const c = s.dock.corners
+    const [fx, , fz] = s.line[s.line.length - 1]
+    const ux = c[1][0] - c[0][0]
+    const uz = c[1][2] - c[0][2]
+    const ul = Math.hypot(ux, uz) || 1
+    const u = ((x - fx) * ux + (z - fz) * uz) / ul // out from the dock's back edge (the foot is on it)
+    const inside = s.width / 2 - Math.abs((x - fx) * uz - (z - fz) * ux) / ul // in from the rails' line, sideways
+    if (u >= 0 && u <= body && inside >= 0 && Math.hypot(inside, u) >= body) return true
   }
   return inQuad(s.dock.corners, x, z, body) && !inQuad(s.bench.corners, x, z, -body) && Math.hypot(x - s.bollard[0], z - s.bollard[2]) > 0.12 + body
 }
