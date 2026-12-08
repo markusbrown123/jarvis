@@ -31,3 +31,22 @@ export function typedDates(which, value, dates, min) {
   }
   return value > dates.from ? { ...dates, to: value } : null
 }
+
+/**
+ * The return the renter keeps, or the first one after it the bill counts as the car's minimum: moved on a day
+ * at a time, so a trip whose times already make the minimum stays as it is. `at(date, time)` is the
+ * instant (epoch ms) of a date and time on the company's clock, the one the bill counts in.
+ */
+export function meetMinimum(d, min, at) {
+  let to = d.to
+  for (let i = 0; i < 400 && rentalDays(at(d.from, d.fromT), at(to, d.toT)) < min; i++) to = addDays(to, 1)
+  return to
+}
+
+/**
+ * Ranges overlap when each starts before the other ends; a turnaround buffer sits after every booking.
+ * One rule for the server's holds (lib/rental.mjs) and the booking sheet's "Available on your dates".
+ */
+export function overlaps(a, b, bufferMs = 0) {
+  return Date.parse(a.from) < Date.parse(b.to) + bufferMs && Date.parse(b.from) < Date.parse(a.to) + bufferMs
+}

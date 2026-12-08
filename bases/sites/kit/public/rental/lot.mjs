@@ -1040,8 +1040,9 @@ function selectById(id, { quiet } = {}) {
   enterCar(i, 'front34')
   cutToView()
   if (c.state === 'in') UI.placeHold(screenBox(c))
-  // "See it in 3D" closed the dialog it was in: focus goes to the car it opened, not to <body>
-  $('#p-model').focus({ preventScroll: true })
+  // "See it in 3D" closed the dialog it was in: focus goes to the car it opened, not to <body>. A quiet
+  // choice (the car changed in Reserve), or one that lands while a dialog is open, leaves the focus there.
+  if (!quiet && !document.querySelector('dialog[open]')) $('#p-model').focus({ preventScroll: true })
 }
 /** The camera at the chosen view at once, lens included (the hand-off's frame). */
 let cut = false

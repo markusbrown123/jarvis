@@ -9,7 +9,7 @@
 import COMPANIES from '../rental/companies/index.mjs'
 import { store } from './store.mjs'
 
-import { HOUR, DAY, rentalDays } from '../public/rental/days.mjs'   // the page counts days with the same rule
+import { HOUR, DAY, rentalDays, overlaps } from '../public/rental/days.mjs'   // the page counts days with the same rule
 
 export { HOUR, DAY, rentalDays }
 
@@ -155,10 +155,9 @@ export function quote(company, req, now = Date.now()) {
   }
 }
 
-/** Ranges overlap when each starts before the other ends; a turnaround buffer sits after every booking. */
-export function overlaps(a, b, bufferMs = 0) {
-  return Date.parse(a.from) < Date.parse(b.to) + bufferMs && Date.parse(b.from) < Date.parse(a.to) + bufferMs
-}
+// Ranges overlap when each starts before the other ends, a turnaround buffer after every booking: the
+// rule lives with the day count (days.mjs) so the booking sheet checks availability the way the holds do
+export { overlaps }
 
 /** Statuses that hold the car. A request holds it until staff decline it or it lapses. */
 export const HOLDS = new Set(['requested', 'awaiting_deposit', 'deposit_paid', 'confirmed'])
@@ -208,8 +207,9 @@ export function conflicts(company, all, car, from, to, ignoreRef = null) {
 export function busyRanges(company, all, car, now = Date.now()) {
   const v = company.fleet.find((x) => x.id === car)
   return [
-    ...all.filter((r) => r.car === car && HOLDS.has(r.status) && Date.parse(r.to) > now).map((r) => ({ from: r.from, to: r.to })),
-    ...(v?.blocks ?? []).filter((b) => Date.parse(b.to) > now).map((b) => ({ from: b.from, to: b.to })),
+    // kind: a booking has the turnaround after it, a staff block doesn't (as in conflicts)
+    ...all.filter((r) => r.car === car && HOLDS.has(r.status) && Date.parse(r.to) > now).map((r) => ({ from: r.from, to: r.to, kind: 'booked' })),
+    ...(v?.blocks ?? []).filter((b) => Date.parse(b.to) > now).map((b) => ({ from: b.from, to: b.to, kind: 'unavailable' })),
   ].sort((a, b) => Date.parse(a.from) - Date.parse(b.from))
 }
 

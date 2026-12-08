@@ -2,7 +2,7 @@
 // npm test
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, checkVehicle, missingShots, SHOTS, DAY, HOUR } from '../lib/rental.mjs'
+import { quote, rentalDays, overlaps, busyRanges, mergeCompany, publicCompany, isLapsed, checkVehicle, missingShots, SHOTS, DAY, HOUR } from '../lib/rental.mjs'
 import rental, { deps as rdeps } from '../netlify/functions/rental.mjs'
 import admin from '../netlify/functions/rental-admin.mjs'
 import demo from '../rental/companies/demo.mjs'
@@ -40,6 +40,31 @@ test('days: the booking sheet counts with the rule the bill uses', () => {
   assert.equal(pageDays.daysBetween('2029-12-03', '2029-12-08'), 5)
   assert.equal(pageDays.rentalDays(from, to), 6)
   assert.equal(quote(demo, { car: 'amg-g63', from: new Date(from).toISOString(), to: new Date(to).toISOString(), delivery: 'pickup' }, NOW).days, 6)
+})
+
+test('days: a car\'s minimum is met as the bill counts it, times included', () => {
+  // New York wall-clock times, as the sheet and Reserve read them
+  const ny = (d, t) => Date.parse(`${d}T${t}:00-05:00`)
+  // Dec 3 10:00 am to Dec 4 5:30 pm is billed as two days: a two-day car keeps that return
+  assert.equal(pageDays.meetMinimum({ from: '2029-12-03', fromT: '10:00', to: '2029-12-04', toT: '17:30' }, 2, ny), '2029-12-04')
+  // Dec 3 to Dec 4 at 10:00 am is one: the return moves a day, and no further than it must
+  assert.equal(pageDays.meetMinimum({ from: '2029-12-03', fromT: '10:00', to: '2029-12-04', toT: '10:00' }, 2, ny), '2029-12-05')
+  // a same-day trip, 10:00 am to 5:30 pm, is a day: a one-day car keeps it
+  assert.equal(pageDays.meetMinimum({ from: '2029-12-03', fromT: '10:00', to: '2029-12-03', toT: '17:30' }, 1, ny), '2029-12-03')
+  assert.equal(quote(demo, { car: 'rolls-cullinan', from: new Date(ny('2029-12-03', '10:00')).toISOString(), to: new Date(ny('2029-12-04', '17:30')).toISOString(), delivery: 'pickup' }, NOW).days, 2)
+})
+
+test('availability: the sheet and the holds share one overlap rule, the turnaround after a booking included', () => {
+  assert.equal(pageDays.overlaps, overlaps)
+  const buf = demo.booking.turnaroundHours * HOUR
+  const booked = { from: '2029-12-04T12:00:00-05:00', to: '2029-12-06T10:00:00-05:00', kind: 'booked' }
+  // a return at 7:30 am leaves the four-hour turnaround before a noon pickup; 8:30 am doesn't
+  assert.equal(overlaps(booked, { from: '2029-12-01T10:00:00-05:00', to: '2029-12-04T07:30:00-05:00' }, buf), false)
+  assert.equal(overlaps(booked, { from: '2029-12-01T10:00:00-05:00', to: '2029-12-04T08:30:00-05:00' }, buf), true)
+  // busy ranges say which is which, so the sheet adds the turnaround only after bookings
+  const r = busyRanges({ ...demo, fleet: demo.fleet.map((v) => (v.id === 'amg-g63' ? { ...v, blocks: [{ from: '2029-12-20T00:00:00Z', to: '2029-12-21T00:00:00Z' }] } : v)) },
+    [{ car: 'amg-g63', status: 'requested', from: booked.from, to: booked.to }], 'amg-g63', NOW)
+  assert.deepEqual(r.map((x) => x.kind), ['booked', 'unavailable'])
 })
 
 test('sheet dates: typing 12102029 lands on Dec 10, 2029, and the return can be typed too', () => {

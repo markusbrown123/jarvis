@@ -87,6 +87,7 @@ body.holding .loader { display: none; }
 .p-avail { margin: 0 0 .9rem; font-size: 15px; display: flex; gap: .5rem; align-items: center; }
 .p-avail::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .p-avail.ok::before { background: #6fbf73; } .p-avail.busy::before { background: #d9a441; }
+.p-err { color: #ff8f7a; font-size: 14px; line-height: 1.4; margin: -.5rem 0 .9rem; }
 .p-terms, .p-specs { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1rem; margin: 0 0 1rem; }
 .p-terms dt, .p-specs dt { font-size: 14px; color: var(--muted); }
 .p-terms dd, .p-specs dd { margin: 0; font-size: 15px; }

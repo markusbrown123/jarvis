@@ -3,7 +3,7 @@
  * contact, info, fleet list), the reservation steps and the photo mode for phones without 3D.
  * Prices always come from the server (action=quote); this file only shows them.
  */
-import { rentalDays, addDays, daysBetween, typedDates } from './days.mjs'
+import { HOUR, rentalDays, addDays, typedDates, meetMinimum, overlaps } from './days.mjs'
 
 export const $ = (s, el = document) => el.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -64,12 +64,23 @@ const firstDay = () => localDate(Date.now() + ((S.company.booking?.minLeadHours 
 function datesFor(car) {
   S.dates ??= { from: firstDay(), to: addDays(firstDay(), 3) }
   const min = car?.minDays ?? S.company.booking?.minDays ?? 1
-  const to = daysBetween(S.dates.from, S.dates.to) < min ? addDays(S.dates.from, min) : S.dates.to
-  return { from: S.dates.from, to, fromT: S.dates.fromT ?? '10:00', toT: S.dates.toT ?? '10:00', stretched: to !== S.dates.to }
+  const d = { from: S.dates.from, to: S.dates.to, fromT: S.dates.fromT ?? '10:00', toT: S.dates.toT ?? '10:00' }
+  // the minimum as the bill counts it, times included: Dec 3 10:00 am to Dec 4 5:30 pm is already two days
+  const to = meetMinimum(d, min, instant)
+  return { ...d, to, stretched: to !== S.dates.to }
 }
+/** A date and time on the company's clock, as epoch ms (what Reserve sends and the bill counts). */
+const instant = (date, time) => Date.parse(zonedISO(date, time, tz()))
+const showDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })
 // The sheet's date field being typed in. Not document.activeElement: Chrome fires a date field's change
 // while it moves between the month, day and year parts, and reads <body> as focused at that moment.
 let typingIn = null
+/** A typed date the sheet couldn't use, said under the dates ('' clears it). */
+function dateError(msg) {
+  const e = $('#p-date-err')
+  e.textContent = msg
+  e.hidden = !msg
+}
 function paintDates(car) {
   const { from, to, fromT, toT, stretched } = datesFor(car)
   const f = $('#p-from')
@@ -78,25 +89,28 @@ function paintDates(car) {
   const set = (el, k, v) => { if (el[k] !== v && (k === 'min' || typingIn !== el)) el[k] = v }
   set(f, 'min', localDate(Date.now()))
   set(f, 'value', from)
-  set(t, 'min', addDays(from, 1))
+  set(t, 'min', to > from ? addDays(from, 1) : from)   // a same-day return chosen with times in Reserve stays valid
   set(t, 'value', to)
   // counted as the bill counts them: pickup and return times included
-  const n = rentalDays(Date.parse(zonedISO(from, fromT, tz())), Date.parse(zonedISO(to, toT, tz())))
+  const n = rentalDays(instant(from, fromT), instant(to, toT))
   const at = fromT === '10:00' && toT === '10:00' ? '' : ` · ${fmtTime(fromT)} to ${fmtTime(toT)}`
   $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${at}${stretched ? ` (the ${car.model} rents for at least ${n})` : ''}`
-  paintAvail(car, from, to)
+  paintAvail(car, { from, to, fromT, toT })
 }
 /** Whether the car is free on the renter's dates (the booking engine checks again at the first step). */
-function paintAvail(car, from, to) {
+function paintAvail(car, d) {
   const av = $('#p-avail')
   av.className = 'p-avail'
   av.textContent = 'Checking availability…'
   busy(car).then((ranges) => {
-    if (S.car !== car || datesFor(car).from !== from || datesFor(car).to !== to) return
+    const now = datesFor(car)
+    if (S.car !== car || ['from', 'to', 'fromT', 'toT'].some((k) => now[k] !== d[k])) return
     if (!ranges) return (av.textContent = 'Availability: ask us')
-    const a = Date.parse(`${from}T00:00`)
-    const b = Date.parse(`${to}T23:59`)
-    const hit = ranges.find((r) => Date.parse(r.from) < b && Date.parse(r.to) > a)
+    // the pickup and return instants Reserve sends, on the company's clock (not the browser's), and the
+    // turnaround after each booking that the server holds to (lib/rental.mjs conflicts)
+    const want = { from: zonedISO(d.from, d.fromT, tz()), to: zonedISO(d.to, d.toT, tz()) }
+    const buf = (S.company.booking?.turnaroundHours ?? 0) * HOUR
+    const hit = ranges.find((r) => overlaps(r, want, r.kind === 'unavailable' ? 0 : buf))
     if (!hit) {
       av.classList.add('ok')
       av.textContent = 'Available on your dates'
@@ -758,7 +772,9 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
     const g = (n) => f.elements[n]
     if (st.step === 0) {
       st.car = g('car').value; st.fromD = g('fromD').value; st.fromT = g('fromT').value; st.toD = g('toD').value; st.toT = g('toT').value
-      if (st.fromD && st.toD > st.fromD) S.dates = { from: st.fromD, to: st.toD, fromT: st.fromT, toT: st.toT }
+      // kept for the sheet whenever the return comes after the pickup, a same-day trip included
+      const whole = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x ?? '')
+      if (whole(st.fromD) && whole(st.toD) && st.fromD >= minDate && instant(st.toD, st.toT) > instant(st.fromD, st.fromT)) S.dates = { from: st.fromD, to: st.toD, fromT: st.fromT, toT: st.toT }
     } else if (st.step === 1) {
       st.delivery = f.querySelector('[name=delivery]:checked')?.value ?? 'pickup'
       st.address = g('address')?.value ?? ''
@@ -941,18 +957,37 @@ export function wire({ select }) {
     const p = $('#panel')
     document.body.style.setProperty('--sheet-h', `${p.hidden || innerWidth > 860 ? 0 : p.offsetHeight}px`)
   }).observe($('#panel'))
-  // the dates in the panel: kept while the renter looks round, carried into Reserve
-  // typing passes through dates nobody meant (see typedDates): act on a whole one, leave the field
-  // being typed in alone, and on leaving it show the dates in use again
-  const onDates = (e) => {
-    if (!S.dates) datesFor(S.car)
-    const next = typedDates(e.target.id === 'p-from' ? 'from' : 'to', e.target.value, S.dates, $('#p-from').min)
-    if (next) S.dates = next
-    if (S.car) paintDates(S.car)
+  // the dates in the panel: kept while the renter looks round, carried into Reserve. Typing passes through
+  // dates nobody meant (12102025 is Dec 10, 2029 on its way to 2025, see typedDates), so a typed date counts
+  // only once the renter leaves the field or presses Enter, and is checked then; a date from the picker
+  // counts at once. A date that can't be used says so, and the dates in use come back.
+  let keyed = null
+  const commit = (el) => {
+    if (!S.car) return
+    const which = el.id === 'p-from' ? 'from' : 'to'
+    const before = datesFor(S.car)
+    const next = typedDates(which, el.value, S.dates, $('#p-from').min)
+    if (next) {
+      S.dates = { ...S.dates, ...next }
+      dateError('')
+    } else if (el.value !== before[which]) {
+      const was = showDate(before[which])
+      const whole = /^\d{4}-\d{2}-\d{2}$/.test(el.value)
+      dateError(which === 'from'
+        ? whole ? `${showDate(el.value)} has passed: pickups start ${showDate($('#p-from').min)}. Your pickup is still ${was}.` : `That pickup date isn’t complete. Your pickup is still ${was}.`
+        : whole ? `The return has to be after the pickup. Your return is still ${was}.` : `That return date isn’t complete. Your return is still ${was}.`)
+    }
+    paintDates(S.car)
   }
   for (const el of [$('#p-from'), $('#p-to')]) {
-    el.onchange = onDates
+    el.onkeydown = (e) => {
+      if (e.key === 'Enter') { keyed = null; commit(el) } else if (e.key.length === 1 || /^(Backspace|Delete|ArrowUp|ArrowDown)$/.test(e.key)) keyed = el
+    }
+    el.onchange = () => { if (keyed !== el) commit(el) }
     el.onfocus = () => { typingIn = el }
-    el.onblur = () => { typingIn = null; if (S.car) paintDates(S.car) }
+    el.onblur = () => {
+      typingIn = null
+      if (keyed === el) { keyed = null; commit(el) } else if (S.car) paintDates(S.car)
+    }
   }
 }
