@@ -12,6 +12,25 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/explorer/aurelle/fonts/hanken-grotesk-latin.woff2">
 <style>@font-face{font-family:"Bodoni Moda";src:url("/explorer/aurelle/fonts/bodoni-moda-latin.woff2") format("woff2");font-weight:400 900;font-style:normal;font-display:swap}@font-face{font-family:"Hanken Grotesk";src:url("/explorer/aurelle/fonts/hanken-grotesk-latin.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}</style>
 <link rel="stylesheet" href="walkthrough.css">
+<script>
+// the hand-over from the tower page (tower/enter.mjs): its photograph, painted here at the same place before the first frame
+try {
+  var w = JSON.parse(sessionStorage.getItem('walk-enter') || 'null'), q = new URLSearchParams(location.search)
+  sessionStorage.removeItem('walk-enter')
+  var src = w && new URL(w.src, location.href)
+  if (w && Date.now() - w.t < 20000 && q.has('enter') && q.get('unit') === w.unit && w.vw === innerWidth && w.vh === innerHeight &&
+      src.origin === location.origin && /^[\w\/.-]+\.(jpe?g|webp|png)$/.test(src.pathname) && /^[\d.%\s-]+(px)?[\d.%\s-]*(px)?$/.test(w.pos) &&
+      w.r.concat(w.b).every(function (n) { return typeof n === 'number' && isFinite(n) }) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var d = document.documentElement, s = d.style
+    window.__walkEnter = w
+    d.classList.add('w-handoff')
+    s.setProperty('--we-l', w.r[0] + 'px'); s.setProperty('--we-t', w.r[1] + 'px'); s.setProperty('--we-w', w.r[2] + 'px'); s.setProperty('--we-h', w.r[3] + 'px')
+    s.setProperty('--we-img', 'url("' + src.pathname + '")')
+    s.setProperty('--we-size', w.fit === 'fill' ? '100% 100%' : w.fit === 'contain' ? 'contain' : 'cover')
+    s.setProperty('--we-pos', w.pos)
+  }
+} catch (e) {}
+</script>
 <script type="module" src="world.mjs"></script>
 </head>
 <body>
@@ -22,34 +41,49 @@
 </header>
 <main class="w-main">
   <section class="w-stage" id="stage" aria-label="The tower and the residence in 3D">
-    <canvas id="gl" aria-label="The tower in 3D. Choose a floor with the floor list, or tap its balcony."></canvas>
+    <canvas id="gl" aria-label="The tower and the residence in 3D. Drag to look around."></canvas>
     <p class="w-badge" id="badge">Concept view</p>
+    <button type="button" class="w-pause" id="pause" hidden>Pause</button>
   </section>
   <section class="w-panel" aria-label="Residence">
-    <p class="w-kicker" id="kicker">Floor 12</p>
-    <h1 class="w-title" id="title">The Quay Residence</h1>
-    <p class="w-hint" id="hint">Loading the tower…</p>
-    <div class="w-field" id="picker"><label for="floor">Floor</label><select id="floor"></select></div>
+    <div class="w-head">
+      <p class="w-kicker" id="kicker">Floor 12</p>
+      <h1 class="w-title" id="title">The Quay Residence</h1>
+      <p class="w-hint" id="hint">Loading the tower…</p>
+    </div>
+    <div class="w-field" id="picker"><label for="floor">Floor</label><div class="w-pick"><button type="button" class="w-stepbtn" id="down" aria-label="Floor below">↓</button><select id="floor"></select><button type="button" class="w-stepbtn" id="up" aria-label="Floor above">↑</button></div></div>
     <dl class="w-facts" id="facts"></dl>
+    <div class="w-bar" id="bar" hidden>
+      <button type="button" class="w-btn" id="rooms" aria-expanded="false" aria-controls="nav">Rooms <span aria-hidden="true">▾</span></button>
+      <button type="button" class="w-btn" id="inquire2">Inquire</button>
+    </div>
     <div class="w-nav" id="nav" hidden>
       <p class="w-label">Walk to</p>
       <div class="w-deck" id="places"></div>
     </div>
-    <div class="w-walk" id="walk" hidden role="group" aria-label="Step and turn">
-      <button type="button" data-step="left" aria-label="Turn left">↶</button>
-      <button type="button" data-step="ahead" aria-label="Step forward">↑</button>
-      <button type="button" data-step="back" aria-label="Step back">↓</button>
-      <button type="button" data-step="right" aria-label="Turn right">↷</button>
-    </div>
     <div class="w-actions">
       <button type="button" class="w-btn primary" id="action" disabled>Enter residence</button>
       <button type="button" class="w-btn" id="detail" disabled>Closer view</button>
-      <button type="button" class="w-btn" id="pent" disabled>Penthouse <span aria-hidden="true">↑</span></button>
+      <button type="button" class="w-btn w-pent" id="pent" disabled>Visit the Crown Penthouse <span aria-hidden="true">↑</span></button>
       <a class="w-btn" id="inquire" href="/explorer/tower/?sel=12&amp;inquire=12#inquiry">Inquire</a>
     </div>
+    <details class="w-view" id="view" hidden>
+      <summary>View controls</summary>
+      <div class="w-walk" id="walk" role="group" aria-label="Walk and turn (or hold W A S D, or tap the floor)">
+        <button type="button" data-step="left" aria-label="Turn left">↶</button>
+        <button type="button" data-step="ahead" aria-label="Walk forward">↑</button>
+        <button type="button" data-step="back" aria-label="Walk back">↓</button>
+        <button type="button" data-step="right" aria-label="Turn right">↷</button>
+      </div>
+      <button type="button" class="w-btn" id="cut">Cutaway</button>
+    </details>
     <p class="w-note" id="note">Concept view: one illustrative interior is shared by these residences, and the skyline is not a verified view. Floor numbers, plans, prices and availability come from the project file.</p>
   </section>
 </main>
+<dialog class="w-dlg" id="iqdlg" aria-labelledby="iqtitle">
+  <div class="w-dlg-head"><h2 id="iqtitle">Ask about this residence</h2><button type="button" class="w-stepbtn" id="iqclose" aria-label="Close and return to the view">✕</button></div>
+  <div id="iqbody"></div>
+</dialog>
 <p class="sr" id="live" aria-live="polite"></p>
 <noscript><p class="w-noscript">The walkthrough needs JavaScript. <a href="/explorer/?p=aurelle#/u/12/living">Open the Great Room photograph</a>.</p></noscript>
 </body>

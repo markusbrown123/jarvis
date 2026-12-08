@@ -169,7 +169,12 @@ function grain(type){let c=document.createElement('canvas');c.width=c.height=256
  else{v=n*13+5*Math.sin(x*Math.PI/2)*Math.sin(y*Math.PI/2);rgb=[206,192,166]}
  let i=(y*256+x)*4;for(let k=0;k<3;k++)im.data[i+k]=rgb[k]+v;im.data[i+3]=255}
  g.putImageData(im,0,0);let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
-const oak=material('oak',{map:grain('oak'),roughness:.64}),stone=material('stone',{map:grain('stone'),roughness:.43}),fabric=material('fabric',{map:grain('fabric'),roughness:1});
+const oak=material('oak',{map:grain('oak'),roughness:.64}),stone=material('stone',{map:grain('stone'),roughness:.43}),fabric=material('fabric',{map:weave(),roughness:.96});
+// a woven upholstery texture (fine warp and weft over a soft slub), repeated so the weave reads at phone distance
+function weave(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#d9ccb6';g.fillRect(0,0,128,128);
+ for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2){const o=((x>>1)+(y>>1))%2,n=(random()-.5)*14;g.fillStyle=`rgba(${o?120:255},${o?100:250},${o?80:240},${.07+(n+7)/140})`;g.fillRect(x,y,2,2)}
+ for(let i=0;i<40;i++){g.fillStyle='rgba(110,90,70,.06)';g.fillRect(0,random()*128,128,1+random()*2)}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,4);return t}
 for(const [k,c] of Object.entries({ivory:0xf2e8d5,plaster:0xe2d1b7,slab:0xe5d6bd,trim:0x8c7154,metal:0x343b36,brass:0xb29461,ink:0x172a2c,clay:0xae7054,rug:0xaa9b80,darkwood:0x584032,leaf:0x647654,stem:0x5b5038,glass:0x748b8d,book:0xcaa27d,soil:0x9e9584,cushion:0xa57e62,water:0x7a9ba5}))material(k,{color:c,roughness:k==='brass'?.35:.76,metalness:k==='brass'?.25:0});
 mat.lamp=new T.MeshBasicMaterial({color:0xffe5ad});mat.rail=new T.MeshBasicMaterial({color:0xc3dbd8,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide});
 geo.round=new RoundedBoxGeometry(1,1,1,3,.13);geo.box=new T.BoxGeometry();geo.ball=new T.SphereGeometry(.5,18,12);geo.cylinder=new T.CylinderGeometry(.5,.5,1,28);geo.leaf=new T.SphereGeometry(.5,8,5);
@@ -182,6 +187,7 @@ function line(par,a,bb,r,m){const v=bb.clone().sub(a);const mesh=new T.Mesh(new 
 const fy=f=>(f-1)*floorPitch+1.2;
 function slabGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/N,c=Math.cos(t),s=Math.sin(t),x=11.3*Math.sign(c)*Math.pow(Math.abs(c),.54),z=7.65*Math.sign(s)*Math.pow(Math.abs(s),.52);z+=.75*Math.sin(x*.33+.8)*Math.abs(s)**2;pts.push([x,z,.18*Math.sin(x*.39+.2)*s*s])}
  let vs=[],ind=[];for(const [x,z,y] of pts)vs.push(x,y,z,x,y-.34,z);for(let i=0;i<N;i++){let a=2*i,bb=2*((i+1)%N);ind.push(a,bb,a+1,bb,bb+1,a+1);if(i>0&&i<N-1){ind.push(0,bb,a,1,a+1,bb+1)}}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ind);g.computeVertexNormals();return g}
+const LANDMARK=V(34,0,168);
 function city(){
  let sky=new T.Mesh(new T.SphereGeometry(780,40,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{},vertexShader:'varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 pos;void main(){vec3 d=normalize(pos);float y=d.y;vec3 haze=vec3(.91,.79,.68),blue=vec3(.34,.49,.62);vec3 c=mix(haze,blue,smoothstep(-.025,.60,y));float a=distance(d,normalize(vec3(-.64,.11,.78)));c+=vec3(.24,.15,.055)*exp(-a*5.)+vec3(.65,.60,.46)*(1.-smoothstep(.018,.022,a));gl_FragColor=vec4(c,1.);}`}));
  scene.add(sky);scene.fog=new T.FogExp2(0xdfccbb,.0038);
@@ -189,6 +195,8 @@ function city(){
  water.rotation.x=-Math.PI/2;water.position.y=-.8;scene.add(water);
  const skyM=[0x79898a,0x919594,0xaaa398,0x7c8e93,0x8898a1].map((color,i)=>material('sky'+i,{color}));
  for(let i=0;i<175;i++){let a=random()*Math.PI*2,r=145+random()*165,x=Math.cos(a)*r,z=Math.sin(a)*r,h=7+random()**1.7*50,w=4+random()*7,d=5+random()*8;b(scene,'soil',x,-.55,z,w*3.2,.8,d*3.1);b(scene,skyM[i%5],x,h/2-1,z,w,h,d);for(let cx=-w/2+.8;cx<w/2;cx+=1.7)b(scene,'glass',x+cx,h/2-.5,z+d/2+.02,.65,h-.7,.08);for(let j=3;j<h;j+=3.6)b(scene,'slab',x,j,z,w+.18,.34,d+.18)}
+ // an illustrative landmark tower across the water, the shared target of the sofa and terrace cameras
+ b(scene,'slab',LANDMARK.x,38,LANDMARK.z,7,78,7);b(scene,'glass',LANDMARK.x,38,LANDMARK.z+3.52,6.2,76,.06);for(let j=4;j<77;j+=4.2)b(scene,'trim',LANDMARK.x,j,LANDMARK.z,7.2,.25,7.2);cyl(scene,'brass',LANDMARK.x,80,LANDMARK.z,3.2,4,3.2);line(scene,V(LANDMARK.x,82,LANDMARK.z),V(LANDMARK.x,96,LANDMARK.z),.18,'brass');
  b(scene,'soil',0,-.23,0,40,.8,29);b(scene,'slab',0,.22,0,35,.42,25);
  b(scene,'soil',0,-.5,-22,64,.8,40);b(scene,'slab',0,-.05,-16.2,55,.25,4);
  for(let j=0;j<12;j++){let x=-26+j*4.7;cyl(scene,'stem',x,1.5,-18,.19,3,.19);ell(scene,'leaf',x,3.35,-18,2.85,2.6,2.4)}
@@ -230,7 +238,7 @@ function furnish(){
  for(let i=0;i<6;i++){let x=-8.85+i*1.13;b(room,'oak',x,.51,-5.55,1.11,.92,1.02);b(room,'oak',x,2.48,-5.79,1.11,1.1,.63);
  b(room,'brass',x+.41,.79,-5.025,.015,.17,.035)}b(room,'stone',-6,.999,-5.53,7.1,.12,1.23);
  b(room,'lamp',-6,1.91,-5.52,6.7,.024,.035);b(room,'ink',-7.3,1.067,-5.5,1.04,.022,.55);b(room,'brass',-7.3,1.29,-5.87,.042,.5,.044);b(room,'brass',-7.3,1.54,-5.76,.041,.049,.24);
- b(room,'oak',-5.75,.52,-2,4.9,1,1.22);b(room,'stone',-5.75,1.06,-2,5.13,.11,1.5);
+ b(room,'oak',-5.75,.52,-2,4.9,1,1.22);b(room,'stone',-5.75,1.075,-2,5.13,.07,1.5);b(room,'stone',-5.75,1.03,-2,5.09,.03,1.46);for(const x of [-8.3,-3.2])b(room,'stone',x,.53,-2,.07,1.06,1.5);
  for(let x of [-7.3,-5.75,-4.2]){cyl(room,'darkwood',x,.71,-.9,.55,.12,.55);cyl(room,'brass',x,.37,-.9,.09,.65,.09);cyl(room,'metal',x,.08,-.9,.42,.04,.42)}
  // Integrated ovens, tiled backsplash and a ribbed island face catch direct light.
  b(room,'metal',-8.88,1.52,-5.73,.91,1.05,.56);for(let y of [1.24,1.76]){b(room,'ink',-8.88,y,-5.428,.78,.42,.028);b(room,'brass',-8.88,y+.12,-5.398,.62,.032,.035)}
@@ -238,7 +246,7 @@ function furnish(){
  for(let x of [.6,1.85]){cyl(room,'brass',x,2.90,-2.65,.026,.69,.026);ell(room,'ivory',x,2.41,-2.65,.47,.36,.47);cyl(room,'brass',x,2.6,-2.65,.12,.08,.12)}
  for(let i=0;i<8;i++){let z=-4.4+i*1.22;b(room,'trim',-9.79,1.6,z,.04,3.08,.027)}
  function sofa(x,z){b(room,'darkwood',x,.16,z,3.2,.2,1.3);b(room,'fabric',x,.36,z,3.28,.34,1.32);
- for(let i of [-1,0,1]){b(room,'fabric',x+i, .58,z+.09,.985,.18,1.02);b(room,'fabric',x+i,.87,z-.47,.99,.59,.23,.09)}
+ for(let i of [-1,0,1]){b(room,'fabric',x+i, .58,z+.09,.985,.18,1.02);b(room,'fabric',x+i,.87,z-.47,.99,.59,.23,.09);b(room,'seam',x+i,.675,z+.6,.95,.012,.014);b(room,'seam',x+i,.49,z+.6,.95,.012,.014);b(room,'seam',x+i,1.165,z-.44,.95,.012,.02)}
  for(let i of [-1,1]){b(room,'fabric',x+i*1.58,.64,z,.2,.55,1.3);b(room,'cushion',x+i*1.14,.83,z-.18,.44,.43,.16,.23,0,i*.16)}}
  b(room,'rug',-2.1,.076,3.3,5.8,.025,3.3);sofa(-2.6,2.30);cyl(room,'stone',-2.3,.48,3.9,1.7,.13,1.13);cyl(room,'darkwood',-2.3,.266,3.9,.76,.36,.65);
  b(room,'book',-2.37,.578,3.9,.47,.052,.34,0,.18);ell(room,'brass',-1.91,.62,3.76,.27,.13,.27);
@@ -266,14 +274,28 @@ function furnish(){
  const shelves=new T.Group();interiorPent.add(shelves);shelves.rotation.y=Math.PI/2;shelves.position.set(-3.47,0,-1.5);
  for(let i=0;i<5;i++){let x=-4.1+i*1.7;b(shelves,'darkwood',x,1.7,-6,1.66,3.03,.22);
  for(let row=0;row<4;row++){b(shelves,'brass',x,.47+row*.62,-5.74,1.68,.05,.45);
- for(let n=0;n<7;n++){let ht=.21+random()*.23;b(shelves,['book','plaster','ink','clay'][n%4],x-.63+.16*n,.51+row*.62+ht/2,-5.63,.09+random()*.04,ht,.23)}}}
+ let bx=x-.74;const yb=.51+row*.62,pal=['book','plaster','ink','clay','darkwood','ivory'];
+ while(bx<x+.7){const kind=random();
+  if(kind<.12){bx+=.18+random()*.12;continue}
+  if(kind<.22){for(let k=0;k<3+Math.floor(random()*3);k++)b(shelves,pal[k%6],bx+.14,yb+.025+k*.045,-5.64,.28-random()*.05,.04,.2);bx+=.34;continue}
+  if(kind<.27){cyl(shelves,'clay',bx+.08,yb+.11,-5.66,.13,.22,.13);bx+=.2;continue}
+  const n=2+Math.floor(random()*5),c=pal[Math.floor(random()*6)];for(let k=0;k<n&&bx<x+.7;k++){const ht=.2+random()*.2,w=.03+random()*.035;b(shelves,k%3?c:pal[(k+row)%6],bx+w/2,yb+ht/2,-5.64+random()*.04,w,ht,.19+random()*.05);bx+=w+.004}
+  if(random()<.35){b(shelves,'book',bx+.04,yb+.13,-5.64,.03,.27,.21,0,0,-.22);bx+=.09}bx+=.03}}}
+ // reading corner: an upholstered chair turned into the room, a side table and a floor lamp with its own light
+ const chair=new T.Group();interiorPent.add(chair);chair.position.set(-8.15,0,1.95);chair.rotation.y=-Math.PI/2-.35;
+ b(chair,'darkwood',0,.12,0,.86,.14,.82);b(chair,'fabric',0,.36,.03,.84,.28,.78);b(chair,'fabric',0,.75,-.34,.84,.62,.2,.12);for(const s of [-1,1])b(chair,'fabric',s*.38,.56,.02,.14,.34,.76);b(chair,'cushion',0,.6,-.18,.42,.34,.12,.25);
+ cyl(interiorPent,'darkwood',-8.7,.3,.95,.48,.6,.48);ell(interiorPent,'clay',-8.7,.68,.95,.16,.18,.16);
+ cyl(interiorPent,'brass',-8.95,.8,2.75,.035,1.6,.035);cyl(interiorPent,'darkwood',-8.95,.03,2.75,.4,.05,.4);ell(interiorPent,'lamp',-8.95,1.62,2.75,.44,.3,.44);
  plant(-6.8,6.95,1.8,interiorPent);plant(6.8,6.95,1.8,interiorPent);
  furniture.push([-2.6,2.3,3.3,1.34],[-2.3,3.9,1.5,.95],[-5.75,-2,5.05,1.52],[1.35,-2.65,2.7,1.45],[8,.05,2.8,2.5]);
 }
 const v3=arr=>V(...arr);function pose(p,look){return{p,q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(p,look,V(0,1,0)))}}
 function camPose(){return{p:camera.position.clone(),q:camera.quaternion.clone()}}
 const shift=(arr,f)=>v3(arr).add(V(0,fy(f),0));
-function roomPose(name,f=selected){const [a,b]=viewpoints[name];return pose(shift(a,f),shift(b,f))}
+// the two view cameras look at the same landmark: seated level from the sofa, and from the terrace tipped down enough to keep the
+// rail and the balcony's return in the frame
+function roomPose(name,f=selected){const [a,b]=viewpoints[name],p=shift(a,f);if(b)return pose(p,shift(b,f));
+ const t=LANDMARK.clone().setY(p.y+(name==='Terrace view'?-.2*p.distanceTo(LANDMARK):-.02*p.distanceTo(LANDMARK)));return pose(p,t)}
 function overview(){const asp=stage.clientWidth/stage.clientHeight;return pose(V(36,44,asp<1.2?117:110),V(0,46,0))}
 function approach(f){let y=fy(f);return [
  closer(f),
@@ -281,34 +303,31 @@ function approach(f){let y=fy(f);return [
  pose(V(.76,y+1.6,7.8),V(-.05,y+1.38,1)),pose(V(.8,y+1.6,5.75),V(.1,y+1.4,-2)),roomPose('Great Room',f)]}
 function apply(p){camera.position.copy(p.p);camera.quaternion.copy(p.q);camera.updateMatrixWorld()}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-function startTour(nodes,duration,done){
+const easeOut=x=>1-(1-x)**3;
+function startTour(nodes,duration,done,ease=smo,label=''){
  let pts=[camPose(),...nodes]; // Multiple waypoints preserve the window approach and interior circulation.
  let lens=[],total=0;for(let i=1;i<pts.length;i++){let d=pts[i].p.distanceTo(pts[i-1].p);lens.push(Math.sqrt(d+.5));total+=lens.at(-1)}
- tour={pts,lens,total,duration,done,elapsed:0,curve:!inside&&pts.length>2?new T.CatmullRomCurve3(pts.map(node=>node.p)):null};paused=false;if(reduced.matches){apply(nodes.at(-1));tour=null;done()}ui();drawSoon()}
+ tour={pts,lens,total,duration,done,ease,label,elapsed:0,curve:!inside&&pts.length>2?new T.CatmullRomCurve3(pts.map(node=>node.p)):null};paused=false;if(reduced.matches){apply(nodes.at(-1));tour=null;done();syncLook()}ui();drawSoon()}
 function tickTour(dt){if(!tour||paused)return;let t=tour;t.elapsed+=dt;
- let u=smo(clamp(t.elapsed/t.duration,0,1))*t.total,k=0;while(k<t.lens.length-1&&u>t.lens[k]){u-=t.lens[k];k++}
+ let u=t.ease(clamp(t.elapsed/t.duration,0,1))*t.total,k=0;while(k<t.lens.length-1&&u>t.lens[k]){u-=t.lens[k];k++}
  const f=clamp(u/t.lens[k],0,1),a=t.pts[k],bb=t.pts[k+1];
  // The path is interpolated in world units; position and rotation share the same camera.
  if(t.curve)t.curve.getPoint((k+f)/(t.pts.length-1),camera.position);else camera.position.lerpVectors(a.p,bb.p,f);camera.quaternion.slerpQuaternions(a.q,bb.q,smo(f));
- if(t.elapsed>=t.duration){apply(t.pts.at(-1));tour=null;t.done();ui()}}
+ if(t.elapsed>=t.duration){apply(t.pts.at(-1));tour=null;t.done();syncLook();ui()}}
 function walkNodes(name){const p=camera.position,y=fy(selected), ex=roomPose(name);let viable=Object.keys(paths).filter(k=>{let [x,z]=routePoints[k];let d=Math.hypot(x-p.x,z-p.z);for(let i=1;i<=Math.ceil(d/.22);i++){let t=i/Math.ceil(d/.22);if(!walkable(p.x+(x-p.x)*t,p.z+(z-p.z)*t))return false}return true});
  let start=(viable.length?viable:Object.keys(paths)).sort((a,b)=>{let dist=k=>Math.hypot(p.x-routePoints[k][0],p.z-routePoints[k][1]);return dist(a)-dist(b)})[0];
  let pts=pathTo(start,routeEnd[name]).map(k=>V(routePoints[k][0],y+1.59,routePoints[k][1]));pts=pts.filter((v,i)=>v.distanceTo(i?pts[i-1]:p)>.3);
  return [...pts.map((q,i)=>{let nxt=pts[i+1]||ex.p;return q.distanceTo(nxt)>.08?pose(q,nxt):{p:q,q:ex.q.clone()}}),ex]}
 function walkable(x,z){return x>-9.55&&x<9.55&&z>-5.89&&z<7.16&&!(z>6.14&&Math.abs(x)>4)&&![...walls,...furniture].some(([a,b,w,d])=>Math.abs(x-a)<w/2+.15&&Math.abs(z-b)<d/2+.15)}
-function step(move){if(!ready||tour||!inside||planMode)return;let e=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');
- if(move==='left'||move==='right'){e.y+=move==='left'?.22:-.22;camera.quaternion.setFromEuler(e)}
- else{let v=camera.getWorldDirection(V());v.y=0;v.normalize().multiplyScalar(move==='ahead'?.4:-.4);let p=camera.position.clone().add(v);if(walkable(p.x,p.z))camera.position.copy(p)}
- drawSoon()}
 function planToggle(){
  if(!ready||tour)return;
  if(!inside){detailMode=!detailMode;startTour([detailMode?approach(selected)[0]:overview()],1.25,()=>ui());return}
  if(!planMode){planRestore=camPose();gallery.add(room);room.children.filter(o=>o.material===mat.ceiling).forEach(o=>o.visible=false);planMode=true;const a=camera.aspect,dy=a<1.25?24:19;apply(pose(V(1,fy(selected)+dy,14),V(0,fy(selected),0)))}
- else{scene.add(room);room.children.filter(o=>o.material===mat.ceiling).forEach(o=>o.visible=true);planMode=false;apply(planRestore)}
+ else{scene.add(room);room.children.filter(o=>o.material===mat.ceiling).forEach(o=>o.visible=true);planMode=false;apply(planRestore);syncLook()}
  ui();drawSoon()}
 function drawSoon(){if(!raf)raf=requestAnimationFrame(frame)}
-function frame(now){raf=0;let dt=prev?Math.min((now-prev)/1000,.18):0;prev=now;if(!ready)return;tickTour(dt);renderer.render(planMode?gallery:scene,camera);if(tour&&!paused)drawSoon();else prev=0}
-function resize(){if(!ready)return;const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.3?53:49;camera.updateProjectionMatrix();if(!tour&&!inside)apply(detailMode?approach(selected)[0]:overview());drawSoon()}
+function frame(now){raf=0;let dt=prev?Math.min((now-prev)/1000,.18):0;prev=now;if(!ready)return;tickTour(dt);const more=live(dt)|pulse(dt)|fading(dt);renderer.render(planMode?gallery:scene,camera);if((tour&&!paused)||more)drawSoon();else prev=0}
+function resize(){if(!ready)return;const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.3?53:49;camera.updateProjectionMatrix();if(!tour&&!inside&&!html.classList.contains('w-handoff'))apply(detailMode?approach(selected)[0]:overview());renderer.render(scene,camera);drawSoon()}
 function shadow(x,z,w,d){const m=new T.Mesh(new T.PlaneGeometry(w,d),mat.ao);m.rotation.x=-Math.PI/2;m.position.set(x,.095,z);room.add(m)}
 
 // ---- Aurelle: the project's floors, routing and controls ------------------------------------------------------------------
@@ -333,18 +352,19 @@ function title(f){const t=typeOf(f);return plan(f)==='P'?t.name:t?.name??''}
 function floorText(f){return plan(f)==='P'?'Floors 23–24':'Floor '+f}
 // the walkthrough's places, named as the project names its rooms where it has them
 const ROOM_ID={'Great Room':'living',Kitchen:'kitchen',Bedroom:'primary',Bath:'bath',Library:'library'};
-const label=name=>typeOf(selected)?.rooms?.find(r=>r.id===ROOM_ID[name])?.name??name;
+let shown=12;
+const label=name=>typeOf(shown)?.rooms?.find(r=>r.id===ROOM_ID[name])?.name??name;
 const places=['Great Room','Kitchen','Bedroom','Bath','Sofa view','Terrace view','Library'];
 const viewpoints={
- 'Great Room':[[2.6,1.6,5.55],[-3.2,1.15,-3.4]],
+ 'Great Room':[[2.6,1.58,5.55],[-3.2,.82,-3.4]],
  Kitchen:[[-3.56,1.61,.2],[-6.85,1.23,-4.77]],
  Bedroom:[[5.68,1.55,2.54],[8,.95,-.25]],
  Bath:[[6.35,1.57,-3.65],[8.14,1.35,-5.55]],
  // seated on the sofa, and standing at the terrace rail: the rail crosses the two sightlines at different heights
- 'Sofa view':[[-2.4,1.13,2.45],[-.6,1.25,60]],
- 'Terrace view':[[.32,1.62,6.86],[5,2.7,95]],
+ 'Sofa view':[[-2.4,1.13,2.45],null],
+ 'Terrace view':[[.9,1.62,6.4],null],
  // the penthouse's reading wall seen whole, across the room (the package stood at arm's length from it)
- Library:[[-5.7,1.6,4.5],[-9.4,1.5,-1.2]]};
+ Library:[[-5.0,1.55,1.3],[-9.4,1.4,.8]]};
 const routePoints={hall:[.65,3.70],door:[5.68,3.57],pass:[6.06,-1.83],lounge:[.72,.34],kitchen:[-3.55,.26],bed:[5.68,2.54],bath:[6.35,-3.65],view:[.32,6.86],lib:[-7.9,.66],sofa:[-.55,1.9]};
 const paths={hall:['door','lounge','view','sofa'],door:['hall','bed'],bed:['door','pass'],pass:['bed','bath'],bath:['pass'],view:['hall'],kitchen:['lounge','lib'],lounge:['hall','kitchen','sofa'],lib:['kitchen'],sofa:['hall','lounge']};
 const routeEnd={'Great Room':'hall',Kitchen:'kitchen',Bedroom:'bed',Bath:'bath','Sofa view':'sofa','Terrace view':'view',Library:'lib'};
@@ -357,38 +377,107 @@ function selectFloor(f){f=Number(f);if(!residence(f))return;if(plan(f)==='P')f=2
  if(ready){const w=walks(f);sunLight.position.set(-13,fy(f)+10,17);sunLight.target.position.set(0,fy(f),0);sunLight.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;envelopes[f].visible=!w;room.visible=w;room.position.y=fy(f);interiorPent.visible=f===23}
  hover=0;$('floor').value=String(f);ui();drawSoon()}
 function setUrl(lv,at){try{const u=new URL(location.href);u.searchParams.set('unit',unitId(lv));u.searchParams.delete('enter');if(at)u.searchParams.set('at',at);else u.searchParams.delete('at');history.replaceState(null,'',u.href)}catch{}}
-function enter(f){if(!ready||tour||inside)return;selectFloor(f);if(!walks(selected)){location.href=roomHref();return}current='Great Room';
- startTour(detailMode?approach(selected).slice(1):approach(selected),detailMode?3.2:4.4,()=>{inside=true;current='Great Room';setUrl(selected,'room');$('live').textContent='Inside '+title(selected)+', the Great Room';ui()})}
-// Back to tower: the same bay, the same way out, to Closer view; then the tower page, the floor still chosen
-function backToTower(e){e?.preventDefault();const href=towerHref();if(!ready||!inside||reduced.matches){location.href=href;return}if(tour)return;if(planMode)planToggle();
- const f=selected,here=camera.position.distanceTo(roomPose('Great Room').p)<.6,points=[...(here?[]:walkNodes('Great Room')),...approach(f).slice(0,4).reverse()];
- startTour(points,4.2,()=>{inside=false;location.href=href})}
+// The hand-over from the tower page (walk-enter, written by tower/enter.mjs): the photograph the visitor was looking at, where it
+// sat on screen, and where Floor N's band sat in it. index.html paints that photograph over the page at the same place before
+// anything else; here the camera is put where the 3D floor lands on that band, and the photograph dissolves while the camera is
+// already moving, so the page change and the move from picture to model read as one shot. The return ends on the same pose and
+// dissolves back into the same photograph before the tower page opens on it.
+const handoff=window.__walkEnter??null;
+function matchedPose(f){const w=handoff;if(!w)return null;const sr=stage.getBoundingClientRect(),[bl,bt,bw,bh]=w.b;
+ const u=bl+bw/2-sr.left,v=bt+bh/2-sr.top,k=bw/22.6,h=sr.height,W=sr.width,d=clamp(h/(2*Math.tan(camera.fov*Math.PI/360)*k),18,320),yb=fy(f)+1.65;
+ const P0=V((W/2-u)/k,yb-(h/2-v)/k,7+d);return pose(P0,P0.clone().add(V(0,0,-1)))}
+const html=document.documentElement;
+// the dissolve runs on the scene's own frame clock (not a CSS transition), so picture and camera stay in step on a slow device
+let fade=null;
+function photoOut(mid){if(!html.classList.contains('w-handoff')){mid?.();return}fade={a:1,b:0,t:0,d:.85,mid,at:.15,done:()=>html.classList.remove('w-handoff')};drawSoon()}
+function photoIn(done){if(!handoff||reduced.matches)return done();html.style.setProperty('--we-o','0');html.classList.add('w-handoff');fade={a:0,b:1,t:0,d:.45,done};drawSoon()}
+function fading(dt){if(!fade)return false;const f=fade;f.t+=dt;if(f.mid&&f.t>=f.at){const m=f.mid;f.mid=null;m()}const x=clamp(f.t/f.d,0,1);html.style.setProperty('--we-o',String(f.a+(f.b-f.a)*x*x*(3-2*x)));if(x<1)return true;fade=null;f.done?.();return false}
+function enter(f,from){if(!ready||tour||inside)return;selectFloor(f);if(!walks(selected)){location.href=roomHref();return}current='Great Room';
+ const nodes=from?approach(selected).slice(1):detailMode?approach(selected).slice(1):approach(selected);
+ startTour(nodes,from?5.2:detailMode?3.2:4.4,()=>{inside=true;current='Great Room';shown=selected;setUrl(selected,'room');$('live').textContent='Inside '+title(selected)+', the Great Room';ui()},smo,`Entering ${floorText(selected)} · ${title(selected)}`)}
+// Back to tower: the same bay, the same way out; then the tower page, the floor still chosen
+function backToTower(e){e?.preventDefault();const href=towerHref(shown);if(!ready||reduced.matches||(!inside&&!tour)){location.href=href;return}if(planMode)planToggle();
+ const f=selected,m=handoff?.unit===unitId(f)?matchedPose(f):null,y=fy(f),out=approach(f);
+ // from the middle of a move (paused or not): turn back from where the camera is, through the bay it was crossing
+ let points;
+ if(tour){tour=null;paused=false;const p=camera.position,z=p.z;
+  points=z>6.1&&Math.abs(p.y-(y+1.6))<1.2?[...out.slice(1,4).reverse().filter(n=>n.p.z>z+.25)]:[...walkNodes('Great Room'),...out.slice(1,4).reverse()]}
+ else{const here=camera.position.distanceTo(roomPose('Great Room').p)<.6;points=[...(here?[]:walkNodes('Great Room')),...out.slice(1,4).reverse()]}
+ points.push(m??out[0]);keys.clear();walkTarget=null;
+ startTour(points,clamp(points.length*1.1,2.4,5),()=>{inside=false;photoIn(()=>location.href=href)},smo,'Returning to the tower')}
 function visitPent(){if(tour||!ready)return;if(planMode)planToggle();if(!inside){detailMode=true;enter(23);return}
- // out through the current bay, up the façade and in through the penthouse bay, then on to its library
- const old=selected,here=camera.position.distanceTo(roomPose('Great Room').p)<.6,leave=[...(here?[]:walkNodes('Great Room')),...approach(old).slice(1,4).reverse()];
- startTour(leave,2.2,()=>{selectFloor(23);startTour(approach(23).slice(1),3.2,()=>{inside=true;current='Great Room';setUrl(23,'room');ui();go('Library');$('live').textContent='Inside the penthouse'})})}
-function go(name){if(!inside||tour||!ready)return;if(planMode)planToggle();let nodes=walkNodes(name);startTour(nodes,clamp(nodes.length*.68,1.25,3.8),()=>{current=name;$('live').textContent=label(name);ui()})}
+ // out through the current bay, up the façade and in through the penthouse bay, settling in the library: one label all the way,
+ // and the residence, room and controls change together on arrival
+ const old=selected,here=camera.position.distanceTo(roomPose('Great Room').p)<.6,leave=[...(here?[]:walkNodes('Great Room')),...approach(old).slice(1,4).reverse()],L='Ascending to the Crown Penthouse';
+ keys.clear();walkTarget=null;
+ startTour(leave,2.4,()=>{selectFloor(23);const y=fy(23);startTour([...approach(23).slice(1,4),pose(V(-5.3,y+1.6,4.6),V(-8.5,y+1.4,1)),roomPose('Library',23)],4.2,()=>{current='Library';shown=23;setUrl(23,'room');$('live').textContent='The Crown Penthouse, the library';ui()},smo,L)},smo,L)}
+function go(name){if(!inside||tour||!ready)return;if(planMode)planToggle();keys.clear();walkTarget=null;roomsOpen(false);if(phone.matches&&scrollY>0)scrollTo({top:0,behavior:reduced.matches?'auto':'smooth'});let nodes=walkNodes(name);startTour(nodes,clamp(nodes.length*.68,1.25,3.8),()=>{current=name;$('live').textContent=label(name);ui()},smo,'Walking to '+label(name))}
 function renderFacts(f){const L=levels.get(f),t=typeOf(f);if(!L||!t)return'';const area=plan(f)==='P'?t.area:t.area;
  return `<div><dt>Bedrooms</dt><dd>${t.beds}</dd></div><div><dt>Interior</dt><dd>${Number(area).toLocaleString('en-US')} sq ft</dd></div><div><dt>${L.status==='available'?'Price':'Status'}</dt><dd>${L.status==='available'&&L.price!=null?money(L.price):status(L)}</dd></div>${L.view?`<div class="wide"><dt>View</dt><dd>${L.view}</dd></div>`:''}`}
 function ui(){
- if(!P)return;const f=hover||selected,pen=selected===23,can=walks(selected),L=levels.get(selected);
- $('kicker').textContent=inside?`${floorText(selected)} · ${title(selected)}`:floorText(f);
+ if(!P)return;const f=hover||selected,pen=shown===23,can=walks(selected),L=levels.get(inside?shown:selected),moving=!!tour;
+ html.classList.toggle('w-inside',inside);
+ $('kicker').textContent=inside?`${floorText(shown)} · ${title(shown)}`:floorText(f);
  $('title').textContent=inside?label(current):title(f);
  const fx=renderFacts(f);if(fx!==facts){$('facts').innerHTML=fx;facts=fx}
- $('facts').hidden=inside;$('picker').hidden=inside;$('floor').disabled=!!tour||!ready;
- $('hint').textContent=!ready?$('hint').textContent:tour?'The camera is moving through the building.':planMode?'Choose a room to walk there.':inside?(phone.matches?'Drag the picture to look around. Step with the arrows.':'Drag to look around. Walk with the arrows or W A S D.'):(phone.matches?'Tap a balcony to choose its floor, tap it again to step inside.':'Point at a floor to see it, click its balcony to step inside.');
- const act=$('action');act.hidden=inside;act.disabled=!!tour||!ready&&can;act.textContent=can?(pen?'Enter the penthouse':'Enter the residence'):'Open the residence';
- $('detail').hidden=!ready;$('detail').disabled=!!tour;$('detail').textContent=inside?(planMode?'Eye level':'Cutaway'):(detailMode?'Whole tower':'Closer view');
- $('pent').hidden=pen||!ready;$('pent').disabled=!!tour;
- $('walk').hidden=!inside||!!tour||planMode;$('nav').hidden=!inside;
- const inq=$('inquire');inq.hidden=!L||L.status==='sold';inq.href=`${TOWER}?sel=${unitId(selected)}&inquire=${unitId(selected)}#inquiry`;
- $('back').href=towerHref();
- for(const b of $('places').children){b.hidden=b.dataset.room==='Library'&&!pen;b.disabled=!!tour;b.textContent=label(b.dataset.room);b.setAttribute('aria-pressed',String(inside&&b.dataset.room===current))}
- $('badge').textContent=tour?'Camera moving':planMode?'Cutaway · concept layout':inside?(/view$/.test(current)?'Illustrative view · not verified':'Concept view · illustrative layout'):'Concept view';
- if(glazing){glazing.visible=!inside&&!tour&&ready;glazing.position.y=fy(f);glazing.material.opacity=hover&&hover!==selected?.35:.6}
+ $('facts').hidden=inside;$('picker').hidden=inside;$('floor').disabled=moving||!ready;$('up').disabled=$('down').disabled=moving||!ready;
+ // one destination label while the camera moves (on the picture), no second sentence
+ $('hint').hidden=moving;
+ if(!moving)$('hint').textContent=!ready?$('hint').textContent:planMode?'Choose a room to walk there.':inside?(phone.matches?'Drag to look around. Tap the floor to walk there.':'Drag to look around. Click the floor to walk there, or hold W A S D.'):(phone.matches?'Tap a balcony or use the arrows to choose a floor. Tap it again to step inside.':'Point at a floor, scroll or use the arrows to choose one. Click its balcony to step inside.');
+ const act=$('action');act.hidden=inside;act.disabled=moving||!ready&&can;act.textContent=can?(selected===23?'Enter the penthouse':'Enter the residence'):'Open the residence';
+ $('detail').hidden=!ready||inside;$('detail').disabled=moving;$('detail').textContent=detailMode?'Whole tower':'Closer view';
+ $('cut').disabled=moving;$('cut').textContent=planMode?'Eye level':'Cutaway';
+ $('pent').hidden=(inside?pen:selected===23)||!ready;$('pent').disabled=moving;
+ $('bar').hidden=!inside;$('view').hidden=!inside;$('nav').hidden=!inside;$('walk').toggleAttribute('inert',moving||planMode);
+ const sold=!L||L.status==='sold';$('inquire').hidden=inside||sold;$('inquire2').hidden=sold;
+ $('inquire').href=`${TOWER}?sel=${unitId(selected)}&inquire=${unitId(selected)}#inquiry`;
+ $('back').href=towerHref(inside?shown:selected);
+ for(const b of $('places').children){b.hidden=b.dataset.room==='Library'&&!pen;b.disabled=moving;b.textContent=label(b.dataset.room);b.setAttribute('aria-pressed',String(inside&&b.dataset.room===current))}
+ $('pause').hidden=!moving||reduced.matches;$('pause').textContent=paused?'Resume':'Pause';
+ $('badge').textContent=moving?(paused?'Paused · ':'')+(tour.label||'Moving'):planMode?'Cutaway · concept layout':inside?(/view$/.test(current)?'Illustrative view · not verified':pen?'Concept view · penthouse features illustrative':'Concept view · illustrative layout'):'Concept view';
+ if(glazing){glazing.visible=!inside&&!moving&&ready;glazing.position.y=fy(f);glazing.material.opacity=hover&&hover!==selected?.35:.6+.4*glow}
  $('gl').classList.toggle('picking',!inside&&!!hover)}
+// Rooms: a compact list on a phone (opened from the bar), always shown beside the scene on a desktop
+function roomsOpen(on){$('rooms').setAttribute('aria-expanded',String(!!on));$('nav').classList.toggle('open',!!on)}
+// Inquire: the shared inquiry form, over the scene, with the residence the visitor is looking at chosen; closing it leaves the
+// camera where it was
+let iqForm=null;
+async function inquire(e){e?.preventDefault();const id=unitId(inside?shown:selected);
+ if(!iqForm){const {renderInquiry,mountInquiry}=await import('/shared/inquiry.mjs');
+  const topics=P.floors.filter(L=>L.plan&&L.status!=='sold').sort((a,b)=>b.level-a.level).map(L=>({value:String(L.level),label:`Floor ${L.level} · ${L.name??P.types[L.plan].name} · ${status(L)}`}));
+  $('iqbody').innerHTML=renderInquiry({id:'w-iq',site:P.booking?.site??P.property.id,endpoint:`${(P.booking?.kit??'').replace(/\/$/,'')}/api/lead`,topics,topicLabel:'Residence',contact:P.property.contact?.email??P.property.contact?.phone??'',copy:P.site?.inquiryCopy??{}});
+  iqForm=$('w-iq');mountInquiry(iqForm,{copy:P.site?.inquiryCopy??{}})}
+ const sel=iqForm.querySelector('select[name="topic"]');if(sel&&[...sel.options].some(o=>o.value===id))sel.value=id;
+ const L=levels.get(Number(id));$('iqtitle').textContent=`Ask about ${floorText(Number(id))}, ${L?.name??title(Number(id))}`;
+ keys.clear();$('iqdlg').showModal();iqForm.elements.name?.focus()}
 function levelAt(ev){if(tour||inside||!ready)return 0;const r=$('gl').getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-r.left)/r.width*2-1,1-(ev.clientY-r.top)/r.height*2),camera);const hit=ray.intersectObjects(floors.filter(Boolean),false)[0];const f=hit?floors.indexOf(hit.object):0;return residence(f)?(plan(f)==='P'?23:f):0}
-function frameCloser(d=.9){if(detailMode&&!inside)startTour([closer(selected)],d,()=>ui());else drawSoon()}
+function frameCloser(d=.55){glow=1;if(detailMode&&!inside)startTour([closer(selected)],d,()=>ui(),easeOut,floorText(selected));else drawSoon()}
+let glow=0;
+function pulse(dt){if(glow<=0)return false;glow=Math.max(0,glow-dt*2.6);if(glazing&&glazing.visible)glazing.material.opacity=.6+.4*glow*glow;return glow>0}
+// the next residence up or down the tower (the picker's order), for the step buttons, the wheel and the arrow keys
+function stepFloor(dir){if(!ready||tour||inside)return;const list=[...$('floor').options].map(o=>Number(o.value)),i=list.indexOf(selected),n=list[clamp(i+dir,0,list.length-1)];
+ if(n===selected)return;selectFloor(n);frameCloser();$('live').textContent=`${floorText(n)}, ${title(n)}, ${status(levels.get(n))}`}
+// ---- inside: a damped look with a little momentum, continuous walking (held keys or buttons), and tap the floor to walk there
+const look={yaw:0,pitch:0,ty:0,tp:0,vy:0,vp:0},keys=new Set(),vel=V();let walkTarget=null,dragging=false,marker;
+function syncLook(){const e=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');look.yaw=look.ty=e.y;look.pitch=look.tp=e.x;look.vy=look.vp=0;vel.set(0,0,0)}
+function live(dt){if(!inside||tour||planMode||!ready||!dt)return false;let busy=false;
+ if(!dragging){look.ty+=look.vy*dt;look.tp+=look.vp*dt;const k=Math.exp(-dt*4.5);look.vy*=k;look.vp*=k;if(Math.abs(look.vy)+Math.abs(look.vp)>.003)busy=true;else look.vy=look.vp=0}
+ const turn=(keys.has('left')?1:0)-(keys.has('right')?1:0);if(turn){look.ty+=turn*1.45*dt;busy=true}
+ look.tp=clamp(look.tp,-.95,.95);const a=1-Math.exp(-dt*16);look.yaw+=(look.ty-look.yaw)*a;look.pitch+=(look.tp-look.pitch)*a;
+ if(Math.abs(look.ty-look.yaw)+Math.abs(look.tp-look.pitch)>1e-4)busy=true;
+ camera.quaternion.setFromEuler(new T.Euler(look.pitch,look.yaw,0,'YXZ'));
+ const fwd=(keys.has('ahead')?1:0)-(keys.has('back')?1:0),side=(keys.has('sr')?1:0)-(keys.has('sl')?1:0),want=V();
+ if(fwd||side){walkTarget=null;want.addScaledVector(V(-Math.sin(look.yaw),0,-Math.cos(look.yaw)),fwd).addScaledVector(V(Math.cos(look.yaw),0,-Math.sin(look.yaw)),side).normalize().multiplyScalar(1.5)}
+ else if(walkTarget){const d=V(walkTarget.x-camera.position.x,0,walkTarget.z-camera.position.z),L=d.length();if(L<.05)walkTarget=null;else want.copy(d).multiplyScalar(Math.min(1.7,L*2.4)/L)}
+ vel.lerp(want,1-Math.exp(-dt*8));
+ if(vel.lengthSq()>1e-4){const p=camera.position,nx=p.x+vel.x*dt,nz=p.z+vel.z*dt;
+  if(walkable(nx,nz)){p.x=nx;p.z=nz}else if(walkable(nx,p.z)){p.x=nx;vel.z=0}else if(walkable(p.x,nz)){p.z=nz;vel.x=0}else{vel.set(0,0,0);walkTarget=null}busy=true}
+ else vel.set(0,0,0);
+ if(marker){marker.visible=!!walkTarget||marker.userData.hover;if(walkTarget)marker.position.set(walkTarget.x,room.position.y+.07,walkTarget.z)}
+ camera.updateMatrixWorld();return busy}
+const floorPlane=new T.Plane(V(0,1,0),0),hit=V();
+function floorAt(ev){const r=$('gl').getBoundingClientRect();ray.setFromCamera(new T.Vector2((ev.clientX-r.left)/r.width*2-1,1-(ev.clientY-r.top)/r.height*2),camera);floorPlane.constant=-(room.position.y+.06);
+ if(!ray.ray.intersectPlane(floorPlane,hit))return null;if(hit.distanceTo(camera.position)>14||!walkable(hit.x,hit.z))return null;return hit.clone()}
 // the pick target is the floor's own curved slab, extruded through one storey: the balcony and its bay, not a box
 function bayGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/N,c=Math.cos(t),s=Math.sin(t),x=11.3*Math.sign(c)*Math.pow(Math.abs(c),.54),z=7.65*Math.sign(s)*Math.pow(Math.abs(s),.52);z+=.75*Math.sin(x*.33+.8)*Math.abs(s)**2;pts.push(new T.Vector2(x,-z))}
  const g=new T.ExtrudeGeometry(new T.Shape(pts),{depth:floorPitch-.05,bevelEnabled:false});g.rotateX(-Math.PI/2);return g}
@@ -398,20 +487,21 @@ function fallback(err){if(err)console.warn(err);ready=false;const t=typeOf(selec
  for(const id of ['detail','pent','walk','nav'])$(id).hidden=true;const act=$('action');act.disabled=false;act.textContent='Open the residence';act.onclick=()=>location.href=roomHref()}
 async function init(){
  P=await fetch(PROJECT).then(r=>r.json());levels=new Map(P.floors.map(f=>[f.level,f]));
- const want=Number(params.get('unit'))||12;selected=residence(want)?(plan(want)==='P'?23:want):12;
+ const want=Number(params.get('unit'))||12;selected=shown=residence(want)?(plan(want)==='P'?23:want):12;
  for(const L of P.floors){if(!L.plan||L.level===24)continue;$('floor').add(new Option(`${floorText(L.level)} · ${status(L)}`,String(L.level)))}
  $('floor').value=String(selected);
  for(const name of places){const b=document.createElement('button');b.type='button';b.dataset.room=name;b.onclick=()=>go(name);$('places').append(b)}
+ if(!phone.matches)$('view').open=true;
  ui();
  try{const probe=document.createElement('canvas');if(!(probe.getContext('webgl2')||probe.getContext('webgl')))throw new Error('WebGL unavailable');
- renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+ renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const src=await new T.TextureLoader().loadAsync('media/facade.jpg');const c=document.createElement('canvas');c.width=760;c.height=180;c.getContext('2d').drawImage(src.image,610,413,650,69,0,0,760,180);facTex=new T.CanvasTexture(c);facTex.colorSpace=T.SRGBColorSpace;src.dispose();
  const loadTex=async u=>{const t=await new T.TextureLoader().loadAsync(u);t.colorSpace=T.SRGBColorSpace;return t};
  const [woodMap,stoneMap,envMap]=await Promise.all([loadTex('media/wood_table_001-web.jpg'),loadTex('media/marble_01-web.jpg'),loadTex('media/scene-env-web.jpg')]);
- oak.map=woodMap;oak.color.set(0xd6b393);stone.map=stoneMap;stone.color.set(0xe7d9c5);stone.roughness=.35;envMap.mapping=T.EquirectangularReflectionMapping;scene.environment=envMap;gallery.environment=envMap;
- const light=new T.HemisphereLight(0xfff7ee,0xa6afb3,1.03);scene.add(light);const sun=new T.DirectionalLight(0xffe7cc,2.0);sunLight=sun;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:60});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun,sun.target);
- const task=new T.PointLight(0xffce9e,12,14,2);task.position.set(-5.2,2.65,-4.1);room.add(task);const warm=new T.PointLight(0xffdda7,8,5,2);warm.position.set(-4.65,1.8,3.49);room.add(warm);
- material('glassPane',{color:0x9fb6b8,roughness:.08,metalness:.1,transparent:true,opacity:.22,depthWrite:false});
+ oak.map=woodMap;oak.color.set(0xd6b393);woodMap.center.set(.5,.5);woodMap.rotation=Math.PI/2;stone.map=stoneMap;stone.color.set(0xe7d9c5);stone.roughness=.24;mat.brass.metalness=.85;mat.brass.roughness=.28;mat.metal.metalness=.6;mat.metal.roughness=.35;envMap.mapping=T.EquirectangularReflectionMapping;scene.environment=envMap;gallery.environment=envMap;
+ const light=new T.HemisphereLight(0xfff7ee,0xa6afb3,1.03);scene.add(light);const sun=new T.DirectionalLight(0xffe7cc,2.0);sunLight=sun;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:60});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun,sun.target);
+ const task=new T.SpotLight(0xffd6a8,26,9,.75,.85,2);task.position.set(-5.75,3.2,-2.6);task.target.position.set(-5.75,0,-2.3);room.add(task,task.target);const back=new T.SpotLight(0xffd6a8,14,7,.9,.9,2);back.position.set(-6,3.2,-5.2);back.target.position.set(-6,0,-5.6);room.add(back,back.target);const read=new T.PointLight(0xffd39a,5,4.5,2);read.position.set(-8.95,1.5,2.75);interiorPent.add(read);const warm=new T.PointLight(0xffdda7,8,5,2);warm.position.set(-4.65,1.8,3.49);room.add(warm);
+ material('seam',{color:0x9c8a72,roughness:1});material('glassPane',{color:0x9fb6b8,roughness:.08,metalness:.1,transparent:true,opacity:.22,depthWrite:false});
  city();tower();furnish();flush();
  // edit: the floor's own curved slab as the pick target, and only the chosen floor's glazing lit (the package lit a box)
  const bay=bayGeometry();for(let f=1;f<=24;f++){floors[f].geometry.dispose();floors[f].geometry=bay;floors[f].position.set(0,fy(f),0)}
@@ -421,22 +511,48 @@ async function init(){
  ready=true;const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;
  detailMode=phone.matches||params.has('enter');selectFloor(selected);
  const at=params.get('at'),fromTour=params.has('enter');
- if(walks(selected)&&(at==='room'||fromTour&&reduced.matches)){apply(roomPose('Great Room'));inside=true;current='Great Room';setUrl(selected,'room')}
- resize();new ResizeObserver(resize).observe(stage);ui();document.documentElement.classList.add('w-ready');
- // from the tower page: Closer view on the chosen floor, then one camera through its bay into the Great Room
- if(fromTour&&!inside&&walks(selected))setTimeout(()=>enter(selected),phone.matches?450:350)
+ if(walks(selected)&&(at==='room'||fromTour&&reduced.matches)){apply(roomPose('Great Room'));inside=true;current='Great Room';setUrl(selected,'room');syncLook()}
+ marker=new T.Mesh(new T.RingGeometry(.15,.21,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;marker.userData.hover=false;scene.add(marker);
+ resize();new ResizeObserver(resize).observe(stage);
+ const m=fromTour&&!inside&&walks(selected)?matchedPose(selected):null;
+ if(m){apply(m);renderer.render(scene,camera)}
+ ui();html.classList.add('w-ready');
+ // from the tower page: the photograph dissolves into the model with the camera already moving through the bay; without the
+ // hand-over, Closer view on the chosen floor first
+ if(m){photoOut(()=>enter(selected,true))}
+ else{photoOut();if(fromTour&&!inside&&walks(selected))setTimeout(()=>enter(selected),phone.matches?450:350)}
  }catch(e){fallback(e)}
 }
 $('floor').onchange=e=>{selectFloor(e.target.value);frameCloser()};
-$('action').onclick=()=>enter(selected);$('back').addEventListener('click',backToTower);$('pent').onclick=visitPent;$('detail').onclick=planToggle;
-for(const btn of document.querySelectorAll('[data-step]'))btn.onclick=()=>step(btn.dataset.step);
+$('up').onclick=()=>stepFloor(1);$('down').onclick=()=>stepFloor(-1);
+$('action').onclick=()=>enter(selected);$('back').addEventListener('click',backToTower);$('pent').onclick=()=>{keys.clear();walkTarget=null;visitPent()};$('detail').onclick=planToggle;$('cut').onclick=planToggle;
+$('rooms').onclick=()=>roomsOpen($('rooms').getAttribute('aria-expanded')!=='true');
+$('inquire').addEventListener('click',inquire);$('inquire2').addEventListener('click',inquire);$('iqclose').onclick=()=>$('iqdlg').close();
+$('iqdlg').addEventListener('click',e=>{if(e.target===$('iqdlg'))$('iqdlg').close()});
+// Pause holds the camera where it is (Space too); Back from a paused move turns round through the same bay
+function togglePause(){if(!tour)return;paused=!paused;prev=0;ui();drawSoon()}
+$('pause').onclick=togglePause;
+// the step buttons walk or turn for as long as they are held; a keyboard press gives a short step
+const STEP={left:'left',right:'right',ahead:'ahead',back:'back'};
+for(const btn of document.querySelectorAll('[data-step]')){const k=STEP[btn.dataset.step],on=e=>{e.preventDefault();keys.add(k);btn.setPointerCapture?.(e.pointerId);drawSoon()},off=()=>keys.delete(k);
+ btn.addEventListener('pointerdown',on);for(const t of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(t,off);
+ btn.addEventListener('click',e=>{if(e.detail===0){keys.add(k);drawSoon();setTimeout(off,280)}})}
 let drag=null;
-$('gl').onpointerdown=e=>{if(!ready||tour)return;drag={lx:e.clientX,ly:e.clientY,dist:0};$('gl').setPointerCapture(e.pointerId)};
-$('gl').onpointermove=e=>{if(!ready||tour)return;if(drag){const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;drag.dist+=Math.abs(dx)+Math.abs(dy);drag.lx=e.clientX;drag.ly=e.clientY;
- if(inside&&!planMode){let a=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');a.y-=dx*.004;a.x=clamp(a.x-dy*.004,-1.05,1.05);camera.quaternion.setFromEuler(a);drawSoon()}}
- else if(!inside&&e.pointerType!=='touch'){const f=levelAt(e);if(f!==hover){hover=f;ui();drawSoon()}}};
-// a tap on a balcony chooses its floor; a tap on the chosen floor's balcony steps inside
-$('gl').onpointerup=e=>{if(drag&&!inside&&drag.dist<10){const f=levelAt(e);if(f>0){if(f===selected)enter(f);else{selectFloor(f);frameCloser()}}}drag=null};
-$('gl').onpointercancel=()=>drag=null;$('gl').onpointerleave=()=>{if(!drag&&!inside&&hover){hover=0;ui();drawSoon()}};
-document.addEventListener('keydown',e=>{if(!inside||tour||['SELECT','INPUT'].includes(e.target.tagName))return;let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'ahead',ArrowDown:'back',w:'ahead',s:'back',a:'left',d:'right'}[e.key];if(m){e.preventDefault();step(m)}});
+$('gl').onpointerdown=e=>{if(!ready||tour)return;drag={lx:e.clientX,ly:e.clientY,lt:e.timeStamp,dist:0};dragging=inside&&!planMode;if(dragging){look.vy=look.vp=0;walkTarget=null}$('gl').setPointerCapture(e.pointerId)};
+$('gl').onpointermove=e=>{if(!ready||tour)return;if(drag){const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly,dt=Math.max(8,e.timeStamp-drag.lt)/1000;drag.dist+=Math.abs(dx)+Math.abs(dy);drag.lx=e.clientX;drag.ly=e.clientY;drag.lt=e.timeStamp;
+ if(dragging){const g=phone.matches?.0055:.0042;look.ty+=dx*g;look.tp+=dy*g;look.vy=look.vy*.5+dx*g/dt*.5;look.vp=look.vp*.5+dy*g/dt*.5;drawSoon()}}
+ else if(!inside&&e.pointerType!=='touch'){const f=levelAt(e);if(f!==hover){hover=f;ui();drawSoon()}}
+ else if(inside&&!planMode&&marker&&e.pointerType!=='touch'){const p=floorAt(e);marker.userData.hover=!!p;if(p&&!walkTarget)marker.position.set(p.x,room.position.y+.07,p.z);drawSoon()}};
+// a tap on a balcony chooses its floor; a tap on the chosen floor's balcony steps inside; inside, a tap on the floor walks there
+$('gl').onpointerup=e=>{if(drag&&drag.dist<8){if(!inside){const f=levelAt(e);if(f>0){if(f===selected)enter(f);else{selectFloor(f);frameCloser()}}}
+ else if(!planMode){const p=floorAt(e);if(p){walkTarget=p;look.vy=look.vp=0}}}
+ if(drag&&dragging&&e.timeStamp-drag.lt>70)look.vy=look.vp=0;drag=null;dragging=false;drawSoon()};
+$('gl').onpointercancel=()=>{drag=null;dragging=false};$('gl').onpointerleave=()=>{if(marker)marker.userData.hover=false;if(!drag&&!inside&&hover){hover=0;ui()}drawSoon()};
+let wheelAt=0;$('gl').addEventListener('wheel',e=>{if(inside||!ready||tour)return;e.preventDefault();if(e.timeStamp-wheelAt<160||Math.abs(e.deltaY)<4)return;wheelAt=e.timeStamp;stepFloor(e.deltaY<0?1:-1)},{passive:false});
+const KEY={ArrowUp:'ahead',w:'ahead',W:'ahead',ArrowDown:'back',s:'back',S:'back',ArrowLeft:'left',q:'left',Q:'left',ArrowRight:'right',e:'right',E:'right',a:'sl',A:'sl',d:'sr',D:'sr'};
+document.addEventListener('keydown',e=>{if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey||$('iqdlg').open)return;
+ if(e.key===' '&&tour&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePause();return}
+ if(!inside){if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();stepFloor(e.key==='ArrowUp'?1:-1)}return}
+ const k=KEY[e.key];if(!k||tour||planMode)return;e.preventDefault();keys.add(k);drawSoon()});
+document.addEventListener('keyup',e=>{const k=KEY[e.key];if(k)keys.delete(k)});addEventListener('blur',()=>keys.clear());
 init().catch(fallback);

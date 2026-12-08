@@ -55,6 +55,16 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
       history.replaceState(history.state, '', here.href)
     } catch {}
     a.closest('dialog')?.close()
+    // the hand-over: the photograph on screen, where it sits and where this floor's band sits in it, so the walkthrough opens on
+    // the same picture and dissolves it into the model with the camera already on that band
+    try {
+      const img = document.querySelector('.t-arrival .t-world img'), band = document.querySelector(`.t-hfl[data-unit="${CSS.escape(id)}"]`)
+      const r = img?.getBoundingClientRect(), b = band?.getBoundingClientRect()
+      if (r && b && b.width > 0 && b.top >= 0 && b.bottom <= innerHeight && r.width > 0) {
+        const cs = getComputedStyle(img)
+        sessionStorage.setItem('walk-enter', JSON.stringify({ t: Date.now(), unit: id, src: img.currentSrc || img.src, fit: cs.objectFit, pos: cs.objectPosition, vw: innerWidth, vh: innerHeight, r: [r.left, r.top, r.width, r.height], b: [b.left, b.top, b.width, b.height] }))
+      }
+    } catch {}
     location.href = href
   })
   const phone = matchMedia('(max-width: 760px)').matches

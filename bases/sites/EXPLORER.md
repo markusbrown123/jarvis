@@ -454,6 +454,24 @@ The closing condition ("the exterior runs out of detail before the glass lines u
   band. The interior is one illustrative layout, not Plan A's dimensioned plan. Finishes are simple (no stone vein alignment, no
   recessed pulls). The skyline is generic massing, not view photography. The penthouse arrives through a bay, not a private lift
   lobby. Not tried on a real phone, in Safari or with a screen reader.
+- **Review pass (2026-12-08, after the 41 s phone film).** The tower page now hands the walkthrough its photograph and the chosen
+  band's position (`walk-enter` in sessionStorage, written by `enter.mjs`), so the walkthrough opens on the same picture with the
+  camera matched to that band and dissolves it into the model mid-crossing; Back dissolves the photograph in again before the page
+  swap. Moving is continuous (hold the arrows or W A S D, tap the floor to walk there, drag to look with momentum), Pause stops any
+  move and Back reverses from wherever it stopped. One destination label replaces "Camera moving" ("Entering Floor 12 · The Quay
+  Residence", "Walking to …", "Ascending to the Crown Penthouse"); residence name, room title and the selected room change together on
+  arrival. Phone: a compact bar with Rooms and Inquire, Visit the Crown Penthouse under it, arrows and Cutaway under View controls;
+  picking a room scrolls the stage back into view. Inquire opens the shared inquiry form in a dialog with the residence shown
+  preselected (Floor 12 from the Quay rooms, 23 from the library); closing it leaves the same view. Scene: woven fabric and piping on
+  the sofa, a thicker island top with an eased edge and waterfall ends, a task spot and under-cabinet light in place of the ceiling
+  hotspot, the sofa and terrace views both turned to the same tower on the skyline with the rail and balcony edge in frame, and a
+  library with varied books, a reading chair, side table and lamp. The canvas now redraws at once on a resize (the phone stage
+  changes height on entering, which left one blank frame). Checks: the route (pause mid-crossing, Back, every Floor 12 room, Quay
+  inquiry, penthouse ascent and library, penthouse inquiry against a stubbed `/api/lead`, Back to `?sel=23`) at 320×568, 390×844 and
+  1440×900 with no script errors; reduced motion reaches the same places directly; kit tests 187/187, tower browser check passed,
+  journey 45/45, explorer check passed. Evidence: `out/walk3d/states-*`, `out/walk3d/compare/`. Still waiting on owner material:
+  a dimensioned Plan A and finish schedule (room sizes, stone and timber), view photography from Floor 12 (the skyline is massing),
+  and the penthouse lift lobby (the ascent still enters through a bay).
 
 ## What is not done, or not verified
 

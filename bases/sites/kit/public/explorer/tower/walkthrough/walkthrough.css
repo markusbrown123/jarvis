@@ -1,3 +1,4 @@
+@import url("/shared/parts.css");
 /* The Floor 12 walkthrough: the tower's tokens (tower/index.html), the stage on top and the residence panel beside it (below on a
    phone), so the controls never sit over the architecture. */
 :root {
@@ -34,7 +35,9 @@ button, select { font: inherit; color: inherit; }
 .w-hint { margin: 0; color: var(--muted); }
 .w-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-block: 1px solid var(--line); padding: 4px 0; }
 .w-field label { font-size: 13px; color: var(--muted); }
-.w-field select { min-height: 44px; border: 0; background: transparent; text-align: right; max-width: 75%; font-weight: 500; }
+.w-pick { display: flex; align-items: center; gap: 4px; }
+.w-field select { min-height: 44px; border: 0; background: transparent; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; appearance: none; -webkit-appearance: none; padding: 0 8px; cursor: pointer; }
+.w-stepbtn { width: 44px; height: 44px; border: 1px solid rgba(27, 36, 39, .28); background: transparent; font-size: 17px; cursor: pointer; display: grid; place-items: center; }
 .w-facts { display: grid; grid-template-columns: repeat(3, auto); gap: 10px 18px; margin: 0; justify-content: start; }
 .w-facts div { display: flex; flex-direction: column; }
 .w-facts dt { font-size: 12px; color: var(--muted); }
@@ -50,11 +53,39 @@ button, select { font: inherit; color: inherit; }
 .w-btn { color: var(--ink); font-weight: 500; }
 .w-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 1 1 100%; }
 .w-btn:disabled { opacity: .45; cursor: default; }
-:is(.w-btn, .w-deck button, .w-walk button):not(:disabled):hover { border-color: var(--ink); }
+:is(.w-btn, .w-deck button, .w-walk button, .w-stepbtn) { transition: background-color .12s ease-out, color .12s ease-out, border-color .12s ease-out, transform .09s ease-out; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+:is(.w-btn, .w-deck button, .w-walk button, .w-stepbtn):not(:disabled):active { transform: scale(.96); }
+.w-walk button:active, .w-stepbtn:active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+:is(.w-btn, .w-deck button, .w-walk button, .w-stepbtn):not(:disabled):hover { border-color: var(--ink); }
+.w-title, .w-facts dd { transition: opacity .12s ease-out; }
+/* the tower's photograph over the page during the hand-over, dissolving into the model (index.html sets the place) */
+html.w-handoff::after { content: ""; position: fixed; z-index: 20; left: var(--we-l); top: var(--we-t); width: var(--we-w); height: var(--we-h); background: var(--we-img) var(--we-pos) / var(--we-size) no-repeat; pointer-events: none; opacity: var(--we-o, 1); }
 .w-btn.primary:not(:disabled):hover { filter: brightness(1.08); }
 :is(a, button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .w-note { margin: auto 0 0; padding-top: 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 .w-noscript { padding: 24px; }
+
+/* inside: the compact bar (Rooms, Inquire), the rooms list, the penthouse and the folded view controls */
+.w-bar { display: flex; gap: 8px; }
+.w-bar .w-btn { flex: 1 1 0; }
+#rooms { display: none; }
+.w-pent { border-color: var(--accent); color: var(--accent); }
+.w-view { border-top: 1px solid var(--line); padding-top: 8px; }
+.w-view summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--muted); list-style: none; }
+.w-view summary::-webkit-details-marker { display: none; }
+.w-view summary::after { content: "+"; margin-left: auto; font-size: 18px; color: var(--ink); }
+.w-view[open] summary::after { content: "–"; }
+.w-view[open] { display: grid; gap: 8px; padding-bottom: 4px; }
+.w-pause { position: absolute; right: 12px; bottom: 12px; min-height: 44px; min-width: 76px; padding: 6px 14px; border: 0; background: rgba(27, 36, 39, .82); color: #fffaf3; font-weight: 500; cursor: pointer; }
+.w-badge { font-weight: 500; }
+/* the inquiry over the scene */
+.w-dlg { border: 0; padding: 0; max-width: min(640px, calc(100vw - 24px)); width: 100%; background: var(--bg); color: var(--ink); max-height: calc(100svh - 24px); }
+.w-dlg::backdrop { background: rgba(14, 16, 18, .55); }
+.w-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.w-dlg-head h2 { margin: 0; font: 400 24px/1.15 var(--display); }
+#iqbody { padding: 18px 20px 22px; }
+.iq input, .iq select, .iq textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(27, 36, 39, .28); background: var(--surface); color: var(--ink); font: 15px/1.4 var(--body); }
+.iq .btn { min-height: 48px; padding: 10px 20px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: 500 15px/1 var(--body); cursor: pointer; }
 
 /* A phone: the stage across the full width at the top, the panel under it; the controls are in the panel, not on the picture. */
 @media (max-width: 760px) {
@@ -69,4 +100,16 @@ button, select { font: inherit; color: inherit; }
   .w-title { font-size: clamp(30px, 8.6vw, 40px); }
   .w-actions .w-btn:not(.primary) { flex: 1 1 0; padding-inline: 8px; }
   .w-walk button { flex: 1 1 0; }
+  /* inside, the architecture gets most of the screen; the rooms list opens from the bar */
+  html.w-inside .w-stage { height: min(64svh, 150vw); }
+  html.w-inside .w-panel { gap: 10px; padding-top: 12px; }
+  html.w-inside .w-title { font-size: clamp(26px, 7.4vw, 34px); }
+  html.w-inside .w-hint { font-size: 13px; }
+  #rooms { display: inline-flex; }
+  .w-nav:not(.open) { display: none; }
+  .w-nav .w-label { display: none; }
+  .w-nav.open .w-deck { flex-wrap: wrap; margin: 0; padding: 0; }
+  .w-pent { flex: 1 1 100% !important; }
+  .w-note { font-size: 11px; }
+  .w-dlg { max-width: 100vw; max-height: 100svh; height: 100svh; margin: 0; }
 }
