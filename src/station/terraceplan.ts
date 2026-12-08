@@ -31,7 +31,29 @@ export const FIRE_BOWLS = [
   { deg: 14, r: 19 },
   { deg: 164, r: 18.4 },
 ].map((b) => ({ ...polar(b.deg, b.r), deg: b.deg }))
-export const PLANTERS = [12.5, LAIR_V3 ? 168 : 157].map((deg) => ({ ...polar(deg, 22.6), deg }))
+export const PLANTERS = [
+  ...[12.5, LAIR_V3 ? 168 : 157].map((deg) => ({ ...polar(deg, 22.6), deg })),
+  // Four more along the rail beyond the pool, each midway between two string-light posts, far enough out to walk round the pool's edge.
+  ...[52.2, 78.6, 105, 131.4].map((deg) => ({ ...polar(deg, 23.0), deg })),
+]
+
+/**
+ * The house's other furniture (housedress.tsx draws it): two gallery benches facing the art walls, two tall
+ * indoor plants by the glass, an outdoor lounge (a sofa and two chairs round a low table on a rug) on the deck
+ * past the pool's east end, and two furled parasols behind the loungers. `deg`/`r` as above; `yaw` turns a
+ * piece's +z to face outward from the house's centre.
+ */
+const facing = (deg: number, r: number) => ({ ...polar(deg, r), deg, r, yaw: Math.atan2(polar(deg, 1).x, polar(deg, 1).z) })
+export const GALLERY_BENCHES = [facing(318, 10.4), facing(213, 10.6)]
+export const BENCH = { len: 1.8, depth: 0.46 }
+export const INDOOR_PLANTS = [10, 170].map((deg) => facing(deg, 13.9))
+export const LOUNGE = facing(42, 18.3)
+export const PARASOLS = [facing(28.8, 21.75), facing(136.5, 21.4)]
+/** A point `side` metres along the tangent (anticlockwise seen from above is +) and `out` metres outward from a placed piece. */
+export const offset = (p: { x: number; z: number; yaw: number }, side: number, out: number) => ({
+  x: p.x + Math.sin(p.yaw) * out + Math.cos(p.yaw) * side,
+  z: p.z + Math.cos(p.yaw) * out - Math.sin(p.yaw) * side,
+})
 
 /** String-light posts round the rail, and which of them a strand runs between. */
 export const POST_H = 2.75
@@ -82,6 +104,12 @@ export const TERRACE_SOLIDS: [number, number, number][] = [
   ...STOOLS.map((s): [number, number, number] => [s.x, s.z, 0.22]),
   ...FIRE_BOWLS.map((f): [number, number, number] => [f.x, f.z, 0.5]),
   ...PLANTERS.map((q): [number, number, number] => [q.x, q.z, 0.5]),
+  ...GALLERY_BENCHES.flatMap((b): [number, number, number][] => [-0.6, 0, 0.6].map((t) => { const p = offset(b, t, 0); return [p.x, p.z, 0.28] })),
+  ...INDOOR_PLANTS.map((q): [number, number, number] => [q.x, q.z, 0.38]),
+  ...[-0.75, 0, 0.75].map((t): [number, number, number] => { const p = offset(LOUNGE, t, -0.85); return [p.x, p.z, 0.45] }),
+  ...[-1.2, 1.2].map((t): [number, number, number] => { const p = offset(LOUNGE, t, 0.15); return [p.x, p.z, 0.45] }),
+  ...[0].map((): [number, number, number] => [LOUNGE.x, LOUNGE.z, 0.42]),
+  ...PARASOLS.map((q): [number, number, number] => [q.x, q.z, 0.25]),
   ...POSTS.map((p): [number, number, number] => [p.x, p.z, 0.08]),
   ...[PERGOLA.lo.inner, PERGOLA.hi.inner].map((p): [number, number, number] => [p.x, p.z, 0.08]),
 ]

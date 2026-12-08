@@ -26,6 +26,7 @@ import { Rain } from './rain'
 import { BarTable, HandProps } from './balcony'
 import { BongSpot } from './bongspot'
 import { Terrace } from './terrace'
+import { HouseDress } from './housedress'
 import { ContactShadows } from './contactshade'
 import { Starlight } from './starlight'
 import { WalkControls } from './walk'
@@ -464,6 +465,7 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
       <BarTable />
       <BongSpot />
       <Terrace />
+      <HouseDress />
       <ContactShadows />
       <Starlight />
       <ConsoleGuard what="wall art">
