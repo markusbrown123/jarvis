@@ -251,7 +251,7 @@ export function makeZone(t: Record<SetName, TexSet>, envMap: THREE.Texture) {
     brake: std({ color: '#7d828c', roughness: 0.4, metalness: 1, envMapIntensity: 1.2 }),
     chrome: std({ color: '#e8ecf2', roughness: 0.06, metalness: 1, envMapIntensity: 2.2 }),
     /** The turntable car's body: satin graphite under a thin soft coat, so a long overhead reflection runs over its curves. */
-    armour: phys({ color: '#2e3238', roughness: 0.4, metalness: 0.6, clearcoat: 0.45, clearcoatRoughness: 0.22, envMapIntensity: 1.8 }),
+    armour: phys({ color: '#2e3238', roughness: 0.4, metalness: 0.6, clearcoat: 0.8, clearcoatRoughness: 0.07, envMapIntensity: 1.8 }),
     /** The turntable car's canopy: dark tinted glass you can see the cockpit through. */
     canopyGlass: phys({ color: '#0d1117', transparent: true, opacity: 0.62, roughness: 0.03, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, depthWrite: false }),
     /** The armour suit's gold trim: warm gold metal under a light clear coat. */

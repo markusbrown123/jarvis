@@ -425,6 +425,7 @@ function buildTumbler(detail: Detail): CarParts {
   const TT = DECK.h
   const tyre: THREE.BufferGeometry[] = []
   const chrome: THREE.BufferGeometry[] = []
+  const rim: THREE.BufferGeometry[] = []
   const brake: THREE.BufferGeometry[] = []
   const caliper: THREE.BufferGeometry[] = []
   const paint: THREE.BufferGeometry[] = []
@@ -534,9 +535,9 @@ function buildTumbler(detail: Detail): CarParts {
     carbon.push(placed(new THREE.CylinderGeometry(r * 0.72, r * 0.72, w - 0.1, seg * 2, 1, true).rotateZ(Math.PI / 2), x, r, z))
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2
-      chrome.push(placed(new THREE.BoxGeometry(0.03, r * 0.6, 0.07), face, r + Math.cos(a) * r * 0.33, z + Math.sin(a) * r * 0.33, a, 0, 0))
+      rim.push(placed(new THREE.BoxGeometry(0.03, r * 0.6, 0.07), face, r + Math.cos(a) * r * 0.33, z + Math.sin(a) * r * 0.33, a, 0, 0))
     }
-    chrome.push(placed(new THREE.CylinderGeometry(r * 0.16, r * 0.18, 0.06, 16).rotateZ(Math.PI / 2), face, r, z))
+    rim.push(placed(new THREE.CylinderGeometry(r * 0.16, r * 0.18, 0.06, 16).rotateZ(Math.PI / 2), face, r, z))
     if (detail > 0) {
       brake.push(placed(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.025, seg).rotateZ(Math.PI / 2), face - side * 0.05, r, z))
       caliper.push(placed(new THREE.BoxGeometry(0.05, 0.14, 0.1), face - side * 0.07, r + r * 0.45, z - r * 0.15))
@@ -561,7 +562,7 @@ function buildTumbler(detail: Detail): CarParts {
     paint: m(paint),
     glass: m(glass),
     tyre: m(tyre),
-    rim: null,
+    rim: m(rim),
     carbon: m(carbon),
     white: m(white),
     red: m(red),
@@ -733,7 +734,8 @@ function PlaceholderCar({ kind, colour, finish, rim, zone, glows, detail }: { ki
     ['paint', paint],
     ['glass', kind === 'tumbler' ? zone.canopyGlass : zone.carGlass],
     ['tyre', zone.tyre],
-    ['rim', rim ? zone.rimOf(rim) : zone.rim],
+    // (The turntable car's wheel faces are dark gunmetal, sunk in the tyre, not bright spokes.)
+    ['rim', kind === 'tumbler' ? zone.rimOf('#2a2e34') : rim ? zone.rimOf(rim) : zone.rim],
     ['carbon', zone.carbon],
     ['white', glows.white],
     ['red', glows.red],
@@ -1379,7 +1381,9 @@ function buildSteelSuit(detail: Detail): SteelParts {
   const hit = steelSuits.get(detail)
   if (hit) return hit
   const seg = [16, 24, 32][detail]
-  const { loft, along, len, limb } = lofts(seg)
+  const { loft, along, len, limb: thin } = lofts(seg)
+  /** Every limb section `k` times thicker: the suit is heavy armour over a body, not a body in armour. */
+  const limb = (l: number, prof: Parameters<typeof thin>[1], k = 1) => thin(l, prof.map(([t, a, b, o]) => [t, a * k, b * k, o]) as typeof prof)
   const steel: THREE.BufferGeometry[] = []
   const dark: THREE.BufferGeometry[] = []
   const glow: THREE.BufferGeometry[] = []
@@ -1396,8 +1400,8 @@ function buildSteelSuit(detail: Detail): SteelParts {
   // narrow dark eye slit across the face plate and a ridge down its middle.
   steel.push(loft([[1.6, 0.07, 0.075, 0.01], [1.63, 0.1, 0.11, 0.012], [1.68, 0.112, 0.122, 0.01], [1.75, 0.116, 0.124, 0.006], [1.82, 0.112, 0.118, 0], [1.87, 0.094, 0.102, -0.006], [1.9, 0.058, 0.066, -0.01], [1.914, 0.01, 0.012, -0.012]]))
   steel.push(loft([[1.705, 0.113, 0.123, 0.009], [1.75, 0.116, 0.124, 0.006], [1.8, 0.114, 0.121, 0.003], [1.84, 0.106, 0.112, -0.002]], -1.05, 1.05, 0.007))
-  dark.push(loft([[1.688, 0.112, 0.122, 0.01], [1.706, 0.113, 0.123, 0.009]], -1.3, 1.3, 0.004))
-  steel.push(loft([[1.598, 0.074, 0.08, 0.014], [1.63, 0.104, 0.114, 0.014], [1.69, 0.114, 0.124, 0.011]], -1.3, 1.3, 0.011))
+  dark.push(loft([[1.682, 0.112, 0.122, 0.01], [1.708, 0.113, 0.123, 0.009]], -1.3, 1.3, 0.006))
+  steel.push(loft([[1.598, 0.074, 0.08, 0.014], [1.63, 0.104, 0.114, 0.014], [1.684, 0.114, 0.124, 0.011]], -1.3, 1.3, 0.017))
   box(dark, 0.13, 0.011, 0.03, 0, 1.768, 0.128)
   box(steel, 0.012, 0.07, 0.02, 0, 1.81, 0.126, -0.2)
   for (const s of [-1, 1]) for (let k = 0; k < 3; k++) box(dark, 0.004, 0.022, 0.02, s * (0.03 + k * 0.016), 1.645, 0.124)
@@ -1433,39 +1437,39 @@ function buildSteelSuit(detail: Detail): SteelParts {
     ball(dark, 0.08, s * 0.29, 1.46, 0)
     for (const [k, r] of [[0, 0.14], [1, 0.128], [2, 0.116]] as const)
       steel.push(placed(new THREE.SphereGeometry(r, seg, seg >> 1, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(1, 0.72, 1.08), s * (0.3 + k * 0.022), 1.49 - k * 0.05, 0, 0, 0, -s * (0.42 + k * 0.17)))
-    const sh: P3 = [s * 0.315, 1.44, 0]
-    const el: P3 = [s * 0.355, 1.14, -0.012]
-    const fa: P3 = [s * 0.36, 1.095, 0.0]
-    const wr: P3 = [s * 0.376, 0.86, 0.034]
-    steel.push(along(loft(limb(len(sh, el), [[0, 0.074, 0.076], [0.3, 0.078, 0.08, 0.004], [0.7, 0.07, 0.072], [0.86, 0.064, 0.066]])), sh, el))
-    ball(dark, 0.05, ...el)
-    piston([s * 0.36, 1.22, -0.07], [s * 0.37, 1.04, -0.06])
-    steel.push(along(loft(limb(len(fa, wr), [[0, 0.07, 0.072], [0.25, 0.082, 0.084, 0.004], [0.75, 0.076, 0.078], [1, 0.068, 0.07]])), fa, wr))
-    steel.push(along(loft(limb(len(fa, wr), [[0.1, 0.08, 0.082, 0.004], [0.85, 0.077, 0.079]]), s > 0 ? 0.3 : -2.0, s > 0 ? 2.0 : -0.3, 0.012), fa, wr))
-    const pa: P3 = [s * 0.38, 0.845, 0.036]
-    const fi: P3 = [s * 0.384, 0.74, 0.05]
-    dark.push(along(loft(limb(len(pa, fi), [[0, 0.034, 0.05], [0.4, 0.036, 0.056], [0.8, 0.03, 0.048], [1, 0.02, 0.034]])), pa, fi))
-    steel.push(along(loft(limb(len(pa, fi), [[0.05, 0.036, 0.052], [0.55, 0.037, 0.056]]), s > 0 ? 0.6 : -2.55, s > 0 ? 2.55 : -0.6, 0.006), pa, fi))
+    const sh: P3 = [s * 0.325, 1.44, 0]
+    const el: P3 = [s * 0.375, 1.14, -0.012]
+    const fa: P3 = [s * 0.385, 1.095, 0.0]
+    const wr: P3 = [s * 0.405, 0.86, 0.034]
+    steel.push(along(loft(limb(len(sh, el), [[0, 0.074, 0.076], [0.3, 0.078, 0.08, 0.004], [0.7, 0.07, 0.072], [0.86, 0.064, 0.066]], 1.2)), sh, el))
+    ball(dark, 0.062, ...el)
+    piston([s * 0.38, 1.22, -0.085], [s * 0.395, 1.04, -0.075])
+    steel.push(along(loft(limb(len(fa, wr), [[0, 0.07, 0.072], [0.25, 0.082, 0.084, 0.004], [0.75, 0.076, 0.078], [1, 0.068, 0.07]], 1.32)), fa, wr))
+    steel.push(along(loft(limb(len(fa, wr), [[0.1, 0.08, 0.082, 0.004], [0.85, 0.077, 0.079]], 1.32), s > 0 ? 0.3 : -2.0, s > 0 ? 2.0 : -0.3, 0.012), fa, wr))
+    const pa: P3 = [s * 0.41, 0.845, 0.036]
+    const fi: P3 = [s * 0.414, 0.74, 0.05]
+    dark.push(along(loft(limb(len(pa, fi), [[0, 0.034, 0.05], [0.4, 0.036, 0.056], [0.8, 0.03, 0.048], [1, 0.02, 0.034]], 1.15)), pa, fi))
+    steel.push(along(loft(limb(len(pa, fi), [[0.05, 0.036, 0.052], [0.55, 0.037, 0.056]], 1.15), s > 0 ? 0.6 : -2.55, s > 0 ? 2.55 : -0.6, 0.006), pa, fi))
     // ---- the leg: a dark hip, a thick thigh with a plate down its front, an open knee (a steel cap over a dark joint,
     // a piston behind), a broad shin with its own front plate, an ankle cuff, and a wide boot on a thick sole.
-    ball(dark, 0.09, s * 0.105, 0.9, 0)
-    const hp: P3 = [s * 0.112, 0.94, 0]
-    const kn: P3 = [s * 0.12, 0.53, 0.012]
-    const sk: P3 = [s * 0.121, 0.49, 0.012]
-    const an: P3 = [s * 0.125, 0.17, -0.01]
-    steel.push(along(loft(limb(len(hp, kn), [[0, 0.1, 0.102], [0.15, 0.106, 0.108, 0.004], [0.5, 0.098, 0.1, 0.006], [0.88, 0.08, 0.082, 0.004]])), hp, kn))
-    steel.push(along(loft(limb(len(hp, kn), [[0.18, 0.104, 0.107, 0.005], [0.5, 0.098, 0.1, 0.006], [0.82, 0.084, 0.086, 0.005]]), -0.9, 0.9, 0.014), hp, kn))
-    ball(dark, 0.066, ...kn)
-    steel.push(placed(new THREE.SphereGeometry(0.062, seg, seg >> 1, -1.15, 2.3, 0.3, 2.3).scale(1, 1.2, 0.95), kn[0], kn[1] - 0.01, kn[2] + 0.03))
-    piston([s * 0.12, 0.62, -0.08], [s * 0.122, 0.42, -0.075])
-    steel.push(along(loft(limb(len(sk, an), [[0, 0.086, 0.09], [0.25, 0.094, 0.1, -0.006], [0.6, 0.086, 0.09, -0.004], [1, 0.072, 0.076]])), sk, an))
-    steel.push(along(loft(limb(len(sk, an), [[0.06, 0.09, 0.094], [0.5, 0.09, 0.094, -0.003], [0.92, 0.076, 0.08]]), -0.75, 0.75, 0.014), sk, an))
-    steel.push(loft([[0.12, 0.08, 0.084, -0.01], [0.2, 0.08, 0.086, -0.01]], -Math.PI, Math.PI, 0.008).translate(s * 0.125, 0, 0))
-    const boot = loft([[-0.13, 0.05, 0.05], [-0.1, 0.082, 0.07], [0, 0.092, 0.078], [0.1, 0.09, 0.074], [0.18, 0.074, 0.058], [0.23, 0.04, 0.03]])
+    ball(dark, 0.1, s * 0.12, 0.9, 0)
+    const hp: P3 = [s * 0.13, 0.94, 0]
+    const kn: P3 = [s * 0.14, 0.53, 0.012]
+    const sk: P3 = [s * 0.141, 0.49, 0.012]
+    const an: P3 = [s * 0.145, 0.17, -0.01]
+    steel.push(along(loft(limb(len(hp, kn), [[0, 0.1, 0.102], [0.15, 0.106, 0.108, 0.004], [0.5, 0.098, 0.1, 0.006], [0.88, 0.08, 0.082, 0.004]], 1.18)), hp, kn))
+    steel.push(along(loft(limb(len(hp, kn), [[0.18, 0.104, 0.107, 0.005], [0.5, 0.098, 0.1, 0.006], [0.82, 0.084, 0.086, 0.005]], 1.18), -0.9, 0.9, 0.014), hp, kn))
+    ball(dark, 0.078, ...kn)
+    steel.push(placed(new THREE.SphereGeometry(0.074, seg, seg >> 1, -1.15, 2.3, 0.3, 2.3).scale(1, 1.2, 0.95), kn[0], kn[1] - 0.01, kn[2] + 0.04))
+    piston([s * 0.14, 0.62, -0.1], [s * 0.142, 0.42, -0.095])
+    steel.push(along(loft(limb(len(sk, an), [[0, 0.086, 0.09], [0.25, 0.094, 0.1, -0.006], [0.6, 0.086, 0.09, -0.004], [1, 0.072, 0.076]], 1.2)), sk, an))
+    steel.push(along(loft(limb(len(sk, an), [[0.06, 0.09, 0.094], [0.5, 0.09, 0.094, -0.003], [0.92, 0.076, 0.08]], 1.2), -0.75, 0.75, 0.014), sk, an))
+    steel.push(loft([[0.12, 0.094, 0.098, -0.01], [0.2, 0.094, 0.1, -0.01]], -Math.PI, Math.PI, 0.008).translate(s * 0.145, 0, 0))
+    const boot = loft([[-0.14, 0.056, 0.056], [-0.11, 0.096, 0.08], [0, 0.106, 0.09], [0.1, 0.104, 0.086], [0.19, 0.086, 0.066], [0.25, 0.046, 0.034]])
     boot.rotateX(Math.PI / 2)
-    steel.push(placed(boot, s * 0.128, 0.098, 0.03))
-    box(dark, 0.17, 0.03, 0.36, s * 0.128, 0.015, 0.05)
-    box(steel, 0.12, 0.025, 0.12, s * 0.128, 0.165, 0.11, 0.5)
+    steel.push(placed(boot, s * 0.146, 0.11, 0.03))
+    box(dark, 0.2, 0.03, 0.39, s * 0.146, 0.015, 0.05)
+    box(steel, 0.14, 0.025, 0.13, s * 0.146, 0.175, 0.12, 0.5)
   }
   const flat = (list: THREE.BufferGeometry[]) => merged(list.map((g) => withUv(g.index ? g.toNonIndexed() : g)))
   const parts = { steel: flat(steel), dark: flat(dark), glow: flat(glow) }
