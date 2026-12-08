@@ -42,7 +42,7 @@ import { darkCoffer } from './starlight'
  * overview can look in from above.
  */
 
-// The v3 terrace preview (dev, ?lair=v3; layout.ts LAIR_V3) reads its own bake from /station/v3; `&clean=0` shows its ceiling and walls as baked, before tools/house_light.py.
+// The v3 terrace (the default; layout.ts LAIR_V3, `?lair=v2` for the previous house) reads its own bake from /station/v3; `&clean=0` shows its ceiling and walls as baked, before tools/house_light.py.
 const DIR = LAIR_V3 ? '/station/v3' : '/station'
 const MODEL = LAIR_V3 ? `${DIR}/lair-v3-preview.glb` : '/station/lair.glb'
 // Matches LM_SCALE in lair.py; π because three divides baked light by π.

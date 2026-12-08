@@ -231,12 +231,14 @@ export function linkAnchor(l: LinkModel): [number, number, number] {
  * so the glass, which faces −Z, runs from 0 to π.
  */
 /**
- * The single-level v3 terrace, as a preview only (dev, `?lair=v3`): lair.tsx then loads
+ * The single-level v3 terrace, the default house (Markus approved its walk at f4a9c20): lair.tsx loads
  * /station/v3/lair-v3-preview.glb (tools/blender/lair.py --v3), and the pool, the opening in the rail at the
  * stair landing, the stair down the cliff and the dock below (stairs.json, beside the model) move what you
- * walk on to match. The app's own house and terrace are untouched without the flag.
+ * walk on to match. `?lair=v2` brings back the previous house and terrace (public/station/lair.glb, kept as
+ * the fallback). Outside a browser there is no `location` and it stays the previous house: the node tests
+ * (terrace.test.mjs and others) are written for that one.
  */
-export const LAIR_V3 = !!import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('lair') === 'v3'
+export const LAIR_V3 = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lair') !== 'v2'
 
 export const HOUSE = {
   /** Glass and back wall. */
