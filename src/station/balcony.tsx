@@ -21,6 +21,7 @@ import { sfx } from "./balconysound";
 import { glowDot } from "./coastland";
 import { buildBeaker } from "./beaker";
 import { buildHand, CIGAR, FIST, GLASS, GRIP, PINCH } from "./fphands";
+import { buildSmoke } from "./fpsmoke";
 import { airAt, EARS, HOUSE, SLIDER, TABLE } from "./layout";
 import { SKY } from "./sky";
 import { useStation } from "./stationStore";
@@ -945,28 +946,6 @@ export function buildGadgets(): Gadgets {
   };
 }
 
-const POOL = 96;
-const smokeVert = /* glsl */ `
-  attribute float aAlpha;
-  attribute float aSize;
-  uniform float uScale;
-  varying float vA;
-  void main() {
-    vA = aAlpha;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uScale / max(0.05, -mv.z);
-  }
-`;
-const smokeFrag = /* glsl */ `
-  uniform vec3 uColor;
-  varying float vA;
-  void main() {
-    float d = length(gl_PointCoord - 0.5) * 2.0;
-    gl_FragColor = vec4(uColor, smoothstep(1.0, 0.0, d) * vA);
-  }
-`;
-
 type Held = "glass" | "cig" | "cigar" | "cart" | "bong" | "bottle" | "lighter";
 type Mount = {
   /** Where the hand takes hold, in the held item's own frame (y up its length). */
@@ -1069,7 +1048,6 @@ export function HandProps() {
   useEffect(() => {
     gl.localClippingEnabled = true;
   }, [gl]);
-  const size = useThree((s) => s.size);
   const rig = useRef<THREE.Group>(null);
   const parts = useMemo(() => {
     const tumbler = buildTumbler(true);
@@ -1111,44 +1089,7 @@ export function HandProps() {
     const stream = new THREE.Mesh(streamGeo, streamMat);
     stream.renderOrder = 1006;
     stream.frustumCulled = false;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(
-        new Float32Array(POOL * 3).fill(1e4),
-        3,
-      ).setUsage(THREE.DynamicDrawUsage),
-    );
-    geo.setAttribute(
-      "aAlpha",
-      new THREE.BufferAttribute(new Float32Array(POOL), 1).setUsage(
-        THREE.DynamicDrawUsage,
-      ),
-    );
-    geo.setAttribute(
-      "aSize",
-      new THREE.BufferAttribute(new Float32Array(POOL), 1).setUsage(
-        THREE.DynamicDrawUsage,
-      ),
-    );
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: smokeVert,
-      fragmentShader: smokeFrag,
-      uniforms: {
-        uScale: { value: 800 },
-        uColor: { value: new THREE.Color("#9aa2b0") },
-      },
-      transparent: true,
-      depthWrite: false,
-    });
-    const p = {
-      vel: new Float32Array(POOL * 3),
-      age: new Float32Array(POOL).fill(9),
-      life: new Float32Array(POOL).fill(1),
-      a0: new Float32Array(POOL),
-      s0: new Float32Array(POOL),
-      next: 0,
-    };
+    const smoke = buildSmoke();
     // Ash that drops off: in the world (not the hand's pass), a column piece and a few flakes that fall,
     // tumble and settle on the floor, then fade.
     const fall = new THREE.Group();
@@ -1177,13 +1118,14 @@ export function HandProps() {
         spin: new THREE.Vector3(),
         age: 9,
         floor: 0,
+        s0: 1,
       };
     });
     const chunks = [cig, cigar].map((c) => {
       const mesh = new THREE.Mesh(c.ash.geometry, fallM);
       mesh.visible = false;
       fall.add(mesh);
-      return { mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), age: 9, floor: 0 };
+      return { mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), age: 9, floor: 0, s0: 1 };
     });
     return {
       fall,
@@ -1205,12 +1147,25 @@ export function HandProps() {
       stream,
       streamGeo,
       streamMat,
-      geo,
-      mat,
-      p,
+      smoke,
       tmp: new THREE.Vector3(),
       tip: new THREE.Vector3(),
       dir: new THREE.Vector3(),
+      lastTip: new THREE.Vector3(),
+      hadTip: false,
+      mouth: new THREE.Vector3(),
+      glowAt: new THREE.Vector3(),
+      glowCol: new THREE.Color(),
+      /** The ember's brightness, easing towards what the draw asks of it. */
+      ember: 0.25,
+      /** The hands' own motion against the view: lag behind a turn, a step's bob, a breath. */
+      sway: { yaw: 0, pitch: 0, vy: 0, vp: 0, lastYaw: 0, lastPitch: 0, started: false, phase: 0, speed: 0, lastX: 0, lastZ: 0 },
+      swayM: new THREE.Matrix4(),
+      swayQ: new THREE.Quaternion(),
+      swayE: new THREE.Euler(),
+      swayV: new THREE.Vector3(),
+      one: new THREE.Vector3(1, 1, 1),
+      look: new THREE.Euler(0, 0, 0, "YXZ"),
     };
   }, []);
   useEffect(() => onBeat(sfx), []);
@@ -1233,8 +1188,7 @@ export function HandProps() {
       parts.right.dispose();
       parts.streamGeo.dispose();
       parts.streamMat.dispose();
-      parts.geo.dispose();
-      parts.mat.dispose();
+      parts.smoke.dispose();
       parts.fallM.dispose();
       parts.flakeGeo.dispose();
     },
@@ -1248,7 +1202,43 @@ export function HandProps() {
     const g = rig.current;
     if (!g) return;
     camera.updateMatrixWorld();
-    g.matrix.copy(camera.matrixWorld);
+    // The hands are not bolted to the view: they lag a little behind a turn and catch up (a spring, not a
+    // float), bob with each step and rise and fall with a slow breath. Small: a few centimetres at most.
+    {
+      const w = parts.sway;
+      const look = parts.look.setFromQuaternion(camera.quaternion, "YXZ");
+      if (!w.started) {
+        Object.assign(w, { started: true, lastYaw: look.y, lastPitch: look.x, lastX: camera.position.x, lastZ: camera.position.z });
+      }
+      const dYaw = Math.atan2(Math.sin(look.y - w.lastYaw), Math.cos(look.y - w.lastYaw));
+      const dPitch = look.x - w.lastPitch;
+      w.lastYaw = look.y;
+      w.lastPitch = look.x;
+      // The turn drags the hands back by an angle that springs home (stiff and well damped).
+      const K = 160;
+      const D = 2 * Math.sqrt(K) * 0.9;
+      w.vy += (-K * w.yaw - D * w.vy) * dt;
+      w.vp += (-K * w.pitch - D * w.vp) * dt;
+      w.yaw = clamp(w.yaw + w.vy * dt - dYaw * 0.32, -0.06, 0.06);
+      w.pitch = clamp(w.pitch + w.vp * dt - dPitch * 0.32, -0.05, 0.05);
+      const moved = Math.hypot(camera.position.x - w.lastX, camera.position.z - w.lastZ);
+      w.lastX = camera.position.x;
+      w.lastZ = camera.position.z;
+      // Teleports (the dev hook, a seat) are not steps.
+      const speed = dt > 0 && moved < 0.5 ? moved / dt : 0;
+      w.speed += (Math.min(speed, 5) - w.speed) * Math.min(1, dt * 6);
+      const s = clamp(w.speed / 2.6, 0, 1.4);
+      w.phase += dt * (4 + 3.5 * s) * (s > 0.05 ? 1 : 0);
+      const breath = Math.sin(time * 1.55);
+      parts.swayV.set(
+        Math.sin(w.phase) * 0.0045 * s,
+        -Math.abs(Math.cos(w.phase)) * 0.005 * s + breath * 0.0011 - 0.004 * s,
+        0,
+      );
+      parts.swayE.set(w.pitch + breath * 0.0025 + Math.sin(w.phase * 2) * 0.004 * s, w.yaw, w.yaw * 0.5 + Math.sin(w.phase) * 0.006 * s);
+      parts.swayM.compose(parts.swayV, parts.swayQ.setFromEuler(parts.swayE), parts.one);
+    }
+    g.matrix.multiplyMatrices(camera.matrixWorld, parts.swayM);
     g.matrixWorldNeedsUpdate = true;
 
     const {
@@ -1257,7 +1247,6 @@ export function HandProps() {
       cigar,
       gear,
       hold,
-      p,
       tmp,
       tip,
       dir,
@@ -1308,8 +1297,12 @@ export function HandProps() {
     // The cigarette: raised to the lips, a long pull that brightens the ember, lowered while the smoke comes out.
     hold.cig.visible =
       free && (smoke === "cigarette" || smoke === "cigar") && !HAND.released;
-    let glow = 0.25 + 0.08 * Math.sin(time * 3.1);
+    // The ember breathes a little at rest and swells over a short moment when drawn on, then dies back slower.
+    const emberWant = 0.25 + 0.08 * Math.sin(time * 3.1) + 0.06 * Math.sin(time * 7.3 + 1) + dv.pull * (0.85 + 0.12 * Math.sin(time * 11));
+    parts.ember += (emberWant - parts.ember) * (1 - Math.exp(-dt * (emberWant > parts.ember ? 7 : 2.6)));
+    let glow = parts.ember;
     let tipPos = null as THREE.Vector3 | null;
+    let tipAt = null as THREE.Vector3 | null;
     // Lighting it brings it half way up; a draw brings it to the lips.
     const light = smooth(0, 0.2, lp) * (1 - smooth(0.7, 0.92, lp)) * 0.55;
     const lift = dragging ? dv.lift : light;
@@ -1318,7 +1311,6 @@ export function HandProps() {
     cigarette.group.visible = smoke !== "cigar";
     cigar.group.visible = smoke === "cigar";
     if (hold.cig.visible) {
-      glow += pull * 0.9;
       hold.cig.position.set(
         0.17 - 0.13 * lift,
         -0.17 + 0.11 * lift,
@@ -1340,6 +1332,7 @@ export function HandProps() {
         cig.ash.updateMatrixWorld(true);
         cig.ash.matrixWorld.decompose(chunk.mesh.position, chunk.mesh.quaternion, chunk.mesh.scale);
         chunk.mesh.scale.y = Math.max(0.002, ashLen);
+        chunk.s0 = chunk.mesh.scale.x;
         chunk.vel.set((Math.random() - 0.5) * 0.15, -0.05, (Math.random() - 0.5) * 0.15);
         chunk.spin.set(Math.random() * 3 - 1.5, Math.random() * 2 - 1, 2 + Math.random() * 3);
         chunk.age = 0;
@@ -1351,7 +1344,8 @@ export function HandProps() {
           n++;
           b.mesh.position.copy(chunk.mesh.position);
           b.mesh.quaternion.random();
-          b.mesh.scale.setScalar((smoke === "cigar" ? 0.0035 : 0.002) * (0.5 + Math.random()));
+          b.s0 = (smoke === "cigar" ? 0.0035 : 0.002) * (0.5 + Math.random());
+          b.mesh.scale.setScalar(b.s0);
           b.vel.set((Math.random() - 0.5) * 0.3, Math.random() * 0.1, (Math.random() - 0.5) * 0.3);
           b.spin.set(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4);
           b.age = 0;
@@ -1360,8 +1354,9 @@ export function HandProps() {
         }
         parts.dropped.v = 0;
       }
-      // Only a lit one smokes: until the lighter catches it the tip gives off nothing.
-      if (HAND.lit) tipPos = cig.tip.getWorldPosition(tip);
+      // The burning end, lit or not (the lighter is held under it while it catches); only a lit one smokes.
+      tipAt = cig.tip.getWorldPosition(tip);
+      if (HAND.lit) tipPos = tipAt;
     }
 
     if (!hold.cig.visible) parts.dropped.v = 0;
@@ -1385,9 +1380,11 @@ export function HandProps() {
           if (!flake) b.mesh.rotation.set(Math.PI / 2, b.mesh.rotation.y, 0);
         }
       }
+      // On the floor it crumbles away to nothing (no pop), a few seconds after it lands.
       const fade = 1 - smooth(5, 7, b.age);
       b.mesh.visible = fade > 0.01;
-      if (!flake) b.mesh.scale.x = b.mesh.scale.z = Math.max(0.2, fade);
+      if (!flake) b.mesh.scale.x = b.mesh.scale.z = b.s0 * fade;
+      else b.mesh.scale.setScalar(b.s0 * fade);
     }
 
     // The cart stands upright in the fist like a drink, mouthpiece up; a draw brings it up under the lips,
@@ -1432,12 +1429,12 @@ export function HandProps() {
           (1 - smooth(flameAt[1] - 0.06, flameAt[1], lp))
         : 0;
     const lit = gear.lighter;
-    if (flame > 0 && hold.cig.visible && tipPos) {
+    if (flame > 0 && hold.cig.visible && tipAt) {
       // Held upright under the burning end, its flame just touching the tip.
       hold.cig.add(lit);
       lit.rotation.set(0, 0, 0);
       hold.cig.updateMatrixWorld(true);
-      hold.cig.worldToLocal(lit.position.copy(tipPos));
+      hold.cig.worldToLocal(lit.position.copy(tipAt));
       lit.position.y -= 0.096;
     } else if (flame > 0 && hold.bong.visible) {
       hold.bong.add(lit);
@@ -1514,91 +1511,41 @@ export function HandProps() {
       wrapL.visible = true;
     } else if (wrapL.parent !== hold.glass) hold.glass.add(wrapL);
 
-    // Smoke: a thin thread off the ember, and a slow breath out after each pull.
-    const emit = (
-      at: THREE.Vector3,
-      vx: number,
-      vy: number,
-      vz: number,
-      life: number,
-      a0: number,
-      s0: number,
-    ) => {
-      const i = p.next;
-      p.next = (p.next + 1) % POOL;
-      const pos = parts.geo.attributes.position as THREE.BufferAttribute;
-      pos.setXYZ(i, at.x, at.y, at.z);
-      p.vel[i * 3] = vx;
-      p.vel[i * 3 + 1] = vy;
-      p.vel[i * 3 + 2] = vz;
-      p.age[i] = 0;
-      p.life[i] = life;
-      p.a0[i] = a0;
-      p.s0[i] = s0;
-    };
-    // The breath out is as big as the draw was long.
-    const breathing = dragging && dv.out > 0;
-    if (tipPos && Math.random() < dt * 7)
-      emit(
-        tipPos,
-        0.02 + Math.random() * 0.03,
-        0.1,
-        (Math.random() - 0.5) * 0.03,
-        3 + Math.random() * 1.5,
-        0.22,
-        0.012,
-      );
-    if (breathing) {
-      const n = dv.out * 70 * dt;
-      const k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+    // The ember (or the lighter's flame) lights the fingers near it, warm, brighter on a draw.
+    if (flame > 0 && lit.parent) {
+      lit.localToWorld(parts.glowAt.set(0, 0.1, 0)).applyMatrix4(camera.matrixWorldInverse);
+      parts.glowCol.setRGB(1.0, 0.62, 0.26).multiplyScalar(1.6 * flame);
+    } else if (tipPos) {
+      parts.glowAt.copy(tipPos).applyMatrix4(camera.matrixWorldInverse);
+      parts.glowCol.setRGB(1.0, 0.3, 0.06).multiplyScalar(0.08 + 1.1 * clamp((glow - 0.25) / 0.9, 0, 1));
+    }
+    const glowing = (flame > 0 && !!lit.parent) || !!tipPos;
+    right.glow(glowing ? parts.glowAt : null, parts.glowCol);
+    left.glow(glowing ? parts.glowAt : null, parts.glowCol);
+
+    // Smoke: a thin wisp off the ember (less of it while it is drawn on: the draw takes it in), and the breath
+    // out after each pull, starting as the hand comes away from the lips, as big as the draw was long.
+    const fx = parts.smoke;
+    if (tipPos) {
+      if (!parts.hadTip) parts.lastTip.copy(tipPos);
+      fx.wisp(parts.lastTip, tipPos, 34 * (1 - 0.65 * dv.pull), dt);
+      parts.lastTip.copy(tipPos);
+    }
+    parts.hadTip = !!tipPos;
+    if (dragging && dv.out > 0 && HAND.phase === "down") {
+      const env = dv.out * smooth(0, 0.12, HAND.t);
+      const thick = (smoke === "bong" ? 1 : smoke === "vape" ? 0.7 : smoke === "cigar" ? 0.45 : 0.25) * (0.5 + 0.5 * dv.amount);
+      // From the mouth, forward and a little down, then it slows and rises.
+      parts.mouth.set(0, -0.065, -0.11).applyMatrix4(camera.matrixWorld);
       camera.getWorldDirection(dir);
-      for (let j = 0; j < k; j++) {
-        tmp
-          .set((Math.random() - 0.5) * 0.02, -0.11, -0.2)
-          .applyMatrix4(camera.matrixWorld);
-        emit(
-          tmp,
-          dir.x * 0.35 + (Math.random() - 0.5) * 0.12,
-          0.07 + Math.random() * 0.05,
-          dir.z * 0.35 + (Math.random() - 0.5) * 0.12,
-          3.5 + Math.random() * 2,
-          0.34,
-          0.035,
-        );
-      }
+      tmp.setFromMatrixColumn(camera.matrixWorld, 1);
+      dir.addScaledVector(tmp, -0.18).normalize();
+      fx.breath(parts.mouth, dir, 75 * env, dt, thick);
     }
-    const pos = parts.geo.attributes.position as THREE.BufferAttribute;
-    const alpha = parts.geo.attributes.aAlpha as THREE.BufferAttribute;
-    const sz = parts.geo.attributes.aSize as THREE.BufferAttribute;
-    for (let i = 0; i < POOL; i++) {
-      if (p.age[i] >= p.life[i]) {
-        alpha.setX(i, 0);
-        continue;
-      }
-      p.age[i] += dt;
-      const u = p.age[i] / p.life[i];
-      const drag = Math.exp(-0.9 * dt);
-      p.vel[i * 3] = p.vel[i * 3] * drag + 0.05 * dt;
-      p.vel[i * 3 + 1] = p.vel[i * 3 + 1] * drag + 0.03 * dt;
-      p.vel[i * 3 + 2] *= drag;
-      pos.setXYZ(
-        i,
-        pos.getX(i) + p.vel[i * 3] * dt,
-        pos.getY(i) + p.vel[i * 3 + 1] * dt,
-        pos.getZ(i) + p.vel[i * 3 + 2] * dt,
-      );
-      alpha.setX(i, p.a0[i] * smooth(0, 0.08, u) * (1 - u) * (1 - u));
-      sz.setX(i, p.s0[i] * (1 + 4 * u));
-    }
-    pos.needsUpdate = alpha.needsUpdate = sz.needsUpdate = true;
     // Pale by day, dark at night.
     const night = clamp((SKY.uExposure.value - 1.5) / 4, 0, 1);
-    const lum = 0.78 - 0.42 * night;
-    parts.mat.uniforms.uColor.value.setRGB(lum * 0.96, lum, lum * 1.08);
-    const fov = (camera as THREE.PerspectiveCamera).fov ?? 60;
-    parts.mat.uniforms.uScale.value =
-      (size.height * gl.getPixelRatio()) /
-      (2 * Math.tan((fov * Math.PI) / 360));
+    const lum = 0.7 - 0.4 * night;
+    fx.step(dt, time, camera, airAt(camera.position.x, camera.position.y, camera.position.z), lum);
   });
 
   return (
@@ -1612,12 +1559,8 @@ export function HandProps() {
         <primitive object={parts.stream} />
       </group>
       <primitive object={parts.fall} />
-      <points
-        geometry={parts.geo}
-        material={parts.mat}
-        frustumCulled={false}
-        renderOrder={5}
-      />
+      <primitive object={parts.smoke.far} />
+      <primitive object={parts.smoke.near} />
     </>
   );
 }
