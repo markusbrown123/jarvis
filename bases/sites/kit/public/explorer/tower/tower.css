@@ -467,3 +467,15 @@ html.tw-js .lp-facts .rv:nth-child(4) { transition-delay: .24s; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-dock, .lp-fig img { transition: none; } }
 @media print { .lp-dock, .lp-menu, .lp-res { display: none !important; } }
+
+/* sentence-case themes (theme.caps "none"): without capitals and tracking the 11-12px chrome reads too small,
+   most of all on large and ultrawide screens; controls and labels step up to a comfortable reading size */
+html[data-caps="none"] .lp-top nav a { font-size: 14.5px; opacity: .9; }
+html[data-caps="none"] .lp-top .brand span { font-size: 13px; }
+html[data-caps="none"] .btn { font-size: 15px; font-weight: 500; }
+html[data-caps="none"] .btn.small { font-size: 14px; }
+html[data-caps="none"] .eyebrow, html[data-caps="none"] .t-cap span { font-size: 14px; }
+html[data-caps="none"] .t-tag, html[data-caps="none"] .lp-tag { font-size: 13px; font-weight: 500; }
+html[data-caps="none"] .t-cue, html[data-caps="none"] .lp-cue { font-size: 13px; letter-spacing: .02em; text-transform: none; }
+html[data-caps="none"] .t-facts dt, html[data-caps="none"] .lp-facts dt, html[data-caps="none"] .t-spec dt,
+html[data-caps="none"] .t-cmp thead th, html[data-caps="none"] .view span, html[data-caps="none"] .lp-card .price span:not(.chip) { font-size: 13.5px; }

@@ -380,3 +380,10 @@ html.enter-bridge body::after { content: ""; position: fixed; z-index: 100; left
 /* a room shown by an illustrated stand-in until its photograph is approved */
 .view-room .rpending { display: inline-block; margin: 2px 0 10px; padding: 5px 10px; border: 1px solid rgba(244, 241, 234, .5); font: 500 12px/1.2 var(--ui, system-ui), sans-serif; letter-spacing: .04em; color: #f4f1ea; background: rgba(0, 0, 0, .28); backdrop-filter: blur(6px); }
 .view-room .rpending[hidden] { display: none; }
+
+/* prices and numeric facts read in the sans (lining, tabular figures); the serif stays for the tower, residence and room names */
+.specs dd, .price-row b, .unit-row .p, .type .price, .card-foot .p, .rail output, .card-head .lvl { font-family: var(--body); font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums lining-nums; }
+.specs dd { font-size: 20px; }
+.price-row b { font-size: 28px; }
+.unit-row .p, .card-foot .p { font-size: 18px; }
+.type .price, .rail output, .card-head .lvl { font-size: 22px; }
