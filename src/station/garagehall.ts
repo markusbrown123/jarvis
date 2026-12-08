@@ -229,8 +229,14 @@ export function buildHall(): HallPart[] {
     h.box('cool', c, 3.61, m + 0.05, 1.9, 0.03, 0.6)
     for (const k of [-1, 1]) {
       h.box('steel', c + k * 1.2, 1.98, m, 0.1, 3.5, 1.1)
-      h.box('amber', c + k * 1.14, 1.98, m + 0.5, 0.03, 3.2, 0.03)
+      // Tall cold-white bars down both front edges and up the back wall either side of the suit: a lit pod.
+      h.box('cool', c + k * 1.14, 1.98, m + 0.5, 0.035, 3.2, 0.03)
+      h.box('cool', c + k * 0.78, 2.0, d + 0.075, 0.05, 3.1, 0.03)
     }
+    // Dark horizontal slats across the back wall between the bars, and a steel dais with a lit ring under the suit.
+    for (let k = 0; k < 9; k++) h.box('carbon', c, 0.62 + k * 0.33, d + 0.07, 1.46, 0.035, 0.025)
+    h.ring('steel', c, 0.352, m, 0, 0.44, false, 48)
+    h.ring('cool', c, 0.354, m, 0.36, 0.385, false, 64)
     h.box('glass', c, 1.98, d + 1.12, 2.3, 3.25, 0.02)
   }
   const wall = -HW
