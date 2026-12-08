@@ -247,7 +247,8 @@ footer.foot b { color: var(--ink); font-weight: 600; }
   .intro .imagery { font-size: 11.5px; color: color-mix(in srgb, var(--ink) 72%, transparent); }
   .intro::before { inset: -30% calc(-1 * var(--pad)) -40%; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 84%, transparent) 28%, color-mix(in srgb, var(--bg) 90%, transparent) 72%, transparent); }
   .canvas { width: 165%; max-width: none; margin: 0; }
-  html[data-full] .canvas { width: 132%; }
+  /* a full floor fits the width whole: the cutaway is the point of the view, so none of it is cut off */
+  html[data-full] .canvas { width: 100%; }
   .hint { bottom: 20px; }
   .specs dd { font-size: 19px; }
   .types { grid-template-columns: 1fr; }
@@ -366,6 +367,17 @@ html[data-scheme="light"] .band { background: linear-gradient(90deg, transparent
   .rside { justify-self: stretch; justify-items: stretch; }
   .room-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
   .room-tabs button { flex: none; }
+}
+
+/* phones held upright: a full-screen photograph would show a third of a wide room, with the words over it. The photograph takes a
+   4:3 band at the top instead (three quarters of the room's width) and the caption, rooms and note sit below it on the dark ground */
+@media (max-width: 760px) and (orientation: portrait) {
+  .view-room { --room-h: min(calc(100vw * .75), 56svh); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #0e1012; }
+  .view-room .room-img { bottom: auto; height: var(--room-h); }
+  .view-room .shade2 { bottom: auto; height: var(--room-h); background: linear-gradient(rgba(8, 9, 10, .55), transparent 34%), linear-gradient(to top, #0e1012, transparent 16%); }
+  .room-meta { position: relative; left: auto; right: auto; bottom: auto; margin-top: var(--room-h); padding: 14px var(--pad) calc(96px + env(safe-area-inset-bottom)); gap: 16px; }
+  .room-meta h2 { font-size: 32px; margin: 6px 0 8px; }
+  .room-meta .rblurb { display: block; overflow: visible; font-size: 15px; }
 }
 
 /* camera bridge: the pre-rendered move between the cutaway and a room, laid exactly over both (see BRIDGE in explorer.js) */

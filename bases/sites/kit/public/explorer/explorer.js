@@ -738,9 +738,11 @@ async function boot() {
     if (!walks.has(src)) walks.set(src, blobVideo(src))
     return walks.get(src)
   }
+  // the clip laid over the photograph's own box (the whole screen, or the band at the top on an upright phone), cover as the photo is
   const coverBox = () => {
-    const s = Math.max(innerWidth / BRIDGE.w, innerHeight / BRIDGE.h)
-    return `translate(${((innerWidth - BRIDGE.w * s) / 2).toFixed(2)}px, ${((innerHeight - BRIDGE.h * s) / 2).toFixed(2)}px) scale(${s.toFixed(5)})`
+    const r = $('.room-img', roomEl)?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWidth, innerHeight)
+    const s = Math.max(r.width / BRIDGE.w, r.height / BRIDGE.h)
+    return `translate(${(r.left + (r.width - BRIDGE.w * s) / 2).toFixed(2)}px, ${(r.top + (r.height - BRIDGE.h * s) / 2).toFixed(2)}px) scale(${s.toFixed(5)})`
   }
   async function walkTo(v, render) {
     try {
@@ -773,8 +775,12 @@ async function boot() {
     await roomReady
     await $('.room-img', roomEl)?.decode?.().catch(() => {})
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    // an upright phone shows the photograph in a band at the top: it starts full screen, as the clip ended, and settles into it
+    const img = $('.room-img', roomEl)
+    const h = img?.getBoundingClientRect().height ?? innerHeight
+    const settle = !reduced && img && h < innerHeight - 1 ? img.animate([{ height: `${innerHeight}px` }, { height: `${h}px` }], { duration: 900, easing: EASE }) : null
     html.classList.remove('enter-bridge', 'enter-room')
-    await sleep(reduced ? 0 : 450)
+    await Promise.all([settle?.finished.catch(() => {}), sleep(reduced ? 0 : 450)])
     hold.forEach((a) => a.cancel())
     roomChromeIn()
   }
@@ -832,9 +838,51 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
       const sc = $('.plan-scroll', planEl)
       if (sc) sc.scrollLeft = keepScroll
     }
+    spreadDots()
     const sc = $('.plan-scroll', planEl)
     if (sc && sc.scrollWidth > sc.clientWidth && (keepScroll == null || imgChanged)) sc.scrollLeft = (u.rooms.find((r) => r.hotspot)?.hotspot.x ?? 50) / 100 * sc.scrollWidth - sc.clientWidth / 2
   }
+  // on a small plan two rooms' dots can land on each other (the Great Room and the Kitchen on a phone): nudge them apart along the
+  // line between them until each can be tapped, starting from where the property file puts them
+  function spreadDots() {
+    const cv = $('.canvas', planEl)
+    const dots = cv ? [...cv.querySelectorAll('.hot')] : []
+    if (dots.length < 2) return
+    const W = cv.offsetWidth
+    const H = cv.offsetHeight
+    if (!W || !H) return
+    const d = (dots[0].querySelector('b')?.offsetWidth ?? 34) + 14
+    const pts = dots.map((el) => {
+      el.dataset.x ??= parseFloat(el.style.left)
+      el.dataset.y ??= parseFloat(el.style.top)
+      return { el, x: (el.dataset.x / 100) * W, y: (el.dataset.y / 100) * H }
+    })
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const a = pts[i]
+          const b = pts[j]
+          const dx = b.x - a.x
+          const dy = b.y - a.y
+          const gap = Math.hypot(dx, dy)
+          if (gap >= d) continue
+          const ux = gap ? dx / gap : 1
+          const uy = gap ? dy / gap : 0
+          const push = (d - gap) / 2
+          a.x -= ux * push
+          a.y -= uy * push
+          b.x += ux * push
+          b.y += uy * push
+        }
+      }
+    }
+    for (const p of pts) {
+      p.el.style.left = `${((p.x / W) * 100).toFixed(2)}%`
+      p.el.style.top = `${((p.y / H) * 100).toFixed(2)}%`
+    }
+  }
+  addEventListener('resize', () => planOpen() && spreadDots())
+
   function centerLevel() {
     const lv = $('.lv[aria-current="true"]', planEl)
     const box = lv?.parentElement
@@ -901,6 +949,7 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     current.id = u.id
     renderPlan(u)
     planEl.hidden = false
+    spreadDots()
     centerLevel()
     lock(true)
     for (const r of u.rooms) if (r.image) new Image().src = asset(r.image)
