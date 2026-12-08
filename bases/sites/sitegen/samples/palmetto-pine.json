@@ -19,5 +19,21 @@
     { "name": "New buildings", "description": "Floor plans, availability and the buying process for new developments." }
   ],
   "hoursText": ["Monday: 9:00 AM – 6:00 PM", "Tuesday: 9:00 AM – 6:00 PM", "Wednesday: 9:00 AM – 6:00 PM", "Thursday: 9:00 AM – 6:00 PM", "Friday: 9:00 AM – 6:00 PM", "Saturday: 10:00 AM – 4:00 PM", "Sunday: Closed"],
-  "fx": { "direction": "noir", "hero": "film", "photos": "offset", "services": "story", "bg": "aurora", "nav": "hud", "recipe": "A", "pair": "bodoniFigtree" }
+  "fx": { "direction": "noir", "hero": "film", "photos": "offset", "services": "story", "bg": "aurora", "nav": "hud", "recipe": "A", "pair": "bodoniFigtree" },
+  "signature": {
+    "treatment": "windowlight",
+    "name": "Window light",
+    "effect": "god rays (EFFECTS_STANDARD), cast through a window shape",
+    "reference": "Palmetto's own drawn tower: the one lit focal window the film zooms through (fx/scenes.mjs, class focal)",
+    "borrowed": "That window's 2x2 pane, cast onto the wall of the cream room the film lands in, with soft beams back toward the viewer. Colour comes from the site's gold accent and cream flood; nothing from Brightwater's frost grain.",
+    "surface": "Home hero film, beat 4 'Step inside' (the flood room). Static: the last item of the film's text list.",
+    "touch": "Same as desktop; on phones the pane is moved left so it sits behind the headline column. Decorative layer only, pointer-events none, aria-hidden.",
+    "reducedMotion": "No film, no drift: the 'Step inside' item is shown as a cream panel with the window light drawn still. No-JS gets the same.",
+    "fxOff": "sitegen has no ?fx=off switch; no-JS and reduced motion are the static versions.",
+    "route": "/",
+    "review": {
+      "builder": "2026-12-07, Claude (effects session): 1440 and 390, motion and reduced motion",
+      "independent": "Pending"
+    }
+  }
 }

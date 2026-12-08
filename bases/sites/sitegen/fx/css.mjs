@@ -128,6 +128,11 @@ canvas.aur,canvas.prt{position:absolute;inset:0;width:100%;height:100%;display:b
 canvas.aur.fl{opacity:.9}
 .fl-glow{background:radial-gradient(70% 45% at 50% 82%,color-mix(in oklab,var(--accent) 34%,transparent),transparent 72%)}
 .fl-flood{background:var(--flood);opacity:0}
+.fl-sun{opacity:var(--f,0)}.fl-sun .wl-move{transform:translateX(calc((1 - var(--p,1)) * 220px))}
+.wl-shade{fill:color-mix(in oklab,var(--accent) 38%,#4a2e0c);opacity:.17}.wl-beam path{fill:var(--flood);opacity:.6}
+.ft-sun{position:relative;isolation:isolate;overflow:hidden;background:var(--flood);color:var(--deep);padding:2.6rem 1.5rem 3rem}.ft-sun .chip{color:var(--deep)}
+.ft-sun-bg{position:absolute;inset:0;z-index:-1;pointer-events:none}.ft-sun-bg svg{position:absolute;right:-4%;top:50%;height:180%;width:auto;aspect-ratio:16/9;transform:translateY(-50%);display:block;overflow:visible}
+@media(max-width:59.99rem){.fl-sun svg{transform:translateX(-26vw)}}
 .fl-grain{inset:-50%;opacity:var(--grain);background-image:${GRAIN};mix-blend-mode:overlay}
 .fl-vig{background:radial-gradient(120% 90% at 50% 45%,transparent 52%,rgba(0,0,0,.6) 100%)}
 .fl-bar{position:absolute;left:0;right:0;height:calc(var(--bar,0) * 1svh);background:#000;z-index:5;pointer-events:none}.fl-bar.t{top:0}.fl-bar.b{bottom:0}
