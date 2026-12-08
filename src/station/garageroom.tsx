@@ -4,7 +4,7 @@ import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Graphics } from '../hub/client'
 import { OUTDOOR } from './environment'
-import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry } from './garage'
+import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STORAGE, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry } from './garage'
 import { Car, Suit } from './garagecars'
 import { Blueprints, Lifts, Neon } from './garagedress'
 import { buildHall, floorGeometry, GUN_LABELS, hallSolids, type HallPart } from './garagehall'
@@ -194,6 +194,57 @@ function GunLabels({ parts }: { parts: HallPart[] }) {
           <planeGeometry args={[0.24, 0.034]} />
           <meshBasicMaterial map={tex.get(l.text)} color={new THREE.Color(0.55, 0.55, 0.55)} />
         </mesh>
+      ))}
+    </>
+  )
+}
+
+/**
+ * The gun wall's own light (the wall and counter are built in garagehall.ts on the near wall, mirrored):
+ * the guns are black polymer, so under the ceiling alone they read as silhouettes. Three warm-neutral
+ * spots half a metre out from the strip at the slatwall's head graze down along it and over the guns'
+ * faces, so receivers, scopes and stocks catch their shape and edges (no separate fill: any light out in
+ * front of the brushed slatwall shows in it as a glare); and two soft lamps under the counter's glass top,
+ * pointing down so it lights the pistols on the felt and not the wall above. Follows the main lights.
+ */
+function GunWallLight() {
+  const spots = useRef<(THREE.SpotLight | null)[]>([])
+  const lamps = useRef<(THREE.SpotLight | null)[]>([])
+  const { wash, felt } = useMemo(() => {
+    // The gun wall is 3.2 m wide, after the 0.9 m cabinet at the storage run's start (garagehall.ts storageWall).
+    const centre = STORAGE.r0 + 0.9 + 1.6
+    const [cx] = hallToWorld(centre, 0)
+    const wall = GARAGE.z0
+    const wash = [-1.05, 0, 1.05].map((k) => {
+      const [x] = hallToWorld(centre + k, 0)
+      const target = new THREE.Object3D()
+      target.position.set(x, 1.25, wall)
+      return { pos: [x, STORAGE.top + 0.1, wall + 0.55] as [number, number, number], target }
+    })
+    const felt = [-0.8, 0.8].map((k) => {
+      const t = new THREE.Object3D()
+      t.position.set(cx + k, 0.6, wall + STORAGE.depth / 2)
+      return t
+    })
+    return { wash, felt }
+  }, [])
+  useLevels((m) => {
+    for (const s of spots.current) if (s) s.intensity = 4.5 * m
+    for (const l of lamps.current) if (l) l.intensity = 0.9 * m
+  })
+  return (
+    <>
+      {wash.map((w, i) => (
+        <group key={i}>
+          <primitive object={w.target} />
+          <spotLight ref={(l) => void (spots.current[i] = l)} position={w.pos} target={w.target} angle={0.75} penumbra={1} distance={3} decay={2} color="#ffe8d0" />
+        </group>
+      ))}
+      {felt.map((t, i) => (
+        <group key={i}>
+          <primitive object={t} />
+          <spotLight ref={(l) => void (lamps.current[i] = l)} position={[t.position.x, 0.92, t.position.z]} target={t} angle={1.3} penumbra={1} distance={1.6} decay={2} color="#fff2e2" />
+        </group>
       ))}
     </>
   )
@@ -927,6 +978,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
       ))}
       <Lifts cars={data.cars} zone={zones.bay} />
       <GunLabels parts={parts} />
+      <GunWallLight />
       <GarageSigns />
       <Blueprints />
       <Neon />
