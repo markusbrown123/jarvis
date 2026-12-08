@@ -60,6 +60,8 @@ One paying agent. Before that: three test listings, and a delivery time of under
 
 ## Status
 
+2026-12-08 (third check) — Portrait milestone re-verified, free, nothing bought: 7 portrait tests pass, quote unchanged at 17 credits ($0.83, suggested cap $1.00). Waiting only on Markus's verdict that the sliding window reads weak, plus a yes and a cap; no standing instruction in "From Markus" covers it.
+
 2026-12-08 — Full phone tour exported, free: all five breaks fixed by trims and whips from `phone/tour-plan.json` (`tour-phone.mp4`, 31.2 s, 1080x1920; `tour-phone-send.mp4` is a smaller copy for his phone). Re-shooting the two short shots stays optional at about 16.5 credits.
 
 2026-12-07 (late night) — Phone tour: problems listed with timestamps and causes (`out/demo-property/phone/problems.jpg`); worst shot (open plan, tour 0:13.7-17.2) re-shot for 9.75 credits ($0.48), the stretch living room, open plan, kitchen rebuilt as a phone cut with `phone.py`, before/after at 1080x1920 and a 390 px recording inside the kit's /walkthroughs/ page made; full phone tour NOT re-exported until Markus has seen it.
