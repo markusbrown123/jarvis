@@ -15,8 +15,8 @@
   "disclosure": {
     "imagery": "placeholder",
     "concept": true,
-    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the lobby, the facade detail, the residents' lounge, the 3D floor cutaways, the great room and primary bedroom views and the quay are AI-generated concept images, not photographs or renders of a real building; the kitchen, bath and library pictures are still illustrated placeholders.",
-    "label": "Concept demo · fictional building · AI-generated images, some illustrated rooms"
+    "note": "Aurelle Tower is a fictional building, made by Automaton as a concept demo of the full-floor explorer. The floors, plans, prices, availability and every detail on this page are invented. The tower, the entrance, the lobby, the facade detail, the residents' lounge, the 3D floor cutaways, the room views (great rooms, kitchens, primary bedrooms and primary baths) and the quay are AI-generated concept images, not photographs or renders of a real building; the penthouse library is still an illustrated placeholder.",
+    "label": "Concept demo · fictional building · AI-generated images, one illustrated room"
   },
   "booking": {
     "site": "aurelle"

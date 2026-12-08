@@ -25,7 +25,20 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   // ?fx=off leaves out the signature glint (for comparing the move with and without it)
   const fx = new URLSearchParams(location.search).get('fx') !== 'off'
   html.classList.toggle('fx-off', !fx)
-  if (reduced || !live) return void shown()
+  if (reduced || !live) {
+    // no move to make, but the floor chosen is still remembered on the tour's own entry, so Back finds it chosen
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest?.('.t-hpick a.t-hfl, #t-hsel a[data-unit], .t-flist a[data-unit], #t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')
+      const id = a?.dataset?.unit ?? /#\/u\/([\w-]+)/.exec(a?.getAttribute('href') ?? '')?.[1]
+      if (!id) return
+      try {
+        const here = new URL(location.href)
+        here.searchParams.set('sel', id)
+        history.replaceState(history.state, '', here.href)
+      } catch {}
+    })
+    return void shown()
+  }
   const clips = new Map()
   const stills = new Map()
   const floorOf = (id) => {
@@ -184,7 +197,12 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     const el = document.createElement('span')
     el.className = 't-glint'
     el.setAttribute('aria-hidden', 'true')
-    el.style.cssText = `left:${band.offsetLeft}px;top:${band.offsetTop}px;width:${band.offsetWidth}px;height:${band.offsetHeight}px;clip-path:${getComputedStyle(band).clipPath}`
+    // the band's own (fractional) placement, so the light cannot drift off it as the camera magnifies; on the opening's floors,
+    // clipped to the glass below the slab (the band's .t-hglint sibling carries that outline)
+    const cs = getComputedStyle(band)
+    const at = (k) => band.style[k] || cs[k]
+    const glass = band.parentElement.querySelector(`.t-hfl[data-unit="${CSS.escape(band.dataset.unit ?? '')}"] ~ .t-hglint`)
+    el.style.cssText = `left:${at('left')};top:${at('top')};width:${at('width')};height:${at('height')};clip-path:${glass?.style.clipPath || cs.clipPath}`
     el.innerHTML = '<i></i>'
     band.after(el)
     glintEl = el
@@ -192,7 +210,9 @@ export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
     track(el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.46 }, { opacity: 0.55, offset: 0.68 }, { opacity: 0, offset: 1 }], { duration: T * end, easing: 'linear', fill: 'forwards' }))
     if (lite()) return el.classList.add('t-glint-still')
     // the streak is a tenth of the band wide: from just off the left edge to centred on the band, where the camera goes in
-    const travel = track(el.firstChild.animate([{ transform: 'translateX(-110%) skewX(-16deg)' }, { transform: 'translateX(450%) skewX(-16deg)' }], { duration: T * 0.74, easing: 'cubic-bezier(.4, 0, .5, 1)', fill: 'forwards' }))
+    const w = el.firstChild.offsetWidth / (el.offsetWidth || 1) || 0.1
+    const stop = ((0.5 / w - 0.5) * 100).toFixed(1)
+    const travel = track(el.firstChild.animate([{ transform: 'translateX(-110%) skewX(-16deg)' }, { transform: `translateX(${stop}%) skewX(-16deg)` }], { duration: T * 0.74, easing: 'cubic-bezier(.4, 0, .5, 1)', fill: 'forwards' }))
     // frames dropping in the first quarter second: keep the light where it is
     let n = 0
     let t0 = 0

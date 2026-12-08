@@ -372,7 +372,7 @@ html.t-entering, html.t-entering body { overflow: hidden; }
 /* The signature glint (EFFECTS_STANDARD.md, Prism): laid in the chosen band's own place under its clip, inside the photograph's
    world, so it rides the camera move. A narrow warm-white streak with a faint cool fringe, screened onto the glass. */
 .t-glint { position: absolute; z-index: 2; overflow: hidden; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
-.t-glint i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 10%; transform: translateX(-110%) skewX(-16deg);
+.t-glint i { position: absolute; top: -20%; bottom: -20%; left: 0; width: var(--gw, 10%); transform: translateX(-110%) skewX(-16deg);
   background: linear-gradient(90deg, transparent 0%, rgba(255, 214, 176, .28) 30%, rgba(255, 248, 238, .92) 50%, rgba(196, 226, 255, .36) 62%, transparent 100%); }
 /* lighter: the band lit where the camera goes in, no travel */
 .t-glint.t-glint-still i { width: 24%; left: 38%; transform: skewX(-16deg); opacity: .7; }
@@ -381,5 +381,10 @@ html.t-entering, html.t-entering body { overflow: hidden; }
 .t-hglint::before { content: ""; position: absolute; inset: -20% auto -20% 44%; width: 12%; transform: skewX(-16deg);
   background: linear-gradient(90deg, transparent 0%, rgba(255, 214, 176, .24) 30%, rgba(255, 248, 238, .8) 50%, rgba(196, 226, 255, .3) 62%, transparent 100%); }
 @media (prefers-reduced-motion: reduce) {
-  html.t-picking:not(.fx-off) .t-hfl[aria-current="true"] + .t-hglint { display: block; }
+  html.t-picking:not(.fx-off) .t-hfl[aria-current="true"] + .t-hfl-meta + .t-hglint { display: block; }
 }
+/* phones: the band is narrow on screen, so the streak is a little wider (still on the glass) */
+@media (max-width: 759px) { .t-glint { --gw: 15%; } }
+/* while the camera moves the façade slides under a resting pointer: only the chosen floor stays lit */
+html.t-moving .t-hfl:not([aria-current="true"]):hover { background: none; }
+html.t-moving .t-hfl:not([aria-current="true"]):hover + .t-hfl-meta .lv { opacity: 0; }

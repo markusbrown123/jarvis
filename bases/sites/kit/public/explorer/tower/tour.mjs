@@ -193,7 +193,12 @@ export function band(tw, i) {
   const h = bot - top || 1e-6
   const pt = (ys, k, n) => `${((k / (n - 1)) * 100).toFixed(2)}% ${(((ys[k] - top) / h) * 100).toFixed(2)}%`
   const pts = [...up.map((_, k) => pt(up, k, up.length)), ...lo.map((_, k) => pt(lo, lo.length - 1 - k, lo.length))]
-  return { top, bot, clip: `polygon(${pts.join(',')})` }
+  // the glass alone: the band less the white slab along its top (about 0.38 of a storey thick in the photograph) and the
+  // rail cap along its bottom, for light that should land on the windows and not on the concrete
+  const storey = (tw.edges?.[i + 1] ?? bot) - (tw.edges?.[i] ?? top)
+  const gp = (ys, k, n, dy) => `${((k / (n - 1)) * 100).toFixed(2)}% ${(((ys[k] - top + dy) / h) * 100).toFixed(2)}%`
+  const glass = [...up.map((_, k) => gp(up, k, up.length, 0.38 * storey)), ...lo.map((_, k) => gp(lo, lo.length - 1 - k, lo.length, -0.04 * storey))]
+  return { top, bot, clip: `polygon(${pts.join(',')})`, glass: `polygon(${glass.join(',')})` }
 }
 
 export function renderElevation(m, tm, selectedId) {
@@ -263,7 +268,7 @@ export function renderHeroPicker(m, tm, key) {
       const label = `${m.c.floor} ${u.level}, ${u.name}, ${m.f.beds(u.beds)}, ${m.f.area(u.area)}, ${statusText(m, u)}`
       const box = `left:${pct(x0)}%;width:${pct(xw)}%;top:${pct(b.top)}%;height:${pct(b.bot - b.top)}%`
       const row = `left:${pct(x0)}%;width:${pct(xw)}%;top:${pct(tw.edges[i])}%;height:${pct(tw.edges[i + 1] - tw.edges[i])}%`
-      return `<a class="t-hfl" href="${esc(enterHref(m, u.id))}" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${box};clip-path:${b.clip}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}" tabindex="-1"></a><span class="t-hglint" style="${box};clip-path:${b.clip}" aria-hidden="true"></span><span class="t-hfl-meta" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${row}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></span>`
+      return `<a class="t-hfl" href="${esc(enterHref(m, u.id))}" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${box};clip-path:${b.clip}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}" tabindex="-1"></a><span class="t-hfl-meta" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${row}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></span><span class="t-hglint" style="${box};clip-path:${b.glass}" aria-hidden="true"></span>`
     })
     .join('')
   const v = (n, a) => `--${n}x:${pct(a[0])}%;--${n}y:${pct(a[1])}%;--${n}w:${pct(a[2])}%;--${n}h:${pct(a[3])}%`
