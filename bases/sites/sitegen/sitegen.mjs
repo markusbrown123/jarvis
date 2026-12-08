@@ -455,7 +455,7 @@ ${header(m, '/quote/')}
     <div class="q-nav"><button class="btn btn-ghost q-back" type="button" hidden>Back</button><button class="btn btn-call q-next" type="button" hidden>Next</button><button class="btn btn-call q-send" type="submit"${dis}>Send my quote request</button></div>
     <p class="small">We use these details only to get back to you. <a href="/privacy/">Privacy policy</a>.${m.kit?.features.textback ? ' If we miss your call, we may text you back on the number you called from.' : ''}</p>
     <p class="form-status" role="status" aria-live="polite"></p>
-    <div class="q-done" hidden><h2>Request received</h2><p class="q-done-msg"></p><p class="q-done-range"></p><p>Need it sooner? Call <a href="tel:${esc(m.tel)}">${esc(m.phone)}</a>.</p>${bookLink(m, 'btn btn-call')}</div>
+    <div class="q-done" hidden><h2 tabindex="-1">Request received</h2><p class="q-done-msg"></p><p class="q-done-range"></p><p>Need it sooner? Call <a href="tel:${esc(m.tel)}">${esc(m.phone)}</a>.</p>${bookLink(m, 'btn btn-call')}</div>
   </form>
   ${summary}
 </div></section>
@@ -500,6 +500,7 @@ if (box && f) {
       const done = f.querySelector('.q-done'); done.hidden = false
       done.querySelector('.q-done-msg').textContent = out.message || 'Thanks, we have your details and will call you back.'
       if (ranges[d.job]) done.querySelector('.q-done-range').textContent = 'Typical range for this job: ' + ranges[d.job] + '. We confirm the final price once we have seen it.'
+      done.querySelector('h2').focus() // the receipt replaces a taller form: bring it on screen and announce it
     } catch { status.textContent = 'That didn\\'t go through. Please call instead.'; send.disabled = false }
   })
 }
@@ -693,7 +694,7 @@ p{margin:0 0 1rem}.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}.sm
 .q-opt-in{display:flex;flex-direction:column;gap:.15rem;justify-content:center;min-height:56px;padding:.7rem 1rem;border:2px solid var(--line);border-radius:var(--r);background:var(--bg);font-weight:600}.q-opt-s{font-weight:400;font-size:.9rem;color:var(--soft)}
 .q-opt input:checked+.q-opt-in{border-color:var(--btn);background:var(--alt);box-shadow:inset 0 0 0 1px var(--btn)}.q-opt input:focus-visible+.q-opt-in{outline:3px solid var(--link);outline-offset:2px}
 .q-nav{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}.q-nav .btn{margin-top:0}.q-bar{height:.45rem;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:1.3rem;display:none}.q-bar span{display:block;height:100%;width:25%;background:var(--btn);transition:width .25s ease}
-.q-js .q-bar{display:block}.q-done h2{margin-top:0}
+.q-js .q-bar{display:block}.q-done{scroll-margin-top:6rem}.q-done h2{margin-top:0}.q-done h2:focus{outline:none}
 .q-panel{display:grid;gap:2rem}@media(min-width:56rem){.q-panel{grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr);align-items:start}.q-side{position:sticky;top:6rem}}
 .q-side{background:var(--deep);color:var(--on-deep);border-radius:calc(var(--r) * 1.4);padding:1.4rem}.q-side h2,.q-side h3{color:var(--on-deep);margin-top:0}.q-side h3{font-size:1.05rem;margin-top:1.2rem}.q-sum{display:grid;grid-template-columns:auto 1fr;gap:.4rem 1rem;margin:0}.q-sum dt{color:var(--soft-deep)}.q-sum dd{margin:0;font-weight:600}.q-side ol{padding-left:1.2rem;margin:.4rem 0 0}
 .q-ladder .q-opts{grid-template-columns:1fr;gap:0}.q-ladder .q-opt-in{flex-direction:row;justify-content:space-between;align-items:center;border-width:0 0 1px;border-radius:0;background:transparent;padding-inline:.2rem}.q-ladder .q-opt input:checked+.q-opt-in{background:var(--alt);box-shadow:inset .3rem 0 0 var(--btn);padding-left:.9rem}
