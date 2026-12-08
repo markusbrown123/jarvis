@@ -2,7 +2,7 @@
 // sticky stage, and the camera is a pure function of how far the block has scrolled, so going back up replays it in
 // reverse. Reduced motion, a page without this script and the residences chapter on narrow screens show each scene as
 // a still with its panel beside or below it, with every action still there.
-import { renderSelection, renderCompare, renderInsideStage, renderInsidePanel, renderElevation, tourModel } from './tour.mjs'
+import { renderSelection, renderCompare, renderInsideStage, renderInsidePanel, renderElevation, renderHeroCap, tourModel } from './tour.mjs'
 import { setTopic } from '../../shared/inquiry.mjs'
 import { mountEnter } from './enter.mjs'
 
@@ -34,6 +34,8 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
   const back = new URLSearchParams(location.search).get('sel')
   let selected = (back && m.ix.units.has(back) ? back : null) || $('main.t-tour')?.dataset.selected || tm.selected?.id || null
   let sortKey = 'level'
+  // how far the opening has scrolled (0 at rest): its floors answer only near the start
+  let arrivalP = 0
 
   // ------------------------------------------------------------------ scenes
   let scenes = []
@@ -83,6 +85,17 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
   let vw = 0
   let vh = 0
   const isLive = (s) => live && (!s.res || wideQ.matches)
+  const still = (f) => {
+    const fw = f.el.clientWidth, fh = f.el.clientHeight
+    if (!fw || !fh) return
+    const A = narrowQ.matches && f.wm ? f.wm / f.hm : f.w / f.h
+    const W = fw / fh > A ? fw : fh * A
+    const H = W / A
+    const cs = getComputedStyle(f.el)
+    const fx = parseFloat(cs.getPropertyValue('--fx')) / 100 || 0.5, fy = parseFloat(cs.getPropertyValue('--fy')) / 100 || 0.5
+    f.world.style.cssText = `inset:auto;left:${((fw - W) * fx).toFixed(1)}px;top:${((fh - H) * fy).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px`
+    f.world.classList.add('t-still')
+  }
   const measure = () => {
     vw = innerWidth
     vh = innerHeight
@@ -95,6 +108,8 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
         if (!on) {
           f.world.style.cssText = ''
           f.box = null
+          // a still opening with floors to pick: size its photo as the cover crop does, so the floors sit on it
+          if (s.ch.classList.contains('t-has-pick') && f === s.frames[0]) still(f)
           continue
         }
         // a frame with a phone crop of its own (a <picture> source) is sized by that crop on phones
@@ -165,6 +180,7 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
       t.el.style.opacity = String(o)
       t.el.style.visibility = o < 0.01 ? 'hidden' : 'visible'
     }
+    if (s.ch.classList.contains('t-has-pick')) heroScroll(s, p)
     if (s.res) drawResidences(s, p)
     else if (s.shade) s.shade.style.opacity = String(s.ch.classList.contains('t-visit') ? 0.15 + 0.6 * smooth(0.55, 0.72, p) : 0.25 * smooth(0.6, 1, p))
   }
@@ -226,6 +242,113 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     if (!s || !isLive(s) || s.p >= 0.7 || !e.target.closest('.t-res-ui')) return
     const a = $('#residences')
     if (a) scrollTo({ top: a.getBoundingClientRect().top + scrollY, behavior: 'auto' })
+  })
+
+  // ------------------------------------------------------------------ the floors on the opening façade
+  // The opening photograph is also where a floor is chosen: hovering a floor traces its band and shows its caption at once,
+  // Explore residences reveals the floors on the same view (no scrolling), and a click or tap on a floor goes straight in.
+  const arrival = $('.t-arrival.t-has-pick')
+  const hsel = $('#t-hsel')
+  const flist = $('#t-flist')
+  const picking = () => root.classList.contains('t-picking')
+  function heroShow(id) {
+    if (!hsel || id == null) return
+    if (hsel.dataset.unit !== String(id)) {
+      hsel.innerHTML = renderHeroCap(m, tm, id)
+      hsel.dataset.unit = String(id)
+    }
+    $$('.t-hfl, .t-hfl-meta').forEach((b) => {
+      const on = b.dataset.unit === String(id)
+      if (on) b.setAttribute('aria-current', 'true')
+      else b.removeAttribute('aria-current')
+      if (b.tagName === 'A') b.tabIndex = on ? 0 : -1
+    })
+    $$('.t-flist-row').forEach((r) => (r.dataset.unit === String(id) ? r.setAttribute('aria-current', 'true') : r.removeAttribute('aria-current')))
+  }
+  function pickOn({ focus = false } = {}) {
+    if (!arrival || arrivalP > 0.08) return false
+    heroShow(selected)
+    hsel.hidden = false
+    root.classList.add('t-picking')
+    if (focus) $(`.t-hfl[data-unit="${CSS.escape(String(selected))}"]`)?.focus({ preventScroll: true })
+    return true
+  }
+  function pickOff() {
+    if (!picking()) return
+    root.classList.remove('t-picking')
+    if (hsel) hsel.hidden = true
+  }
+  // the floors answer only while the opening is at rest; scrolling on leaves the caption with the copy
+  function heroScroll(s, p) {
+    arrivalP = p
+    s.ch.classList.toggle('t-pickable', p < 0.08)
+    root.classList.toggle('t-at-top', p < 0.08)
+    if (p >= 0.08) pickOff()
+  }
+  // with reduced motion the opening is a still page: the floors answer whenever it is on screen
+  if (arrival && !live) arrival.classList.add('t-pickable')
+  if (arrival) {
+    // a hover is the pointer moving onto a floor, not the façade moving under a resting pointer (a camera move, a scroll)
+    let moved = 0
+    document.addEventListener('pointermove', (e) => (e.movementX || e.movementY) && (moved = performance.now()), { passive: true })
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType === 'touch' || root.classList.contains('t-moving') || performance.now() - moved > 150) return
+      const b = e.target.closest?.('.t-hpick .t-hfl[data-unit]')
+      if (!b || arrivalP > 0.08) return
+      selected = b.dataset.unit
+      pickOn()
+      heroShow(selected)
+      clearTimeout(restT)
+      restT = setTimeout(() => select(selected), 350)
+    })
+    arrival.addEventListener('focusin', (e) => {
+      const b = e.target.closest?.('.t-hfl[data-unit]')
+      if (!b) return
+      selected = b.dataset.unit
+      pickOn()
+      heroShow(selected)
+    })
+    arrival.addEventListener('keydown', (e) => {
+      const b = e.target.closest?.('.t-hfl[data-unit]')
+      if (!b) return
+      if (e.key === ' ') {
+        e.preventDefault()
+        b.click()
+        return
+      }
+      if (e.key === 'Escape') {
+        pickOff()
+        $('.t-hero-copy [data-act="t-explore"]')?.focus({ preventScroll: true })
+        return
+      }
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+      const all = $$('.t-hfl[data-unit]', arrival)
+      const i = all.indexOf(b)
+      const j = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : e.key === 'Home' ? 0 : all.length - 1
+      const t = all[clamp(j, 0, all.length - 1)]
+      if (!t || t === b) return
+      e.preventDefault()
+      selected = t.dataset.unit
+      heroShow(selected)
+      t.focus({ preventScroll: true })
+      clearTimeout(restT)
+      restT = setTimeout(() => select(selected), 350)
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && picking() && !flist?.open && !e.target.closest?.('.t-hpick')) pickOff()
+    })
+  }
+  // the list of floors: a sheet over the lower screen, the chosen floor still in view above it
+  function floorsOpen() {
+    if (!flist) return
+    heroShow(selected)
+    flist.showModal()
+    const on = $('.t-flist-row[aria-current="true"]', flist)
+    on?.scrollIntoView({ block: 'center' })
+    on?.focus({ preventScroll: true })
+  }
+  flist?.addEventListener('click', (e) => {
+    if (e.target === flist) flist.close()
   })
 
   // ------------------------------------------------------------------ the selection
@@ -308,7 +431,17 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
     const t = e.target.closest('[data-act]')
     if (!t) return
     const act = t.dataset.act
-    if (act === 't-pick') {
+    if (act === 't-explore') {
+      if (pickOn({ focus: true })) e.preventDefault()
+      return
+    } else if (act === 't-floors') {
+      e.preventDefault()
+      floorsOpen()
+      return
+    } else if (act === 't-floors-close') {
+      flist?.close()
+      return
+    } else if (act === 't-pick') {
       // the table re-renders on select: hand focus to the chosen floor on the elevation the page scrolls to
       select(t.dataset.unit, { focus: !!t.dataset.scroll })
       // the stepper re-renders too: keep focus on the same arrow, or on the other one at the top or bottom floor
@@ -324,9 +457,13 @@ export function mountTour({ m: model, openResidence, inquireAbout, reduced }) {
       inquireAbout(u && u.status !== 'sold' ? selected : '')
     }
   })
-  if (back && m.ix.units.has(back)) select(back)
+  if (back && m.ix.units.has(back)) {
+    select(back)
+    // back from a residence: the same floor, chosen on the opening
+    if (arrival && !location.hash) requestAnimationFrame(() => pickOn())
+  }
   else if (form && selected && !topicTouched) setTopic(form, selected)
-  mountEnter({ m, reduced, live })
+  mountEnter({ m, reduced, live, arrivalP: () => arrivalP })
 
   return {
     setModel(next) {

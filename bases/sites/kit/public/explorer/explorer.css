@@ -368,17 +368,6 @@ html[data-scheme="light"] .band { background: linear-gradient(90deg, transparent
   .room-tabs button { flex: none; }
 }
 
-/* phones held upright: a full-screen photograph would show a third of a wide room, with the words over it. The photograph takes a
-   4:3 band at the top instead (three quarters of the room's width) and the caption, rooms and note sit below it on the dark ground */
-@media (max-width: 760px) and (orientation: portrait) {
-  .view-room { --room-h: min(calc(100vw * .75), 56svh); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #0e1012; }
-  .view-room .room-img { bottom: auto; height: var(--room-h); }
-  .view-room .shade2 { bottom: auto; height: var(--room-h); background: linear-gradient(rgba(8, 9, 10, .55), transparent 34%), linear-gradient(to top, #0e1012, transparent 16%); }
-  .room-meta { position: relative; left: auto; right: auto; bottom: auto; margin-top: var(--room-h); padding: 14px var(--pad) calc(96px + env(safe-area-inset-bottom)); gap: 16px; }
-  .room-meta h2 { font-size: 32px; margin: 6px 0 8px; }
-  .room-meta .rblurb { display: block; overflow: visible; font-size: 15px; }
-}
-
 /* camera bridge: the pre-rendered move between the cutaway and a room, laid exactly over both (see BRIDGE in explorer.js) */
 video.bridge { position: fixed; left: 0; top: 0; z-index: 60; transform-origin: 0 0; object-fit: fill; pointer-events: none; background: transparent; }
 
@@ -402,3 +391,68 @@ html.enter-bridge.enter-room body::after { left: 0; top: 0; width: 100%; height:
 .price-row b { font-size: 28px; }
 .unit-row .p, .card-foot .p { font-size: 18px; }
 .type .price, .rail output, .card-head .lvl { font-size: 22px; }
+
+/* ---------------------------------------------------------------- the room view: the architecture first
+   The photograph is laid over the whole screen at cover, centred, in a stage at its own aspect (explorer.js stageFit); on a phone
+   held upright the stage is wider than the screen and pans sideways under a finger. Doorways sit on the photograph. The way back
+   (Back to tower) is top left; the floor plan and the inquiry are secondary; on a phone one bar at the bottom names where you are
+   and opens the rooms. */
+.room-pan { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; background: #0e1012; }
+.room-pan::-webkit-scrollbar { display: none; }
+.room-stage { --ar: 1.7778; position: relative; width: max(100vw, 100svh * var(--ar)); height: max(100svh, 100vw / var(--ar)); margin-top: min(0px, calc((100svh - max(100svh, 100vw / var(--ar))) / 2)); transform-origin: 50% 50%; }
+.room-stage .room-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.room-ghost { position: fixed; z-index: 2; max-width: none; object-fit: fill; pointer-events: none; }
+.view-room .shade2 { z-index: 1; }
+
+/* doorways: a quiet mark on the opening and the room it leads to */
+.door { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; transform: translate(-14px, -50%); min-height: 44px; padding: 0 12px 0 0; border: 0; background: none; color: #f6f3ec; font: 600 12.5px/1 var(--body); letter-spacing: .01em; cursor: pointer; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+.door i { position: relative; width: 28px; height: 28px; border: 1.5px solid #f6f3ec; border-radius: 50%; background: rgba(10, 12, 14, .28); backdrop-filter: blur(4px); }
+.door i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f6f3ec; }
+.door span { padding: 6px 10px; background: rgba(10, 12, 14, .42); backdrop-filter: blur(6px); border-radius: var(--r-btn); opacity: .92; transition: opacity .2s, background .2s; }
+.door:hover span, .door:focus-visible span { opacity: 1; background: rgba(10, 12, 14, .62); }
+.door:focus-visible { outline: none; }
+.door:focus-visible i { outline: 2px solid #f6f3ec; outline-offset: 3px; }
+.view-room.walking .door, .view-room:has(.room-ghost) .door { opacity: 0; }
+
+/* the top bar: Back to tower, where you are, then the floor plan; More holds the rest on a phone */
+.view-room .vbar .rplan { margin-left: auto; }
+.view-room .vbar .rmore { display: none; }
+.rbar { display: none; }
+.rpop { position: absolute; z-index: 8; min-width: 240px; margin: 0; padding: 6px 0; border: 1px solid rgba(255, 255, 255, .16); border-radius: var(--r-card); background: rgba(16, 18, 20, .9); backdrop-filter: blur(16px); color: #f6f3ec; box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .7); }
+.rpop[hidden] { display: none; }
+.rpop-head { margin: 0; padding: 10px 18px 6px; font: 600 11.5px/1 var(--body); letter-spacing: .04em; color: rgba(246, 243, 236, .62); }
+.rpop-list { list-style: none; margin: 0; padding: 0; }
+.rpop-list :is(button, a) { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 18px; border: 0; background: none; color: inherit; font: 500 15px/1.2 var(--body); text-align: left; text-decoration: none; cursor: pointer; }
+.rpop-list :is(button, a):hover, .rpop-list :is(button, a):focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
+.rpop-list [aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+#rmore { top: 64px; right: var(--pad); }
+#rmenu { right: var(--pad); bottom: calc(88px + env(safe-area-inset-bottom)); }
+
+@media (max-width: 760px) {
+  .view-room .vbar { padding-top: max(12px, env(safe-area-inset-top)); }
+  .view-room .vbar .rplan { display: none; }
+  .view-room .vbar { justify-content: space-between; }
+  .view-room .vbar .back { order: 1; margin-right: auto; }
+  .view-room .vbar .rmore { display: inline-flex; order: 2; margin-left: auto; }
+  .view-room .vbar .btn { min-height: 44px; }
+  .view-room .room-meta { display: block; left: var(--pad); right: var(--pad); bottom: calc(80px + env(safe-area-inset-bottom)); padding: 0; margin: 0; }
+  .view-room .room-meta .rcap, .view-room .room-meta .rside { display: none; }
+  .view-room .room-meta .room-imagery { margin: 0; font-size: 10.5px; color: rgba(246, 243, 236, .7); text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+  .view-room .mbar { display: none; }
+  .view-room .shade2 { background: linear-gradient(to top, rgba(8, 9, 10, .7), transparent 22%), linear-gradient(rgba(8, 9, 10, .5), transparent 16%); }
+  .rbar { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; display: block; padding: 10px var(--pad) max(12px, env(safe-area-inset-bottom)); }
+  .rbar-rooms { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px 0 18px; border: 1px solid rgba(255, 255, 255, .3); border-radius: var(--r-btn); background: rgba(14, 16, 18, .62); backdrop-filter: blur(14px); color: #f6f3ec; cursor: pointer; }
+  .rbar-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 16px/1.2 var(--body); }
+  .rbar-cta { display: inline-flex; align-items: center; gap: 6px; flex: none; font: 600 13px/1 var(--body); color: rgba(246, 243, 236, .86); }
+  .rbar-cta svg { width: 16px; height: 16px; }
+  #rmenu { left: var(--pad); right: var(--pad); bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #rmore { top: calc(64px + env(safe-area-inset-top)); }
+  .door span { font-size: 12px; }
+}
+html.enter-bridge.enter-room body::after { background-position: center; }
+
+/* Bodoni Moda carries an optical-size axis; at display sizes its hairlines thin out. Hold a text-size cut so the strokes stay sturdy on photographs. Fonts without the axis ignore this. */
+:root { font-variation-settings: "opsz" 24; }
+
+/* a room photo that fails to load leaves the dark stage, not its alt text spilled over the room */
+.room-img { color: transparent; }

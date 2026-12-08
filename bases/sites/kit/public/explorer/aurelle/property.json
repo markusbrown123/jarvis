@@ -186,7 +186,11 @@
           "small": "img/rooms/A-great-1200.jpg",
           "walks": {
             "bath": "img/bridge/A-living-bath.mp4"
-          }
+          },
+          "doors": [
+            { "to": "primary", "at": [0.082, 0.44] },
+            { "to": "kitchen", "at": [0.47, 0.31] }
+          ]
         },
         {
           "id": "kitchen",
@@ -831,8 +835,6 @@
       "price": 2990000,
       "view": "East, over the bay and open water",
       "enter": {
-        "clip": "img/bridge/F12-enter.mp4",
-        "band": 0.5415,
         "room": "living"
       }
     },
@@ -1151,7 +1153,9 @@
             3440,
             1440
           ],
+          "heroBox": [0.12791, 0, 0.74419, 1],
           "phone": {
+            "heroBox": [0, 0.096, 1, 0.48],
             "src": "img/hero-phone.jpg",
             "small": "img/hero-phone-1280.jpg",
             "size": [

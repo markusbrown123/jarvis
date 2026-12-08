@@ -65,6 +65,8 @@ export const DEFAULT_COPY = {
   viewPlan: 'View floor plan',
   close: 'Close',
   rooms: 'Rooms',
+  more: 'More',
+  goTo: 'Go to',
   roomSize: 'Room size',
   view: 'Views',
   walk: 'Walk this residence',

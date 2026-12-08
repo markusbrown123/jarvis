@@ -539,7 +539,7 @@ async function boot() {
     const set = fadePlan([{ opacity: 0 }, { opacity: 1 }], { easing: 'ease-out', fill: 'both', ...o })
     Promise.all(set.map((a) => a.finished)).then(() => { if (chromeFx.at(-1) === set.at(-1)) clearPlanFx() }, () => {})
   }
-  const roomChrome = () => $$('.vbar, .room-meta, .mbar', roomEl)
+  const roomChrome = () => $$('.vbar, .room-meta, .mbar, .rbar, .doors', roomEl)
   const PUSH = 'cubic-bezier(.62, 0, .22, 1)'
   const pushTo = (d) => `translate(${innerWidth / 2 - d.x}px, ${innerHeight / 2 - d.y}px) scale(3.4)`
   const RT = 1150
@@ -775,12 +775,10 @@ async function boot() {
     await roomReady
     await $('.room-img', roomEl)?.decode?.().catch(() => {})
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
-    // an upright phone shows the photograph in a band at the top: it starts full screen, as the clip ended, and settles into it
-    const img = $('.room-img', roomEl)
-    const h = img?.getBoundingClientRect().height ?? innerHeight
-    const settle = !reduced && img && h < innerHeight - 1 ? img.animate([{ height: `${innerHeight}px` }, { height: `${h}px` }], { duration: 900, easing: EASE }) : null
+    // the room view lays the photograph exactly as the first paint did (cover, centred): swap them and hold a beat
+    stageFit()
     html.classList.remove('enter-bridge', 'enter-room')
-    await Promise.all([settle?.finished.catch(() => {}), sleep(reduced ? 0 : 450)])
+    await sleep(reduced ? 0 : 320)
     hold.forEach((a) => a.cancel())
     roomChromeIn()
   }
@@ -891,6 +889,49 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
     box.scrollTop = lv.offsetTop - box.clientHeight / 2 + lv.offsetHeight / 2
   }
 
+  // the room photograph is laid over the screen at cover, centred, in a stage at its own aspect (doorways sit on it in its own
+  // fractions); where it is wider than the screen (an upright phone) the stage pans sideways under a finger
+  const ROOM_SIZES = 'max(100vw, 178svh)'
+  function stageFit() {
+    const img = $('.room-img', roomEl)
+    const stage = $('.room-stage', roomEl)
+    const pan = $('.room-pan', roomEl)
+    if (!img || !stage || !pan) return
+    const set = () => {
+      const ar = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 16 / 9
+      stage.style.setProperty('--ar', ar.toFixed(5))
+      pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2
+    }
+    set()
+    if (!img.complete) img.addEventListener('load', set, { once: true })
+  }
+  addEventListener('resize', () => roomOpen() && stageFit())
+
+  // between rooms without a clip: the camera pushes on through the doorway (or straight ahead) and the next room comes up and
+  // settles under it, in place; nothing else on screen moves
+  async function pushThrough(at, render) {
+    const img = $('.room-img', roomEl)
+    const stage = $('.room-stage', roomEl)
+    if (!img || !stage) return false
+    const token = ++bridgeToken
+    const r = img.getBoundingClientRect()
+    const ghost = img.cloneNode()
+    ghost.removeAttribute('srcset')
+    ghost.src = img.currentSrc || img.src
+    ghost.className = 'room-ghost'
+    Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transformOrigin: `${(at[0] * 100).toFixed(2)}% ${(at[1] * 100).toFixed(2)}%` })
+    roomEl.append(ghost)
+    await ghost.decode?.().catch(() => {})
+    const go = ghost.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.7)', opacity: 1, offset: 0.62 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 820, easing: 'cubic-bezier(.45, 0, .8, .4)', fill: 'forwards' })
+    await render()
+    if (token !== bridgeToken) return ghost.remove(), true
+    stageFit()
+    stage.animate([{ transform: 'scale(.9)' }, { transform: 'none' }], { duration: 1050, delay: 380, easing: 'cubic-bezier(.22, .61, .36, 1)', fill: 'backwards' })
+    await go.finished.catch(() => {})
+    ghost.remove()
+    return true
+  }
+
   let roomToken = 0
   async function renderRoom(u, room, first, instant = false) {
     const token = ++roomToken
@@ -900,26 +941,37 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
     const set = room.small ? `${asset(room.small)} 1200w, ${src} 2400w` : ''
     if (first || !$('.room-img', roomEl)) {
       roomEl.innerHTML = `
-<img class="room-img"${set ? ` srcset="${esc(set)}" sizes="100vw"` : ''} src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
+<div class="room-pan"><div class="room-stage"><img class="room-img"${set ? ` srcset="${esc(set)}" sizes="${ROOM_SIZES}"` : ''} src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async"><div class="doors"></div></div></div>
 <div class="shade2"></div>
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(roomFromPlan ? c.backToPlan : c.viewPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
-${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="close">${ICON.back}${esc(c.backToTower)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="btn ghost small rplan" data-act="back-plan">${esc(c.floorPlan)}</button><button type="button" class="btn ghost small rmore" data-act="room-more" aria-haspopup="true" aria-expanded="false" aria-controls="rmore">${esc(c.more)}</button></div>
+<div class="rbar"><button type="button" class="rbar-rooms" data-act="rooms-menu" aria-haspopup="true" aria-expanded="false" aria-controls="rmenu"><span class="rbar-where" data-r="where"></span><span class="rbar-cta">${esc(c.rooms)}${ICON.up}</span></button></div>
+<div class="rpop" id="rmenu" hidden><p class="rpop-head">${esc(c.rooms)}</p><ul class="rpop-list" data-r="menu"></ul></div>
+<div class="rpop rpop-more" id="rmore" hidden><ul class="rpop-list"><li><button type="button" data-act="back-plan">${esc(c.floorPlan)}</button></li><li><button type="button" data-act="book-unit">${esc(c.book)}</button></li><li><button type="button" data-act="ask">${esc(c.askUs)}</button></li>${walkable(u) ? `<li><a data-walk href="${esc(walkHref(u, room.id))}">${esc(c.walk)}</a></li>` : ''}</ul></div>
 <div class="room-meta"><div class="rcap"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p class="rpending" data-r="pending" hidden>${esc(c.photoPending)}</p><p class="rblurb" data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div></div><div class="rside"><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}" aria-keyshortcuts="ArrowLeft ArrowRight"></div><div class="room-cta"><button type="button" class="btn small" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost small')}</div></div><p class="room-imagery" data-r="imagery"></p></div>`
     } else {
       const img = $('.room-img', roomEl)
       if (!instant) img.classList.add('swap')
       const next = new Image()
-      if (set) (next.sizes = '100vw'), (next.srcset = set)
+      if (set) (next.sizes = ROOM_SIZES), (next.srcset = set)
       next.src = src
       await Promise.all([next.decode().catch(() => {}), sleep(reduced || instant ? 0 : 200)])
       if (token !== roomToken) return
-      img.sizes = '100vw'
+      img.sizes = ROOM_SIZES
       img.srcset = set
       img.src = src
       img.alt = room.alt ?? room.name
       img.classList.remove('swap')
     }
     $('[data-r="eyebrow"]', roomEl).textContent = `${c.floor} ${u.level} · ${u.name}`
+    $('[data-r="where"]', roomEl).textContent = `${c.floor} ${u.level} · ${room.name}`
+    $('[data-r="menu"]', roomEl).innerHTML = tabs.map((r) => `<li><button type="button" data-act="room" data-room="${esc(r.id)}"${r.id === room.id ? ' aria-current="true"' : ''}>${esc(r.name)}</button></li>`).join('')
+    // doorways: a room may name the openings in its photograph that lead to its neighbours (room.doors: [{ to, at: [x, y] }])
+    $('.doors', roomEl).innerHTML = (room.doors ?? [])
+      .map((d) => [d, tabs.find((r) => r.id === d.to)])
+      .filter(([, r]) => r)
+      .map(([d, r]) => `<button type="button" class="door" data-act="room" data-room="${esc(r.id)}" data-door style="left:${(d.at[0] * 100).toFixed(2)}%;top:${(d.at[1] * 100).toFixed(2)}%" aria-label="${esc(`${c.goTo} ${r.name}`)}"><i aria-hidden="true"></i><span>${esc(r.name)}</span></button>`)
+      .join('')
+    stageFit()
     $('[data-r="title"]', roomEl).textContent = room.name
     $('[data-r="blurb"]', roomEl).textContent = room.blurb ?? ''
     // an illustrated stand-in (SVG) is not a photograph of the room: say so where the visitor reads the room
@@ -957,7 +1009,7 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     exitClip(u)
     if (!was) {
       opener ??= document.activeElement
-      if (document.documentElement.classList.contains('enter-room')) planEl.style.animation = 'none'
+      if (document.documentElement.classList.contains('enter-room') || /^#\/u\/[\w-]+\/[\w-]+$/.test(location.hash)) planEl.style.animation = 'none'
       else if (document.documentElement.classList.contains('enter-bridge')) enterFromTour()
       else zoomIn(zoomFrom ?? (deepLinked ? null : floorRect(u.level)))
       if (navigator.userActivation?.hasBeenActive !== false) requestAnimationFrame(() => $('.back', planEl)?.focus({ preventScroll: true }))
@@ -989,16 +1041,28 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     roomHideToken++
     roomEl.hidden = false
     for (const id of Object.keys(room.walks ?? {})) loadWalk(room, id)
+    closePops()
     const walk = loadWalk(from, room.id)
     if (walk) {
       let ready
       if (await walkTo(walk, () => (ready = renderRoom(u, room, false, true)))) return void (await ready)
     }
+    if (from && !reduced) {
+      const door = (from.doors ?? []).find((d) => d.to === room.id)
+      let ready
+      if (await pushThrough(door?.at ?? [0.5, 0.5], () => (ready = renderRoom(u, room, false, true)))) return void (await ready)
+    }
     const ready = renderRoom(u, room, first)
     if (first && document.documentElement.classList.contains('enter-room')) enterRoomFromTour(ready)
-    else if (first && !(loadBridge(room) && (await bridgeToRoom(room, ready)))) zoomToRoom(room)
+    else if (first && deepLinked && !roomFromPlan) {
+      // straight into a room from a link (or a floor of the tour without a move of its own): the room comes up in place
+      roomEl.style.animation = 'none'
+      roomEl.getAnimations().forEach((a) => a.cancel())
+      if (!reduced) roomEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' })
+    } else if (first && !(loadBridge(room) && (await bridgeToRoom(room, ready)))) zoomToRoom(room)
     await ready
-    if (first && navigator.userActivation?.hasBeenActive !== false) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
+    // a page that loaded straight into this room keeps focus at the top of the document (no ring on a mouse or tap entry)
+    if (first && !deepLinked && navigator.userActivation?.hasBeenActive !== false) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
   }
   function hideRoom() {
     if (!roomOpen()) return
@@ -1133,11 +1197,24 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     for (const el of planBits()) el.getAnimations().forEach((a) => a.cancel())
   })
   function closeAll() {
+    closePops()
     if (fromTour && deepLinked) {
       const back = new URL('tower/', ROOT)
       if (WHICH) back.searchParams.set('p', WHICH)
       if (current.id) back.searchParams.set('sel', current.id)
-      back.hash = 'residences'
+      // the tour is the page before this one: go back to it, as it was left
+      let came = false
+      try {
+        came = new URL(document.referrer).pathname === back.pathname && history.length > 1
+      } catch {}
+      // the tour paints this room first and pulls the camera back out of it to the same floor
+      const room = roomOpen() && current.id ? ix.units.get(current.id)?.rooms.find((r) => r.id === current.room) : null
+      if (room?.image && !reduced) {
+        try {
+          sessionStorage.setItem('tour-return', JSON.stringify({ t: Date.now(), unit: String(current.id), frame: asset(room.image) }))
+        } catch {}
+      }
+      if (came) return void history.go(-(depth + 1))
       if (roomOpen()) location.href = back.href
       else exitToTour(back.href)
       return
@@ -1167,7 +1244,10 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     if (e.target.closest?.('[data-ui="automaton-kit"]')) return
     const open = roomOpen() ? roomEl : planOpen() ? planEl : null
     if (e.key === 'Escape') {
-      if (roomOpen()) backToPlan()
+      if (roomOpen() && $$('.rpop:not([hidden])', roomEl).length) {
+        closePops()
+        $('.rbar-rooms', roomEl)?.focus({ preventScroll: true })
+      } else if (roomOpen()) closeAll()
       else if (planOpen()) closeAll()
       else if (pinned != null) hideCard(true)
       return
@@ -1248,11 +1328,32 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     if (planOpen()) renderPlan(ix.units.get(current.id))
     if (roomOpen()) renderRoom(ix.units.get(current.id), ix.units.get(current.id).rooms.find((r) => r.id === current.room), false)
   }
+  // the room's menus (Rooms, More): open over the photograph, which stays where it is
+  function closePops(except) {
+    for (const pop of $$('.rpop', roomEl)) {
+      if (pop === except) continue
+      pop.hidden = true
+      $(`[aria-controls="${pop.id}"]`, roomEl)?.setAttribute('aria-expanded', 'false')
+    }
+  }
+  function togglePop(btn) {
+    const pop = $(`#${btn.getAttribute('aria-controls')}`, roomEl)
+    if (!pop) return
+    closePops(pop)
+    pop.hidden = !pop.hidden
+    btn.setAttribute('aria-expanded', String(!pop.hidden))
+    if (!pop.hidden) ($('[aria-current="true"]', pop) ?? $('button, a', pop))?.focus({ preventScroll: true })
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (roomOpen() && !e.target.closest?.('.rpop, [aria-controls^="rm"]')) closePops()
+  })
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]')
     if (!t) return
     const act = t.dataset.act
     const u = current.id ? ix.units.get(current.id) : null
+    if (act === 'rooms-menu' || act === 'room-more') return togglePop(t)
+    if (t.closest('.rpop')) closePops()
     if (act === 'units') {
       setSystem(t.dataset.v)
       // the plan re-renders: keep focus on the switch that was pressed

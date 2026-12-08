@@ -1,40 +1,60 @@
-// "Enter the 3D floor" as one camera move. A floor may name a pre-rendered clip (floors[].enter in property.json) whose first
-// frame is the façade photo centred on that floor's band, the band spanning `band` of the frame's width, and whose last frame
-// is the floor's cutaway as the explorer first paints it (full-screen framing on the plan's ground). On a click the panel
-// steps away on its own while the camera pushes in on the band in the photo itself; the clip takes over from the identical
-// frame, carries the camera into the cutaway and holds there; the explorer then paints that same frame first (index.html,
-// explorer.css) and settles it into the plan. Without a clip, with reduced motion or if the clip is slow, the link just opens.
+// Entering a residence from the tour as one camera move. A click (or tap, or Enter) on a floor freezes that floor and its band,
+// then the camera pushes in on the band in the photograph the visitor is looking at (the opening façade, or the residences
+// scene), keeping the band's centre in the middle of the screen and gathering speed as it goes; near the glass the room the
+// floor opens on (floors[].enter.room) comes up under it and the camera carries on into the room and settles on the room view's
+// own framing. The explorer then paints that same frame first (index.html, explorer.css) and its controls arrive over it, so
+// nothing moves when the visitor gains control.
+//
+// A floor may instead name a pre-rendered clip (floors[].enter.clip, its first frame the band at `band` of the frame's width,
+// its last frame the room photograph laid over the screen as the room view lays it): the push hands over to the clip in place.
+// Floors without an `enter` block, reduced motion, missing media or a slow connection: the link just opens the residence.
 
-const COVER_W = () => Math.max(innerWidth, (innerHeight * 16) / 9)
 const SLOW = 6000
+// the assistant's floating button comes back after a move only where the page has no bottom bar of its own (not on a phone)
+const bubble = () => !matchMedia('(max-width: 760px)').matches && window.AutomatonKit?.launcher?.(true)
 
-export function mountEnter({ m, reduced, live }) {
+export function mountEnter({ m, reduced, live, arrivalP = () => 0 }) {
   const html = document.documentElement
   const returning = html.classList.contains('return-bridge')
+  let back = null
   try {
+    back = JSON.parse(sessionStorage.getItem('tour-return') || 'null')
     sessionStorage.removeItem('tour-return')
   } catch {}
   const shown = () => html.classList.remove('return-bridge')
   if (reduced || !live) return void shown()
   const clips = new Map()
+  const stills = new Map()
   const floorOf = (id) => {
-    const u = m.ix.units.get(id)
+    const u = m.ix.units.get(String(id))
     const f = u && m.raw.floors?.find((x) => x.level === u.level)
-    if (!f?.enter?.clip) return null
-    // a floor may enter straight into one of its rooms (enter.room): the clip then ends on that room's photograph
-    const room = f.enter.room ? u.rooms?.find((r) => r.id === f.enter.room && r.image) : null
-    return { u, enter: f.enter, room, still: m.asset(room ? room.image : u.image) }
+    if (!f?.enter) return null
+    const rooms = (u.rooms ?? []).filter((r) => r.image)
+    const room = rooms.find((r) => r.id === f.enter.room) ?? rooms[0]
+    if (!room) return null
+    return { u, enter: f.enter, room, still: m.asset(room.image) }
   }
-  // where the click lands: the room's view when the floor enters a room, else the floor's plan
+  // where the click lands: the room's view
   const target = (a, fl) => {
     const url = new URL(a.href, location.href)
-    if (fl?.room && !url.hash.endsWith(`/${fl.room.id}`)) url.hash = `${url.hash}/${fl.room.id}`
+    const u = /^#\/u\/([\w-]+)/.exec(url.hash)
+    if (u && fl?.room) url.hash = `#/u/${u[1]}/${fl.room.id}`
     return url
   }
-  // the clip is fetched whole, so playing it never waits on the network
+  // the room photograph decoded ahead (the move ends on it), and the clip fetched whole when there is one
   function load(id) {
     const fl = floorOf(id)
     if (!fl) return null
+    if (!stills.has(fl.still)) {
+      const im = new Image()
+      im.decoding = 'async'
+      im.src = fl.still
+      im.ready = im.decode().then(() => im)
+      im.ready.catch(() => {})
+      stills.set(fl.still, im)
+    }
+    const img = stills.get(fl.still)
+    if (!fl.enter.clip) return { ...fl, img }
     const src = m.asset(fl.enter.clip)
     if (!clips.has(src)) {
       const v = document.createElement('video')
@@ -52,77 +72,171 @@ export function mountEnter({ m, reduced, live }) {
         }))
       v.ready.catch(() => {})
       clips.set(src, v)
-      // the explorer's first paint is the clip's last frame (the room's photograph or the plate): have it in the cache
-      new Image().src = fl.still
     }
-    return { ...fl, v: clips.get(src) }
+    return { ...fl, img, v: clips.get(src) }
   }
 
   let busy = false
+  let last = null
   const anims = []
   const track = (a) => (anims.push(a), a)
+  let veil = null
   function reset() {
     busy = false
-    window.AutomatonKit?.launcher?.(true)
+    bubble()
     anims.splice(0).forEach((a) => a.cancel())
     for (const v of clips.values()) {
       v.pause()
       v.remove()
     }
+    veil?.remove()
+    veil = null
+    html.classList.remove('t-entering', 't-moving')
   }
-  // back from the explorer through the browser's history: the page comes back from its cache as it was left
-  addEventListener('pageshow', (e) => e.persisted && reset())
+  // back from the residence through the browser's history: the page comes back from its cache as it was left, mid-move. The
+  // camera pulls back out of the room to the same floor, framed as it was when it was chosen.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted || !last) return
+    try {
+      sessionStorage.removeItem('tour-return')
+    } catch {}
+    const f = last
+    last = null
+    busy = false
+    const pushed = anims.filter((a) => a.effect?.target === f.frame)
+    const away = anims.filter((a) => !pushed.includes(a) && !veil?.contains(a.effect?.target))
+    if (!pushed.length) return reset()
+    const v = veil
+    veil = null
+    for (const a of pushed) a.cancel()
+    anims.length = 0
+    html.classList.remove('t-entering')
+    f.frame.style.transformOrigin = f.origin
+    html.classList.add('t-moving')
+    const pull = f.frame.animate(f.keys.slice().reverse(), { duration: 1500, easing: 'linear' })
+    v?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => v.remove(), () => v.remove())
+    for (const a of away) a.reverse()
+    pull.finished.then(() => (html.classList.remove('t-moving'), bubble()), () => html.classList.remove('t-moving'))
+  })
 
-  // where the camera ends up when it has pushed in on a floor's band: the band's centre in the middle of the screen, its width
-  // the clip's first framing; the scene's grade lifts too, as the clip is ungraded
-  function framing(id, fl) {
-    const res = document.querySelector('.t-res')
-    const band = res?.querySelector(`.t-fl[data-unit="${CSS.escape(id)}"]`)
+  // The camera's path for a floor: the band's centre comes to the middle of the screen early, then the camera pushes in on it,
+  // gathering speed (the log of the zoom grows with the square of time), until the band spans `reach` of the screen's width.
+  function framing(id, from) {
+    const inHero = from === 'hero'
+    const band = inHero ? document.querySelector(`.t-hpick .t-hfl[data-unit="${CSS.escape(id)}"]`) : document.querySelector(`.t-res .t-fl[data-unit="${CSS.escape(id)}"]`)
     const b = band?.getBoundingClientRect()
-    if (!fl || !b || b.width <= 4 || b.bottom <= 0 || b.top >= innerHeight) return null
-    // wide screens move the scene's frame; phones, where that frame is not shown, move the stacked façade the band sits on
-    const scene = res.querySelector('.t-stage .t-frame')
-    const wide = scene && scene.getBoundingClientRect().width > 0
-    const frame = wide ? scene : band.closest('.t-elev-wrap')
+    if (!b || b.width <= 4 || b.bottom <= 0 || b.top >= innerHeight) return null
+    let frame = band.closest('.t-frame')
+    let ui
+    if (inHero) {
+      const stage = frame?.closest('.t-stage')
+      ui = stage ? [...stage.children].filter((el) => el !== frame && getComputedStyle(el).visibility !== 'hidden') : []
+    } else {
+      const res = band.closest('.t-res')
+      const scene = res.querySelector('.t-stage .t-frame')
+      const wide = scene && scene.getBoundingClientRect().width > 0
+      frame = wide ? scene : band.closest('.t-elev-wrap')
+      ui = wide ? [...res.querySelectorAll('.t-stage > :not(.t-frame)')] : [...frame.parentElement.children, ...res.querySelectorAll('.t-stage > :not(.t-frame)')].filter((el) => el !== frame && !el.contains(frame))
+    }
     if (!frame) return null
-    const s = (fl.enter.band * COVER_W()) / b.width
     const fr = frame.getBoundingClientRect()
     const ox = b.left + b.width / 2 - fr.left
     const oy = b.top + b.height / 2 - fr.top
-    const world = wide ? frame.querySelector('.t-world') : null
-    const sat = (world && parseFloat(/saturate\(([\d.]+)\)/.exec(getComputedStyle(world).filter)?.[1] ?? '1')) || 1
-    const ui = wide ? res.querySelectorAll('.t-stage > :not(.t-frame)') : [...frame.parentElement.children, ...res.querySelectorAll('.t-stage > :not(.t-frame)')].filter((el) => el !== frame && !el.contains(frame))
+    const reach = innerWidth / innerHeight < 1 ? 2.2 : 1.15
+    const S = Math.max(1.5, (reach * innerWidth) / b.width)
+    const dx = innerWidth / 2 - (fr.left + ox)
+    const dy = innerHeight / 2 - (fr.top + oy)
+    const N = 28
+    const keys = []
+    for (let k = 0; k <= N; k++) {
+      const u = k / N
+      const c = 1 - Math.pow(1 - Math.min(u / 0.55, 1), 2)
+      const s = Math.exp(Math.log(S) * u * u)
+      keys.push({ transform: `translate(${(dx * c).toFixed(2)}px, ${(dy * c).toFixed(2)}px) scale(${s.toFixed(4)})` })
+    }
     return {
       frame,
-      img: (world ?? frame).querySelector('img'),
-      ui: [...ui, document.querySelector('#lp-top')].filter(Boolean),
-      origin: `${ox}px ${oy}px`,
-      pushed: { transform: `translate(${innerWidth / 2 - (fr.left + ox)}px, ${innerHeight / 2 - (fr.top + oy)}px) scale(${s.toFixed(4)})`, filter: `saturate(${(1 / sat).toFixed(3)})` },
-      rest: { transform: 'none', filter: 'none' },
+      ui: [...ui, document.querySelector('#lp-top'), document.querySelector('.lp-dock'), document.querySelector('#t-hsel')].filter(Boolean),
+      origin: `${ox.toFixed(2)}px ${oy.toFixed(2)}px`,
+      keys,
+      S,
     }
   }
-  const PUSH_MS = 1100
-  const PUSH_EASE = 'cubic-bezier(.55, 0, .45, 1)'
+  const PUSH_MS = (S) => Math.round(clamp(620 * Math.log(S), 1000, 1500))
 
-  async function go(a, id) {
+  // the room under the glass: the photograph laid over the screen exactly as the room view lays it (cover, centred), over a soft
+  // copy of itself so the frame is never empty while the camera is still short of the room's own framing
+  function roomVeil(src) {
+    const el = document.createElement('div')
+    el.className = 't-into'
+    el.setAttribute('aria-hidden', 'true')
+    el.innerHTML = `<i style="background-image:url(&quot;${src}&quot;)"></i><img src="${src}" alt="" decoding="sync">`
+    document.body.append(el)
+    return el
+  }
+
+  async function go(a, id, from) {
     const fl = load(id)
-    const f = framing(id, fl)
+    const f = fl && framing(id, from)
     if (!f) return false
     busy = true
-    // the panel, shade and header step away while the camera moves
-    window.AutomatonKit?.launcher?.(false)
-    for (const el of f.ui) track(el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 320, easing: 'ease-out', fill: 'forwards' }))
-    f.frame.style.transformOrigin = f.origin
-    track(f.frame.animate([f.rest, f.pushed], { duration: PUSH_MS, easing: PUSH_EASE, fill: 'forwards' }))
+    // the tour's own entry remembers the floor, so coming back to it (from the cache or not) finds the same floor chosen
     try {
-      await Promise.race([Promise.all([fl.v.ready, sleep(PUSH_MS)]), sleep(SLOW).then(() => Promise.reject(new Error('slow')))])
+      const here = new URL(location.href)
+      here.searchParams.set('sel', id)
+      history.replaceState(history.state, '', here.href)
+    } catch {}
+    last = f
+    html.classList.add('t-entering', 't-moving')
+    window.AutomatonKit?.launcher?.(false)
+    // the page steps away while the camera moves: the copy, header and bar, at once
+    for (const el of f.ui) track(el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }))
+    f.frame.style.transformOrigin = f.origin
+    const T = PUSH_MS(f.S)
+    if (fl.v) return goClip(a, fl, f, T)
+    // the photograph must be ready before the camera commits; a slow one opens the residence directly
+    try {
+      await Promise.race([fl.img.ready, sleep(1200).then(() => Promise.reject(new Error('slow')))])
+    } catch {
+      location.href = target(a, fl).href
+      return true
+    }
+    if (!busy) return true
+    track(f.frame.animate(f.keys, { duration: T, easing: 'linear', fill: 'forwards' }))
+    // near the glass the room comes up and the camera carries on into it, settling on the room's own framing
+    const at = T * 0.74
+    await sleep(at)
+    if (!busy) return true
+    veil = roomVeil(fl.still)
+    const SET = 1250
+    const img = veil.querySelector('img')
+    const soft = veil.querySelector('i')
+    track(veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: T - at + 260, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' }))
+    const settle = track(img.animate([{ transform: 'scale(.86)' }, { transform: 'none' }], { duration: SET, easing: 'cubic-bezier(.22, .61, .36, 1)', fill: 'forwards' }))
+    track(soft.animate([{ transform: 'scale(1.1)' }, { transform: 'scale(1.25)' }], { duration: SET, easing: 'cubic-bezier(.22, .61, .36, 1)', fill: 'forwards' }))
+    await settle.finished.catch(() => {})
+    if (!busy) return true
+    const url = target(a, fl)
+    try {
+      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, room: true }))
+    } catch {}
+    location.href = url.href
+    return true
+  }
+
+  // with a clip: the same push, which hands over to the clip's first frame in place; the clip holds its last frame, which is the
+  // explorer's first paint
+  async function goClip(a, fl, f, T) {
+    track(f.frame.animate(f.keys, { duration: T, easing: 'linear', fill: 'forwards' }))
+    try {
+      await Promise.race([Promise.all([fl.v.ready, fl.img.ready, sleep(T)]), sleep(SLOW).then(() => Promise.reject(new Error('slow')))])
     } catch {
       location.href = target(a, fl).href
       return true
     }
     if (!busy) return true
     const v = fl.v
-    const w = COVER_W()
+    const w = Math.max(innerWidth, (innerHeight * 16) / 9)
     const h = (w * 9) / 16
     Object.assign(v.style, { width: `${w}px`, height: `${h}px`, left: `${(innerWidth - w) / 2}px`, top: `${(innerHeight - h) / 2}px` })
     v.currentTime = 0
@@ -133,61 +247,83 @@ export function mountEnter({ m, reduced, live }) {
       v.play().catch(ok)
     })
     if (!busy) return true
-    // the clip holds its last frame, which is the explorer's first paint
     const url = target(a, fl)
     try {
-      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, room: !!fl.room }))
+      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, room: true }))
     } catch {}
     location.href = url.href
     return true
   }
 
-  const unitOf = (a) => /#\/u\/([\w-]+)/.exec(a?.getAttribute('href') ?? '')?.[1]
+  const unitOf = (a) => a?.dataset?.unit ?? /#\/u\/([\w-]+)/.exec(a?.getAttribute('href') ?? '')?.[1]
   document.addEventListener('click', (e) => {
-    const a = e.target.closest?.('#t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')
-    if (!a || busy || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const a = e.target.closest?.('.t-hpick a.t-hfl, #t-hsel a[data-unit], .t-flist a[data-unit], #t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    // a second activation while the camera is moving is ignored
+    if (busy) return void e.preventDefault()
     const unit = unitOf(a)
     const fl = unit && floorOf(unit)
     if (!fl) return
+    // from the opening (its floors, its caption or the list over it) the move starts on the opening's façade
+    const from = a.closest('.t-hpick, #t-hsel, .t-flist') ? 'hero' : 'res'
+    if (from === 'hero' && arrivalP() > 0.08) return
     e.preventDefault()
-    go(a, unit).then((handled) => {
+    a.closest('dialog')?.close()
+    go(a, unit, from).then((handled) => {
       if (!handled) location.href = target(a, fl).href
     })
   })
-  // fetch the clip for whichever floor is chosen, before anyone asks for it
+  // Back while the camera is moving (Escape) cancels the move and leaves the chosen floor where it was
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && busy) {
+      e.preventDefault()
+      last = null
+      reset()
+    }
+  })
+  // prepare the move for whichever floor is chosen, before anyone asks for it
   const sel = document.querySelector('#t-sel')
   const prime = () => {
-    const unit = unitOf(sel?.querySelector('a[href*="from=tour"]'))
+    const unit = unitOf(document.querySelector('#t-hsel a[data-unit]')) ?? unitOf(sel?.querySelector('a[href*="from=tour"]'))
     if (unit) load(unit)
   }
-  if (sel) new MutationObserver(prime).observe(sel, { childList: true })
+  for (const el of [sel, document.querySelector('#t-hsel')]) if (el) new MutationObserver(prime).observe(el, { childList: true })
   prime()
 
-  // back from the explorer's reverse move: the page first painted the clip's last frame (the band, full screen); the live façade,
-  // pushed to that framing, takes its place once the page has laid out and the photo is decoded, then the camera pulls back
+  // back from a residence on a fresh load: the page first painted the room the visitor left (index.html); the façade, pushed in
+  // on the same floor, takes its place under it, the room gives way and the camera pulls back to the opening's framing
   async function arrive() {
+    html.classList.add('t-moving')
     const id = new URLSearchParams(location.search).get('sel')
-    const fl = id && floorOf(id)
     await document.fonts?.ready
-    await sleep(300)
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
-    const f = fl && framing(id, fl)
-    if (!f) return shown()
+    const f = id && back?.frame && arrivalP() < 0.08 ? framing(id, 'hero') : null
+    if (!f) return html.classList.remove('t-moving'), shown()
     f.frame.style.transformOrigin = f.origin
-    const hold = [f.frame.animate([f.pushed, f.pushed], { duration: 1, fill: 'forwards' }), ...f.ui.map((el) => el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' }))]
-    window.AutomatonKit?.launcher?.(false)
-    await f.img?.decode?.().catch(() => {})
-    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    const end = f.keys.at(-1)
+    const hold = f.frame.animate([end, end], { duration: 1, fill: 'forwards' })
+    const hide = f.ui.map((el) => el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' }))
+    const v = roomVeil(back.frame)
+    v.style.opacity = '1'
+    await v.querySelector('img').decode?.().catch(() => {})
+    await frameImg(f.frame)?.decode?.().catch(() => {})
     shown()
-    const pull = f.frame.animate([f.pushed, f.rest], { duration: PUSH_MS, easing: PUSH_EASE })
-    hold.forEach((a) => a.cancel())
-    const ins = f.ui.map((el) => el.animate([{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], { duration: 420, delay: PUSH_MS * 0.6, easing: 'ease-out', fill: 'backwards' }))
+    window.AutomatonKit?.launcher?.(false)
+    const out = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' })
+    v.querySelector('img').animate([{ transform: 'none' }, { transform: 'scale(.86)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' })
+    const pull = f.frame.animate(f.keys.slice().reverse(), { duration: 1500, delay: 80, easing: 'linear', fill: 'backwards' })
+    hold.cancel()
+    const ins = f.ui.map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 1150, easing: 'ease-out', fill: 'backwards' }))
+    hide.forEach((a) => a.cancel())
+    out.finished.then(() => v.remove(), () => v.remove())
     await Promise.all([pull.finished, ...ins.map((a) => a.finished)]).catch(() => {})
-    window.AutomatonKit?.launcher?.(true)
+    html.classList.remove('t-moving')
+    bubble()
   }
+  const frameImg = (el) => el.querySelector('img')
   if (returning) arrive()
-
   return { load }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))

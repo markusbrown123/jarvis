@@ -287,3 +287,84 @@ html.return-bridge body::after { content: ""; position: fixed; z-index: 300; lef
   .t-hero-copy::before { content: ""; position: absolute; z-index: -1; inset: -18% 0 0; pointer-events: none;
     background: linear-gradient(to top, rgba(5, 8, 18, .62), rgba(5, 8, 18, .42) 55%, transparent); }
 }
+
+/* ---------------------------------------------------------------- the floors on the opening façade (tour.mjs renderHeroPicker)
+   Each residence floor is a link clipped to its photographed band, placed on the opening photograph by the hero image's box in
+   it; it lives in the camera's world, so it follows the picture. Nothing is drawn until a floor is pointed at or chosen. */
+.t-hpick { position: absolute; z-index: 1; left: var(--dx); top: var(--dy); width: var(--dw); height: var(--dh); pointer-events: none; }
+@media (max-width: 759px) { .t-hpick { left: var(--mx); top: var(--my); width: var(--mw); height: var(--mh); } }
+.t-hfl { position: absolute; display: block; transition: background-color .12s; }
+.t-arrival.t-pickable .t-hfl { pointer-events: auto; cursor: pointer; }
+.t-ch:not(.live) .t-world:not(.t-still) .t-hpick { display: none; }
+.t-world.t-still img { object-fit: fill; }
+.t-hfl:hover, .t-hfl:focus-visible, .t-picking .t-hfl[aria-current="true"] { background: color-mix(in srgb, var(--accent) 44%, transparent); mix-blend-mode: multiply; outline: none; }
+.t-picking .t-hfl[aria-current="true"] { background: color-mix(in srgb, var(--accent) 62%, transparent); }
+.t-hfl-meta { position: absolute; pointer-events: none; }
+.t-hfl-meta .lv { position: absolute; right: calc(100% + 16px); top: 50%; transform: translateY(-50%); font: 600 13px/1 var(--body); color: #fffaf3; text-shadow: 0 1px 10px rgba(0, 0, 0, .55); opacity: 0; transition: opacity .12s; }
+.t-hfl-meta::before { content: ""; position: absolute; right: calc(100% + 4px); top: 50%; width: 8px; height: 1px; background: #fffaf3; opacity: 0; transition: opacity .2s; }
+.t-picking .t-hfl-meta::before { opacity: .55; }
+.t-picking .t-hfl-meta[data-s="available"]::before { opacity: 1; height: 2px; margin-top: -.5px; }
+.t-hfl:hover + .t-hfl-meta .lv, .t-hfl:focus-visible + .t-hfl-meta .lv, .t-picking .t-hfl-meta[aria-current="true"] .lv { opacity: 1; }
+.t-hfl:focus-visible + .t-hfl-meta { outline: 2px solid #fffaf3; outline-offset: 2px; }
+
+/* the caption: where the hero copy was, once a floor is chosen */
+.t-picking .t-hero-copy { visibility: hidden !important; }
+.t-hsel { position: absolute; z-index: 6; left: var(--pad); bottom: clamp(56px, 10vh, 112px); display: grid; gap: 10px; max-width: min(30rem, calc(100% - 2 * var(--pad))); color: #f6f1e9; text-shadow: 0 2px 22px rgba(0, 0, 0, .5); }
+.t-hsel[hidden] { display: none; }
+.t-hsel-floor { margin: 0; font: 600 13px/1.2 var(--body); letter-spacing: .02em; color: #f6f1e9d9; }
+.t-hsel-name { margin: 0; font: 500 clamp(34px, 3.6vw, 54px)/1.02 var(--display); letter-spacing: -.01em; }
+.t-hsel-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 2px 0 6px; font: 500 16px/1.3 var(--body); }
+.t-hsel-facts b { font-size: 21px; font-weight: 600; }
+.t-hsel-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.t-hsel .btn.ghost { color: #f6f1e9; border-color: #f6f1e988; text-shadow: none; }
+.t-hsel .btn { text-shadow: none; }
+
+/* every floor as a list (a dialog): a panel at the side on wide screens, a sheet over the lower screen on phones */
+.t-flist { position: fixed; inset: 88px var(--pad) auto auto; width: min(440px, calc(100vw - 2 * var(--pad))); max-height: calc(100svh - 120px); margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .5); overflow: hidden; }
+.t-flist[open] { display: flex; flex-direction: column; }
+.t-flist::backdrop { background: transparent; }
+.t-flist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--line); }
+.t-flist-head h2 { margin: 0; font: 500 22px/1.1 var(--display); }
+.t-flist ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.t-flist-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: "lv nm pr" "lv fx pr"; align-items: center; gap: 0 12px; min-height: 56px; padding: 8px 20px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.t-flist-row b { grid-area: lv; font: 600 15px/1 var(--body); }
+.t-flist-row .nm { grid-area: nm; font: 500 15px/1.25 var(--body); }
+.t-flist-row .fx { grid-area: fx; font-size: 13px; color: var(--muted); }
+.t-flist-row .pr { grid-area: pr; font: 600 14px/1 var(--body); text-align: right; }
+.t-flist-row[data-s="sold"] .pr, .t-flist-row[data-s="reserved"] .pr { font-weight: 500; color: var(--muted); }
+.t-flist-row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.t-flist-row[aria-current="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.t-flist-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* the room under the glass during the move into a residence (enter.mjs): laid over the screen as the room view lays it */
+.t-into { position: fixed; inset: 0; z-index: 400; overflow: hidden; pointer-events: none; background: #0b0d10; opacity: 0; }
+.t-into i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(34px) brightness(.88); transform-origin: 50% 50%; }
+.t-into img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+html.t-entering, html.t-entering body { overflow: hidden; }
+
+/* phones: one control area along the bottom. At the opening it carries Explore residences beside Ask us; while a floor is chosen
+   it is the floor's caption with its way in and the list; further down the page it carries Inquire */
+@media (max-width: 760px) {
+  body:has(.t-tour) .lp-dock:has(.ask) { grid-template-columns: auto minmax(0, 1fr); }
+  html.t-at-top .lp-dock [data-dock="page"], html:not(.t-at-top) .lp-dock [data-dock="top"] { display: none; }
+  html.t-picking .lp-dock { transform: translateY(140%); opacity: 0; pointer-events: none; }
+  .t-arrival.t-has-pick .t-hero-copy .cta { display: none; }
+  .t-hsel { position: fixed; z-index: 31; left: 0; right: 0; bottom: 0; max-width: none; gap: 6px; padding: 16px var(--pad) max(14px, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(14px); color: var(--ink); text-shadow: none; border-top: 1px solid var(--line); box-shadow: 0 -18px 40px -24px rgba(0, 0, 0, .45); }
+  .t-hsel-floor { color: var(--muted); }
+  .t-hsel-name { font-size: 30px; }
+  .t-hsel-facts { margin: 0 0 8px; font-size: 15px; gap: 2px 14px; }
+  .t-hsel-facts b { font-size: 18px; }
+  .t-hsel-cta { display: grid; grid-template-columns: 1fr auto; }
+  .t-hsel-cta .btn { min-height: 48px; }
+  .t-hsel .btn.ghost { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 34%, transparent); }
+  .t-flist { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 60svh; border-radius: var(--r-card) var(--r-card) 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .t-flist-row { min-height: 60px; padding-inline: var(--pad); }
+}
+@media (prefers-reduced-motion: reduce) { .t-hfl, .t-hfl-meta .lv { transition: none; } }
+/* the copy over the opening never blocks the floors behind it: only its own controls take the pointer */
+.t-has-pick .t-hero-copy, .t-has-pick .t-hsel { pointer-events: none; }
+.t-has-pick .t-hero-copy :is(a, button), .t-has-pick .t-hsel :is(a, button) { pointer-events: auto; }
+@media (max-width: 760px) { .t-has-pick .t-hsel { pointer-events: auto; } }
+
+/* Bodoni Moda carries an optical-size axis; at display sizes its hairlines thin out. Hold a text-size cut so the strokes stay sturdy on photographs. Fonts without the axis ignore this. */
+:root { font-variation-settings: "opsz" 24; }

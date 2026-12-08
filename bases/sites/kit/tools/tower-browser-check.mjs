@@ -96,7 +96,7 @@ try {
     // compare where they lead (the two are written relative to different places)
     const own = await fl.evaluate((a) => a.href)
     const href = await page.locator('#t-sel a.btn.primary', { hasText: /Open this residence/i }).first().evaluate((a) => a.href)
-    ok(own === href && new RegExp(`\\?p=aurelle&from=tour#/u/${unit}$`).test(href ?? '') && (await fl.getAttribute('aria-current')) === 'true', `${name}: a façade floor previews on focus and opens that floor from the tour (${href})`)
+    ok(own === href && new RegExp(`\\?p=aurelle&from=tour#/u/${unit}/\\w+$`).test(href ?? '') && (await fl.getAttribute('aria-current')) === 'true', `${name}: a façade floor previews on focus and opens that floor from the tour (${href})`)
     await page.screenshot({ path: `${OUT}/${name}-02-residences.png` })
 
     // reveal-safe scroll: after a full scroll nothing is left hidden

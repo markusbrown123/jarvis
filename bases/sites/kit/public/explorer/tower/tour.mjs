@@ -19,6 +19,12 @@ export const TOUR_COPY = {
   navVisit: 'Visit',
   navContact: 'Contact',
   explore: 'Explore residences',
+  enterRes: 'Enter residence',
+  allFloors: 'All floors',
+  floorList: 'Choose a floor',
+  pickHint: 'Point at a floor on the tower, or choose from the list.',
+  pickHintTouch: 'Tap a floor on the tower, or choose from the list.',
+  closeList: 'Close',
   floorsLabel: 'Floors',
   floorsHint: 'Each floor opens its residence. Up and down arrows move between floors and preview them; Enter or Space opens one.',
   selected: 'Selected residence',
@@ -90,9 +96,9 @@ const imgTag = (x, { eager = false, cls = '', sizes = '100vw', alt } = {}) =>
     : ''
 
 // One camera frame: an image and the camera keys it moves through ({at:[x,y] of the image, z: zoom, s:[x,y] of the screen}).
-function frame(x, keys, { from, to, key = false, eager = false, decorative = true } = {}) {
+function frame(x, keys, { from, to, key = false, eager = false, decorative = true, extra = '' } = {}) {
   if (!x) return ''
-  return `<div class="t-frame${key ? ' key' : ''}" data-in="${from}" data-out="${to}" data-w="${x.w}" data-h="${x.h}"${x.phone ? ` data-wm="${x.phone.w}" data-hm="${x.phone.h}"` : ''} data-keys="${esc(JSON.stringify(keys))}" style="--fx:${((keys[0]?.at?.[0] ?? 0.5) * 100).toFixed(1)}%;--fy:${((keys[0]?.at?.[1] ?? 0.5) * 100).toFixed(1)}%"><div class="t-world">${imgTag(x, { eager, sizes: 'cover', alt: decorative ? '' : undefined })}</div></div>`
+  return `<div class="t-frame${key ? ' key' : ''}" data-in="${from}" data-out="${to}" data-w="${x.w}" data-h="${x.h}"${x.phone ? ` data-wm="${x.phone.w}" data-hm="${x.phone.h}"` : ''} data-keys="${esc(JSON.stringify(keys))}" style="--fx:${((keys[0]?.at?.[0] ?? 0.5) * 100).toFixed(1)}%;--fy:${((keys[0]?.at?.[1] ?? 0.5) * 100).toFixed(1)}%"><div class="t-world">${imgTag(x, { eager, sizes: 'cover', alt: decorative ? '' : undefined })}${extra}</div></div>`
 }
 
 const cap = (from, to, eyebrow, text) => `<p class="t-cap" data-in="${from}" data-out="${to}" aria-hidden="true">${eyebrow ? `<span>${esc(eyebrow)}</span>` : ''}${esc(text)}</p>`
@@ -107,11 +113,12 @@ export function renderArrival(m, tm) {
   const n = Math.max(1, frames.length)
   const end = 0.86
   const seg = end / n
-  const body = frames.map((f, i) => frame(tm.img(f.image), f.keys ?? [{ at: [0.5, 0.5], z: 1 }, { at: [0.5, 0.5], z: 1.2 }], { from: (i * seg).toFixed(3), to: ((i + 1) * seg).toFixed(3), key: i === 0, eager: i === 0 })).join('')
+  const pick = frames[0] ? renderHeroPicker(m, tm, frames[0].image) : ''
+  const body = frames.map((f, i) => frame(tm.img(f.image), f.keys ?? [{ at: [0.5, 0.5], z: 1 }, { at: [0.5, 0.5], z: 1.2 }], { from: (i * seg).toFixed(3), to: ((i + 1) * seg).toFixed(3), key: i === 0, eager: i === 0, extra: i === 0 ? pick : '' })).join('')
   const caps = frames.map((f, i) => (f.caption ? cap((i * seg + seg * 0.25).toFixed(3), ((i + 1) * seg - 0.02).toFixed(3), f.eyebrow, f.caption) : '')).join('')
   const facts = m.facts.length ? `<dl class="t-facts">${m.facts.map((x) => `<div><dd class="num">${esc(x.value)}</dd><dt>${esc(x.label)}</dt></div>`).join('')}</dl>` : ''
   const am = m.amenities.length ? `<ul class="t-amen">${m.amenities.map((x) => `<li><span class="num">${esc(`${m.c.level} ${x.level}`)}</span><b>${esc(x.name)}</b><span>${esc(x.blurb)}</span></li>`).join('')}</ul>` : ''
-  return `<section class="t-ch t-arrival" data-sec="t-arrival" aria-labelledby="t-hero-title">
+  return `<section class="t-ch t-arrival${pick ? ' t-has-pick' : ''}" data-sec="t-arrival" aria-labelledby="t-hero-title">
   ${anchor('top', 0)}
   <div class="t-scene" data-len="300" data-len-m="190">
     <div class="t-stage">
@@ -122,13 +129,15 @@ export function renderArrival(m, tm) {
         ${(a.eyebrow ?? m.c.heroEyebrow) ? `<p class="eyebrow plain">${esc(fillPath(a.eyebrow ?? m.c.heroEyebrow, m.textCtx))}</p>` : ''}
         <h1 id="t-hero-title">${esc(fillPath(a.title ?? m.c.heroTitle, m.textCtx))}</h1>
         <p class="lede">${esc(fillPath(a.lede ?? m.c.heroSub, m.textCtx))}</p>
-        <div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a></div>
+        <div class="cta"><a class="btn primary" href="#residences"${pick ? ' data-act="t-explore"' : ''}>${esc(c.explore)}</a></div>
         ${m.concept ? `<p class="t-tag-line">${esc(m.c.conceptTag)}</p>` : ''}
       </div>
+      ${pick ? `<div class="t-hsel" id="t-hsel" aria-live="polite" hidden>${tm.selected ? renderHeroCap(m, tm, tm.selected.id) : ''}</div>` : ''}
       ${m.concept ? `<p class="t-tag" aria-hidden="true">${esc(m.c.conceptTag)}</p>` : ''}
       <p class="t-cue" aria-hidden="true"><span>${esc(m.c.scrollCue)}</span><i></i></p>
     </div>
   </div>
+  ${pick ? renderFloorList(m, tm, tm.selected?.id) : ''}
   <div class="t-panel t-arrival-panel">
     <div class="t-panel-head">${chHead(1, a.panelEyebrow ?? c.navArrival, fillPath(a.panelTitle ?? '', m.textCtx), 't-arrival-title')}${a.panelBody ? `<p class="lede">${esc(fillPath(a.panelBody, m.textCtx))}</p>` : ''}<div class="cta"><a class="btn primary" href="#residences">${esc(c.explore)}</a></div></div>
     <div class="t-panel-side">${facts}${am}</div>
@@ -219,7 +228,73 @@ export function renderElevation(m, tm, selectedId) {
 /** The explorer at this residence, marked as opened from the tour so its Close and Back return to the residences. */
 export const enterHref = (m, unitId) => {
   const [path, hash = ''] = m.links.explorer(unitId).split('#')
-  return `${path}${path.includes('?') ? '&' : '?'}from=tour${hash ? `#${hash}` : ''}`
+  const room = entryRoom(m, unitId)
+  return `${path}${path.includes('?') ? '&' : '?'}from=tour${hash ? `#${hash}${room ? `/${room}` : ''}` : ''}`
+}
+/** The room a floor opens on from the tour: floors[].enter.room, else the residence's first photographed room. */
+export const entryRoom = (m, unitId) => {
+  const u = m.ix.units.get(String(unitId))
+  if (!u) return null
+  const want = m.raw?.floors?.find((f) => f.level === u.level)?.enter?.room
+  const rooms = (u.rooms ?? []).filter((r) => r.image)
+  return (rooms.find((r) => r.id === want) ?? rooms[0])?.id ?? null
+}
+
+// ------------------------------------------------------------------------------- the floors on the opening façade
+// The opening photograph is the tower the visitor chooses from: each residence floor is a link clipped to its photographed band
+// (hero.tower, measured on hero.image), placed on the opening image by its heroBox ([x, y, w, h], the hero image's place in it as
+// fractions; the phone crop has its own). The links live in the camera's world, so they follow the photograph at any crop.
+export function renderHeroPicker(m, tm, key) {
+  const im = tm.t.images?.[key]
+  const tw = m.p.hero?.tower
+  const hb = im?.heroBox
+  if (!hb || !tw?.edges) return ''
+  const pb = im.phone?.heroBox ?? hb
+  const levels = [...m.ix.floors].sort((a, b) => b.level - a.level)
+  const pct = (v) => (v * 100).toFixed(3)
+  const x0 = tw.x[0]
+  const xw = tw.x[1] - tw.x[0]
+  const rows = levels
+    .map((fl, i) => {
+      const u = fl.resolved?.[0]
+      if (!u) return ''
+      const b = band(tw, i)
+      const on = String(u.id) === String(tm.selected?.id)
+      const label = `${m.c.floor} ${u.level}, ${u.name}, ${m.f.beds(u.beds)}, ${m.f.area(u.area)}, ${statusText(m, u)}`
+      const box = `left:${pct(x0)}%;width:${pct(xw)}%;top:${pct(b.top)}%;height:${pct(b.bot - b.top)}%`
+      const row = `left:${pct(x0)}%;width:${pct(xw)}%;top:${pct(tw.edges[i])}%;height:${pct(tw.edges[i + 1] - tw.edges[i])}%`
+      return `<a class="t-hfl" href="${esc(enterHref(m, u.id))}" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${box};clip-path:${b.clip}"${on ? ' aria-current="true"' : ''} aria-label="${esc(label)}" tabindex="-1"></a><span class="t-hfl-meta" data-unit="${esc(u.id)}" data-s="${esc(u.status)}" style="${row}" aria-hidden="true"><span class="lv num">${esc(pad2(fl.level))}</span></span>`
+    })
+    .join('')
+  const v = (n, a) => `--${n}x:${pct(a[0])}%;--${n}y:${pct(a[1])}%;--${n}w:${pct(a[2])}%;--${n}h:${pct(a[3])}%`
+  return `<div class="t-hpick" role="group" aria-label="${esc(tm.c.floorsLabel)}" style="${v('d', hb)};${v('m', pb)}">${rows}</div>`
+}
+
+/** The floor caption over the opening: which floor, its price, beds and interior area, and the way in. */
+export function renderHeroCap(m, tm, unitId) {
+  const u = m.ix.units.get(String(unitId))
+  if (!u) return ''
+  const c = tm.c
+  const open = u.status === 'available'
+  const price = open ? (u.price != null ? m.f.price(u.price) : m.c.priceOnRequest) : m.f.status(u.status)
+  return `<p class="t-hsel-floor num">${esc(`${m.c.floor} ${u.level}`)}</p><p class="t-hsel-name">${esc(u.name)}</p>
+<p class="t-hsel-facts num"><b>${esc(price)}</b><span>${esc(m.f.beds(u.beds))}</span><span>${esc(m.f.area(u.area))}</span></p>
+<div class="t-hsel-cta"><a class="btn primary small" href="${esc(enterHref(m, u.id))}" data-unit="${esc(u.id)}">${esc(c.enterRes)}</a><button type="button" class="btn ghost small" data-act="t-floors" aria-haspopup="dialog" aria-controls="t-flist">${esc(c.allFloors)}</button></div>`
+}
+
+/** Every residence floor as a list, for anyone who would rather not aim at a balcony: one row, one tap, straight in. */
+export function renderFloorList(m, tm, selectedId) {
+  const c = tm.c
+  const units = [...m.ix.units.values()].sort((a, b) => b.level - a.level)
+  const rows = units
+    .map((u) => {
+      const open = u.status === 'available'
+      const price = open ? (u.price != null ? m.f.priceShort(u.price) : m.c.priceOnRequest) : m.f.status(u.status)
+      const on = String(u.id) === String(selectedId)
+      return `<li><a href="${esc(enterHref(m, u.id))}" class="t-flist-row" data-unit="${esc(u.id)}" data-s="${esc(u.status)}"${on ? ' aria-current="true"' : ''}><b class="num">${esc(pad2(u.level))}</b><span class="nm">${esc(u.name)}</span><span class="fx num">${esc(`${m.f.beds(u.beds)} · ${m.f.area(u.area)}`)}</span><span class="pr num">${esc(price)}</span></a></li>`
+    })
+    .join('')
+  return `<dialog class="t-flist" id="t-flist" aria-labelledby="t-flist-title"><div class="t-flist-head"><h2 id="t-flist-title">${esc(c.floorList)}</h2><button type="button" class="btn ghost small" data-act="t-floors-close">${esc(c.closeList)}</button></div><ul>${rows}</ul></dialog>`
 }
 
 export function renderSelection(m, tm, unitId) {
@@ -394,7 +469,7 @@ ${body}
 ${renderInquirySection(m)}
 </main>
 ${footer(m)}
-<nav class="lp-dock" aria-label="${esc(m.c.quickActions)}"><a class="btn ghost small" href="#residences">${esc(c.navResidences)}</a><a class="btn primary small" href="#inquiry">${esc(m.c.navInquire)}</a></nav>
+<nav class="lp-dock" aria-label="${esc(m.c.quickActions)}"><a class="btn primary small" href="#residences" data-dock="top"${tm.t.images?.opening?.heroBox ? ' data-act="t-explore"' : ''}>${esc(c.explore)}</a><a class="btn primary small" href="#inquiry" data-dock="page">${esc(m.c.navInquire)}</a></nav>
 <dialog class="lp-res" id="lp-res" aria-labelledby="lp-res-title"><button type="button" class="lp-res-x" data-act="res-close" aria-label="${esc(m.c.close)}">×</button><div class="lp-res-body"></div></dialog>`
 }
 

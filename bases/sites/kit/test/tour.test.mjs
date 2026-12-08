@@ -36,7 +36,7 @@ test('the elevation has one link per residence floor into that floor, clipped to
   const html = renderElevation(m, tm, tm.selected.id)
   const links = [...html.matchAll(/<a class="t-fl" href="([^"]+)" data-s="(\w+)" data-unit="([\w-]+)" style="top:[\d.]+%;height:[\d.]+%;clip-path:polygon\(([^)]+)\)"/g)]
   assert.equal(links.length, m.ix.units.size)
-  for (const [, href, , id] of links) assert.ok(href.endsWith(`from=tour#/u/${id}`), `floor ${id} opens its own residence (${href})`)
+  for (const [, href, , id] of links) assert.ok(new RegExp(`from=tour#/u/${id}/\\w+$`).test(href), `floor ${id} opens its own residence, in a room (${href})`)
   assert.equal((html.match(/aria-current="true"/g) ?? []).length, 1)
   assert.equal((html.match(/class="t-fl amen"/g) ?? []).length, m.ix.floors.length - m.ix.units.size)
   // each floor's level and tip sit on its flat edges, and those fill the drawing
