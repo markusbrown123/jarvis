@@ -1032,7 +1032,12 @@ export function SceneWarm() {
     const s = `${meshes}:${lights}`
     if (s === sig.current) return
     sig.current = s
-    void compileLikeFrame(st.gl, st.scene, st.camera, st.scene)
+    // compile, not compileAsync: the async one polls each material's program, and a tier switch disposes materials
+    // mid-poll (TypeError: reading 'isReady'). The driver links in parallel either way.
+    const prev = st.gl.getRenderTarget()
+    st.gl.setRenderTarget(COMPILE_TARGET)
+    st.gl.compile(st.scene, st.camera, st.scene)
+    st.gl.setRenderTarget(prev)
     const seen = new Set<THREE.Texture>()
     st.scene.traverseVisible((o) => {
       const m = (o as THREE.Mesh).material
