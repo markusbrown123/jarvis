@@ -1258,6 +1258,9 @@ function buildSuit(detail: Detail): SuitParts {
     body.push(placed(new THREE.CylinderGeometry(0.034, 0.038, 0.02, seg).rotateZ(Math.PI / 2), s * 0.102, 1.71, -0.008))
   }
   under.push(loft([[1.5, 0.056, 0.056], [1.62, 0.05, 0.054, 0.005]]))
+  // Panel seams: a dark line round the helmet behind the faceplate, and one down the middle of the chest plate.
+  under.push(loft([[1.795, 0.096, 0.107, -0.005], [1.801, 0.095, 0.106, -0.005]], Math.PI - 2.0, Math.PI + 2.0, 0.0025))
+  box(under, 0.006, 0.07, 0.03, 0, 1.47, 0.118)
 
   // ---- the torso: a dark core, tapering hard from a broad chest to a narrow waist, under a red chest plate, a back
   // plate, three abdomen bands with the core showing between them, a gold collar and belt, the chest light in a
@@ -1270,7 +1273,6 @@ function buildSuit(detail: Detail): SuitParts {
   ring(accent, 0.05, 0.012, 0, 1.37, 0.135)
   glow.push(placed(new THREE.CylinderGeometry(0.04, 0.04, 0.02, seg).rotateX(Math.PI / 2), 0, 1.37, 0.128))
   accent.push(loft([[0.93, 0.132, 0.094], [0.985, 0.13, 0.093]], -Math.PI, Math.PI, 0.01))
-  glow.push(placed(new THREE.BoxGeometry(0.03, 0.012, 0.006), 0, 0.958, 0.108))
   body.push(loft([[0.83, 0.05, 0.07, 0.01], [0.88, 0.1, 0.085, 0.006], [0.925, 0.12, 0.09, 0.004]], -1.1, 1.1, 0.008))
 
   for (const s of [-1, 1]) {
@@ -1283,6 +1285,7 @@ function buildSuit(detail: Detail): SuitParts {
     const wr: P3 = [s * 0.318, 0.9, 0.03]
     body.push(along(loft(limb(len(sh, el), [[0, 0.06, 0.062], [0.25, 0.064, 0.068, 0.004], [0.6, 0.058, 0.06], [0.95, 0.048, 0.05]])), sh, el))
     ball(under, 0.048, ...el)
+    under.push(along(loft(limb(len(sh, el), [[0.5, 0.0605, 0.0625], [0.515, 0.0603, 0.0623]]), -Math.PI, Math.PI, 0.002), sh, el))
     body.push(along(loft(limb(len(el, wr), [[0.04, 0.05, 0.052], [0.3, 0.056, 0.058, 0.004], [0.7, 0.047, 0.05], [0.86, 0.042, 0.045]])), el, wr))
     accent.push(along(loft(limb(len(el, wr), [[0.72, 0.046, 0.049], [0.99, 0.043, 0.046]]), -Math.PI, Math.PI, 0.007), el, wr))
     const pa: P3 = [s * 0.322, 0.885, 0.033]
@@ -1300,6 +1303,8 @@ function buildSuit(detail: Detail): SuitParts {
     body.push(along(loft(limb(len(hp, kn), [[0, 0.088, 0.09], [0.15, 0.094, 0.096, 0.004], [0.5, 0.084, 0.086, 0.006], [0.85, 0.066, 0.068, 0.004], [1, 0.058, 0.06]])), hp, kn))
     accent.push(along(loft(limb(len(hp, kn), [[0.22, 0.09, 0.094, 0.005], [0.5, 0.084, 0.086, 0.006], [0.78, 0.07, 0.072, 0.005]]), -0.85, 0.85, 0.008), hp, kn))
     ball(under, 0.056, ...kn)
+    under.push(along(loft(limb(len(hp, kn), [[0.86, 0.065, 0.067, 0.004], [0.875, 0.064, 0.066, 0.004]]), -Math.PI, Math.PI, 0.002), hp, kn))
+    under.push(along(loft(limb(len(kn, an), [[0.6, 0.054, 0.058, -0.004], [0.612, 0.053, 0.057, -0.004]]), -Math.PI, Math.PI, 0.002), kn, an))
     accent.push(placed(new THREE.SphereGeometry(0.052, seg, seg >> 1, -1.1, 2.2, 0.35, 2.2).scale(1, 1.15, 0.9), kn[0], kn[1] + 0.005, kn[2] + 0.022))
     body.push(along(loft(limb(len(kn, an), [[0.04, 0.058, 0.062], [0.25, 0.064, 0.07, -0.006], [0.55, 0.056, 0.06, -0.004], [0.85, 0.044, 0.048], [1, 0.042, 0.045]])), kn, an))
     body.push(along(loft(limb(len(kn, an), [[0.12, 0.06, 0.064], [0.5, 0.058, 0.06, -0.002], [0.9, 0.046, 0.05]]), -0.7, 0.7, 0.01), kn, an))
@@ -1319,13 +1324,21 @@ function buildSuit(detail: Detail): SuitParts {
 }
 const suitUnder = new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 0.5, metalness: 0.75 })
 /** The eyes, the chest light and the palms: a cold white-blue, kept low so the face and plates read first. */
-const suitGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.84, 1).multiplyScalar(1.7), toneMapped: false })
+const suitGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.84, 1).multiplyScalar(1.15), toneMapped: false })
 export function Suit({ colour, zone, accent, detail }: { colour: string; zone: Zone; glows?: Glows; accent: THREE.Material; detail: Detail }) {
   const parts = useMemo(() => buildSuit(detail), [detail])
+  // Its own finishes: a red metal under a hard clear coat, and a warm gold, also coated, lit by the hall's probe.
+  const env = (accent as THREE.MeshStandardMaterial).envMap
+  const mats = useMemo(() => ({
+    red: new THREE.MeshPhysicalMaterial({ color: colour, metalness: 0.55, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 1.5 }),
+    gold: new THREE.MeshPhysicalMaterial({ color: '#dcaa48', metalness: 1, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 1.8 }),
+  }), [colour, env])
+  useEffect(() => () => { mats.red.dispose(); mats.gold.dispose() }, [mats])
+  void zone
   return (
     <group>
-      <mesh geometry={parts.body} material={zone.paint(colour)} />
-      <mesh geometry={parts.accent} material={accent} />
+      <mesh geometry={parts.body} material={mats.red} />
+      <mesh geometry={parts.accent} material={mats.gold} />
       <mesh geometry={parts.under} material={suitUnder} />
       <mesh geometry={parts.glow} material={suitGlow} />
     </group>
