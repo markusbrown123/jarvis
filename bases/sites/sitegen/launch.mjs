@@ -77,7 +77,7 @@ const BUSINESS_TYPES = /LocalBusiness|HomeAndConstructionBusiness|RealEstateAgen
  * Check a built live site against the launch standard. `business` is the record it was built from.
  * → { ok, sections: { images, google, reviews, analytics, search }: [missing...], notes: [...], handoff: [...] }
  */
-export function launchCheck(dir, business, { dummy = false } = {}) {
+export function launchCheck(dir, business, { dummy = false, tour, tourConcept = false } = {}) {
   const S = { images: [], google: [], reviews: [], analytics: [], search: [] }
   const notes = []
   const b = business
@@ -85,7 +85,12 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
   const rel = (p) => relative(dir, p)
   const pages = pagesIn(dir)
   const html = Object.fromEntries(pages.map((p) => [rel(p), readFileSync(p, 'utf8')]))
-  const content = Object.entries(html).filter(([f]) => f !== '404.html')
+  // The property tour (ship.mjs --tour) is its own app under tour/: no site footer, facts line or analytics, and some views are
+  // noindex. Its photos still need real names and alt text when they are the client's own; the labelled concept demo's are not.
+  const tourPrefix = tour ?? (existsSync(join(dir, 'tour')) ? 'tour/' : null)
+  const inTour = (f) => Boolean(tourPrefix) && f.startsWith(tourPrefix)
+  const content = Object.entries(html).filter(([f]) => f !== '404.html' && !inTour(f))
+  if (tourPrefix && Object.keys(html).some(inTour)) notes.push(`tour pages under /${tourPrefix} are checked for photo names and alt text only${tourConcept ? ' (skipped: the labelled concept demo, not the client\'s photos)' : ''}`)
   if (!pages.length) return { ok: false, sections: { ...S, search: ['no pages found in ' + dir] }, notes, handoff: [] }
   if (b.sample) notes.push('this business is marked sample: a published site must not be (samples are noindex and exempt)')
   for (const [f, h] of content) if (/<meta name="robots" content="noindex/.test(h)) S.search.push(`${f} is noindex: build it live, not preview or sample`)
@@ -95,6 +100,7 @@ export function launchCheck(dir, business, { dummy = false } = {}) {
   const nameWords = slug(b.name).split('-').filter((w) => w.length > 2 && !['llc', 'inc', 'the', 'and'].includes(w))
   const seen = new Set()
   for (const [f, h] of Object.entries(html)) {
+    if (inTour(f) && tourConcept) continue
     for (const tag of h.match(/<img\b[^>]*>/g) ?? []) {
       const src = (tag.match(/\bsrc="([^"]+)"/) ?? [])[1] ?? ''
       if (!src || /^data:|\.svg(\?|$)/.test(src)) continue

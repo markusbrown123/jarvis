@@ -52,8 +52,9 @@ try {
   if (business.sample === true) console.log('launch check: not run, this is a labelled sample (noindex, exempt from the launch standard)')
   else if (args.includes('--skip-launch-check')) console.log('launch check: SKIPPED (--skip-launch-check); this site is not cleared to publish')
   else {
-    const r = launchCheck(join(out, 'site'), business)
+    const r = launchCheck(join(out, 'site'), business, { tour: packed ? 'tour/' : undefined, tourConcept: !!packed?.concept })
     console.log(`\n${formatReport(r)}`)
+    if (r.notes.some((n) => n.startsWith('UNVERIFIED'))) console.log('\nREQUIRED owner confirmation before publishing: confirm the name, phone and address match your live Google listing.')
     if (!r.ok) {
       console.error('\nNot ready to publish: fix what the launch check lists, then ship again.')
       process.exit(1)
