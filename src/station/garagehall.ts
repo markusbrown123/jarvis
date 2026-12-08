@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ARCADE, BEAMS, CASES, CEIL, CRATES, DOOR, DRUMS, HERO, LUMINOUS, STORAGE, STRIP_Y, STRIPS, SWITCHES, TOOLS, TYRE_STACKS, WORKBAY } from './garage'
+import { GUN_LENGTH, hook, longGun, pistol, placed, type GunKind, type Part } from './garageguns'
 import type { ZoneName } from './garagemats'
 import { GARAGE, hallToWorld, type Solid } from './layout'
 
@@ -152,6 +153,9 @@ function tool(h: Hall, type: number, deep: number, y: number) {
       h.box('steel', x, y + 0.1, deep, 0.03, 0.14, 0.12)
   }
 }
+
+/** The gun wall's labels: their text and where they hang (world), facing the room. Filled by buildHall. */
+export const GUN_LABELS: { text: string; x: number; y: number; z: number }[] = []
 
 export function buildHall(): HallPart[] {
   const h = new Hall()
@@ -306,11 +310,17 @@ export function buildHall(): HallPart[] {
  * Its front is 0.6 m off the wall; the walkway in front of it and round the turntable stays clear.
  */
 function storageWall(h: Hall) {
+  GUN_LABELS.length = 0
   const back = L
   const D = STORAGE.depth
   const front = back - D
   const mid = back - D / 2
   const TOP = STORAGE.top
+  // A gun's label, in the world (drawn by garageroom.tsx): the storage wall is built mirrored onto the near wall.
+  const label = (text: string, right: number, y: number, deep: number) => {
+    const [x, z] = hallToWorld(right, h.flip !== null ? h.flip - deep : deep)
+    GUN_LABELS.push({ text, x, y, z })
+  }
   // Plinth and a continuous top, so the run reads as one piece of joinery.
   h.box('carbon', (STORAGE.r0 + STORAGE.r1) / 2, 0.05, mid, STORAGE.r1 - STORAGE.r0, 0.1, D - 0.04)
   // A tall cabinet: two doors, a recessed pull each, a shadow gap between them.
@@ -337,42 +347,36 @@ function storageWall(h: Hall) {
   for (const k of [-1, 1]) h.box('dark', dc + k * (dw / 2 - 0.03), (slat0 + TOP) / 2 + 0.02, back - 0.04, 0.06, TOP - slat0 + 0.04, 0.06)
   h.box('dark', dc, TOP + 0.01, back - 0.09, dw, 0.06, 0.18)
   h.box('cool', dc, TOP - 0.03, back - 0.15, dw - 0.12, 0.012, 0.014)
-  // Rifles, muzzles to the right, on two pegs each. Two patterns: a carbine (collapsed stock, long
-  // handguard, curved magazine, optic) and a precision rifle (solid stock, long barrel, box magazine, big scope).
-  const gun = (y: number, at: number, len: number, kind: number) => {
-    const d = back - 0.09
-    const furn = kind % 3 === 2 ? 'rubber' : 'dark'
-    for (const k of [-1, 1]) h.box('steel', at + k * len * 0.2, y - 0.08, back - 0.05, 0.018, 0.018, 0.09)
-    if (kind % 2 === 0) {
-      // Carbine.
-      h.geo(furn, new THREE.BoxGeometry(len * 0.2, 0.12, 0.045).rotateZ(-0.06), at - len * 0.39, y - 0.01, d)
-      h.box('dark', at - len * 0.12, y + 0.015, d, len * 0.34, 0.09, 0.055)
-      h.box(furn, at + len * 0.19, y + 0.015, d, len * 0.3, 0.08, 0.06)
-      for (let i = 0; i < 5; i++) h.box('steel', at + len * (0.07 + i * 0.055), y + 0.015, d + 0.031, 0.02, 0.03, 0.004)
-      h.cyl('steel', at + len * 0.42, y + 0.02, d, 0.013, len * 0.18, 'x', 8)
-      h.geo('dark', new THREE.BoxGeometry(0.05, 0.17, 0.03).rotateZ(-0.28), at - len * 0.02, y - 0.1, d)
-      h.geo('dark', new THREE.BoxGeometry(0.04, 0.1, 0.035).rotateZ(0.3), at - len * 0.23, y - 0.07, d)
-      h.cyl('dark', at - len * 0.1, y + 0.1, d, 0.026, len * 0.17, 'x', 12)
-      h.box('dark', at - len * 0.1, y + 0.07, d, 0.05, 0.03, 0.03)
-    } else {
-      // Precision rifle.
-      h.geo(furn, new THREE.BoxGeometry(len * 0.36, 0.12, 0.05).rotateZ(0.06), at - len * 0.31, y - 0.02, d)
-      h.box('dark', at - len * 0.04, y + 0.015, d, len * 0.22, 0.07, 0.05)
-      h.cyl('steel', at + len * 0.3, y + 0.02, d, 0.016, len * 0.42, 'x', 8)
-      h.box('dark', at + len * 0.505, y + 0.02, d, 0.05, 0.04, 0.04)
-      h.box('dark', at - len * 0.03, y - 0.06, d, 0.07, 0.07, 0.035)
-      h.cyl('dark', at - len * 0.05, y + 0.105, d, 0.03, len * 0.28, 'x', 12)
-      for (const k of [-1, 1]) h.cyl('dark', at - len * 0.05 + k * len * 0.15, y + 0.105, d, 0.04, 0.04, 'x', 14)
-      h.box('dark', at - len * 0.05, y + 0.065, d, 0.04, 0.035, 0.03)
-    }
+  // Rifles, muzzles to the right, each resting on two slatwall hooks with a label under it: a carbine (red dot,
+  // curved magazine), a precision rifle (long scope, chassis stock, folded bipod) and a pump shotgun (garageguns.ts).
+  const turn = new THREE.Matrix4()
+  const setParts = (parts: Part[], right: number, y: number, deep: number) => {
+    for (const [kind, g] of parts) h.geo(kind, g, right, y, deep)
   }
-  let g = 0
-  for (const y of [1.32, 1.74, 2.14])
-    for (let c = 0; c < 3; c++) {
-      const len = [1.0, 0.86, 1.06][(g + c) % 3]
-      gun(y, dc + (c - 1) * 1.02, len, g)
-      g++
-    }
+  // Where each kind's underside meets a hook (local x, y), and what its label says.
+  const REST: Record<GunKind, [number, number][]> = {
+    carbine: [[-0.34, -0.045], [0.2, -0.009]],
+    precision: [[-0.42, -0.09], [0.25, -0.047]],
+    shotgun: [[-0.35, -0.088], [0.3, -0.034]],
+  }
+  const NAME: Record<GunKind, string> = { carbine: 'CARBINE  ·  5.56  ·  14.5 IN', precision: 'PRECISION  ·  .308  ·  24 IN', shotgun: 'PUMP  ·  12 GA  ·  18.5 IN' }
+  const LEN: Record<GunKind, number> = { carbine: 0.84, precision: 1.05, shotgun: 0.92 }
+  const wallFace = back - 0.036
+  const ROWS: GunKind[][] = [
+    ['carbine', 'precision', 'shotgun'],
+    ['shotgun', 'precision', 'carbine'],
+    ['carbine', 'precision', 'carbine'],
+  ]
+  ;[1.32, 1.74, 2.14].forEach((y, row) =>
+    ROWS[row].forEach((kind, c) => {
+      const at = dc + (c - 1) * 1.02
+      const k = LEN[kind] / GUN_LENGTH[kind]
+      // The gun's +z side (bolt, ports) faces the room: turned half round, muzzle to the right.
+      setParts(placed(longGun(kind, LEN[kind]), turn.makeRotationY(Math.PI)), at, y, back - 0.105)
+      for (const [x, under] of REST[kind]) setParts(placed(hook(), turn.makeRotationY(Math.PI)), at + x * k, y + under * k + 0.007, wallFace)
+      label(NAME[kind], at, y - 0.255, wallFace - 0.004)
+    }),
+  )
   // The counter: a dark plinth, a glass case on steel posts with a glass top, lit under its front
   // edge; inside on dark felt, pistols in a row and boxes of rounds.
   const cf = front + 0.02
@@ -392,12 +396,26 @@ function storageWall(h: Hall) {
       for (const [k, kind] of [[-0.07, 'paintRed'], [0.07, 'paintYellow']] as const) h.box(kind, at + k, 0.63, z, 0.12, 0.08, 0.18)
       continue
     }
-    h.box('dark', at, 0.6, z, 0.2, 0.025, 0.045)
-    h.geo('dark', new THREE.BoxGeometry(0.035, 0.025, 0.09).rotateY(0.25), at - 0.08, 0.6, z + 0.05)
-    h.box('steel', at + 0.03, 0.62, z, 0.12, 0.012, 0.04)
+    // A pistol lying on its left side on the felt, turned a little each.
+    setParts(placed(pistol(), turn.makeRotationY(Math.PI + (i % 2 ? 0.18 : -0.12)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2))), at, 0.603, z)
   }
   // Lower shelf: boxes of rounds stacked two deep.
   for (let i = 0; i < 12; i++) h.box(i % 3 === 0 ? 'paintRed' : i % 3 === 1 ? 'plastic' : 'paintYellow', dc - dw / 2 + 0.2 + i * 0.255, 0.34, mid, 0.18, 0.1, 0.24)
+  // On the counter, kept low so the bottom row stays in view: a precision rifle laid on its left side on two
+  // felt blocks, and an open pistol case with its lid laid flat towards you.
+  {
+    const top = COUNTER + 0.008
+    const flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2)
+    for (const x of [-0.3, 0.25]) h.box('rubber', dc - 0.72 + x, top + 0.012, mid + 0.02, 0.06, 0.024, 0.1)
+    setParts(placed(longGun('precision', 1.0), turn.makeRotationY(Math.PI + 0.1).multiply(flat)), dc - 0.72, top + 0.052, mid + 0.02)
+    const cr = dc + 0.85
+    h.box('plastic', cr, top + 0.035, mid + 0.14, 0.4, 0.07, 0.27)
+    h.box('rubber', cr, top + 0.072, mid + 0.14, 0.38, 0.006, 0.25)
+    setParts(placed(pistol(), turn.makeRotationY(Math.PI - 0.1).multiply(flat)), cr, top + 0.088, mid + 0.14)
+    h.box('plastic', cr, top + 0.025, mid - 0.14, 0.4, 0.05, 0.27)
+    h.box('rubber', cr, top + 0.052, mid - 0.14, 0.38, 0.006, 0.25)
+    for (const k of [-1, 1]) h.box('steel', cr + k * 0.12, top + 0.05, mid, 0.04, 0.02, 0.02)
+  }
   r += dw
   // The workbench: drawer base (eight drawers in two stacks), a thick worktop, a pegboard behind with a light under its shelf.
   const bw = STORAGE.r1 - r

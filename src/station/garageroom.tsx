@@ -7,7 +7,7 @@ import { OUTDOOR } from './environment'
 import { ARCADE, BEAMS, CAR_SPOTS, CASES, CEIL, darkEnd, DOOR, DOOR_TRY, GARAGE_OPEN, footprint, GQ, HERO, LIGHTS, LUMINOUS, noSun, SCONCE_Y, SCONCES, STRIPS, stripWorld, SWITCHES, useGarageData, type CarEntry } from './garage'
 import { Car, Suit } from './garagecars'
 import { Blueprints, Lifts, Neon } from './garagedress'
-import { buildHall, floorGeometry, hallSolids, type HallPart } from './garagehall'
+import { buildHall, floorGeometry, GUN_LABELS, hallSolids, type HallPart } from './garagehall'
 import { applyLevels, LIGHT, LV, makeFloor, makeGlows, makeProbes, makeZone, useGarageTextures, type Glows, type Zone, type ZoneName } from './garagemats'
 import { enableReflect, makePlanar } from './garagereflect'
 import { GRADE } from './cinegrade'
@@ -160,6 +160,42 @@ function arcadeScreen(w = 320, h = 256) {
     g.textAlign = 'center'
     g.fillText('INSERT COIN', w / 2, h * 0.2)
   })
+}
+
+/** The gun wall's labels: a small dark plate under each gun with its name in pale type and an amber rule, one texture per name. */
+function GunLabels({ parts }: { parts: HallPart[] }) {
+  const tex = useMemo(() => {
+    void parts
+    const by = new Map<string, THREE.Texture>()
+    for (const l of GUN_LABELS)
+      if (!by.has(l.text))
+        by.set(
+          l.text,
+          canvasTexture(512, 72, (g) => {
+            g.fillStyle = '#0d0f13'
+            g.fillRect(0, 0, 512, 72)
+            g.fillStyle = '#c99a3b'
+            g.fillRect(0, 66, 512, 6)
+            g.fillStyle = '#d9dde4'
+            g.font = '600 30px "IBM Plex Mono", monospace'
+            g.textAlign = 'center'
+            g.textBaseline = 'middle'
+            g.fillText(l.text, 256, 34)
+          }),
+        )
+    return by
+  }, [parts])
+  useEffect(() => () => tex.forEach((t) => t.dispose()), [tex])
+  return (
+    <>
+      {GUN_LABELS.map((l, i) => (
+        <mesh key={i} position={[l.x, l.y, l.z]}>
+          <planeGeometry args={[0.24, 0.034]} />
+          <meshBasicMaterial map={tex.get(l.text)} color={new THREE.Color(0.55, 0.55, 0.55)} />
+        </mesh>
+      ))}
+    </>
+  )
 }
 
 // ---------------------------------------------------------------- light shafts
@@ -889,6 +925,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
         <Car key={i} entry={c} zone={zones.bay} glows={glows} probe={probes.probes.bay} detail={q.detail} />
       ))}
       <Lifts cars={data.cars} zone={zones.bay} />
+      <GunLabels parts={parts} />
       <Blueprints />
       <Neon />
 
