@@ -1,0 +1,15 @@
+/* 3D bend. A paper-like image or printed sheet arrives curled back from its
+   bottom edge and lies flat by the time it is mid-screen, then stays flat.
+   Only for photographs, report pages and portfolio sheets: never inputs,
+   labels, floor plans or architecture.
+   <figure class="fx-bend" data-fx-scroll>
+     <div class="fx-bend-sheet"><img …></div>
+     <figcaption>…</figcaption>
+   </figure>
+   --bend  curl at the start (default 44deg). Reduced motion and ?fx=off: flat. */
+.fx-bend { perspective: 1600px; perspective-origin: 50% 0; }
+.fx-bend-sheet { position: relative; transform-origin: 50% 0; transform: rotateX(calc(max(0, .5 - var(--p)) * 2 * var(--bend, 44deg))); }
+.fx-bend-sheet::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(0, 0, 0, .5), transparent 70%); opacity: calc(max(0, .5 - var(--p)) * 2); }
+.fx-on:not(.fx-still) .fx-bend-sheet { will-change: transform; }
+.fx-still .fx-bend-sheet, .fx-off .fx-bend-sheet { transform: none; }
+.fx-still .fx-bend-sheet::after, .fx-off .fx-bend-sheet::after { opacity: 0; }

@@ -64,3 +64,12 @@ h2, h3 { letter-spacing: -.025em; }
   .js .acc .icard li::before { color: #9cc7ff; }
   .js .acc .icard .more { color: #fff; }
 }
+/* Signature: frost grain (effects/grain.css; record in BRIEF.md). The hero's
+   cold clear morning carried onto the two navy surfaces: winter-blue light
+   from the upper left, where the hero's low sun sits, over navy, with a fine
+   frost tooth. Static: the same on touch and under reduced motion. */
+.band.fx-grain, .book.fx-grain {
+  --grain-bg: radial-gradient(85% 120% at 6% -12%, rgba(143, 185, 232, .26), transparent 62%), linear-gradient(165deg, #163961 0%, #0f2a4a 52%, #0b2240 100%);
+  --grain-amount: .15;
+}
+.band.fx-grain { --band-shade: radial-gradient(circle at 85% 30%, rgba(31, 104, 201, .4), transparent 60%); }

@@ -1,0 +1,80 @@
+/* Effects library demo page: Automaton's ink-and-bone studio palette as the
+   neutral frame, each scene in its own material. Demo only: client sites
+   load the effect files, never this one. */
+@font-face { font-family: 'Big Shoulders Display'; font-weight: 300 900; font-display: swap; src: url(../fonts/big-shoulders.woff2) format('woff2'); }
+@font-face { font-family: 'Geist'; font-weight: 100 900; font-display: swap; src: url(../fonts/geist-latin-wght.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); }
+:root { --ink: #0d0c0a; --ink-2: #16130f; --bone: #ece6da; --stone: #a39a8b; --amber: #d9a25b; --amber-hi: #ecc48a; --line: rgba(236, 230, 218, .12); --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif; --sans: 'Geist', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: #3a342b var(--ink); }
+body { margin: 0; background: var(--ink); color: var(--bone); font: 400 17px/1.6 var(--sans); overflow-x: clip; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: .2em; }
+a:hover { color: var(--amber-hi); }
+:focus-visible { outline: 2px solid var(--amber-hi); outline-offset: 3px; }
+::selection { background: var(--amber); color: var(--ink); }
+code { font: 400 .86em/1 var(--mono); color: var(--amber-hi); }
+.wrap { width: min(1240px, 100% - 2 * clamp(20px, 3.6vw, 56px)); margin-inline: auto; }
+
+.top { position: sticky; top: 0; z-index: 10; background: rgba(13, 12, 10, .86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; justify-content: space-between; min-height: 60px; }
+.home { font: 800 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; text-decoration: none; }
+.switch { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid rgba(236, 230, 218, .3); border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.switch:hover { border-color: var(--amber-hi); }
+
+.intro { padding: clamp(64px, 11vw, 150px) 0 clamp(40px, 6vw, 80px); }
+.intro h1 { font: 800 clamp(64px, 11vw, 148px)/.86 var(--display); text-transform: uppercase; letter-spacing: -.01em; margin: 0 0 28px; }
+.lede { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.5; max-width: 38em; margin: 0; color: #d9d1c3; }
+.fine { font-size: 14px; color: var(--stone); max-width: 60ch; margin: 18px 0 0; }
+
+.fx { padding: clamp(56px, 8vw, 110px) 0; border-top: 1px solid var(--line); }
+.fx-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+.fx-text h2 { font: 800 clamp(40px, 4.6vw, 64px)/.92 var(--display); text-transform: uppercase; margin: 0 0 18px; text-wrap: balance; }
+.fx-text > p { margin: 0 0 22px; max-width: 34em; color: #d9d1c3; }
+.fx-text dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; font-size: 14.5px; }
+.fx-text dt { color: var(--stone); }
+.fx-text dd { margin: 0; }
+
+.scene, .scene-plain .frame, .sheet { position: relative; margin: 0; border-radius: 6px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .7); }
+.scene img, .frame img, .sheet img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.scene-plain, .scene-bend { margin: 0; }
+.tag { position: absolute; left: 12px; bottom: 12px; z-index: 3; margin: 0; font: 400 11px/1 var(--mono); letter-spacing: .04em; color: #fff; background: rgba(0, 0, 0, .58); padding: 6px 9px; border-radius: 99px; }
+.scene .cut, .scene .subject { position: absolute; inset: 0; height: 100%; z-index: 2; }
+.px-type { position: absolute; left: 6%; top: 15%; z-index: 1; font: 900 clamp(40px, 7vw, 104px)/.85 var(--display); text-transform: uppercase; color: #fff; text-shadow: 0 10px 40px rgba(10, 40, 80, .35); }
+
+/* Grain swatches: three materials, the same tile */
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sw { min-height: 340px; border-radius: 6px; padding: 22px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.sw b { font: 800 34px/1 var(--display); text-transform: uppercase; }
+.sw span { font-size: 14px; line-height: 1.4; }
+.sw-sky { --grain-bg: radial-gradient(120% 90% at 12% 0%, #8fb9e8 0%, #3c6fae 38%, #0f2a4a 80%); --grain-amount: .16; color: #fff; }
+.sw-sky span { color: #d8e7f8; }
+.sw-plaster { --grain-bg: radial-gradient(140% 100% at 80% 10%, #cfc6b8, #a99f90 70%); --grain-amount: .22; --grain-blend: soft-light; color: #221d16; }
+.sw-dusk { --grain-bg: linear-gradient(170deg, #3e2c6e 0%, #8a4f8c 45%, #e58a5a 82%, #f3b06d 100%); --grain-amount: .14; color: #fff; }
+.sw-dusk span { color: #fbe6da; }
+
+/* Materials per scene */
+.fx-paper { background: #e9e4d8; color: #1c1a16; border-top-color: transparent; }
+.fx-paper .fx-text > p, .fx-paper .fx-text dd { color: #2e2a23; }
+.fx-paper .fx-text dt { color: #6b6253; }
+.fx-paper code { color: #8a4f12; }
+.fx-paper a:hover { color: #8a4f12; }
+.fx-paper :focus-visible { outline-color: #8a4f12; }
+.sheet { border-radius: 2px; padding: 14px; background: #fbfaf6; box-shadow: 0 2px 0 #d8d2c4, 0 30px 50px -28px rgba(30, 25, 15, .5); }
+.sheet img { border-radius: 1px; }
+.sheet .tag { left: 26px; bottom: 26px; }
+.scene-bend figcaption { margin-top: 14px; font: 400 13px/1.4 var(--mono); color: #4f483c; }
+.fx-dark { background: var(--ink-2); }
+.fx-report { --brush-color: #f2b33d; }
+.fx-report .fx-brush-note { color: var(--bone); }
+.fx-dusk { background: linear-gradient(180deg, #1a1430, #0d0c0a 70%); }
+
+.foot { padding: 40px 0 60px; font-size: 14px; color: var(--stone); border-top: 1px solid var(--line); }
+
+@media (max-width: 960px) {
+  .fx-grid { grid-template-columns: minmax(0, 1fr); }
+  .fx-text { order: 2; }
+  .swatches { grid-template-columns: minmax(0, 1fr); }
+  .sw { min-height: 150px; }
+  .fx-brush path { stroke-width: 22; }
+}

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Effects library · Automaton</title>
+<meta name="description" content="The reusable effects Automaton builds into client sites, each shown on a real scene, with its touch and reduced-motion behaviour.">
+<meta name="robots" content="noindex">
+<link rel="preload" href="../fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="grain.css">
+<link rel="stylesheet" href="prism.css">
+<link rel="stylesheet" href="parallax.css">
+<link rel="stylesheet" href="bgtext.css">
+<link rel="stylesheet" href="bend.css">
+<link rel="stylesheet" href="brush.css">
+<link rel="stylesheet" href="clouds.css">
+<link rel="stylesheet" href="godrays.css">
+<link rel="stylesheet" href="before-after.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="home" href="../index.html">Automaton</a>
+    <nav aria-label="Effects switch"><a class="switch" id="fx-switch" href="?fx=off">Turn effects off</a></nav>
+  </div>
+</header>
+<main>
+  <section class="intro wrap">
+    <h1>Effects library</h1>
+    <p class="lede">Eight treatments we reuse across client sites. Each one is built to the effects standard: it earns its place on a real scene, takes no taps, hides from screen readers, has a still version for reduced motion, and switches off with <code>?fx=off</code>.</p>
+    <p class="fine">Photos are AI-generated: the Aurelle images are renders of a fictional tower, the Tallpine and Brightwater images come from our two fictional sample sites.</p>
+  </section>
+
+  <section class="fx fx-grainset" aria-labelledby="h-grain">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-grain">Grainy gradient</h2>
+        <p>Gives a large flat colour the tooth of a material. A 23&nbsp;KB static tile, blended into the background only, so the type above stays sharp.</p>
+        <dl><dt>Use it for</dt><dd>Bands, booking panels and footers that would otherwise be one flat fill.</dd><dt>Touch</dt><dd>The same texture. Nothing moves.</dd><dt>Reduced motion</dt><dd>Unchanged: it is already still.</dd><dt>Files</dt><dd><code>grain.css</code>, <code>grain.png</code></dd></dl>
+      </div>
+      <div class="swatches">
+        <div class="sw fx-grain sw-sky"><b>Cold sky</b><span>Navy into winter blue, for an HVAC booking band</span></div>
+        <div class="sw fx-grain sw-plaster"><b>Plaster</b><span>Warm stone, for a builder's about page</span></div>
+        <div class="sw fx-grain sw-dusk"><b>Dusk</b><span>Violet into ember, for a tower at evening</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fx" aria-labelledby="h-prism">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-prism">Prism glint</h2>
+        <p>One narrow highlight travels along the glass and stops at its edge. The mask keeps it on the curtain wall; the stone and palms never catch it.</p>
+        <dl><dt>Use it for</dt><dd>Glass, polished metal, a car's trim line: a surface that would really catch light.</dd><dt>Touch</dt><dd>One pass when the scene comes into view.</dd><dt>Reduced motion</dt><dd>A still highlight on the same band.</dd><dt>Files</dt><dd><code>prism.css</code></dd></dl>
+      </div>
+      <figure class="scene fx-prism" data-fx-in style="--prism-mask: linear-gradient(90deg, transparent 21%, #000 24%, #000 76%, transparent 79%); --prism-angle: 112deg">
+        <img src="../media/aurelle-entrance.jpg" alt="The glass entrance of the Aurelle tower at dusk, lit from inside, between two palms" width="1920" height="1085" loading="lazy">
+        <span class="fx-layer fx-prism-glint" aria-hidden="true"></span>
+        <figcaption class="tag">Demo render · fictional</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-dark" aria-labelledby="h-parallax">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-parallax">3D parallax</h2>
+        <p>Three layers: the photo, a line of type, and the roofer cut out from the photo. The photo and the roofer stay locked together, so the horizon never moves; the type sits in the depth between them and rises at its own rate as you scroll.</p>
+        <dl><dt>Use it for</dt><dd>A hero with a clean subject cut-out. Move the subject itself only over a clean plate with the subject removed.</dd><dt>Touch</dt><dd>The same scroll-linked shift, bounded to 44&nbsp;px.</dd><dt>Reduced motion</dt><dd>Both layers still, aligned.</dd><dt>Files</dt><dd><code>parallax.css</code>, <code>core.js</code></dd></dl>
+      </div>
+      <figure class="scene fx-parallax" data-fx-scroll style="--parallax-range: 44px">
+        <img class="fx-depth" style="--depth:0" src="../media/samples/tallpine-hero.jpg" alt="A roofer kneels on a roof ridge, nailing a new ridge cap against a clear blue sky" width="2000" height="1131" loading="lazy">
+        <span class="fx-depth fx-layer px-type" style="--depth:1.6" aria-hidden="true">Storm line, 24/7</span>
+        <img class="fx-depth fx-layer cut" style="--depth:0" src="../media/samples/tallpine-hero-cut.webp" alt="" aria-hidden="true" width="2000" height="1131" loading="lazy">
+        <figcaption class="tag">Sample photo · AI</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-paper" aria-labelledby="h-bgtext">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-bgtext">Background text</h2>
+        <p>The client's own name, set across the open winter sky of its hero photo in the pale blue of that sky, so it reads as part of the scene. It drifts sideways as the page moves; the real name stays as plain text.</p>
+        <dl><dt>Use it for</dt><dd>A wordmark or one meaningful title in open space, or behind a cut-out subject.</dd><dt>Touch</dt><dd>The same bounded drift.</dd><dt>Reduced motion</dt><dd>Centred and still.</dd><dt>Files</dt><dd><code>bgtext.css</code>, <code>core.js</code></dd></dl>
+      </div>
+      <figure class="scene fx-bgtext-scene" data-fx-scroll style="--bgtext-weight: 800; --bgtext-top: 22%; --bgtext-size: 8.6cqw; --bgtext-color: #eef6ff; --bgtext-opacity: .62; --bgtext-case: none; --bgtext-drift: 3cqw; --bgtext-left: 29%">
+        <img class="plate" src="../media/samples/brightwater-hero.jpg" alt="A Brightwater technician on a ladder checks a wall-mounted heat pump on a cold, clear morning" width="2000" height="1131" loading="lazy">
+        <span class="fx-layer fx-bgtext" aria-hidden="true">Brightwater</span>
+        <figcaption class="tag">Sample photo · AI</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-paper" aria-labelledby="h-bend">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-bend">3D bend</h2>
+        <p>A page of the inspection report arrives curled, like a sheet lifted off the clipboard, and lies flat before you reach it. Once flat, it stays flat.</p>
+        <dl><dt>Use it for</dt><dd>Photos, report pages and portfolio sheets. Never fields, labels or plans.</dd><dt>Touch</dt><dd>The same, driven by scroll.</dd><dt>Reduced motion</dt><dd>Flat from the start.</dd><dt>Files</dt><dd><code>bend.css</code>, <code>core.js</code></dd></dl>
+      </div>
+      <figure class="scene-bend fx-bend" data-fx-scroll>
+        <div class="fx-bend-sheet sheet"><img src="../media/samples/tallpine-inspection.jpg" alt="An inspection photo of an older shingle roof: rusted chimney flashing, chalk-circled hail hits, a split vent boot and a bent roof edge" width="2000" height="1131" loading="lazy"><span class="tag">Sample photo · AI</span></div>
+        <figcaption>Inspection report, page 2: roof surface</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-dark fx-report" aria-labelledby="h-brush">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-brush">Brush stroke</h2>
+        <p>The roofer's own mark circles the leak in the actual photo, drawn once as it comes into view. The caption under it says what the mark means.</p>
+        <dl><dt>Use it for</dt><dd>Pointing at one real detail: damage, a part, the thing that was fixed.</dd><dt>Touch</dt><dd>Draws once on view.</dd><dt>Reduced motion</dt><dd>Already drawn.</dd><dt>Files</dt><dd><code>brush.css</code>, <code>core.js</code></dd></dl>
+      </div>
+      <figure class="scene-plain fx-brush-scene" data-fx-in>
+        <div class="frame"><img src="../media/samples/tallpine-inspection.jpg" alt="An older shingle roof seen from the roof: a brick chimney with rusted flashing on the left, chalk circles around hail hits, a split vent boot and a bent roof edge" width="2000" height="1131" loading="lazy">
+        <svg class="fx-layer fx-brush" viewBox="0 0 2000 1131" aria-hidden="true" focusable="false"><path pathLength="1" d="M119 655C120 650 122 635 125 626C128 616 133 606 138 597C144 588 150 579 156 570C163 561 170 553 178 544C185 536 193 528 202 520C210 512 220 505 230 499C240 492 251 487 262 483C274 479 286 476 297 475C309 474 321 475 332 476C343 477 354 480 364 483C374 486 383 490 393 493C402 496 411 499 421 502C430 505 440 508 450 511C460 515 470 518 480 523C489 527 499 533 507 539C515 546 522 554 527 563C532 572 536 582 538 592C540 602 541 613 540 623C540 634 538 644 536 654C534 665 531 675 527 685C524 695 521 705 516 715C512 724 507 734 500 743C494 753 487 762 479 770C471 778 462 785 453 792C444 798 433 804 423 809C413 814 402 818 392 823C382 827 371 831 361 835C350 839 339 844 328 847C317 851 305 855 293 857C281 860 268 862 256 862C244 861 231 860 220 857C209 854 199 848 190 842C181 836 173 828 166 819C160 811 155 802 150 793C145 784 141 775 137 766C133 757 130 748 126 740C123 731 119 722 116 713C113 703 110 694 109 684C108 674 107 663 108 653C109 643 112 632 115 622C119 612 124 602 130 592C135 582 142 573 149 563C156 554 163 545 171 537C179 528 193 515 197 511"/></svg><span class="tag">Sample photo · AI</span></div>
+        <p class="fx-brush-note"><span aria-hidden="true"></span>The leak: flashing pulled away from the brick</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-dusk" aria-labelledby="h-clouds">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-clouds">Clouds</h2>
+        <p>The evening sky already has thin cloud, so the scene can carry more of it, drifting slowly. The mask stops it at the tower's edges and above the skyline, so the silhouette is untouched.</p>
+        <dl><dt>Use it for</dt><dd>Outdoor scenes whose own sky has weather. Never indoors, never a clear sky.</dd><dt>Touch</dt><dd>The same slow drift.</dd><dt>Reduced motion</dt><dd>The same cloud, still.</dd><dt>Files</dt><dd><code>clouds.css</code>, <code>clouds.svg</code></dd></dl>
+      </div>
+      <figure class="scene fx-clouds-scene" style="--clouds-height: 62%; --clouds-opacity: .85; --clouds-mask: linear-gradient(90deg, #000 30%, transparent 39%, transparent 61%, #000 70%)">
+        <img src="../media/aurelle-hero.jpg" alt="The Aurelle tower on the waterfront at dusk, under a violet and orange sky with thin cloud" width="1920" height="1080" loading="lazy">
+        <span class="fx-layer fx-clouds" aria-hidden="true"></span>
+        <figcaption class="tag">Demo render · fictional</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-dark" aria-labelledby="h-rays">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-rays">God rays</h2>
+        <p>Evening light falls from the window wall onto the lounge floor, in the window's own violet and gold. It is brightest with the room mid-screen and fades as you scroll on.</p>
+        <dl><dt>Use it for</dt><dd>A window or opening that is in the photo, at the light's real angle.</dd><dt>Touch</dt><dd>The same scroll-linked strength.</dd><dt>Reduced motion</dt><dd>A still shaft at half strength.</dd><dt>Files</dt><dd><code>godrays.css</code>, <code>core.js</code></dd></dl>
+      </div>
+      <figure class="scene fx-rays-scene" data-fx-scroll style="--rays-x: 47%; --rays-y: 22%; --rays-angle: 184deg; --rays-spread: 58deg; --rays-color: rgba(255, 214, 232, 1); --rays-max: .78; --rays-blur: 6px; --rays-mask: radial-gradient(58% 115% at 47% 22%, #000 12%, rgba(0, 0, 0, .62) 55%, transparent 92%)">
+        <img src="../media/aurelle-lounge.jpg" alt="The Aurelle residents' lounge at dusk: a curved sofa, low lamps and floor-to-ceiling windows over the water" width="1920" height="1085" loading="lazy">
+        <span class="fx-layer fx-rays" aria-hidden="true"></span>
+        <figcaption class="tag">Demo render · fictional</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fx fx-paper" aria-labelledby="h-more">
+    <div class="wrap fx-grid">
+      <div class="fx-text">
+        <h2 id="h-more">Also in the library</h2>
+        <p><b>Image accordion</b> (<code>accordion.css</code>, <code>accordion.js</code>): services or projects in one row on desktop. It is live on <a href="../samples/brightwater/index.html#services">Brightwater's services</a>.</p>
+        <p><b>Before/after slider</b> (<code>before-after.css</code>, <code>before-after.js</code>): one view, two moments, compared with a native slider. It needs a real matched pair of photos; none is on file yet.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap foot"><p>Built to <code>docs/web-design/EFFECTS_STANDARD.md</code>. Each file's header comment documents its markup and settings.</p></footer>
+<script src="core.js"></script>
+<script>
+  // The switch keeps the page where it is and flips ?fx=off
+  (() => { const a = document.getElementById('fx-switch'); const off = document.documentElement.classList.contains('fx-off'); a.textContent = off ? 'Turn effects on' : 'Turn effects off'; a.href = off ? location.pathname : '?fx=off' })()
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@
 .ba img { display: block; width: 100%; height: auto; aspect-ratio: var(--ba-ratio, 16 / 9); object-fit: cover; user-select: none; -webkit-user-drag: none; }
 .ba .ba-before { position: absolute; inset: 0; height: 100%; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
 .ba::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); pointer-events: none; }
-.ba::before { content: '‹ ›'; position: absolute; z-index: 1; top: 50%; left: var(--pos); width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font: 700 18px/1 system-ui, sans-serif; letter-spacing: 2px; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); pointer-events: none; }
+.ba::before { content: ''; position: absolute; z-index: 1; top: 50%; left: var(--pos); width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center / 22px no-repeat; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); pointer-events: none; }
 .ba-tag { position: absolute; top: 12px; z-index: 1; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgba(0, 0, 0, .6); padding: 4px 10px; border-radius: 99px; pointer-events: none; }
 .ba-b { left: 12px; }
 .ba-a { right: 12px; }

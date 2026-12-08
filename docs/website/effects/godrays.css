@@ -1,0 +1,17 @@
+/* God rays. A restrained shaft of light from a window or opening that is in
+   the photo, at the angle and colour of the light already in it. Fullest when
+   the scene is mid-screen, gone at the edges of the scroll.
+   <div class="fx-rays-scene" data-fx-scroll>
+     <img …>
+     <span class="fx-layer fx-rays" aria-hidden="true"></span>
+   </div>
+   --rays-x, --rays-y   the opening, in % of the scene
+   --rays-angle         direction the light travels (0deg = up, 180deg = down)
+   --rays-spread (34deg) --rays-color (warm white) --rays-max (.5)
+   --rays-mask          keep faces, finishes and controls clear (default: fades with distance)
+   Reduced motion: a still shaft at its mid strength. */
+.fx-rays-scene { position: relative; overflow: hidden; }
+.fx-rays { position: absolute; inset: 0; mix-blend-mode: screen; opacity: calc(var(--rays-max, .5) * (1 - max(var(--p) - .5, .5 - var(--p)) * 1.7)); -webkit-mask: var(--rays-mask, radial-gradient(circle at var(--rays-x, 20%) var(--rays-y, 0%), #000, rgba(0, 0, 0, .35) 45%, transparent 78%)); mask: var(--rays-mask, radial-gradient(circle at var(--rays-x, 20%) var(--rays-y, 0%), #000, rgba(0, 0, 0, .35) 45%, transparent 78%)); }
+.fx-rays::before { --c: var(--rays-color, rgba(255, 236, 205, .9)); --s: var(--rays-spread, 34deg); content: ''; position: absolute; inset: 0; filter: blur(var(--rays-blur, 5px)); background: conic-gradient(from calc(var(--rays-angle, 160deg) - var(--s) / 2) at var(--rays-x, 20%) var(--rays-y, 0%), transparent 0, transparent calc(var(--s) * .06), var(--c) calc(var(--s) * .1), transparent calc(var(--s) * .15), transparent calc(var(--s) * .27), var(--c) calc(var(--s) * .32), var(--c) calc(var(--s) * .35), transparent calc(var(--s) * .41), transparent calc(var(--s) * .5), var(--c) calc(var(--s) * .55), transparent calc(var(--s) * .6), transparent calc(var(--s) * .7), var(--c) calc(var(--s) * .77), var(--c) calc(var(--s) * .8), transparent calc(var(--s) * .87), var(--c) calc(var(--s) * .93), transparent var(--s), transparent 360deg); }
+.fx-on:not(.fx-still) .fx-rays { will-change: opacity; }
+.fx-still .fx-rays { opacity: calc(var(--rays-max, .5) * .8); }

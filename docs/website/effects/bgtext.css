@@ -1,0 +1,15 @@
+/* Background text. An existing wordmark or a meaningful title set very large,
+   behind the subject and in front of the back plate, drifting a little sideways
+   as the scene scrolls. The copy is a decorative duplicate (aria-hidden); the
+   real name or heading stays in the page as ordinary text.
+   <div class="fx-bgtext-scene" data-fx-scroll>
+     <img class="plate" …>                                   back plate
+     <span class="fx-layer fx-bgtext" aria-hidden="true">Tallpine</span>
+     <img class="subject" …>                                 cut-out, z-index 2
+   </div>
+   --bgtext-size, --bgtext-font, --bgtext-weight, --bgtext-color,
+   --bgtext-opacity (.9), --bgtext-top (46%), --bgtext-left (50%), --bgtext-drift (10vw).
+   Reduced motion and ?fx=off: the word rests centred and still. */
+.fx-bgtext-scene { position: relative; overflow: hidden; isolation: isolate; container-type: inline-size; } /* --bgtext-size may use cqw: a share of the scene's width */
+.fx-bgtext { position: absolute; left: var(--bgtext-left, 50%); top: var(--bgtext-top, 46%); z-index: 1; white-space: nowrap; font-family: var(--bgtext-font, inherit); font-weight: var(--bgtext-weight, 800); font-size: var(--bgtext-size, clamp(88px, 19vw, 300px)); line-height: .82; letter-spacing: -.04em; text-transform: var(--bgtext-case, uppercase); color: var(--bgtext-color, #fff); opacity: var(--bgtext-opacity, .9); transform: translate3d(calc(-50% + (var(--p) - .5) * -2 * var(--bgtext-drift, 10vw)), -50%, 0); }
+.fx-still .fx-bgtext { transform: translate3d(-50%, -50%, 0); }

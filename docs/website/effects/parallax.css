@@ -1,0 +1,14 @@
+/* 3D parallax. Real layers of one scene (a back plate and a cut-out subject,
+   annotations on the layer of their object) shift at different rates as the
+   scene scrolls past: a small, bounded sense of depth. Depth 0 is the anchor,
+   so the horizon stays steady. Neutral when the scene is mid-screen.
+   <div class="fx-parallax" data-fx-scroll>
+     <img class="fx-depth" style="--depth:0" …>      back plate
+     <img class="fx-depth" style="--depth:1" …>      subject (transparent edges)
+   </div>
+   --parallax-range  largest shift in px (default 36px). Touch: the same
+   scroll-linked shift, bounded. Reduced motion and ?fx=off: still, settled. */
+.fx-parallax { position: relative; overflow: hidden; }
+.fx-depth { transform: translate3d(0, calc((var(--p) - .5) * -2 * var(--depth, 0) * var(--parallax-range, 36px)), 0); }
+.fx-on:not(.fx-still) .fx-depth { will-change: transform; }
+.fx-off .fx-depth, .fx-still .fx-depth { transform: none; }

@@ -25,7 +25,7 @@ An AI builder doesn't add any of these unless the brief names them. Name an effe
 | **Before/after hero** (drag slider) | The trade's result is visible: roofing, siding, painting, landscaping, cleaning, remodels. It needs a matched pair: the same view, same framing, before and after. | `docs/website/effects/before-after.{css,js}`. It uses a native range input, so drag, tap, arrow keys and screen readers all work. |
 | **Image accordion** | A business has 3–5 services or projects, each with a strong photo. On desktop the hovered panel widens; phones keep stacked cards. | `docs/website/effects/accordion.{css,js}`, live on Brightwater's services. |
 | **Exploded view** | The product has parts worth explaining (HVAC units, equipment, devices). It needs a 3D model or a layered illustration. | Not yet |
-| **3D parallax** | A light layered tilt in a hero, for portfolio or real-estate pages. Keep it subtle. | Not yet (the Tallpine hero cutout is the same idea) |
+| **3D parallax** | Real layers of one scene shift at different rates as it scrolls past, for portfolio or real-estate heroes. Keep it subtle. | `docs/website/effects/parallax.css`, with the other seven effects in `EFFECTS_STANDARD.md`. All eight are shown on `docs/website/effects/index.html`. |
 | **Liquid distortion, venom button, spiral gallery, particle portrait, ASCII animation, dither explosion** | Only on Automaton's own studio pages or a client who asks for a showpiece brand. Never on a service business's booking path. | Not built |
 
 Start each new client with the effect that sells their result. For a trade, that's usually the before/after slider over their own job photos.

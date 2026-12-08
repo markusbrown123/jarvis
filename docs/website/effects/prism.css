@@ -1,0 +1,16 @@
+/* Prism glint. A narrow, directional highlight that travels once along a glass
+   or polished-metal edge when the scene comes into view, then ends at the edge.
+   Mask it to the actual surface with --prism-mask (an alpha image or gradient
+   covering only the glass band); without one it covers the whole box.
+   <div class="fx-prism" data-fx-in>
+     <img …>
+     <span class="fx-layer fx-prism-glint" aria-hidden="true"></span>
+   </div>
+   --prism-angle  direction of the edge (default 105deg)   --prism-time (1.8s)
+   Reduced motion: a still highlight on the same edge. Touch: the same one pass. */
+.fx-prism { position: relative; overflow: hidden; }
+.fx-prism-glint { position: absolute; inset: 0; overflow: hidden; mix-blend-mode: screen; -webkit-mask: var(--prism-mask, linear-gradient(#000, #000)) center / 100% 100% no-repeat; mask: var(--prism-mask, linear-gradient(#000, #000)) center / 100% 100% no-repeat; }
+.fx-prism-glint::before { content: ''; position: absolute; inset: -30% -80%; background: linear-gradient(var(--prism-angle, 105deg), transparent 45%, rgba(150, 205, 255, .35) 48.4%, rgba(255, 255, 255, .95) 49.8%, rgba(255, 222, 180, .45) 51.2%, transparent 54%); transform: translateX(-62%); }
+.fx-on:not(.fx-still) .fx-prism.is-in .fx-prism-glint::before { animation: fxPrism var(--prism-time, 1.8s) cubic-bezier(.35, .1, .2, 1) .25s both; }
+.fx-still .fx-prism-glint::before { transform: translateX(6%); opacity: .55; }
+@keyframes fxPrism { to { transform: translateX(62%); } }

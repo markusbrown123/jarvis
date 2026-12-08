@@ -1,0 +1,19 @@
+/* Clouds. Soft, slow-moving cloud in the sky behind an outdoor subject, only
+   where the source photo already has weather in it (never indoors, never in a
+   clear sky). The cloud is a tiling SVG (clouds.svg) on two layers moving at
+   different speeds. Mask it to the sky with --clouds-mask so the subject's
+   silhouette is untouched.
+   <div class="fx-clouds-scene">
+     <img …>
+     <span class="fx-layer fx-clouds" aria-hidden="true"></span>
+   </div>
+   --clouds-tint (blend colour, default white), --clouds-opacity (.5),
+   --clouds-time (180s), --clouds-height (100%).
+   Reduced motion: the same clouds, still. */
+.fx-clouds-scene { position: relative; overflow: hidden; }
+.fx-clouds { position: absolute; left: 0; right: 0; top: 0; height: var(--clouds-height, 100%); overflow: hidden; mix-blend-mode: var(--clouds-blend, screen); opacity: var(--clouds-opacity, .5); -webkit-mask: var(--clouds-mask, linear-gradient(#000 40%, transparent)); mask: var(--clouds-mask, linear-gradient(#000 40%, transparent)); }
+.fx-clouds::before, .fx-clouds::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + 1400px); background: url(clouds.svg) 0 0 / 1400px 100% repeat-x; animation: fxClouds var(--clouds-time, 180s) linear infinite; }
+.fx-clouds::before { opacity: .8; }
+.fx-clouds::after { width: calc(100% + 1400px); top: 12%; background-position: 520px 0; opacity: .45; transform: scaleY(-1); animation-duration: calc(var(--clouds-time, 180s) * .62); filter: blur(2px); }
+@keyframes fxClouds { to { translate: -1400px 0; } }
+.fx-still .fx-clouds::before, .fx-still .fx-clouds::after { animation: none; }

@@ -1,0 +1,8 @@
+/* Grainy gradient. Gives a flat colour field the tooth of paper stock, plaster
+   or a cold sky. Put .fx-grain on the surface and give it its gradient with
+   --grain-bg. The grain is a 160 px static tile (grain.png, 23 KB) blended into
+   the background only: text, photos and fields above it stay clean.
+   --grain-amount  0.04–0.14 (default .08)   --grain-blend  overlay | soft-light | multiply */
+.fx-grain { position: relative; isolation: isolate; background: var(--grain-bg, transparent); }
+.fx-grain::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: url(grain.png) 0 0 / 160px 160px repeat; opacity: var(--grain-amount, .08); mix-blend-mode: var(--grain-blend, overlay); }
+.fx-off .fx-grain::before { display: none; }

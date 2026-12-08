@@ -1,0 +1,8 @@
+/* Effects core: shared rules for every decorative layer (load before the effect files).
+   A decorative layer is marked .fx-layer and aria-hidden="true". It never takes
+   pointer input, never sits above a field, tap target or text the visitor reads,
+   and disappears with ?fx=off. Every scroll effect is neutral at --p: .5, so
+   with ?fx=off or reduced motion (no --p written) it rests settled. */
+.fx-layer { pointer-events: none; user-select: none; }
+:root { --p: .5; } /* resting value; core.js sets --p on each [data-fx-scroll] element and its layers inherit it */
+.fx-off .fx-layer { display: none !important; }
