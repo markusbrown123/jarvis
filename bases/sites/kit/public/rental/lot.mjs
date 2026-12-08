@@ -1280,7 +1280,8 @@ cap.rotation.x = Math.PI / 2
 cap.visible = false
 cap.renderOrder = 1
 scene.add(cap)
-// the studio's reflections: broad soft boxes along the walls at door height and one overhead
+// the studio's reflections: long soft boxes along the walls at the shoulder line, so the light runs along the
+// crease and the flat doors below reflect the dark room and read black, and one overhead
 const studioEnv = (() => {
   const s = new THREE.Scene()
   s.add(new THREE.Mesh(new THREE.BoxGeometry(24, 12, 24), new THREE.MeshBasicMaterial({ color: 0x1c1d1e, side: THREE.BackSide })))
@@ -1290,7 +1291,7 @@ const studioEnv = (() => {
     m.rotation.set(rx, ry, 0)
     s.add(m)
   }
-  for (const [x, z, ry] of [[0, -11.9, 0], [0, 11.9, 0], [-11.9, 0, Math.PI / 2], [11.9, 0, Math.PI / 2]]) box(16, 3.4, x, 0.9, z, ry, 5)
+  for (const [x, z, ry] of [[0, -11.9, 0], [0, 11.9, 0], [-11.9, 0, Math.PI / 2], [11.9, 0, Math.PI / 2]]) box(16, 1.2, x, 2.1, z, ry, 5)
   box(10, 6, 0, 5.9, 0, 0, 4, Math.PI / 2)
   return pmrem.fromScene(s, 0.04).texture
 })()

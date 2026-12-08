@@ -290,13 +290,16 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
      sheet with the model, the daily rate, availability, the dates, the deposit and mileage, and Reserve.
      The weekly rate, the specifications and the other links come with the sheet pulled up. */
   .carnav { left: 12px; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 50px); justify-content: space-between; }
-  .viewbar { left: 12px; right: 12px; bottom: calc(var(--sheet-h, 0px) + 10px); max-width: none; gap: .4rem; flex-wrap: wrap; }
+  /* it rides on top of the sheet by a transform, not by its position, so when the sheet goes (leaving a car)
+     the bar glides down without shifting the layout */
+  .viewbar { left: 12px; right: 12px; bottom: 10px; transform: translateY(calc(-1 * var(--sheet-h, 0px))); transition: transform .35s var(--ease); min-height: 46px; max-width: none; gap: .4rem; flex-wrap: wrap; }
   .views.sides button { padding: .5rem .75rem; }
   .angle-pick { flex: 1; min-width: 0; padding-left: .7rem; }
   .angle-pick select { flex: 1; min-width: 0; }
   .vopts .vo-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .vopts summary { padding: 0; width: 44px; justify-content: center; }
   .vopts .vo-short { display: inline; font-size: 20px; line-height: 1; letter-spacing: .05em; }
+  .viewbar .vopts { margin-left: auto; }   /* stays at the right edge when the car's controls go */
   .vopts-menu { left: auto; right: 0; }
   .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .8rem; align-items: baseline; }
   .panel > * { grid-column: 1 / -1; }

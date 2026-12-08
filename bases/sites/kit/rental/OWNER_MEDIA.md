@@ -58,10 +58,11 @@ It is not safe on grey or silver paint, or on chrome wheels (the Escalade).
   the faces tilt a median 16 to 18° off the side. `tools/glb_flat_panels.py` fits one plane per side
   to the panel between the sill and the belt line, clear of the arches, and points those faces'
   normals along it. Handles, shut lines and arch lips keep their own. The outline is unchanged.
-  Reflections now run straight across the doors. In the studio the doors still read charcoal
-  rather than black (door median 56 out of 255 at front ¾, against 10.6 in the press photo):
-  the studio's soft boxes sit at door height, so a flat door reflects one head-on. Raising them to
-  the shoulder line takes the door to 26 (front ¾) and 14 (profile); that change is in the viewer.
+  Reflections now run straight across the doors. With the studio's soft boxes at door height the
+  doors still read charcoal (door median 56 out of 255 at front ¾, against 10.6 in the press photo),
+  because a flat door reflects one head-on. The soft boxes now sit at the shoulder line, as in a car
+  photographer's studio, so the doors reflect the dark room: 26 at front ¾ and 14 in profile, with
+  the handles, shut lines and shoulder line still visible.
 - **Wheels: a stand-in.** The model's wheels are matte black twin-spokes on thick tyres. The real
   G 63 runs multi-spoke wheels with a machined face on low-profile tyres. They can't be brought
   close without new geometry, so the sample's wheels are a stand-in until the owner's photos or a
