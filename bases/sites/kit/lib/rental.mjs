@@ -215,6 +215,7 @@ export function checkVehicle(v) {
   if (!(+v.daily > 0)) errs.push('daily price is required')
   for (const k of ['weekly', 'hp', 'seats', 'deposit', 'minAge', 'mileagePerDay', 'year', 'minDays']) num(k)
   if (v.model3d && !/^(\/|https:\/\/)/.test(v.model3d)) errs.push('model3d must be a site path or https URL')
+  if (v.interior360 && !/^(\/|https:\/\/)/.test(v.interior360)) errs.push('interior360 must be a site path or https URL')
   for (const b of v.blocks ?? []) if (!(Date.parse(b.from) < Date.parse(b.to))) errs.push('a blocked range ends before it starts')
   return errs
 }

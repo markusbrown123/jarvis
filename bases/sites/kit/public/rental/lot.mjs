@@ -16,7 +16,7 @@ UI.wire({ select: (id, o) => selectById(id, o) })
 
 const stage = $('#stage')
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Boolean(SHOT) })
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.6 : 1.75))
+renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.6 : 2))       // sharp on 4K screens
 renderer.setSize(innerWidth, innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -26,15 +26,15 @@ renderer.shadowMap.type = THREE.PCFShadowMap
 stage.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(touch && innerWidth < innerHeight ? 50 : 38, innerWidth / innerHeight, 0.1, 600)
+const camera = new THREE.PerspectiveCamera(touch && innerWidth < innerHeight ? 50 : 38, innerWidth / innerHeight, 0.05, 900)
 const pmrem = new THREE.PMREMGenerator(renderer)
 const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
 scene.environment = env
 
 const sun = new THREE.DirectionalLight(0xffffff, 3)
 sun.castShadow = true
-sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048)
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 10, far: 140 })
+sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096)
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 220 })
 sun.shadow.bias = -0.0004
 sun.shadow.normalBias = 0.02
 sun.shadow.radius = 4
@@ -116,17 +116,26 @@ const glow = canvasTex(64, 64, (g, w, h) => {
 
 /* ------------------------------------------------------------------ the lot */
 
-const BAY_W = 3.1
-const BAY_D = 6.0
-const AISLE = 8.0
-const PER_ROW = Math.ceil(FLEET.length / 2)
-const ROW_Z = AISLE / 2 + BAY_D / 2
-const LOT_X = (PER_ROW * BAY_W) / 2
+// A display lot: every car on its own stone pad, far enough from the next one that the camera can
+// circle it at 7 m (a full 360°) without passing through a neighbour. Rows of four, front row first.
+const COLS = 4
+const ROWS = Math.ceil(FLEET.length / COLS)
+const PITCH_X = 9.6                                   // centre to centre across a row
+const PITCH_Z = 13.5                                  // row to row, an aisle between
+const PAD_W = 5.0
+const PAD_D = 7.4
+const LOT_X = (COLS * PITCH_X) / 2
+const LOT_Z = ((ROWS - 1) * PITCH_Z) / 2 + PAD_D / 2
+const rowZ = (r) => ((ROWS - 1) * PITCH_Z) / 2 - r * PITCH_Z
+const colX = (c) => -LOT_X + (c + 0.5) * PITCH_X
+const SIDE = LOT_X + 3.6                              // the planting islands at both ends
 const paint = new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2 })
 const lot = new THREE.Group()
 scene.add(lot)
+const kerbMatEarly = new THREE.MeshStandardMaterial({ map: concreteMap, color: 0xb4b0a8, roughness: 0.85 })
+const boxwoodMat = new THREE.MeshStandardMaterial({ map: grassMap, color: 0x8aa874, roughness: 1 })
 
-const back = ROW_Z + BAY_D / 2 + 1.7
+const back = LOT_Z + 4.6
 // the grounds: a lawn all round, the lot's asphalt, and a drive out to the road on the right
 const lawn = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: lawnMap, roughness: 1 }))
 lawn.rotation.x = -Math.PI / 2
@@ -134,7 +143,7 @@ lawn.position.y = -0.02
 lawn.receiveShadow = true
 lot.add(lawn)
 const asphalt = new THREE.MeshStandardMaterial({ map: asphaltMap, roughnessMap: asphaltRough, roughness: 0.92 })
-const LOT_W = 2 * LOT_X + 9
+const LOT_W = 2 * SIDE + 3
 const LOT_D = 2 * back + 3
 asphaltMap.repeat.set(LOT_W / 6, LOT_D / 6)
 asphaltRough.repeat.set(LOT_W / 3, LOT_D / 3)
@@ -202,13 +211,54 @@ function strip(w, d, x, z, mat = paint, y = 0.004) {
   lot.add(m)
   return m
 }
-// bay lines: a line between bays and at both ends of each row, and the back line
-for (const side of [-1, 1]) {
-  for (let i = 0; i <= PER_ROW; i++) strip(0.12, BAY_D, -LOT_X + i * BAY_W, side * ROW_Z)
-  strip(PER_ROW * BAY_W + 0.12, 0.12, 0, side * (ROW_Z + BAY_D / 2))
+// the pads: polished stone, a little raised, with a warm LED line round the edge that comes up at dusk
+const padTex = canvasTex(256, 256, (g, w, h) => speckle(g, w, h, '#a8a39a', 9000, 0.08, 1.2))
+const padMat = new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.3, envMapIntensity: 0.9 })
+const ledMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffeedd, emissiveIntensity: 0.2 })
+const padGeo = new THREE.BoxGeometry(PAD_W, 0.08, PAD_D)
+const ledX = new THREE.BoxGeometry(PAD_W - 0.3, 0.012, 0.05)
+const ledZ = new THREE.BoxGeometry(0.05, 0.012, PAD_D - 0.3)
+const planterGeo = new THREE.BoxGeometry(1.3, 0.2, 3.4)
+const boxwoodGeo = (() => {
+  const g = new THREE.BoxGeometry(1.0, 0.5, 3.1, 6, 3, 12)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.96 + (rand() - 0.5) * 0.03, p.getY(i) + (rand() - 0.5) * 0.03, p.getZ(i))
+  g.computeVertexNormals()
+  return g
+})()
+function pad(x, z) {
+  const m = new THREE.Mesh(padGeo, padMat)
+  m.position.set(x, 0.04, z)
+  m.receiveShadow = true
+  lot.add(m)
+  for (const s of [-1, 1]) {
+    const a = new THREE.Mesh(ledX, ledMat)
+    a.position.set(x, 0.085, z + s * (PAD_D / 2 - 0.15))
+    const b = new THREE.Mesh(ledZ, ledMat)
+    b.position.set(x + s * (PAD_W / 2 - 0.15), 0.085, z)
+    lot.add(a, b)
+  }
 }
-// the aisle: a dashed centre line and the company's mark painted at both ends
-for (let x = -LOT_X + 1; x < LOT_X; x += 3) strip(1.4, 0.12, x, 0)
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) pad(colX(c), rowZ(r))
+  // low clipped boxwood between the pads, towards the back, so the side of each car stays in view
+  for (let c = 1; c < COLS; c++) {
+    const x = -LOT_X + c * PITCH_X
+    const z = rowZ(r) - PAD_D / 2 + 1.9
+    const k = new THREE.Mesh(planterGeo, kerbMatEarly)
+    k.position.set(x, 0.1, z)
+    k.castShadow = k.receiveShadow = true
+    const b = new THREE.Mesh(boxwoodGeo, boxwoodMat)
+    b.position.set(x, 0.42, z)
+    b.castShadow = b.receiveShadow = true
+    lot.add(k, b)
+  }
+}
+// dashed lines down the middle of each aisle
+for (let r = 0; r < ROWS - 1; r++) {
+  const z = rowZ(r) - PITCH_Z / 2
+  for (let x = -LOT_X; x < LOT_X; x += 3) if (Math.abs(x + 0.7) > 6) strip(1.4, 0.12, x + 0.7, z)
+}
 const markTex = canvasTex(1024, 256, (g, w, h) => {
   g.clearRect(0, 0, w, h)
   g.fillStyle = 'rgba(233,230,222,0.9)'
@@ -219,13 +269,10 @@ const markTex = canvasTex(1024, 256, (g, w, h) => {
   g.fillText(t, w / 2, h / 2 + 8, w - 40)
 })
 const markMat = new THREE.MeshStandardMaterial({ map: markTex, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 })
-for (const s of [-1, 1]) {
-  const m = strip(9, 2.25, s * (LOT_X + 5.5), 0, markMat, 0.005)
-  m.rotation.z = s * Math.PI / 2
-}
+for (let r = 0; r < ROWS - 1; r++) strip(9, 2.25, 0, rowZ(r) - PITCH_Z / 2, markMat, 0.005)
 
 // kerbed planting islands round the lot, palms and clipped hedges
-const kerbMat = new THREE.MeshStandardMaterial({ map: concreteMap, color: 0xb4b0a8, roughness: 0.85 })
+const kerbMat = kerbMatEarly
 const grassMat = new THREE.MeshStandardMaterial({ map: grassMap, roughness: 1 })
 const hedgeMat = new THREE.MeshStandardMaterial({ map: grassMap, color: 0x7f9a6a, roughness: 1 })
 function island(w, d, x, z) {
@@ -286,40 +333,34 @@ function hedge(w, x, z) {
   lot.add(m)
 }
 for (const s of [-1, 1]) {
-  island(PER_ROW * BAY_W + 8, 2.6, 0, s * back)
-  hedge(PER_ROW * BAY_W + 6, 0, s * (back + 0.5))
-  // palms along the showroom side only, so nothing stands between the camera and the near row
-  if (s < 0) for (let i = 0; i <= PER_ROW; i += 2) palm(-LOT_X + i * BAY_W + (rand() - 0.5), s * (back - 0.4))
-  island(2.6, 2 * back + 2.6, s * (LOT_X + 2.6), 0)
-  palm(s * (LOT_X + 2.6), -ROW_Z - 1)
-  palm(s * (LOT_X + 2.6), ROW_Z + 1)
+  island(2 * SIDE + 2.6, 2.6, 0, s * back)
+  hedge(2 * SIDE, 0, s * (back + 0.5))
+  // palms along the showroom side; the near side keeps a hedge only, so nothing stands in front of the cars
+  if (s < 0) for (let x = -SIDE + 2; x <= SIDE - 2; x += 7.5) palm(x + (rand() - 0.5), s * (back - 0.4))
+  island(2.6, 2 * back + 2.6, s * SIDE, 0)
+  // side palms stand level with the aisles, not the cars, so an orbit round an end car stays clear
+  for (let r = 0; r <= ROWS; r++) palm(s * SIDE, rowZ(0) + PITCH_Z / 2 - r * PITCH_Z)
 }
 // beyond the near hedge: a loose line of palms on the lawn, for depth when looking across the lot
-for (let x = -40; x <= 40; x += 7 + rand() * 4) palm(x, back + 9 + rand() * 6, 8 + rand() * 3)
-for (let z = -30; z <= 30; z += 8 + rand() * 4) if (Math.abs(z) > 6) palm(-LOT_X - 12 - rand() * 6, z, 8 + rand() * 3)
-// wheel stops at the back of every bay
-const stopGeo = new THREE.BoxGeometry(1.8, 0.12, 0.2)
-const stopMat = new THREE.MeshStandardMaterial({ map: concreteMap, color: 0x8f8a82, roughness: 0.9 })
-for (const s of [-1, 1]) for (let i = 0; i < PER_ROW; i++) {
-  const m = new THREE.Mesh(stopGeo, stopMat)
-  m.position.set(-LOT_X + (i + 0.5) * BAY_W, 0.06, s * (ROW_Z + BAY_D / 2 - 0.55))
-  m.castShadow = m.receiveShadow = true
-  lot.add(m)
-}
+for (let x = -55; x <= 55; x += 7 + rand() * 4) palm(x, back + 9 + rand() * 6, 8 + rand() * 3)
+for (let z = -40; z <= 40; z += 8 + rand() * 4) if (Math.abs(z) > 6) palm(-SIDE - 10 - rand() * 6, z, 8 + rand() * 3)
 // lamp posts: dark steel by day, lit at dusk
 const lampMat = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.5, metalness: 0.6 })
 const lampHead = new THREE.MeshStandardMaterial({ color: 0x222, emissive: 0xffd9a0, emissiveIntensity: 0 })
 const lamps = []
-for (const [x, z] of [[-LOT_X - 2.6, -ROW_Z + 2], [-LOT_X - 2.6, ROW_Z - 2], [LOT_X + 2.6, -ROW_Z + 2], [LOT_X + 2.6, ROW_Z - 2]]) {
+// in the gaps between four pads, level with the aisles: clear of every orbit
+const lampAt = []
+for (let r = 0; r < ROWS - 1; r++) for (const x of [-PITCH_X, PITCH_X]) lampAt.push([x, rowZ(r) - PITCH_Z / 2])
+for (const [x, z] of lampAt) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 7.5, 8), lampMat)
   pole.position.set(x, 3.75, z)
   pole.castShadow = true
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.35), lampHead)
-  head.position.set(x - Math.sign(x) * 0.35, 7.5, z)
+  head.position.set(x, 7.5, z)
   lot.add(pole, head)
-  const l = new THREE.SpotLight(0xffd6a0, 0, 30, 1.0, 0.65, 1.6)
+  const l = new THREE.SpotLight(0xffd6a0, 0, 34, 1.15, 0.7, 1.5)
   l.position.set(x, 7.4, z)
-  l.target.position.set(x * 0.55, 0, z)
+  l.target.position.set(x, 0, z)
   lot.add(l, l.target)
   lamps.push(l)
 }
@@ -368,13 +409,12 @@ const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.
 
 const cars = FLEET.map((v, i) => {
   const bay = (v.bay ?? i + 1) - 1
-  const row = bay < PER_ROW ? 0 : 1
-  const col = row === 0 ? bay : PER_ROW - 1 - (bay - PER_ROW)   // the far row runs back the other way, so a tour goes round in a U
-  const x = -LOT_X + (col + 0.5) * BAY_W
-  const z = row === 0 ? -ROW_Z - 0.2 : ROW_Z + 0.2
+  const row = Math.floor(bay / COLS)
+  const col = row % 2 ? COLS - 1 - (bay % COLS) : bay % COLS       // alternate rows run back the other way, so a tour snakes
+  const x = colX(col)
+  const z = rowZ(row)
   const g = new THREE.Group()
-  g.position.set(x, 0, z)
-  g.rotation.y = row === 0 ? 0 : Math.PI      // noses face the aisle
+  g.position.set(x, 0.08, z)                  // on its pad, nose towards the arriving camera
   scene.add(g)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.4), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.75 }))
   shadow.rotation.x = -Math.PI / 2
@@ -393,8 +433,7 @@ const cars = FLEET.map((v, i) => {
   g.add(cover)
   const num = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ map: bayNumber(bay + 1, !v.model3d), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }))
   num.rotation.x = -Math.PI / 2
-  num.position.set(x, 0.006, row === 0 ? -ROW_Z + BAY_D / 2 - 0.15 : ROW_Z - BAY_D / 2 + 0.15)
-  num.rotation.z = row === 0 ? 0 : Math.PI
+  num.position.set(x, 0.086, z + PAD_D / 2 - 0.62)
   lot.add(num)
   const hit = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.6, 4.9), new THREE.MeshBasicMaterial({ visible: false }))
   hit.position.y = 0.8
@@ -404,10 +443,7 @@ const cars = FLEET.map((v, i) => {
   const lights = new THREE.Group()
   lights.visible = false
   g.add(lights)
-  // home in its bay; 'out' is pulled forward into the aisle, where a chosen car is shown so nothing stands in the way
-  const home = g.position.clone()
-  const out = new THREE.Vector3(x, 0, row === 0 ? -1.55 : 1.55)
-  return { v, i, g, cover, cloth, hit, lights, home, out, model: null, size: new THREE.Vector3(2.1, 1.3, 4.6), state: v.model3d ? 'queued' : 'pending', yaw: g.rotation.y }
+  return { v, i, g, cover, cloth, hit, lights, model: null, size: new THREE.Vector3(2.1, 1.3, 4.6), state: v.model3d ? 'queued' : 'pending', yaw: g.rotation.y }
 })
 
 function addLights(c) {
@@ -521,9 +557,35 @@ function place(c, model) {
 
 /* ------------------------------------------------------------------ the camera */
 
+/* ------------------------------------------------------------------ the interior: a 360 photo round the driver's seat */
+
+// A photo sphere (equirectangular, 2:1) per car, from the dashboard. It is drawn last and over
+// everything, centred on the camera, so the scan's empty cabin never shows through.
+const panoGeo = new THREE.SphereGeometry(10, 72, 48).scale(-1, 1, 1)
+const pano = new THREE.Mesh(panoGeo, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }))
+pano.renderOrder = 1000
+pano.frustumCulled = false
+pano.visible = false
+scene.add(pano)
+const panoTex = new Map()
+const texLoader = new THREE.TextureLoader()
+function panoFor(c) {
+  const url = c.v.interior360
+  if (!url) return null
+  if (!panoTex.has(url)) {
+    const t = texLoader.load(url, () => (t.userData.ready = true), undefined, () => (t.userData.failed = true))
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    panoTex.set(url, t)
+  }
+  return panoTex.get(url)
+}
+const seatOf = (c, out) => out.set(0.37, c.size.y * 0.6, -0.1).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
+const seat = new THREE.Vector3()
+
 const N = cars.length
 const MAX_S = N + 1                                   // 0 the air, 1 over the lot, 2 … N+1 each car
-const view = { mode: 'scroll', s: 0, sTarget: 0, index: 0, az: 0.55, polar: 1.2, dist: 7.2, azT: 0.55, polarT: 1.2, distT: 7.2, interior: false }
+const view = { mode: 'scroll', s: 0, sTarget: 0, index: 0, az: 0.55, polar: 1.2, dist: 7.2, azT: 0.55, polarT: 1.2, distT: 7.2, interior: false, lookAz: 0, lookUp: -0.08, fov: 62 }
 const camPos = new THREE.Vector3(0, 70, 40)
 const camLook = new THREE.Vector3()
 const tmpA = new THREE.Vector3()
@@ -543,12 +605,12 @@ function aerial(t, pos, look) {
   // from high above, turning slightly, down to a low look across the whole lot
   const e = ease(Math.min(1, Math.max(0, t)))
   const a = (portrait() ? -0.22 : -0.5) * (1 - e)
-  const r = THREE.MathUtils.lerp(portrait() ? 30 : 36, portrait() ? 30 : 23, e)
-  const h = THREE.MathUtils.lerp(portrait() ? 82 : 64, portrait() ? 17 : 10, e)
+  const r = THREE.MathUtils.lerp(portrait() ? 50 : 62, portrait() ? 52 : 40, e)
+  const h = THREE.MathUtils.lerp(portrait() ? 140 : 108, portrait() ? 30 : 19, e)
   pos.set(Math.sin(a) * r, h, Math.cos(a) * r)
   // at the top the lot sits right of the title (on a phone, below it); it centres as the camera comes down
   const off = (1 - e) * (portrait() ? 1 : 1)
-  look.set(portrait() ? -5 * off : -21 * off, THREE.MathUtils.lerp(0, 0.6, e), THREE.MathUtils.lerp(-2, 0, e) + (portrait() ? 21 * off : 0))
+  look.set(portrait() ? -8 * off : -36 * off, THREE.MathUtils.lerp(0, 0.6, e), THREE.MathUtils.lerp(-3, 0, e) + (portrait() ? 36 * off : 0))
 }
 function carPose(c, pos, look, az = 0.6, polar = 1.22, dist = portrait() ? 9.8 : 7.4) {
   const a = c.yaw + az
@@ -579,6 +641,13 @@ function tourPose(k, pos, look) {
 function desired(pos, look) {
   if (view.mode === 'car') {
     const c = cars[view.index]
+    if (view.interior && c.v.interior360) {
+      // in the driver's seat, looking where you drag
+      seatOf(c, pos)
+      const a = c.yaw + view.lookAz
+      look.set(pos.x + Math.sin(a) * Math.cos(view.lookUp), pos.y + Math.sin(view.lookUp), pos.z + Math.cos(a) * Math.cos(view.lookUp))
+      return
+    }
     if (view.interior) {
       // through the open driver's window (left-hand drive: the car's left, +x)
       pos.set(c.size.x * 0.5 + 1.15, c.size.y * 0.95, -0.15).applyAxisAngle(camera.up, c.yaw).add(c.g.position)
@@ -610,9 +679,15 @@ function focusCar() {
 const VIEWS = { front: [0, 1.13, 6.8], side: [Math.PI / 2, 1.3, 7.0], rear: [Math.PI, 1.28, 6.8], three: [0.62, 1.1, 7.4] }
 function setView(name) {
   view.interior = name === 'interior'
-  if (view.interior) note(cars[view.index].v.photos?.length
-    ? 'Interior photos are in View details.'
-    : 'The 3D scan shows the outside of the car; the company adds interior photos from its dashboard.')
+  if (view.interior) {
+    const c = cars[view.index]
+    view.lookAz = 0
+    view.lookUp = -0.08
+    if (c.v.interior360) panoFor(c)
+    note(c.v.interior360 ? 'Inside the car: drag to look around, scroll or pinch to zoom.'
+      : c.v.photos?.length ? 'Interior photos are in View details.'
+      : 'The 3D scan shows the outside of the car; the company adds a 360° interior photo from its dashboard.')
+  }
   const v = VIEWS[name]
   if (v) {
     // turn the short way round
@@ -681,14 +756,18 @@ function nudge(ds) {
     if (view.sTarget >= 0.92) view.sTarget = Math.max(1, Math.round(view.sTarget))
   }, 160)
 }
+const inCabin = () => view.mode === 'car' && view.interior && Boolean(cars[view.index].v.interior360)
 const dialogOpen = () => Boolean(document.querySelector('dialog[open]'))
 addEventListener('wheel', (e) => {
   if (dialogOpen() || e.target.closest('.panel')) return
   e.preventDefault()
   const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
   if (view.mode === 'car') {
-    view.distT = Math.max(3.4, Math.min(16, view.distT * (1 + d * 0.0012)))
-    view.interior = false
+    if (inCabin()) view.fov = Math.max(30, Math.min(80, view.fov * (1 + d * 0.001)))
+    else {
+      view.distT = Math.max(3.4, Math.min(16, view.distT * (1 + d * 0.0012)))
+      view.interior = false
+    }
     return
   }
   // above the lot a notch moves a third of the way down; along the cars, one notch is one car
@@ -736,7 +815,8 @@ canvas.addEventListener('pointermove', (e) => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
   if (pointers.size === 2 && view.mode === 'car') {
     const d = pinchDist()
-    if (drag.pinch) view.distT = Math.max(3.4, Math.min(16, view.distT * (drag.pinch / d)))
+    if (drag.pinch && inCabin()) view.fov = Math.max(30, Math.min(80, view.fov * (drag.pinch / d)))
+    else if (drag.pinch) view.distT = Math.max(3.4, Math.min(16, view.distT * (drag.pinch / d)))
     drag.pinch = d
     return
   }
@@ -744,7 +824,11 @@ canvas.addEventListener('pointermove', (e) => {
   const dy = e.clientY - drag.y
   drag.x = e.clientX
   drag.y = e.clientY
-  if (view.mode === 'car') {
+  if (inCabin()) {
+    const f = view.fov / 62
+    view.lookAz += dx * 0.005 * f
+    view.lookUp = Math.max(-1.2, Math.min(1.2, view.lookUp + dy * 0.005 * f))
+  } else if (view.mode === 'car') {
     view.interior = false
     view.azT -= dx * 0.008
     view.polarT = Math.max(0.42, Math.min(1.45, view.polarT - dy * 0.006))
@@ -801,8 +885,8 @@ $('#zoom-out').onclick = () => (view.distT = Math.min(16, view.distT * 1.25))
 
 /* ------------------------------------------------------------------ day and dusk */
 
-const DAY = { sun: [0xffe2b8, 3.1], dir: [-28, 30, 22], hemi: [0xdce6ff, 0x3a3128, 0.55], env: 0.55, bg: 0x9fa4a6, fog: [0x9fa4a6, 70, 240], exp: 1.0, lamps: 0, cars: false }
-const DUSK = { sun: [0xff9a5c, 0.55], dir: [-40, 8, 18], hemi: [0x34405e, 0x120e0c, 0.35], env: 0.16, bg: 0x141824, fog: [0x141824, 45, 160], exp: 1.15, lamps: 60, cars: true }
+const DAY = { sun: [0xffe2b8, 3.1], dir: [-28, 30, 22], hemi: [0xdce6ff, 0x3a3128, 0.55], env: 0.55, bg: 0x9fa4a6, fog: [0x9fa4a6, 150, 480], exp: 1.0, lamps: 0, cars: false }
+const DUSK = { sun: [0xff9a5c, 0.55], dir: [-40, 8, 18], hemi: [0x34405e, 0x120e0c, 0.35], env: 0.16, bg: 0x141824, fog: [0x141824, 110, 340], exp: 1.15, lamps: 60, cars: true }
 let night = params.get('night') === '1'
 function lighting() {
   const L = night ? DUSK : DAY
@@ -818,6 +902,7 @@ function lighting() {
   renderer.toneMappingExposure = L.exp
   for (const l of lamps) l.intensity = L.lamps
   lampHead.emissiveIntensity = night ? 3 : 0
+  ledMat.emissiveIntensity = night ? 2.4 : 0.15
   inside.emissiveIntensity = night ? 0.9 : 0.05
   for (const c of cars) c.lights.visible = L.cars && c.state !== 'pending'
   const b = $('#btn-light')
@@ -855,15 +940,38 @@ function frame() {
   camLook.lerp(wantLook, k)
   camera.position.copy(camPos)
   camera.lookAt(camLook)
+  // the cabin photo fades in over the last stretch into the seat, and out again on the way back
+  const cabin = view.mode === 'car' ? cars[view.index] : null
+  const tex = cabin && view.interior ? panoFor(cabin) : null
+  let o = 0
+  if (tex?.userData.ready) {
+    const d = camPos.distanceTo(seatOf(cabin, seat))
+    o = Math.max(0, Math.min(1, 1 - (d - 0.05) / 0.9))
+    if (pano.material.map !== tex) {
+      pano.material.map = tex
+      pano.material.needsUpdate = true
+    }
+    pano.rotation.y = cabin.yaw + Math.PI / 2          // the middle of the photo is straight ahead
+  }
+  pano.visible = o > 0.001
+  pano.material.opacity = o
+  pano.position.copy(camPos)
+  const fov = o > 0.5 ? view.fov : touch && portrait() ? 50 : 38
+  if (Math.abs(camera.fov - fov) > 0.05) {
+    camera.fov += (fov - camera.fov) * k
+    camera.updateProjectionMatrix()
+  }
   // the sun and its shadow follow what you look at, so shadows stay sharp close up
   const L = night ? DUSK : DAY
+  const span = view.mode === 'car' || view.s > 1.6 ? 16 : 48     // a tight shadow close to a car, the whole lot from the air
+  if (sun.shadow.camera.right !== span) {
+    Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span })
+    sun.shadow.camera.updateProjectionMatrix()
+  }
   sun.target.position.set(camLook.x, 0, camLook.z)
   sun.position.set(camLook.x + L.dir[0], L.dir[1], camLook.z + L.dir[2])
 
-  const roll = 1 - Math.exp(-dt * 1.6)
   for (const c of cars) {
-    const out = view.mode === 'car' && view.index === c.i
-    c.g.position.lerp(out ? c.out : c.home, roll)
     if (c.reveal == null) continue
     c.reveal = Math.min(1, c.reveal + dt / 0.9)
     const e = ease(c.reveal)
@@ -912,4 +1020,5 @@ if (SHOT) {
 pump()
 // a link like ?car=ferrari-812 opens that car
 if (params.get('car')) selectById(params.get('car'))
-window.__rental = { view, cars, enterCar, leaveCar, setView, nudge, get night() { return night }, renderer }
+// for capture scripts (posters, turntable clips): snap() puts the camera on its target at the next frame
+window.__rental = { view, cars, enterCar, leaveCar, setView, nudge, snap: () => (first = true), camera, get night() { return night }, renderer }

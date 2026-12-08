@@ -2,7 +2,7 @@
 // npm test
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, DAY, HOUR } from '../lib/rental.mjs'
+import { quote, rentalDays, overlaps, mergeCompany, publicCompany, isLapsed, checkVehicle, DAY, HOUR } from '../lib/rental.mjs'
 import rental, { deps as rdeps } from '../netlify/functions/rental.mjs'
 import admin from '../netlify/functions/rental-admin.mjs'
 import demo from '../rental/companies/demo.mjs'
@@ -144,4 +144,10 @@ test('staff: confirm, analytics, fleet edits checked, settings limited, uploads'
   const file = await rental(get(up.body.url))
   assert.equal(file.headers.get('content-type'), 'image/jpeg')
   assert.equal((await call(admin, post('/api/rental-admin', { c: 'demo', action: 'upload', name: 'x.exe', data: 'AA==' }, auth))).status, 422)
+})
+
+test('a vehicle check: a 360 interior photo must be a site path or https, like the 3D model', () => {
+  const ok = { ...demo.fleet[0], interior360: '/api/rental?action=file&key=demo/abc/cabin.jpg' }
+  assert.deepEqual(checkVehicle(ok), [])
+  assert.match(checkVehicle({ ...ok, interior360: 'javascript:alert(1)' }).join(), /interior360/)
 })

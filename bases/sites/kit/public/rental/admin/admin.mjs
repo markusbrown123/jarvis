@@ -157,15 +157,17 @@ function fleet() {
   const el = $('#tab-fleet')
   el.innerHTML = `${demoNote()}<div class="a-bar"><h2>Fleet (${draft.length})</h2><div style="display:flex;gap:.5rem">
     <button type="button" data-add>Add a car</button><button type="button" data-discard>Discard changes</button><button type="button" class="solid" data-save-fleet>Save fleet</button></div></div>
-    ${draft.map((v, i) => `<details class="veh" data-i="${i}"><summary><b>${esc(v.make)} ${esc(v.model)}</b><span>${money(v.daily)}/day · bay ${esc(v.bay ?? i + 1)} · ${v.model3d ? '3D model' : 'no 3D model (shown under cover)'} · ${(v.photos ?? []).length} photos${v.hidden ? ' · hidden' : ''}</span></summary>
+    ${draft.map((v, i) => `<details class="veh" data-i="${i}"><summary><b>${esc(v.make)} ${esc(v.model)}</b><span>${money(v.daily)}/day · bay ${esc(v.bay ?? i + 1)} · ${v.model3d ? '3D model' : 'no 3D model (shown under cover)'} · ${(v.photos ?? []).length} photos${v.interior360 ? ' · 360 interior' : ''}${v.hidden ? ' · hidden' : ''}</span></summary>
       <div class="grid">${FIELDS.map(([k, l, t]) => `<div><label class="f" for="v${i}-${k}">${l}</label><input id="v${i}-${k}" data-k="${k}" ${t ? `type="${t}"` : ''} value="${esc(t === 'color' ? hex6(v[k]) : v[k] ?? '')}"></div>`).join('')}
       <div class="wide"><label class="f" for="v${i}-description">Description</label><textarea id="v${i}-description" data-k="description" rows="2">${esc(v.description ?? '')}</textarea></div>
       <div class="wide"><label class="f" for="v${i}-model3d">3D model (GLB)</label><input id="v${i}-model3d" data-k="model3d" value="${esc(v.model3d ?? '')}" placeholder="Upload a .glb or leave empty for the cover"></div>
+      <div class="wide"><label class="f" for="v${i}-interior360">Interior 360° photo (equirectangular, 2:1, taken from the driver's seat)</label><input id="v${i}-interior360" data-k="interior360" value="${esc(v.interior360 ?? '')}" placeholder="Upload a 360 photo, or leave empty"></div>
       <div class="wide"><label class="f" for="v${i}-photos">Photos (one address per line; the first is the cover photo on phones)</label><textarea id="v${i}-photos" data-k="photos" rows="3">${esc((v.photos ?? []).join('\n'))}</textarea>
         <div class="thumbs">${(v.photos ?? []).map((p) => `<img src="${esc(p)}" alt="">`).join('')}</div></div>
       <div class="wide"><label class="f" for="v${i}-blocks">Unavailable dates (one range a line: 2026-12-20 to 2026-12-27; service, private use)</label><textarea id="v${i}-blocks" data-k="blocks" rows="2">${esc((v.blocks ?? []).map((b) => `${b.from.slice(0, 10)} to ${b.to.slice(0, 10)}`).join('\n'))}</textarea></div>
       <div class="wide ups"><label class="up">Upload photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-up="photo"></label>
         <label class="up">Upload 3D model (.glb)<input type="file" accept=".glb,model/gltf-binary" data-up="glb"></label>
+        <label class="up">Upload interior 360<input type="file" accept="image/jpeg,image/webp" data-up="pano"></label>
         <label class="opt" style="margin:0"><input type="checkbox" data-k="hidden" ${v.hidden ? 'checked' : ''}><span>Hide from the site</span></label>
         <button type="button" data-remove="${i}" style="margin-left:auto">Remove car</button></div></div></details>`).join('')}`
 }
@@ -181,6 +183,7 @@ document.addEventListener('input', (e) => {
     v.blocks = val.split('\n').map((l) => l.match(/(\d{4}-\d{2}-\d{2})\D+(\d{4}-\d{2}-\d{2})/)).filter(Boolean)
       .map((m) => ({ from: `${m[1]}T00:00:00Z`, to: `${m[2]}T23:59:00Z`, note: 'blocked' }))
   } else if (k === 'model3d') v.model3d = val.trim() || null
+  else if (k === 'interior360') v.interior360 = val.trim() || null
   else if (NUM.has(k)) v[k] = val === '' ? null : +val
   else v[k] = val
 })
@@ -201,6 +204,7 @@ document.addEventListener('change', async (e) => {
       const r = await call({ action: 'upload', name: file.name, data: await toB64(file) })
       if (kind === 'photo') target.photos = [...(target.photos ?? []), r.url]
       if (kind === 'glb') target.model3d = r.url
+      if (kind === 'pano') target.interior360 = r.url
       if (kind === 'logo') {
         $('#s-logo').value = r.url
       }
