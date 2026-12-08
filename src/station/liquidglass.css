@@ -510,3 +510,11 @@
     display: none;
   }
 }
+
+/* While the room sheds quality for slow frames (perf.tsx AdaptiveQuality, level 1 and up) the glass stops
+   blurring the live scene, the costliest thing left over the canvas, and takes a darker fill instead. */
+html.gfx-shed .station.station.station :is(.st-talk, .tk, .tk-focus, .holo, .ms-panel, .st-detail, .st-label, .st-tip, .st-viewbar, .tc-quiz, .ms-tile, .st-top, .st-wheel-glass, .st-wheel-hub) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: rgba(16, 20, 30, 0.93);
+}

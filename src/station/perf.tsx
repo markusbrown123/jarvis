@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { adapt } from './renderbudget'
@@ -15,10 +15,17 @@ if (import.meta.env.DEV) (window as unknown as { __adapt: object }).__adapt = ad
 /**
  * A simple adaptive quality step. While the room draws at the display's own rate it times its frames in
  * two-second windows: three slow windows in a row step the level up (1: no depth of field, the sun's
- * shadow redrawn a quarter as often, the floor mirrors at half rate even while the camera moves; 2 holds
+ * shadow redrawn a quarter as often, the floor mirrors at half rate even while the camera moves, no blur
+ * behind the glass panels; 2 holds
  * that, and 2 also holds the resolution at 1x), half a minute of fine ones steps it back down. It gives up
  * stepping back down after it has bounced twice.
  */
+/** From level 1 the glass panels stop blurring the live scene (liquidglass.css, html.gfx-shed). */
+function shed(level: number, onLevel: (level: number) => void) {
+  document.documentElement.classList.toggle('gfx-shed', level >= 1)
+  onLevel(level)
+}
+
 export function AdaptiveQuality({ active, onLevel }: { active: boolean; onLevel: (level: number) => void }) {
   const w = useRef({ sum: 0, n: 0, t: 0 })
   const s = useRef({ bad: 0, good: 0, settle: 8, bounced: 0, down: -1e9 })
@@ -28,6 +35,7 @@ export function AdaptiveQuality({ active, onLevel }: { active: boolean; onLevel:
   useEffect(
     () => () => {
       adapt.level = 0
+      document.documentElement.classList.remove('gfx-shed')
     },
     [],
   )
@@ -57,13 +65,13 @@ export function AdaptiveQuality({ active, onLevel }: { active: boolean; onLevel:
       adapt.level++
       m.bad = 0
       m.settle = 2
-      onLevel(adapt.level)
+      shed(adapt.level, onLevel)
     } else if (m.good >= 15 && adapt.level > 0 && m.bounced < 2) {
       adapt.level--
       m.good = 0
       m.settle = 2
       m.down = state.clock.elapsedTime
-      onLevel(adapt.level)
+      shed(adapt.level, onLevel)
     }
   })
   return null
@@ -104,9 +112,28 @@ export function ShadowThrottle() {
  * frames (one on the even, one on the odd, so the cost is level); a moving camera gets every frame, unless
  * the room is shedding cost.
  */
+/**
+ * Small, busy props (the drones and Dum-E, the project pads, the build bay, the hologram, the links) that the
+ * floor mirrors leave out. Their reflections in the honed stone are faint and blurred to nothing, but each of
+ * their hundreds of parts cost a draw in both mirrors every frame: about half of everything the mirrors drew.
+ */
+const NO_MIRROR = new Set<THREE.Object3D>()
+export function NoMirror({ children }: { children: ReactNode }) {
+  const g = useRef<THREE.Group>(null)
+  useEffect(() => {
+    const o = g.current
+    if (!o) return
+    NO_MIRROR.add(o)
+    return () => void NO_MIRROR.delete(o)
+  }, [])
+  return <group ref={g}>{children}</group>
+}
+const drawn = (o: THREE.Object3D) => (o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite
+
 export function ReflectionThrottle() {
   const gl = useThree((s) => s.gl)
   const get = useThree((s) => s.get)
+  const sun = useRef<THREE.DirectionalLight | null>(null)
   const frame = useRef(0)
   const calls = useRef(0)
   const moving = useRef(true)
@@ -126,6 +153,31 @@ export function ReflectionThrottle() {
       if (target?.depthTexture && !(target as { isWebGLCubeRenderTarget?: boolean }).isWebGLCubeRenderTarget && scene === get().scene && camera !== get().camera) {
         const mine = calls.current++
         if ((adapt.level >= 1 || !moving.current) && (frame.current + mine) % 2) return
+        // Without the busy props (their meshes only: their lights stay, so the mirror lights the room alike).
+        const hid: THREE.Object3D[] = []
+        for (const root of NO_MIRROR)
+          root.traverseVisible((o) => {
+            if (drawn(o)) {
+              o.visible = false
+              hid.push(o)
+            }
+          })
+        // And the sun's shadow is left for the main view to redraw (a mirror drawn first would otherwise redraw
+        // it without them, and the props would lose their shadows on that frame).
+        if (!sun.current) get().scene.traverse((o) => void (!sun.current && (o as THREE.DirectionalLight).isDirectionalLight && o.castShadow && (sun.current = o as THREE.DirectionalLight)))
+        const shadow = sun.current?.shadow
+        const was = shadow && { needs: shadow.needsUpdate, auto: shadow.autoUpdate }
+        if (shadow) {
+          shadow.needsUpdate = false
+          shadow.autoUpdate = false
+        }
+        render.call(this, scene, camera)
+        for (const o of hid) o.visible = true
+        if (shadow && was) {
+          shadow.needsUpdate = was.needs
+          shadow.autoUpdate = was.auto
+        }
+        return
       }
       render.call(this, scene, camera)
     }

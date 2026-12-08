@@ -42,7 +42,7 @@ import { WallArt } from './wallart'
 import { RealArt } from './art'
 import { useStation } from './stationStore'
 import { renderStats, useRenderCap, useTabHidden } from './renderbudget'
-import { AdaptiveQuality, ReflectionThrottle, ShadowThrottle } from './perf'
+import { AdaptiveQuality, NoMirror, ReflectionThrottle, ShadowThrottle } from './perf'
 
 /**
  * The station: a glass house on a sea cliff (lair.tsx), under the real sky
@@ -437,34 +437,37 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
           <Console graphics={graphics} />
         </Suspense>
       </ConsoleGuard>
-      {/* JARVIS himself, projected over the desk. */}
-      {!clean && (
-        <ConsoleGuard what="hologram">
-          <Hologram />
-        </ConsoleGuard>
-      )}
-      {!clean && <Links />}
-      {!clean && <Clusters />}
-      {!clean && (
-        <ConsoleGuard what="project pads">
-          <ProjectPads />
-        </ConsoleGuard>
-      )}
-      {!clean && <Foundry />}
-      {/* Hidden, not unmounted, in Clean view: the drones and Dum-E keep their place and pose for when it ends. */}
-      <group visible={!clean}>
-        <ConsoleGuard what="drones">
-          <Suspense fallback={null}>
-            <Drones />
-          </Suspense>
-        </ConsoleGuard>
-        <ConsoleGuard what="robot">
-          <Suspense fallback={null}>
-            <Robot />
-          </Suspense>
-        </ConsoleGuard>
-        <FloorWorks />
-      </group>
+      {/* The busy props below stay out of the floor mirrors (perf.tsx NoMirror). */}
+      <NoMirror>
+        {/* JARVIS himself, projected over the desk. */}
+        {!clean && (
+          <ConsoleGuard what="hologram">
+            <Hologram />
+          </ConsoleGuard>
+        )}
+        {!clean && <Links />}
+        {!clean && <Clusters />}
+        {!clean && (
+          <ConsoleGuard what="project pads">
+            <ProjectPads />
+          </ConsoleGuard>
+        )}
+        {!clean && <Foundry />}
+        {/* Hidden, not unmounted, in Clean view: the drones and Dum-E keep their place and pose for when it ends. */}
+        <group visible={!clean}>
+          <ConsoleGuard what="drones">
+            <Suspense fallback={null}>
+              <Drones />
+            </Suspense>
+          </ConsoleGuard>
+          <ConsoleGuard what="robot">
+            <Suspense fallback={null}>
+              <Robot />
+            </Suspense>
+          </ConsoleGuard>
+          <FloorWorks />
+        </group>
+      </NoMirror>
       {/* Dust hanging in the light. */}
       {q.dust > 0 && <Sparkles count={q.dust} scale={[18, 4, 16]} position={[0, 2.3, -2]} size={1.2} speed={0.08} opacity={0.18} color="#cdd8ff" noise={1} />}
       <Rain count={q.rain} />
