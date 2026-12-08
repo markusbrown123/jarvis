@@ -146,9 +146,18 @@ in `lib/rental.mjs` gives the list for any car.
 - **Before the page presents the wheels or the cabin as this car's,** the owner's photos must show
   them: shot 4 for the wheel design (the sample model's dark wheels with red calipers are a stand-in
   for the real car's two-tone machined ones), shots 5 and 6 for the cabin. Until then the 3D view
-  carries the label "Illustrative 3D model, not this exact car" under its controls (set
-  `model3dVerified: true` on the car once the owner's photos confirm the model), its renders say
+  carries the label "Illustrative 3D model, not this exact car" beside its controls, its renders say
   "Representative image, not this exact car", and the cabin view says the photos are on their way.
+- **Two separate checks (2026-12-08).** The owner's photos verify the actual car's equipment: what
+  the listing may say about its wheels, paint and cabin. They do not by themselves verify the 3D
+  model. The label comes off (`model3dVerified: true` on the car) only after someone has compared
+  the model on screen with those photos and found it matches, wheels included, and any cabin it
+  shows. The G 63 carries `model3dVerified: false` until then: its stand-in wheels differ from the
+  real car's and it has no cabin behind the glass.
+- **When the approved photos arrive, the real front three-quarter photo leads.** The gallery puts
+  the owner's photos of the actual car before every representative render, in shot-list order, so
+  shot 1 comes first (`mediaOf` in `public/rental/ui.mjs`). Add them to the car's `media` with
+  `representative: false` and `approved: true`.
 
 ## Next phase: the owner's phone flow (design only, not built)
 

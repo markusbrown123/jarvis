@@ -169,7 +169,9 @@ export function showCar(car) {
 
 const shotLabel = (view) => S.company.shots?.find((s) => s.view === view)?.label ?? view
 const mediaOf = (car, kind) => {
-  const order = (m) => (S.company.shots ?? []).findIndex((s) => s.view === m.view)
+  // the owner's approved photos of the actual car come before any representative render, each group in
+  // shot-list order, so a real front three-quarter photo leads the gallery as soon as it arrives
+  const order = (m) => (m.representative ? 100 : 0) + (S.company.shots ?? []).findIndex((s) => s.view === m.view)
   return (car.media ?? []).filter((m) => !kind || m.kind === kind).sort((a, b) => order(a) - order(b))
 }
 const srcset = (m) => [...(m.sizes ?? []).map((w) => `${m.src.replace(/\.jpg$/, `-${w}.jpg`)} ${w}w`), `${m.src} ${m.width ?? 1600}w`].join(', ')

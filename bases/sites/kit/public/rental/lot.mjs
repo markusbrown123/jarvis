@@ -721,13 +721,15 @@ function measureFree() {
   if (panel && !panel.hidden && panel.offsetWidth) {
     // offsetLeft/offsetTop ignore the panel's slide-in transform, so the frame does not chase the animation
     if (panel.offsetWidth < W * 0.7) r = Math.min(r, panel.offsetLeft - 12)
-    else b = Math.min(b, Math.max(H * 0.5, panel.offsetTop - 8))   // an expanded sheet may cover the car
+    else b = Math.min(b, panel.classList.contains('open') ? Math.max(H * 0.5, panel.offsetTop - 8) : panel.offsetTop - 8)   // an expanded sheet may cover the car
   }
   const nav2 = $('#carnav')
   if (nav2 && !nav2.hidden && nav2.offsetHeight && nav2.offsetTop < H / 2 && nav2.offsetWidth > W * 0.6) t = Math.max(t, nav2.offsetTop + nav2.offsetHeight + 4)
   const bar = $('#viewbar')
   if (bar && !bar.hidden && bar.offsetHeight) {
-    if (bar.offsetTop > H / 2) b = Math.min(b, bar.offsetTop - 8)
+    // on a phone the bar rides on the sheet by a transform (--sheet-h), which offsetTop leaves out
+    const lift = parseFloat(getComputedStyle(document.body).getPropertyValue('--sheet-h')) || 0
+    if (bar.offsetTop > H / 2) b = Math.min(b, bar.offsetTop - lift - 8)
     else t = Math.max(t, bar.offsetTop + bar.offsetHeight + 6)
   }
   const css = document.body.style
@@ -1171,10 +1173,30 @@ function pickAngle(name) {
   if (view.mode !== 'car') enterCar(c.i, name)
   else setView(name)
 }
-document.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => pickAngle(b.dataset.side === 'interior' ? 'interior' : lastExterior)))
-$('#angles').addEventListener('change', (e) => pickAngle(e.target.value))
 // View options closes when the visitor clicks or tabs away from it
 const vopts = $('#vopts')
+// on the narrowest phones (under 360 px) the outside/inside buttons and the angle fold into the one
+// Views menu, beside the 3D disclosure; the same elements move, so their state and handlers stay
+const compact = matchMedia('(max-width: 359px)')
+function foldViews() {
+  const sides = $('.views.sides')
+  const pick = $('#angle-pick')
+  if (compact.matches) $('.vopts-menu').prepend(sides, pick)
+  else viewbar.insertBefore(sides, vopts), viewbar.insertBefore(pick, vopts)
+}
+compact.addEventListener('change', foldViews)
+foldViews()
+// once a view is chosen from the folded menu, it closes so the car shows
+const closeFolded = () => {
+  if (!compact.matches || !vopts.open) return
+  vopts.open = false
+  vopts.querySelector('summary').focus({ preventScroll: true })
+}
+document.querySelectorAll('[data-side]').forEach((b) => (b.onclick = (e) => {
+  pickAngle(b.dataset.side === 'interior' ? 'interior' : lastExterior)
+  if (e.detail) closeFolded()   // a tap or click; the arrow keys move along the buttons and keep it open
+}))
+$('#angles').addEventListener('change', (e) => { pickAngle(e.target.value); closeFolded() })
 addEventListener('pointerdown', (e) => { if (vopts.open && !vopts.contains(e.target)) vopts.open = false })
 vopts.addEventListener('focusout', (e) => { if (e.relatedTarget && !vopts.contains(e.relatedTarget)) vopts.open = false })
 vopts.addEventListener('keydown', (e) => {

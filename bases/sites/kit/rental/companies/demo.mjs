@@ -105,7 +105,9 @@ export default {
     { id: 'rolls-cullinan', make: 'Rolls-Royce', model: 'Cullinan', year: 2024, bay: 2, model3d: '/rental/models/rolls-cullinan.glb', media: renders('rolls-cullinan'), length: 5.34, color: 'Arctic White', colorHex: '#eeeeea',
       photos: ['/rental/photos/rolls-cullinan.jpg'], daily: 1695, weekly: 9995, hp: 563, transmission: '8-speed automatic', seats: 5, mileagePerDay: 100, deposit: 10000, minAge: 30, minDays: 2,
       description: 'A V12, a silent cabin and coach doors. Also with a chauffeur, for weddings and arrivals.' },
-    { id: 'amg-g63', make: 'Mercedes-AMG', model: 'G 63', year: 2024, bay: 3, model3d: '/rental/models/amg-g63.glb', studio: true, media: renders('amg-g63'), length: 4.87, color: 'Obsidian Black', colorHex: '#121212',
+    // model3dVerified stays false: the sample model's wheels are a stand-in and it has no cabin. It turns
+    // true only once the model is checked against the owner's approved photos (rental/OWNER_MEDIA.md).
+    { id: 'amg-g63', make: 'Mercedes-AMG', model: 'G 63', year: 2024, bay: 3, model3d: '/rental/models/amg-g63.glb', studio: true, model3dVerified: false, media: renders('amg-g63'), length: 4.87, color: 'Obsidian Black', colorHex: '#121212',
       photos: ['/rental/photos/amg-g63.jpg'], daily: 995, weekly: 5995, hp: 577, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 5000, minAge: 25,
       description: 'The square one: a hand-built V8 and side pipes.' },
     { id: 'mercedes-s580', make: 'Mercedes-Benz', model: 'S 580 4MATIC', year: 2024, bay: 4, model3d: '/rental/models/mercedes-s580.glb', media: renders('mercedes-s580'), length: 5.29, color: 'Selenite Grey', colorHex: '#5f6366',

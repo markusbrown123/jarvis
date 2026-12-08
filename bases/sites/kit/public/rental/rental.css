@@ -197,6 +197,8 @@ body.lite-mode .lite { padding-top: 24px; }
 body.shot .top, body.shot .panel, body.shot .demo-badge, body.shot .loader, body.shot .viewbar, body.shot .hero, body.shot .hover-tag { display: none !important; }
 /* over the whole lot (no car in focus) the view bar keeps only the day / dusk switch */
 .viewbar.no-car > :not(.vopts), .viewbar.no-car .zoom { display: none !important; }
+.viewbar.no-car .sides, .viewbar.no-car .angle-pick { display: none !important; }
+.vopts .vo-views { display: none; }
 /* the 3D model is a generated preview until the owner's photos confirm the wheels and cabin (model3dVerified) */
 .vb-note { flex-basis: 100%; margin: 0; }
 .vb-note span { display: inline-block; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.3; padding: .3rem .6rem; }
@@ -320,4 +322,41 @@ label.f output { color: var(--ink); letter-spacing: .04em; }
   .p-more { flex-wrap: wrap; gap: 0 1.4rem; }
   .p-more .linkish { min-height: 44px; }
 }
-@media (max-width: 359px) { .p-dates { grid-template-columns: 1fr; } .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; } }
+@media (max-width: 359px) {
+  .p-dates { grid-template-columns: 1fr; } .panel .p-model { font-size: 26px; } .panel .p-rate b { font-size: 22px; }
+  /* the narrowest phones: a tighter header and fleet row, so the car gets the height they gave up */
+  .top { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
+  .carnav { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
+  .carnav .pill { padding: 0 .75rem; }
+  .step span { min-width: 0; padding: 0 .55rem; }
+  /* one Views button holds outside/inside, the angle, zoom and after hours (lot.mjs folds them in);
+     the 3D disclosure sits beside it */
+  .viewbar { flex-wrap: nowrap; align-items: center; }
+  .viewbar .vopts { margin-left: 0; flex: none; }
+  .vopts .vo-short { display: none; }
+  .vopts .vo-views { display: inline; }
+  .vopts .vo-long { display: none; }   /* the button is named by what it says */
+  .vopts summary { width: auto; padding: 0 .9rem; gap: .55rem; }
+  .vopts summary::after { content: ""; width: 6px; height: 6px; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .vopts[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+  /* it opens downward, over the sheet: there is no room above on a short screen (it would slide under the
+     header and its logo link), and the car stays in sight while a view is chosen */
+  .vopts-menu { left: 0; right: auto; top: calc(100% + 6px); bottom: auto; min-width: calc(100vw - 24px); white-space: normal; }
+  /* the cabin card is short here: its note and button scroll rather than being cut off */
+  .cabin { overflow-y: auto; }
+  .cabin.empty { place-items: safe center; }
+  .vopts-menu .views button { flex: 1; }
+  .vopts-menu .angle-pick select { flex: 1; }
+  .viewbar.no-car .vo-views, .viewbar.no-car .vopts summary::after { display: none; }
+  .viewbar.no-car .vopts .vo-short, .viewbar.no-car .vopts .vo-long { display: inline; }
+  .viewbar.no-car .vopts summary { width: 44px; padding: 0; }
+  .vb-note { flex: 1 1 auto; min-width: 0; }
+  .vb-note span { display: block; padding: .25rem .5rem; }
+  /* the collapsed sheet: the car, its rate, availability, the dates (label beside the field) and Reserve;
+     the trip length, deposit and mileage come with the sheet pulled up */
+  .panel:not(.open) .p-dates label { grid-template-columns: 4.4rem minmax(0, 1fr); align-items: center; gap: .5rem; }
+  .panel:not(.open) .p-dates { gap: .4rem; }
+  .panel:not(.open) #p-days, .panel:not(.open) .p-terms { display: none; }
+  .panel:not(.open) .p-avail { margin: 0 0 .45rem; }
+  .p-demo { font-size: 13px; margin-top: .45rem; }
+}
