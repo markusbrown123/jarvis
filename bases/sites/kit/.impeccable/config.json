@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-08T03:09:23.193Z",
         "reason": "Claude: #hero-photo is hidden until ui.mjs applyBrand sets src/srcset from the company record; never shown without a src"
+      },
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "public/explorer/tower/index.html"
+        ],
+        "createdAt": "2026-12-08T03:11:14.470Z",
+        "reason": "Claude: the clip-paths are the floor bands' hit areas traced from the photographed slab edges (hero.tower.edges), the floor picker the brief asked for, not a decorative contour"
       }
     ]
   }

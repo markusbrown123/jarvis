@@ -333,7 +333,7 @@ html.return-bridge body::after { content: ""; position: fixed; z-index: 300; lef
 .t-flist-row .pr { grid-area: pr; font: 600 14px/1 var(--body); text-align: right; }
 .t-flist-row[data-s="sold"] .pr, .t-flist-row[data-s="reserved"] .pr { font-weight: 500; color: var(--muted); }
 .t-flist-row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.t-flist-row[aria-current="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.t-flist-row[aria-current="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .t-flist-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* the room under the glass during the move into a residence (enter.mjs): laid over the screen as the room view lays it */
