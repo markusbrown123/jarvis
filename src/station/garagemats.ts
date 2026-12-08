@@ -252,6 +252,18 @@ export function makeZone(t: Record<SetName, TexSet>, envMap: THREE.Texture) {
     chrome: std({ color: '#e8ecf2', roughness: 0.06, metalness: 1, envMapIntensity: 2.2 }),
     /** The Tumbler's armour: dark gunmetal satin plates, no clear coat, light enough that each facet reads by its own light. */
     armour: phys({ color: '#3a3f47', roughness: 0.52, metalness: 0.62, envMapIntensity: 1.7 }),
+    /** The armour suit's gold trim: warm gold metal under a light clear coat. */
+    suitGold: phys({ color: '#dcaa48', metalness: 1, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 1.8 }),
+    /** The armour suit's plates: a red (or any) metal under a hard clear coat. */
+    suitPaint: (colour: string) => {
+      const k = `suit|${colour}`
+      let m = paintCache.get(k)
+      if (!m) {
+        m = phys({ color: colour, metalness: 0.55, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5 })
+        paintCache.set(k, m)
+      }
+      return m
+    },
     /** Painted steel for the props along the walls. */
     paintRed: phys({ color: '#9c1f1b', roughness: 0.45, metalness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1.2 }),
     paintYellow: phys({ color: '#c99a14', roughness: 0.5, metalness: 0.15, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 1.1 }),

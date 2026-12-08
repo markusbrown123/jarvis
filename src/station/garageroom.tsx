@@ -888,6 +888,10 @@ export function Garage({ graphics }: { graphics: Graphics }) {
 
   // The switches ease the lights up and down; everything that glows follows.
   const lit = useRef(false)
+  // A tier switch rebuilds the zones and the floor at full strength: apply the current light levels to the new ones.
+  useEffect(() => {
+    lit.current = false
+  }, [zones, floorMat])
   useFrame((_, dt) => {
     if (VAULT.asleep) return
     const k = Math.min(1, dt * 6)

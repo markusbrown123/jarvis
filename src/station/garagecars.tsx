@@ -451,9 +451,9 @@ function buildTumbler(detail: Detail): CarParts {
   for (const s of [-1, 1]) slab(paint, [[1.6, 0.84], [1.0, 0.9], [0.98, 0.86], [1.55, 0.8]], 0.32, s * 0.6, 0.015)
   // The canopy: narrow, faceted, slit windows.
   slab(paint, [[0.98, 0.84], [0.45, 1.1], [-0.42, 1.17], [-0.78, 1.06], [-0.82, 0.92]], 1.0, 0, 0.05)
-  box(glass, 0.62, 0.03, 0.5, 0, 0.99, 0.7, -0.5)
+  box(glass, 0.62, 0.03, 0.5, 0, 1.0, 0.7, -0.5)
   for (const s of [-1, 1]) {
-    box(glass, 0.03, 0.08, 0.6, s * 0.42, 1.03, 0.05, 0, 0, s * 0.18)
+    box(glass, 0.02, 0.08, 0.6, s * 0.515, 1.03, 0.05, 0, 0, s * 0.18)
     // The cheeks either side of the cockpit stand above the canopy's shoulders: the cockpit sits down in the armour.
     slab(paint, [[1.05, 0.84], [0.5, 1.18], [-0.85, 1.24], [-0.9, 0.92]], 0.26, s * 0.7, 0.02)
     // Overlapping side plates down each flank, each one standing a little proud of the one behind it.
@@ -1058,7 +1058,7 @@ export const DECK = { r: 3.5, h: 0.04, lap: 90 }
  * is seen, turning a lap every 90 s with the car parented to it. It stops while the garage sleeps behind the
  * vault door. The car's collider is the circle it sweeps (garageroom.tsx).
  */
-function Turntable({ zone, glows, children }: { zone: Zone; glows: Glows; children: ReactNode }) {
+function Turntable({ zone, glows, yaw, children }: { zone: Zone; glows: Glows; yaw: number; children: ReactNode }) {
   const spin = useRef<THREE.Group>(null)
   const geo = useMemo(() => {
     const deck = new THREE.CylinderGeometry(DECK.r, DECK.r, DECK.h, 96, 1).translate(0, DECK.h / 2, 0)
@@ -1091,11 +1091,12 @@ function Turntable({ zone, glows, children }: { zone: Zone; glows: Glows; childr
         return c
       })(),
     )
-    return new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: tex, transparent: true, depthWrite: false })
+    // The gradient is in the canvas's alpha, so it is the colour map (black times white, its alpha kept), not an alphaMap (green channel).
+    return new THREE.MeshBasicMaterial({ color: '#000000', map: tex, transparent: true, depthWrite: false })
   }, [])
   useEffect(() => () => {
     Object.values(geo).forEach((g) => g.dispose())
-    shadeMat.alphaMap?.dispose()
+    shadeMat.map?.dispose()
     shadeMat.dispose()
   }, [geo, shadeMat])
   useFrame((_, dt) => {
@@ -1108,7 +1109,7 @@ function Turntable({ zone, glows, children }: { zone: Zone; glows: Glows; childr
       <mesh geometry={geo.steel} material={zone.steel} />
       <mesh geometry={geo.ring} material={glows.purple} />
       <mesh geometry={geo.mark} material={glows.blue} />
-      <mesh geometry={geo.shade} material={shadeMat} renderOrder={1} />
+      <mesh geometry={geo.shade} material={shadeMat} rotation-y={yaw} renderOrder={1} />
       {children}
     </group>
   )
@@ -1131,8 +1132,9 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   const go = useGranted(target, x, z)
   // Its own light copy is the first thing a bay shows; the built-in shape only if that file fails (or a car has no file).
   const onScreen = shown ? <GlbCar url={shown} probe={probe} finish={entry.finish} /> : !full || failed.includes(light) ? placeholder : null
+  const yaw = (-entry.rotation * Math.PI) / 180
   const body = (
-    <group rotation-y={(-entry.rotation * Math.PI) / 180} scale={full ? entry.scale : 1}>
+    <group rotation-y={yaw} scale={full ? entry.scale : 1}>
       {target && go ? (
         <FileGuard key={target} fallback={onScreen} onFail={() => setFailed((f) => [...f, target])}>
           <Suspense fallback={onScreen}>
@@ -1147,7 +1149,7 @@ export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zo
   return (
     <group position={[x, entry.lift, z]}>
       {entry.model === 'tumbler' ? (
-        <Turntable zone={zone} glows={glows}>
+        <Turntable zone={zone} glows={glows} yaw={yaw}>
           {body}
         </Turntable>
       ) : (
@@ -1220,8 +1222,9 @@ function buildSuit(detail: Detail): SuitParts {
       for (let i = 0; i < seg; i++) {
         const A = (j * cols + i) * 3
         const B = (j * cols + ((i + 1) % seg)) * 3
-        const tri = up ? [0, A, B] : [0, B, A]
-        for (const t of tri) t === 0 ? p.push(0, y, dz) : p.push(pos[t], pos[t + 1], pos[t + 2])
+        // The centre first, then the two perimeter vertices in winding order (offset 0 is a real vertex too).
+        p.push(0, y, dz)
+        for (const t of up ? [A, B] : [B, A]) p.push(pos[t], pos[t + 1], pos[t + 2])
       }
       const c = new THREE.BufferGeometry()
       c.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
@@ -1271,7 +1274,7 @@ function buildSuit(detail: Detail): SuitParts {
   for (const [y0, y1, w] of [[1.155, 1.205, 0.13], [1.095, 1.143, 0.118], [1.035, 1.083, 0.114]] as const) body.push(loft([[y0, w, 0.088, 0.006], [y1, w + 0.006, 0.09, 0.008]], -1.3, 1.3, 0.012))
   accent.push(loft([[1.505, 0.12, 0.08], [1.54, 0.094, 0.066]], -Math.PI, Math.PI, 0.012))
   ring(accent, 0.05, 0.012, 0, 1.37, 0.135)
-  glow.push(placed(new THREE.CylinderGeometry(0.04, 0.04, 0.02, seg).rotateX(Math.PI / 2), 0, 1.37, 0.128))
+  glow.push(placed(new THREE.CylinderGeometry(0.04, 0.04, 0.008, seg).rotateX(Math.PI / 2), 0, 1.37, 0.142))
   accent.push(loft([[0.93, 0.132, 0.094], [0.985, 0.13, 0.093]], -Math.PI, Math.PI, 0.01))
   body.push(loft([[0.83, 0.05, 0.07, 0.01], [0.88, 0.1, 0.085, 0.006], [0.925, 0.12, 0.09, 0.004]], -1.1, 1.1, 0.008))
 
@@ -1327,14 +1330,10 @@ const suitUnder = new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 
 const suitGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.84, 1).multiplyScalar(1.15), toneMapped: false })
 export function Suit({ colour, zone, accent, detail }: { colour: string; zone: Zone; glows?: Glows; accent: THREE.Material; detail: Detail }) {
   const parts = useMemo(() => buildSuit(detail), [detail])
-  // Its own finishes: a red metal under a hard clear coat, and a warm gold, also coated, lit by the hall's probe.
-  const env = (accent as THREE.MeshStandardMaterial).envMap
-  const mats = useMemo(() => ({
-    red: new THREE.MeshPhysicalMaterial({ color: colour, metalness: 0.55, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 1.5 }),
-    gold: new THREE.MeshPhysicalMaterial({ color: '#dcaa48', metalness: 1, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 1.8 }),
-  }), [colour, env])
-  useEffect(() => () => { mats.red.dispose(); mats.gold.dispose() }, [mats])
-  void zone
+  // Its own finishes, from the zone (which dims them with the lights, keeps the sun off them and disposes them):
+  // a red metal under a hard clear coat, and a warm gold, also coated.
+  const mats = { red: zone.suitPaint(colour), gold: zone.suitGold }
+  void accent
   return (
     <group>
       <mesh geometry={parts.body} material={mats.red} />
