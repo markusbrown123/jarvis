@@ -424,7 +424,7 @@ html.enter-bridge.enter-room body::after { left: 0; top: 0; width: 100%; height:
 .rpop-list { list-style: none; margin: 0; padding: 0; }
 .rpop-list :is(button, a) { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 18px; border: 0; background: none; color: inherit; font: 500 15px/1.2 var(--body); text-align: left; text-decoration: none; cursor: pointer; }
 .rpop-list :is(button, a):hover, .rpop-list :is(button, a):focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
-.rpop-list [aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+.rpop-list [aria-current="true"] { background: color-mix(in srgb, var(--accent) 26%, transparent); }
 #rmore { top: 64px; right: var(--pad); }
 #rmenu { right: var(--pad); bottom: calc(88px + env(safe-area-inset-bottom)); }
 
