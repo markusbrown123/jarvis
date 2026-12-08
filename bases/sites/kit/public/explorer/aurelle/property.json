@@ -1153,11 +1153,11 @@
             1440
           ],
           "phone": {
-            "src": "img/hero-tall.jpg",
-            "small": "img/hero-tall-1280.jpg",
+            "src": "img/hero-phone.jpg",
+            "small": "img/hero-phone-1280.jpg",
             "size": [
               2560,
-              1620
+              3000
             ]
           },
           "alt": "Aurelle Tower at sunset on Biscayne Bay: a slender white tower whose balconies flow in soft waves, an open sail-shaped crown, royal palms around a white podium and calm turquoise water under a pink and gold sky"
