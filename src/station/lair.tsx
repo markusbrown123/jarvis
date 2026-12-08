@@ -443,7 +443,8 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
     mats.halo.color.copy(st.color).multiplyScalar(1.6 + st.level * 1.4)
     mats.edge.color.copy(st.color).multiplyScalar(1.1 + st.level)
     const dusk = Math.min(1, Math.max(0, (SKY.uExposure.value - 1.4) / 6))
-    mats.glass.uniforms.uInterior.value.copy(ROOM.roomWarm.value).multiplyScalar((0.05 + 0.2 * dusk) * LAMP.ceiling)
+    // The room in the glass stays faint, so the coast and the horizon read through it, day and night.
+    mats.glass.uniforms.uInterior.value.copy(ROOM.roomWarm.value).multiplyScalar((0.02 + 0.05 * dusk) * LAMP.ceiling)
     mats.water.uniforms.uGlow.value.setRGB(0.05, 0.42, 0.5).multiplyScalar(0.06 + 0.5 * dusk)
     // After rain the terrace goes dark and glossy, puddled.
     const wet = SKY.uWet.value
@@ -453,17 +454,18 @@ export function Lair({ graphics, reflector }: { graphics: Graphics; reflector: n
 
   const stone = (n: 'floor' | 'stage') => {
     const m = maps[n]
-    const common = { map: m.detail, lightMap: m.light, lightMapIntensity: LIGHT_SCALE, normalMap: m.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: n === 'stage' ? 0.1 : 0.14, metalness: 0.0, envMapIntensity: 0.45 }
+    const common = { map: m.detail, lightMap: m.light, lightMapIntensity: LIGHT_SCALE, normalMap: m.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: n === 'stage' ? 0.26 : 0.32, metalness: 0.0, envMapIntensity: 0.45 }
     return reflector ? (
       <MeshReflectorMaterial
         ref={(mat) => void (mat && roomify(mat))}
         {...common}
         resolution={reflector}
-        blur={reflector >= 1024 ? [300, 90] : [200, 60]}
-        mixBlur={0.6}
-        mixStrength={n === 'stage' ? 3 : 2.2}
+        // Honed stone, not a mirror: a soft, faint reflection, so what stands on it sits on it.
+        blur={reflector >= 1024 ? [400, 200] : [300, 140]}
+        mixBlur={1}
+        mixStrength={n === 'stage' ? 0.8 : 0.55}
         mixContrast={1}
-        mirror={0.75}
+        mirror={0.3}
         depthScale={0.6}
         minDepthThreshold={0.4}
         maxDepthThreshold={1.3}

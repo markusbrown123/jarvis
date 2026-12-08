@@ -285,6 +285,25 @@ function Decals({ cars }: { cars: CarEntry[] }) {
 
 // ---------------------------------------------------------------- the ceiling
 
+/**
+ * A key light on the armour: from the ceiling a couple of metres out in front of its case, onto the
+ * suit's chest, so it reads from the portal and down the hall. Follows the main lights. (In the case's
+ * group: the suit's own frame, the case's front towards +z.)
+ */
+function CaseLight() {
+  const light = useRef<THREE.SpotLight>(null)
+  const target = useMemo(() => new THREE.Object3D(), [])
+  useLevels((m) => {
+    if (light.current) light.current.intensity = 34 * m
+  })
+  return (
+    <>
+      <primitive object={target} position={[0, 1.2, 0]} />
+      <spotLight ref={light} position={[0, CEIL - 0.35 - 0.35, 2.2]} target={target} angle={0.42} penumbra={0.8} distance={8} decay={2} color="#fff1df" />
+    </>
+  )
+}
+
 /** The black acoustic ceiling, the one big luminous section of white panels set in it, and the light that bleeds out of it. */
 function Ceiling({ probe }: { probe: THREE.Texture }) {
   const parts = useMemo(() => {
@@ -342,13 +361,13 @@ function Ceiling({ probe }: { probe: THREE.Texture }) {
     })
     halo.colorSpace = THREE.NoColorSpace
     const black = noSun(darkEnd(new THREE.MeshStandardMaterial({ map: grid, roughness: 0.95, metalness: 0, envMap: probe, envMapIntensity: 0.5 })))
-    const lit = new THREE.MeshBasicMaterial({ map: white, color: new THREE.Color(2.1, 2.15, 2.35), toneMapped: false })
+    const lit = new THREE.MeshBasicMaterial({ map: white, color: new THREE.Color(1.5, 1.54, 1.68), toneMapped: false })
     const glow = new THREE.MeshBasicMaterial({ map: halo, color: new THREE.Color(0.36, 0.47, 0.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     const down = (w: number, l: number) => new THREE.PlaneGeometry(w, l).rotateX(Math.PI / 2)
     return { grid, white, halo, black, lit, glow, tiles: down(2 * GARAGE.half, GARAGE.depth), section: down(LUMINOUS.wid, LUMINOUS.len), spill: down(LUMINOUS.wid + 2 * reach, LUMINOUS.len + 2 * reach) }
   }, [probe])
   useLevels((m) => {
-    parts.lit.color.setRGB(2.1 * (0.03 + 0.97 * m), 2.15 * (0.03 + 0.97 * m), 2.35 * (0.03 + 0.97 * m))
+    parts.lit.color.setRGB(1.5 * (0.03 + 0.97 * m), 1.54 * (0.03 + 0.97 * m), 1.68 * (0.03 + 0.97 * m))
     parts.glow.color.setRGB(0.36 * m, 0.47 * m, 0.8 * m)
   })
   useEffect(() => () => (parts.grid.dispose(), parts.white.dispose(), parts.halo.dispose(), parts.black.dispose(), parts.lit.dispose(), parts.glow.dispose(), parts.tiles.dispose(), parts.section.dispose(), parts.spill.dispose()), [parts])
@@ -862,6 +881,7 @@ export function Garage({ graphics }: { graphics: Graphics }) {
         return (
           <group key={i} position={[x, 0.35, z]}>
             <Suit colour={c.colour || DEFAULT_SUITS[i % DEFAULT_SUITS.length]} zone={zones.wall} glows={glows} accent={accent} detail={q.detail} />
+            <CaseLight />
           </group>
         )
       })}

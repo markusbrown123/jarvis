@@ -31,6 +31,9 @@ What this does, per map size, on the roof's own UV layout (lair.glb):
   values;
 - at the head of each wall, where the warm cove along the top lights it,
   the light is smoothed along the wall (not down it);
+- below it, the uplights' cones (warm channel) are blended most of the way
+  into a wide wash, so they light the wall and the art on it softly
+  instead of cutting hard scallops round the pictures;
 - the results are saved as PNG (*_light_*.png, which lair.tsx loads for
   the roof and the walls) with a half-level dither so the smooth gradients don't
   come out as bands. Not JPEG: its 8×8 blocks ring wherever an island of the
@@ -281,6 +284,7 @@ def clean_detail(size_name, roof, original):
 
 WALLS = ('wall_left', 'wall_front', 'wall_right')
 BAND = 0.35  # the cove's band at the head of the wall
+CONE_ARC, CONE_UP, CONE_MIX = 1.0, 0.6, 0.85  # the uplights' cones: blur along the wall and up it (m), and how much of the wash
 
 
 def clean_wall(name, size_name, mesh, original):
@@ -316,8 +320,28 @@ def clean_wall(name, size_name, mesh, original):
         sm = sa / np.maximum(sc, 1e-9)
         w = np.clip((yv - (H - BAND)) / 0.1, 0, 1)
         res[band, ch] = img[band, ch] * (1 - w) + sm[si, yi] * w
+    # The uplights' cones down the wall (warm channel): blended most of the way into a wide wash, so the
+    # art between them is lit by the wall, not cut by hard-edged scallops with a hot spot at each foot.
+    face = cover & inward & (np.abs(r - R) < 0.05) & (y > -0.05) & (y <= H - BAND)
+    if face.any():
+        fv, yv2 = s_arc[face], y[face]
+        g = 0.05
+        f0 = fv.min()
+        nf, ny2 = int((fv.max() - f0) / g) + 2, int((H - BAND + 0.1) / g) + 2
+        fi = np.clip(((fv - f0) / g).astype(int), 0, nf - 1)
+        yi2 = np.clip(((yv2 + 0.05) / g).astype(int), 0, ny2 - 1)
+        acc = np.zeros((nf, ny2))
+        cnt = np.zeros((nf, ny2))
+        np.add.at(acc, (fi, yi2), res[face, 0])
+        np.add.at(cnt, (fi, yi2), 1)
+        for axis, sig in ((0, CONE_ARC / g), (1, CONE_UP / g)):
+            kk = np.exp(-0.5 * (np.arange(-int(3 * sig), int(3 * sig) + 1) / sig) ** 2)
+            acc = np.apply_along_axis(lambda v: np.convolve(v, kk, mode='same'), axis, acc)
+            cnt = np.apply_along_axis(lambda v: np.convolve(v, kk, mode='same'), axis, cnt)
+        wash = (acc / np.maximum(cnt, 1e-9))[fi, yi2]
+        res[face, 0] = res[face, 0] * (1 - CONE_MIX) + wash * CONE_MIX
     res[band] += np.random.default_rng(3).uniform(-0.5, 0.5, res[band].shape)
-    print(f'{name} {size_name}: {size}px, cove band {band.sum()} texels')
+    print(f'{name} {size_name}: {size}px, cove band {band.sum()} texels, wall face {face.sum()}')
     return np.clip(np.round(res), 0, 255).astype(np.uint8)
 
 

@@ -294,7 +294,8 @@ export type Zone = ReturnType<typeof makeZone>
 
 /** Things that glow by themselves: HDR, past the bloom threshold, never tone-mapped away. */
 export const GLOW_BASE = {
-  cool: LIGHT.cool.clone().multiplyScalar(2.6),
+  // The ceiling's panels: bright, but not so far past white that every car's roof and the floor mirror them as a glare.
+  cool: LIGHT.cool.clone().multiplyScalar(1.9),
   amber: LIGHT.amber.clone().multiplyScalar(1.8),
   cyan: LIGHT.cyan.clone().multiplyScalar(1.6),
   blue: LIGHT.steel.clone().multiplyScalar(1.2),
@@ -346,7 +347,8 @@ const PLANAR_FRAG = /* glsl */ `
   vec4 rp = uReflMat * vec4(vFloorW, 1.0);
   vec2 ruv = rp.xy / rp.w + Nw.xz * 0.035;
   float ndv = clamp(dot(-V, Nw), 0.0, 1.0);
-  float f = 0.1 + 0.9 * pow(1.0 - ndv, 4.0);
+  // Sealed concrete, not glass: a faint reflection looking down at it, stronger only at a grazing angle.
+  float f = 0.04 + 0.66 * pow(1.0 - ndv, 4.0);
   float rough = clamp(roughnessFactor, 0.0, 1.0);
   float lod = rough * 6.5 + (1.0 - ndv) * 0.4;
   float rr = 0.0015 + rough * 0.02;
@@ -357,7 +359,7 @@ const PLANAR_FRAG = /* glsl */ `
   }
   col *= 0.25;
   float edge = smoothstep(0.0, 0.12, ruv.x) * smoothstep(1.0, 0.88, ruv.x) * smoothstep(0.0, 0.12, ruv.y) * smoothstep(1.0, 0.85, ruv.y);
-  totalEmissiveRadiance += col * f * edge * uReflect * 1.2;
+  totalEmissiveRadiance += col * f * edge * uReflect * 0.9;
 `
 
 const STRIP_FRAG = /* glsl */ `
@@ -389,7 +391,7 @@ const STRIP_FRAG = /* glsl */ `
  * rest reflect through the probe.
  */
 export function makeFloor(t: TexSet, envMap: THREE.Texture, reflect: number, planar: Planar | null) {
-  const m = darkEnd(pbr(t, { color: new THREE.Color(0.34, 0.35, 0.4), roughness: 0.2, metalness: 0, normal: 0.25, env: 1.1, envMap }))
+  const m = darkEnd(pbr(t, { color: new THREE.Color(0.34, 0.35, 0.4), roughness: 0.32, metalness: 0, normal: 0.25, env: 1.1, envMap }))
   const before = m.onBeforeCompile.bind(m)
   const key = m.customProgramCacheKey.bind(m)
   m.onBeforeCompile = (sh, r) => {
