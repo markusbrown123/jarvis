@@ -45,13 +45,22 @@ test('days: the booking sheet counts with the rule the bill uses', () => {
 test('days: a car\'s minimum is met as the bill counts it, times included', () => {
   // New York wall-clock times, as the sheet and Reserve read them
   const ny = (d, t) => Date.parse(`${d}T${t}:00-05:00`)
+  const mm = (d, min, at = ny) => pageDays.meetMinimum(d, min, at)
   // Dec 3 10:00 am to Dec 4 5:30 pm is billed as two days: a two-day car keeps that return
-  assert.equal(pageDays.meetMinimum({ from: '2029-12-03', fromT: '10:00', to: '2029-12-04', toT: '17:30' }, 2, ny), '2029-12-04')
+  assert.deepEqual(mm({ from: '2029-12-03', fromT: '10:00', to: '2029-12-04', toT: '17:30' }, 2), { to: '2029-12-04', toT: '17:30' })
   // Dec 3 to Dec 4 at 10:00 am is one: the return moves a day, and no further than it must
-  assert.equal(pageDays.meetMinimum({ from: '2029-12-03', fromT: '10:00', to: '2029-12-04', toT: '10:00' }, 2, ny), '2029-12-05')
+  assert.deepEqual(mm({ from: '2029-12-03', fromT: '10:00', to: '2029-12-04', toT: '10:00' }, 2), { to: '2029-12-05', toT: '10:00' })
   // a same-day trip, 10:00 am to 5:30 pm, is a day: a one-day car keeps it
-  assert.equal(pageDays.meetMinimum({ from: '2029-12-03', fromT: '10:00', to: '2029-12-03', toT: '17:30' }, 1, ny), '2029-12-03')
+  assert.deepEqual(mm({ from: '2029-12-03', fromT: '10:00', to: '2029-12-03', toT: '17:30' }, 1), { to: '2029-12-03', toT: '17:30' })
   assert.equal(quote(demo, { car: 'rolls-cullinan', from: new Date(ny('2029-12-03', '10:00')).toISOString(), to: new Date(ny('2029-12-04', '17:30')).toISOString(), delivery: 'pickup' }, NOW).days, 2)
+  // across the Nov 4, 2029 fall-back: Nov 2 10:00 am to Nov 3 11:00 am is 25 hours, one day after the grace
+  // hour; Nov 4 at 11:00 am would be 50 hours and three days, so the return is Nov 4 at the pickup's 10:00 am: two
+  const zoned = (d, t) => Date.parse(`${d}T${t}:00${d >= '2029-11-04' ? '-05:00' : '-04:00'}`)
+  const dst = { from: '2029-11-02', fromT: '10:00', to: '2029-11-03', toT: '11:00' }
+  assert.equal(pageDays.rentalDays(zoned(dst.from, dst.fromT), zoned(dst.to, dst.toT)), 1)
+  const r = mm(dst, 2, zoned)
+  assert.deepEqual(r, { to: '2029-11-04', toT: '10:00' })
+  assert.equal(pageDays.rentalDays(zoned(dst.from, dst.fromT), zoned(r.to, r.toT)), 2)
 })
 
 test('availability: the sheet and the holds share one overlap rule, the turnaround after a booking included', () => {
@@ -65,6 +74,15 @@ test('availability: the sheet and the holds share one overlap rule, the turnarou
   const r = busyRanges({ ...demo, fleet: demo.fleet.map((v) => (v.id === 'amg-g63' ? { ...v, blocks: [{ from: '2029-12-20T00:00:00Z', to: '2029-12-21T00:00:00Z' }] } : v)) },
     [{ car: 'amg-g63', status: 'requested', from: booked.from, to: booked.to }], 'amg-g63', NOW)
   assert.deepEqual(r.map((x) => x.kind), ['booked', 'unavailable'])
+  // a booking returned at 9:00 am still holds the car at 10:00 am, through its turnaround: the sheet sees
+  // what the holds refuse (an 11:00 am pickup), and it is gone once the turnaround has passed
+  const back = [{ car: 'amg-g63', status: 'requested', from: '2029-12-01T09:00:00-05:00', to: '2029-12-03T09:00:00-05:00' }]
+  const at10 = Date.parse('2029-12-03T10:00:00-05:00')
+  const seen = busyRanges(demo, back, 'amg-g63', at10)
+  assert.equal(seen.length, 1)
+  const want = { from: '2029-12-03T11:00:00-05:00', to: '2029-12-04T11:00:00-05:00' }
+  assert.equal(overlaps(seen[0], want, buf), true)
+  assert.equal(busyRanges(demo, back, 'amg-g63', Date.parse('2029-12-03T13:30:00-05:00')).length, 0)
 })
 
 test('sheet dates: typing 12102029 lands on Dec 10, 2029, and the return can be typed too', () => {
@@ -84,6 +102,8 @@ test('sheet dates: typing 12102029 lands on Dec 10, 2029, and the return can be 
   assert.equal(pageDays.typedDates('from', '', dates, min), null)
   // pickup and return times ride along
   assert.equal(pageDays.typedDates('to', '2029-12-16', { ...dates, toT: '17:30' }, min).toT, '17:30')
+  // a same-day trip moved a day stays a same-day trip (the times chosen in Reserve make it a day)
+  assert.deepEqual(pageDays.typedDates('from', '2029-12-04', { from: '2029-12-03', to: '2029-12-03' }, min), { from: '2029-12-04', to: '2029-12-04' })
 })
 
 test('price: weekly rate caps a long rental, multi-day discount, delivery both ways, tax', () => {

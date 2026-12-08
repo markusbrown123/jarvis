@@ -54,6 +54,16 @@ UI.wire({ select: (id, { quiet } = {}) => {
   UI.showCar(car)
   UI.hold(car)
 } })
+// Escape while the photo waits for the 3D: the choice is dropped, the opening comes back with the focus on
+// Browse the fleet, and the 3D opens nothing when it arrives (once it has, lot.mjs's Escape leaves the car)
+const dropWaiting = (e) => {
+  if (e.key !== 'Escape' || !waiting || !UI.holding(waiting) || document.querySelector('dialog[open]')) return
+  waiting = null
+  UI.unhold()
+  UI.showCar(null)
+  document.querySelector('.hero-cta')?.focus({ preventScroll: true })
+}
+addEventListener('keydown', dropWaiting)
 if (liteReason) {
   UI.S.onSelect = showPhotos
   UI.lite(liteReason)
@@ -61,11 +71,13 @@ if (liteReason) {
   if (SHOT) document.body.classList.add('shot')
   try {
     await import('/rental/lot.mjs')
+    removeEventListener('keydown', dropWaiting)
     if (waiting && UI.holding(waiting)) UI.S.onSelect(waiting)   // only while its photo still holds
   } catch (e) {
     // the 3D garage failed (no WebGL context, a script that didn't load): the photo mode keeps the fleet,
     // the gallery and booking usable
     console.error('3D garage failed, showing the photo mode', e)
+    removeEventListener('keydown', dropWaiting)
     document.body.classList.remove('car-mode', 'has-panel', 'shot')
     UI.S.onSelect = showPhotos
     UI.lite('3d-failed')

@@ -66,8 +66,8 @@ function datesFor(car) {
   const min = car?.minDays ?? S.company.booking?.minDays ?? 1
   const d = { from: S.dates.from, to: S.dates.to, fromT: S.dates.fromT ?? '10:00', toT: S.dates.toT ?? '10:00' }
   // the minimum as the bill counts it, times included: Dec 3 10:00 am to Dec 4 5:30 pm is already two days
-  const to = meetMinimum(d, min, instant)
-  return { ...d, to, stretched: to !== S.dates.to }
+  const { to, toT } = meetMinimum(d, min, instant)
+  return { ...d, to, toT, min, stretched: to !== S.dates.to }
 }
 /** A date and time on the company's clock, as epoch ms (what Reserve sends and the bill counts). */
 const instant = (date, time) => Date.parse(zonedISO(date, time, tz()))
@@ -82,7 +82,7 @@ function dateError(msg) {
   e.hidden = !msg
 }
 function paintDates(car) {
-  const { from, to, fromT, toT, stretched } = datesFor(car)
+  const { from, to, fromT, toT, min, stretched } = datesFor(car)
   const f = $('#p-from')
   const t = $('#p-to')
   // a field being typed in is left alone until the renter leaves it (typedDates keeps any whole date)
@@ -94,7 +94,7 @@ function paintDates(car) {
   // counted as the bill counts them: pickup and return times included
   const n = rentalDays(instant(from, fromT), instant(to, toT))
   const at = fromT === '10:00' && toT === '10:00' ? '' : ` · ${fmtTime(fromT)} to ${fmtTime(toT)}`
-  $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${at}${stretched ? ` (the ${car.model} rents for at least ${n})` : ''}`
+  $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${at}${stretched ? ` (the ${car.model} rents for at least ${min})` : ''}`
   paintAvail(car, { from, to, fromT, toT })
 }
 /** Whether the car is free on the renter's dates (the booking engine checks again at the first step). */
@@ -420,7 +420,8 @@ async function availText(v) {
   const ranges = await busy(v)
   if (!ranges) return ['', 'Availability: ask us']
   const soon = Date.now() + (S.company.booking?.minLeadHours ?? 0) * 3.6e6
-  const now = ranges.find((r) => Date.parse(r.from) <= soon + 2 * 86400e3 && Date.parse(r.to) > soon)
+  const buf = (S.company.booking?.turnaroundHours ?? 0) * HOUR   // after a booking, as on the sheet
+  const now = ranges.find((r) => Date.parse(r.from) <= soon + 2 * 86400e3 && Date.parse(r.to) + (r.kind === 'unavailable' ? 0 : buf) > soon)
   return now ? ['busy', `Booked until ${fmtDay(now.to)}`] : ['ok', 'Available now']
 }
 
@@ -643,7 +644,7 @@ function statusCard(r) {
 
 const STEPS = ['When', 'Handover and extras', 'Driver', 'Review']
 
-export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
+export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = null) {
   const c = S.company
   const bk = c.booking ?? {}
   const times = []
@@ -795,6 +796,7 @@ export function reserve(car = S.car ?? S.company.fleet[0], pre = null) {
     }
     if (e.target.name === 'car') {
       showBusy()
+      S.picked = c.fleet.find((v) => v.id === st.car)   // Reserve opens on it again when no car is on screen
       S.onSelect(st.car, { quiet: true })
     }
     if (st.step < 2) requote()

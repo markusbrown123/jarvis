@@ -27,20 +27,31 @@ export function typedDates(which, value, dates, min) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') || Number.isNaN(Date.parse(`${value}T12:00:00Z`))) return null
   if (which === 'from') {
     if (value < min) return null
-    return { ...dates, from: value, to: addDays(value, Math.max(1, daysBetween(dates.from, dates.to))) }
+    return { ...dates, from: value, to: addDays(value, Math.max(0, daysBetween(dates.from, dates.to))) }   // a same-day trip stays one
   }
   return value > dates.from ? { ...dates, to: value } : null
 }
 
 /**
- * The return the renter keeps, or the first one after it the bill counts as the car's minimum: moved on a day
- * at a time, so a trip whose times already make the minimum stays as it is. `at(date, time)` is the
- * instant (epoch ms) of a date and time on the company's clock, the one the bill counts in.
+ * The return ({ to, toT }) the renter keeps, or the first one after it the bill counts as the car's minimum:
+ * moved on a day at a time, so a trip whose times already make the minimum stays as it is. A day further can
+ * overshoot across a clock change (Nov 2 10:00 am to Nov 3 11:00 am is 25 hours, one day; to Nov 4 11:00 am
+ * is 50, three), so on that day the pickup's time is taken when it bills the minimum and the renter's doesn't.
+ * `at(date, time)` is the instant (epoch ms) of a date and time on the company's clock, the one the bill counts in.
  */
 export function meetMinimum(d, min, at) {
+  const bills = (to, toT) => rentalDays(at(d.from, d.fromT), at(to, toT))
   let to = d.to
-  for (let i = 0; i < 400 && rentalDays(at(d.from, d.fromT), at(to, d.toT)) < min; i++) to = addDays(to, 1)
-  return to
+  if (bills(to, d.toT) >= min) return { to, toT: d.toT }
+  for (let i = 0; i < 400; i++) {
+    to = addDays(to, 1)
+    const keep = bills(to, d.toT)
+    const same = bills(to, d.fromT)
+    if (keep === min) return { to, toT: d.toT }
+    if (same >= min && (keep < min || same < keep)) return { to, toT: d.fromT }
+    if (keep >= min) return { to, toT: d.toT }
+  }
+  return { to, toT: d.toT }
 }
 
 /**

@@ -206,9 +206,11 @@ export function conflicts(company, all, car, from, to, ignoreRef = null) {
 /** Booked and blocked ranges for one car from now on: for the date picker, no names. */
 export function busyRanges(company, all, car, now = Date.now()) {
   const v = company.fleet.find((x) => x.id === car)
+  const buf = (company.booking?.turnaroundHours ?? 0) * HOUR
   return [
-    // kind: a booking has the turnaround after it, a staff block doesn't (as in conflicts)
-    ...all.filter((r) => r.car === car && HOLDS.has(r.status) && Date.parse(r.to) > now).map((r) => ({ from: r.from, to: r.to, kind: 'booked' })),
+    // kind: a booking has the turnaround after it, a staff block doesn't (as in conflicts); a booking returned
+    // an hour ago still holds the car until its turnaround ends
+    ...all.filter((r) => r.car === car && HOLDS.has(r.status) && Date.parse(r.to) + buf > now).map((r) => ({ from: r.from, to: r.to, kind: 'booked' })),
     ...(v?.blocks ?? []).filter((b) => Date.parse(b.to) > now).map((b) => ({ from: b.from, to: b.to, kind: 'unavailable' })),
   ].sort((a, b) => Date.parse(a.from) - Date.parse(b.from))
 }
