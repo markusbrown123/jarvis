@@ -254,8 +254,8 @@ export function WalkControls() {
     const wade = wadeDepth(pos.x, pos.z)
     if (len > 0 && !sat) {
       const step = (((running ? RUN : WALK) * (1 - 0.5 * (wade / SHELF.max))) * d) / len
-      // Clean view hides the work floor; walk where it stood (walkphys.ts).
-      CLEAN_WALK.on = useStation.getState().clean && useStation.getState().intro === 'done'
+      // Clean view (and Low graphics, which draws the room the same way) hides the work floor; walk where it stood (walkphys.ts).
+      CLEAN_WALK.on = (useStation.getState().clean || useHub.getState().prefs.graphics === 'low') && useStation.getState().intro === 'done'
       const to = stepWalker(pos, mx * step, mz * step)
       pos.x = to.x
       pos.z = to.z

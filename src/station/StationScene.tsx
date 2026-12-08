@@ -356,7 +356,8 @@ export function StationScene({ graphics }: { graphics: Graphics }) {
   // Focus hides the room: once it has had a moment to draw its first frames, stop drawing it.
   const focusing = useStation((s) => s.focus && s.intro === 'done')
   // Clean view keeps the room and the view but takes the screens, cards, pads and holograms out of them.
-  const clean = useStation((s) => s.clean && s.intro === 'done')
+  // Low graphics always draws the room that way (the panels keep their normal layout); the cars stay.
+  const clean = useStation((s) => (s.clean || graphics === 'low') && s.intro === 'done')
   const [focusSettled, setFocusSettled] = useState(false)
   // Shed cost in steps while frames run slow (perf.tsx); 0 is the full look.
   const [shed, setShed] = useState(0)
