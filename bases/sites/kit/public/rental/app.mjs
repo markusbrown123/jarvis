@@ -43,10 +43,15 @@ function wantsLite() {
 const liteReason = SHOT ? null : wantsLite()
 const showPhotos = (id) => UI.details(company.fleet.find((v) => v.id === id))
 // wired before the 3D starts loading: the opening's Browse the fleet, the fleet list, Reserve and the
-// dialogs work while it loads. A car chosen to "see in 3D" meanwhile opens its photos at once and
-// waits there for the garage.
+// dialogs work while it loads. A car chosen to "see in 3D" meanwhile is shown at once by its photo, with
+// its booking panel, and the garage takes over from the photo once it has loaded.
 let waiting = null
-UI.wire({ select: (id) => { waiting = id; UI.details(company.fleet.find((v) => v.id === id), { waiting3d: true }) } })
+UI.wire({ select: (id) => {
+  waiting = id
+  const car = company.fleet.find((v) => v.id === id)
+  UI.showCar(car)
+  UI.hold(car)
+} })
 if (liteReason) {
   UI.S.onSelect = showPhotos
   UI.lite(liteReason)
@@ -54,7 +59,7 @@ if (liteReason) {
   if (SHOT) document.body.classList.add('shot')
   try {
     await import('/rental/lot.mjs')
-    if (waiting && !UI.ready3d(waiting)) UI.S.onSelect(waiting)
+    if (waiting) UI.S.onSelect(waiting)
   } catch (e) {
     // the 3D garage failed (no WebGL context, a script that didn't load): the photo mode keeps the fleet,
     // the gallery and booking usable
@@ -62,6 +67,7 @@ if (liteReason) {
     document.body.classList.remove('car-mode', 'has-panel', 'shot')
     UI.S.onSelect = showPhotos
     UI.lite('3d-failed')
-    if (waiting && !UI.ready3d(waiting, false)) showPhotos(waiting)
+    UI.unhold()
+    if (waiting) showPhotos(waiting)
   }
 }

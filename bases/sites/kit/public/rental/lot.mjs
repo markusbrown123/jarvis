@@ -638,6 +638,7 @@ function place(c, model) {
   addLights(c)
   // the reveal: the cover lifts and fades as the car arrives
   c.cloth.material.transparent = true
+  for (const o of c.cover.children) if (o !== c.cloth) o.visible = false   // the stand-in wheels: the car's own are there now, and they would float up with the cover
   c.reveal = 0
   renderer.compileAsync(model, camera, scene).catch(() => {}).finally(() => {
     c.state = 'in'
@@ -972,7 +973,7 @@ function setView(name) {
     while (a - view.azT > Math.PI) a -= Math.PI * 2
     while (view.azT - a > Math.PI) a += Math.PI * 2
     // a studio car is shot at headlamp height, like a listing photograph
-    const polar = c.v.studio && name !== 'detail' ? STUDIO_POLAR : v[1]
+    const polar = v[1]
     ;[view.azT, view.polarT, view.distT] = [a, polar, v[2]]
   } else if (name === '360') {
     view.lookAz = 0
@@ -1032,9 +1033,71 @@ function selectById(id, { quiet } = {}) {
     view.sTarget = 2 + i
     return
   }
-  enterCar(i)
+  // chosen from the fleet: the car's photo holds its place (ui.mjs hold) while the camera goes straight to the
+  // photo's angle behind it, with no flight through the garage; the photo lets go once that frame is drawn
+  const c = cars[i]
+  UI.hold(c.v)
+  enterCar(i, 'front34')
+  cutToView()
+  if (c.state === 'in') UI.placeHold(screenBox(c))
   // "See it in 3D" closed the dialog it was in: focus goes to the car it opened, not to <body>
   $('#p-model').focus({ preventScroll: true })
+}
+/** The camera at the chosen view at once, lens included (the hand-off's frame). */
+let cut = false
+let held = { frames: 0, at: 0, placed: false }
+function cutToView() {
+  // the car's controls take their place now, unseen until the photo lets go (frame), so the frame drawn behind
+  // the photo is the one that stays: measured without them, the car would re-frame upwards when they appear
+  viewbar.hidden = carnav.hidden = false
+  viewbar.classList.add('held')
+  viewbar.classList.remove('no-car')
+  carnav.classList.add('held')
+  measureFree()
+  view.az = view.azT
+  view.polar = view.polarT
+  view.dist = view.distT
+  desired(wantPos, wantLook)
+  camPos.copy(wantPos)
+  camLook.copy(wantLook)
+  camera.position.copy(camPos)
+  camera.lookAt(camLook)
+  camera.fov = view.mode === 'car' && pose.fov && !view.interior && !view.detail ? pose.fov : baseFov()
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  cut = true
+  held = { frames: 0, at: performance.now(), placed: cars[view.index].state === 'in' }
+}
+/** Where a car's body is drawn on screen, [left, top, right, bottom] in px, from its mesh. */
+function screenBox(c) {
+  camera.updateMatrixWorld()
+  c.model.updateMatrixWorld(true)
+  const v = new THREE.Vector3()
+  const b = [Infinity, Infinity, -Infinity, -Infinity]
+  c.model.traverse((o) => {
+    if (!o.isMesh) return
+    const a = o.geometry.attributes.position
+    for (let k = 0; k < a.count; k += 7) {
+      v.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld).project(camera)
+      const x = (v.x + 1) / 2 * innerWidth
+      const y = (1 - v.y) / 2 * innerHeight
+      b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y)
+    }
+  })
+  return b
+}
+/** Each frame while the photo holds: once the car is in and drawn, line the photo up on it, then let it go. */
+function handoff() {
+  const c = view.mode === 'car' ? cars[view.index] : null
+  if (!c || !UI.holding(c.v.id)) return
+  if (c.state === 'failed') return UI.holdFailed()
+  if (c.state !== 'in') return
+  if (!held.placed) {
+    // the model arrived after the photo went up: slide the photo onto it (ui CSS), then let go
+    UI.placeHold(screenBox(c))
+    held = { frames: 0, at: performance.now() + (reduceMotion.matches ? 0 : 320), placed: true }
+  }
+  if (++held.frames >= 2 && performance.now() >= held.at && UI.holdReady()) UI.release()
 }
 
 let snapTimer = 0
@@ -1221,7 +1284,13 @@ viewbar.addEventListener('keydown', (e) => {
   // the buttons are drawn again for the new angle: put the focus back on the one chosen
   ;(group.querySelectorAll('button')[j] ?? bs[j]).focus()
 })
-$('#btn-fleet').onclick = () => leaveCar(1)
+// back to the fleet list, open on the car just seen (the garage stays behind it; the opening doesn't come back)
+$('#btn-fleet').onclick = () => {
+  const id = cars[view.index]?.v.id
+  UI.unhold()
+  leaveCar(1)
+  UI.fleetList(id)
+}
 $('#prev').onclick = () => (view.mode === 'car' ? enterCar(view.index - 1) : nudge(-1))
 $('#next').onclick = () => (view.mode === 'car' ? enterCar(view.index + 1) : nudge(1))
 $('#zoom-in').onclick = () => (view.distT = Math.max(0.4, view.distT * 0.8))
@@ -1366,22 +1435,22 @@ function stageFrame(dt) {
     stageCar = c
     if (!c.contacts) addContacts(c)
   }
-  stageK = reduceMotion.matches ? want : stageK + (want - stageK) * Math.min(1, dt * 2.2)
+  stageK = reduceMotion.matches || UI.holding() ? want : stageK + (want - stageK) * Math.min(1, dt * 2.2)
   if (stageK < 0.005 && !want) stageK = 0
-  backdrop.visible = stageK > 0 && Boolean(stageCar)
+  backdrop.visible = false                              // the car stays in the garage (2026-12-08): its light, not a backdrop
   stageMat.opacity = capMat.opacity = stageK
   stageMat.depthWrite = stageK > 0.98
-  cap.visible = backdrop.visible
+  cap.visible = false
   contactMat.opacity = stageK
   scene.environment = stageK > 0.5 ? studioEnv : garageEnv
-  if (!backdrop.visible) return
+  if (!backdrop.visible) return   // (kept for a company that wants the product-shot backdrop back)
   backdrop.position.set(stageCar.g.position.x, CEIL / 2, stageCar.g.position.z)
   cap.position.set(stageCar.g.position.x, CEIL - 0.44, stageCar.g.position.z)
   // the open side of the arc faces the camera
   const away = Math.atan2(stageCar.g.position.x - camPos.x, stageCar.g.position.z - camPos.z)
   backdrop.rotation.y = away - STAGE_ARC / 2
 }
-const stageHides = (p) => stageK > 0.3 && stageCar && Math.hypot(p.x - stageCar.g.position.x, p.z - stageCar.g.position.z) < STAGE_R + 0.6
+const stageHides = () => false        // the garage's pillars stay; the ones between the camera and the car still step aside
 
 /* ------------------------------------------------------------------ the signature's timing */
 
@@ -1437,7 +1506,7 @@ function frame() {
   view.polar += (view.polarT - view.polar) * k * 1.3
   view.dist += (view.distT - view.dist) * k * 1.3
   desired(wantPos, wantLook)
-  if (first) {
+  if (first || cut) {
     camPos.copy(wantPos)
     camLook.copy(wantLook)
     first = false
@@ -1465,9 +1534,10 @@ function frame() {
   const wide = view.mode === 'car' ? 0 : view.s <= 1 ? 8 : Math.max(0, 8 * (2 - view.s))
   const fov = o > 0.5 ? view.fov : view.mode === 'car' && pose.fov && !view.interior && !view.detail ? pose.fov : baseFov() + wide
   if (Math.abs(camera.fov - fov) > 0.05) {
-    camera.fov += (fov - camera.fov) * k
+    camera.fov += (fov - camera.fov) * (cut ? 1 : k)
     camera.updateProjectionMatrix()
   }
+  cut = false
   // pillars between the camera and what it looks at fade out of the way
   for (const p of pillars) {
     const dx = camLook.x - camPos.x
@@ -1510,17 +1580,22 @@ function frame() {
   hero.classList.toggle('gone', view.mode === 'car' || view.s > 0.12)
   hero.classList.toggle('cut', view.mode === 'car')
   if (heroPhoto) heroPhoto.style.opacity = view.mode === 'car' ? 0 : Math.max(0, 1 - view.s / 0.45).toFixed(3)
-  // and the car's controls wait until nothing of it is left on screen
+  // and the car's controls wait until nothing of it is left on screen, and come with the 3D car's first frame
   const heroUp = +getComputedStyle(hero).opacity > 0 || (heroPhoto && +getComputedStyle(heroPhoto).opacity > 0)
+  handoff()
+  const photoOnly = view.mode === 'car' && UI.holding(cars[view.index].v.id) && cars[view.index].state === 'failed'
   const f = focusCar()
   if (f !== shown) {
     shown = f
     UI.showCar(f?.v ?? null)
     if (f) $('#count').textContent = `${f.i + 1} of ${N}`
   }
+  // while the photo holds, the controls keep their place (so the frame does not move when they come) but stay unseen
   viewbar.hidden = Boolean(SHOT) || heroUp || (view.mode !== 'car' && view.s < 0.9)
   viewbar.classList.toggle('no-car', !f)
+  viewbar.classList.toggle('held', UI.holding())
   carnav.hidden = viewbar.hidden || !f
+  carnav.classList.toggle('held', UI.holding() && !photoOnly)
   placeTag()
   renderer.render(scene, camera)
   if (SHOT && toLoad.every((c) => c.state === 'in' || c.state === 'failed') && view.mode === 'car' && Math.abs(view.az - view.azT) < 0.002) window.__shot = true

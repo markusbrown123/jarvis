@@ -125,13 +125,13 @@ export function applyBrand(c) {
   const photo = $('#hero-photo')
   if (b.heroImage) {
     // the opening photo; the 3D garage fades in under it as you scroll (a smaller copy on phones when one exists)
-    if (/\.jpg$/.test(b.heroImage)) photo.srcset = `${b.heroImage.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroImage} 2560w`
+    if (/\.jpg$/.test(b.heroImage)) photo.srcset = `${b.heroImage.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroImage} ${b.heroWidth ?? 2560}w`
     photo.sizes = '100vw'
     photo.src = b.heroImage
     // art-directed crops of the same photo when the brand has them: a portrait for phones, a wide one above
     if (b.heroPortrait) $('#hero-src-phone').srcset = b.heroPortrait
     if (b.heroWide) {
-      $('#hero-src-wide').srcset = /\.jpg$/.test(b.heroWide) ? `${b.heroWide.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroWide} 1860w` : b.heroWide
+      $('#hero-src-wide').srcset = /\.jpg$/.test(b.heroWide) ? `${b.heroWide.replace(/\.jpg$/, '-1280.jpg')} 1280w, ${b.heroWide} ${b.heroWidth ?? 1860}w` : b.heroWide
       $('#hero-src-wide').sizes = '100vw'
     }
     document.body.classList.toggle('hero-art', Boolean(b.heroPortrait && b.heroWide))
@@ -238,7 +238,7 @@ document.addEventListener('click', (e) => {
   }
 })
 
-export function details(car = S.car, { waiting3d = false } = {}) {
+export function details(car = S.car) {
   const c = S.company
   const pol = c.policies ?? {}
   const photos = car.photos ?? []
@@ -251,7 +251,6 @@ export function details(car = S.car, { waiting3d = false } = {}) {
     : `<img src="/rental/posters/${esc(car.id)}.jpg" alt="${esc(carName(car))}" style="width:100%;display:block" onerror="this.remove()">
        <p class="empty-photos">Interior and detail photos: the company adds them from its dashboard.</p>`
   d.innerHTML = `${head(carName(car), 'd-title')}<div class="sh-body">
-    ${waiting3d ? `<p class="note d-3d" id="d-3d" role="status" data-for="${esc(car.id)}">The 3D garage is still loading. Here are the ${esc(car.model)}'s photos meanwhile; it opens in 3D from here once the garage is ready.</p>` : ''}
     <p class="p-make" style="margin-bottom:.8rem">${esc(car.year)} · ${esc(car.color ?? '')}</p>
     ${gallery}
     <p style="margin:1.2rem 0">${esc(car.description ?? '')}</p>
@@ -295,17 +294,93 @@ export function details(car = S.car, { waiting3d = false } = {}) {
   d.showModal()
 }
 
+/* ------------------------------------------------------------------ the hand-off from a photo to the 3D car */
+
+// Choosing a car shows its photo at once, standing where the 3D car will stand, with its booking panel.
+// lot.mjs draws the car from the photo's angle behind it and lets the photo go (release) once that frame
+// is on screen, so the car doesn't jump and nothing of the opening shows in between. While the 3D loads
+// (or if it fails) the photo stays, with the dates and Request reservation beside it.
+const holdEl = () => $('#handoff')
+export function hold(car) {
+  const h = holdEl()
+  const img = $('#handoff-img')
+  h.dataset.car = car.id
+  h.classList.remove('out')
+  h.hidden = false
+  document.body.classList.add('holding')
+  $('#handoff-note').textContent = ''
+  clearTimeout(hold.slow)
+  hold.slow = setTimeout(() => { if (holding(car.id)) $('#handoff-note').textContent = `${S.company.demo ? 'Sample photo. ' : ''}Opening the ${car.model} in 3D…` }, 700)
+  hold.box = null
+  hold.at = performance.now()
+  hold.placed = false
+  if (img.dataset.src !== photoOf(car)) {
+    img.style.cssText = 'visibility:hidden'
+    img.dataset.src = img.src = photoOf(car)
+    img.alt = carName(car)
+  }
+  img.decode().catch(() => {}).then(() => { if (holding(car.id)) placeHold(hold.box) })
+}
+/** The photo has been placed and seen long enough that letting it go reads as a hand-off, not a flicker. */
+export const holdReady = () => hold.placed && performance.now() - hold.at >= (matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 550)
+/** The photo is up (for this car, when one is named). */
+export const holding = (id) => !holdEl().hidden && !holdEl().classList.contains('out') && (!id || holdEl().dataset.car === id)
 /**
- * The 3D garage has finished loading (or failed) while a car's photos, opened from "See it in 3D",
- * are still up: say so there instead of pulling the renter out of them. False if they are not up.
+ * Stands the photo's car on a box of the screen ([left, top, right, bottom] in px): lot.mjs passes where the
+ * 3D car is drawn; without one, the middle of the space the panel and controls leave, as the 3D view frames it.
  */
-export function ready3d(id, ok = true) {
-  const p = $(`#dlg-details[open] #d-3d[data-for="${CSS.escape(id)}"]`)
-  if (!p) return false
-  const v = S.company.fleet.find((x) => x.id === id)
-  p.innerHTML = ok ? `The 3D view is ready. <button type="button" class="linkish" data-car="${esc(id)}">See the ${esc(v?.model ?? 'car')} in 3D</button>`
-    : '3D isn’t available on this device: the photos are the full view.'
-  return true
+export function placeHold(box) {
+  hold.box = box
+  const img = $('#handoff-img')
+  const car = S.company.fleet.find((v) => v.id === holdEl().dataset.car)
+  const b = car?.photoBox
+  if (!img.naturalWidth) return
+  hold.placed = true
+  if (!b) {
+    img.className = 'cover'
+    img.style.cssText = ''
+    return
+  }
+  img.className = ''
+  const bw = (b[2] - b[0]) * img.naturalWidth
+  const bh = (b[3] - b[1]) * img.naturalHeight
+  if (!box) {
+    const phone = innerWidth <= 860
+    const panel = $('#panel')
+    const top = ($('header.top')?.getBoundingClientRect().bottom ?? 60) + 56
+    const right = !phone && !panel.hidden ? panel.getBoundingClientRect().left - 12 : innerWidth
+    const bottom = (phone && !panel.hidden ? panel.getBoundingClientRect().top : innerHeight) - 72
+    const fill = phone ? 0.94 : 0.84
+    const k = Math.min(right * fill / bw, (bottom - top) * fill / bh)
+    const cx = right / 2
+    const cy = (top + bottom) / 2
+    box = [cx - bw * k / 2, cy - bh * k / 2, cx + bw * k / 2, cy + bh * k / 2]
+  }
+  const s = (box[2] - box[0]) / bw
+  const w = img.naturalWidth * s
+  const h = img.naturalHeight * s
+  img.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;left:${(box[0] - b[0] * w).toFixed(1)}px;top:${(box[1] - b[1] * h).toFixed(1)}px`
+}
+/** The 3D car is on screen behind the photo: the photo fades (cuts, with reduced motion) and goes. */
+export function release() {
+  const h = holdEl()
+  if (h.hidden || h.classList.contains('out')) return
+  clearTimeout(hold.slow)
+  h.classList.add('out')
+  document.body.classList.remove('holding')
+  const gone = () => { if (h.classList.contains('out')) h.hidden = true }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) gone()
+  else setTimeout(gone, 600)
+}
+/** The 3D didn't come: the photo is the view, and says so. */
+export function holdFailed() {
+  clearTimeout(hold.slow)
+  $('#handoff-note').textContent = `${S.company.demo ? 'Sample photo. ' : ''}The 3D view isn’t available here.`
+}
+export function unhold() {
+  clearTimeout(hold.slow)
+  holdEl().hidden = true
+  document.body.classList.remove('holding')
 }
 
 export function contact(car = S.car) {
@@ -335,7 +410,7 @@ async function availText(v) {
   return now ? ['busy', `Booked until ${fmtDay(now.to)}`] : ['ok', 'Available now']
 }
 
-export function fleetList() {
+export function fleetList(focusId) {
   const d = dlg('fleet-list')
   d.classList.add('wide')
   d.innerHTML = `${head('In the garage', 'f-title')}<div class="sh-body">
@@ -350,6 +425,12 @@ export function fleetList() {
     <div class="cmp-bar" hidden><span></span><button type="button" class="solid" data-go-compare>Compare these two</button></div>
     ${S.company.demo ? '<p class="note">Sample photos made for the demonstration.</p>' : ''}</div>`
   d.showModal()
+  // back from a car: the list opens on that car's card, its See it in 3D focused
+  const back = focusId && d.querySelector(`[data-car="${CSS.escape(focusId)}"]`)
+  if (back) {
+    back.closest('.card').scrollIntoView({ block: 'center' })
+    back.focus({ preventScroll: true })
+  }
   for (const v of S.company.fleet) availText(v).then(([cls, t]) => {
     const el = d.querySelector(`[data-avail="${CSS.escape(v.id)}"]`)
     if (el) { el.className = `p-avail ${cls}`; el.textContent = t }

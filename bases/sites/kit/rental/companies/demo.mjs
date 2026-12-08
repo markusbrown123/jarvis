@@ -28,11 +28,13 @@ export default {
     tagline: 'Exotic & luxury car rental',
     headline: 'Pick a car. Take the keys.',
     sub: 'Six luxury cars in our garage under Brickell. Scroll down the ramp and walk round each one.',
-    heroImage: '/rental/hero/rooftop.jpg',
-    // the same night photo, cropped twice: a portrait for phones (the G 63 and the Cullinan whole, the towers
-    // above) and a wide one for desktops (all three cars across the right two-thirds, dark sky on the left)
-    heroPortrait: '/rental/hero/rooftop-portrait.jpg',
-    heroWide: '/rental/hero/rooftop-wide.jpg',
+    // the opening: the G 63 in the garage under Brickell at headlamp height (the fleet card's sample photo),
+    // the same garage the 3D view shows. One file, framed twice in rental.css: on phones the car in its own
+    // frame with the copy below it; on desktops the car across the right two-thirds, the copy beside it.
+    heroImage: '/rental/hero/garage-g63.jpg',
+    heroPortrait: '/rental/hero/garage-g63.jpg',
+    heroWide: '/rental/hero/garage-g63.jpg',
+    heroWidth: 1600,
     location: 'Brickell, Miami',
     logo: null,
     // Meridian's own type and palette: the wordmark and the opening headline stay in Didot; car names in
@@ -113,7 +115,9 @@ export default {
     // model3dVerified stays false: the sample model's wheels are a stand-in and it has no cabin. It turns
     // true only once the model is checked against the owner's approved photos (rental/OWNER_MEDIA.md).
     { id: 'amg-g63', make: 'Mercedes-AMG', model: 'G 63', year: 2024, bay: 3, model3d: '/rental/models/amg-g63.glb', studio: true, model3dVerified: false, media: renders('amg-g63'), length: 4.87, color: 'Obsidian Black', colorHex: '#121212',
-      photos: ['/rental/photos/amg-g63.jpg'], daily: 995, weekly: 5995, hp: 577, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 5000, minAge: 25,
+      // photoBox: where the car sits in photos[0] (left, top, right, bottom, as shares of the photo), so the
+      // photo can hold the car's place on screen until the 3D view has drawn it from the same angle
+      photos: ['/rental/photos/amg-g63.jpg'], photoBox: [0.155, 0.186, 0.864, 0.871], daily: 995, weekly: 5995, hp: 577, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 5000, minAge: 25,
       description: 'The square one: a hand-built V8 and side pipes.' },
     { id: 'mercedes-s580', make: 'Mercedes-Benz', model: 'S 580 4MATIC', year: 2024, bay: 4, model3d: '/rental/models/mercedes-s580.glb', media: renders('mercedes-s580'), length: 5.29, color: 'Selenite Grey', colorHex: '#5f6366',
       photos: ['/rental/photos/mercedes-s580.jpg'], daily: 595, weekly: 3495, hp: 496, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 3000, minAge: 25,
