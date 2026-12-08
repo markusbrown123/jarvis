@@ -26,6 +26,7 @@ import * as walkthroughs from './walkthroughs.mjs'
 import * as leadengine from './leadengine.mjs'
 import * as reengine from './reengine.mjs'
 import * as closing from './closing.mjs'
+import * as outreach from './outreach.mjs'
 import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
 import * as projectview from './projectview.mjs'
@@ -261,6 +262,8 @@ export function startHub({ runner, phone, code, proactive } = {}) {
     // The real estate lead engine's sheets, previews and outcome form: the same, under /api/relead/ (reengine.mjs).
     if (path.startsWith('/api/relead/') && (await reengine.serve(req, res, path))) return
     if (path.startsWith('/api/close/') && (await closing.serve(req, res, path))) return
+    // Miami outreach: a draft's review page with its approval, and the call desk (outreach.mjs).
+    if (path.startsWith('/api/outreach/') && (await outreach.serve(req, res, path))) return
     const authed = originOk || tokenOk(req, token)
     if (!authed) return json(res, cors, 401, { error: 'unauthorized' })
 

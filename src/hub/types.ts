@@ -158,6 +158,27 @@ export type Site = {
   check?: { state: 'verified' | 'mismatch' | 'unreachable' | 'no-url'; status?: number; ms?: number; reason: string; checkedAt?: number; finalUrl?: string; title?: string | null; fails?: number } | null
 }
 
+/** Miami outreach (bridge/hub/outreach.mjs): counts only; the prospects and drafts stay on the bridge. */
+export type OutreachProject = {
+  ok: boolean
+  error: string | null
+  provider?: string
+  liveSending: boolean
+  sandbox?: boolean
+  total?: number
+  stages?: Record<string, number>
+  history?: { signals: number; drafts: number; sends: number; replies: number; meetings: number; proposals: number; wins: number; calls: number }
+  decide?: number
+  approvedUnsent?: number
+  noInbox?: number
+  replies?: number
+  overdue?: number
+  followUps?: number
+  queue?: string[]
+  desk?: string
+  updatedAt: number
+}
+
 export type AutomatonProject = {
   id: 'automaton'
   name: string
@@ -330,6 +351,7 @@ export type HubState = {
   projects: {
     roblox?: RobloxProject
     automaton?: AutomatonProject
+    outreach?: OutreachProject
     finance?: FinanceProject
   }
   previews: Record<string, Preview>

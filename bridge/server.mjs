@@ -40,6 +40,7 @@ import { start as startWalkthroughs } from './hub/walkthroughs.mjs'
 import { start as startSiteKit } from './hub/sitekit.mjs'
 import { isSignedPage, start as startLeadEngine } from './hub/leadengine.mjs'
 import { start as startRealEstateEngine } from './hub/reengine.mjs'
+import { start as startOutreach } from './hub/outreach.mjs'
 import { start as startPaper } from './hub/papertrade.mjs'
 import { start as startPulse } from './hub/pulse.mjs'
 import { start as startTradeReview } from './hub/tradereview.mjs'
@@ -444,7 +445,12 @@ THE STREAMS OF WORK. You are part of six things he's building, each with a base
   (scored on price tier, active listings and weak marketing; its preview is a
   sample walkthrough and the building explorer, demo material only; towns set
   with leads_setup engine "realestate", starting NJ, NYC and Philadelphia, and
-  nothing is searched or spent until he says so). He
+  nothing is searched or spent until he says so). Miami outreach
+  (outreach_status, outreach_record, outreach_scout, outreach_write) runs
+  his local pilot of Miami developers and exotic rental fleets: drafts wait on Needs for him to approve the exact recipient on each
+  draft's review page, live sending is off and stays off until he enables it
+  himself, and a Miami call's outcome goes through leads_outcome like the
+  others. He
   makes every call himself: you never call, text or email a business, and
   "don't call" is recorded at once. Nothing is ever sent for him. When he tells you something about one of
   them (a choice, an answer to what it needed), put it in its brief with
@@ -1100,6 +1106,7 @@ startWalkthroughs()
 startSiteKit({ runner })
 startLeadEngine()
 startRealEstateEngine()
+startOutreach()
 // Axiom's Pulse watched from public data, and the paper-trading tournament that
 // learns from it with pretend money. Neither holds a key or can place an order.
 startPulse()

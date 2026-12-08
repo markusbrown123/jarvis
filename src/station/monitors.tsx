@@ -679,6 +679,13 @@ const KIND: [RegExp, string][] = [
   [/^leads:close:/, 'CLOSING'],
   [/^leads:review:/, 'CLIENT'],
   [/^sites:undelivered:/, 'UNDELIVERED'],
+  [/^outreach:reply:/, 'REPLIED'],
+  [/^outreach:due:/, 'OVERDUE'],
+  [/^outreach:uncertain:/, 'CHECK SEND'],
+  [/^outreach:draft:/, 'APPROVE'],
+  [/^outreach:meeting:/, 'MEETING'],
+  [/^outreach:call:/, 'NO INBOX'],
+  [/^outreach:followup:/, 'FOLLOW-UP'],
   [/^automaton:site-down/, 'SITE DOWN'],
   [/^paper:ready:/, 'PAPER'],
   [/^build:/, 'BUILD'],
@@ -898,6 +905,8 @@ function businessView(s: HubState | null, link: string, now: number): View {
         .map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`)
     : []
   const pay = paymentsOf(s)
+  const out = s.projects.outreach
+  const outTop = (out?.queue ?? []).map((id) => s.items[id]).find((i) => i && OPEN.has(i.state))
   const spent = s.expenses?.month
   const lab = s.projects.finance?.data?.masterHub
   const strategies = lab?.strategies ?? []
@@ -915,6 +924,24 @@ function businessView(s: HubState | null, link: string, now: number): View {
       label: 'Proposals',
       value: proposals.length ? `${toSend} to send · ${proposals.length - toSend} interested` : 'none open',
       act: proposals.length ? itemSel(proposals[0]) : { kind: 'page', page: 'automaton' },
+    },
+    {
+      // Miami outreach: who needs a decision, who replied, meetings, and what's overdue. Sending stays off.
+      state: !out?.ok ? 'off' : out.overdue || out.replies ? 'warn' : out.decide ? 'live' : 'ok',
+      label: 'Outreach',
+      value: !out?.ok
+        ? `unavailable — ${out?.error ?? 'not read yet'}`
+        : [
+            out.overdue ? `${out.overdue} overdue` : '',
+            out.replies ? `${out.replies} replied` : '',
+            out.decide ? `${out.decide} to approve` : '',
+            out.stages?.meeting ? `${out.stages.meeting} meeting` : '',
+            out.history?.wins ? `${out.history.wins} won` : '',
+            `${out.history?.sends ?? 0} sent`,
+          ]
+            .filter(Boolean)
+            .join(' · ') + (out.liveSending ? '' : ' (sending off)'),
+      act: outTop ? itemSel(outTop) : out?.desk ? { kind: 'url', url: `${BRIDGE_HTTP_URL}${out.desk}` } : { kind: 'page', page: 'needs' },
     },
     {
       state: sites ? (toReview.length ? 'warn' : 'ok') : 'off',

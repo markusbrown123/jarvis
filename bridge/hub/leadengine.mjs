@@ -55,7 +55,7 @@ export const sheetUrl = (id) => `/api/leads/${sign(id)}/${encodeURIComponent(id)
 export const previewUrl = (id) => `/api/leads/${sign(id)}/${encodeURIComponent(id)}/preview/`
 
 /** A call sheet, preview or close page link: the 32-hex signature in the path is its credential. */
-export const isSignedPage = (url) => /^\/api\/(leads|relead|close)\/[0-9a-f]{32}\//.test(url ?? '')
+export const isSignedPage = (url) => /^\/api\/(leads|relead|close|outreach)\/[0-9a-f]{32}\//.test(url ?? '')
 
 // ---- Needs items
 const trade = (l) => TRADES[l.trade]?.label ?? l.category ?? 'trade'

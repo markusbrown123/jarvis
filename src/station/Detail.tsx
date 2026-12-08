@@ -66,7 +66,7 @@ export function Detail() {
       ) : job ? (
         <JobCard job={job} />
       ) : item ? (
-        <ItemCard item={item} />
+        <ItemCard item={item} full={item.id.startsWith('outreach:')} />
       ) : (
         <>
           <h3>{d.title}</h3>

@@ -26,6 +26,7 @@ import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
 import * as leads from './leadengine.mjs'
 import * as realestate from './reengine.mjs'
+import * as outreach from './outreach.mjs'
 import * as paper from './papertrade.mjs'
 import * as pulse from './pulse.mjs'
 import * as tradeReview from './tradereview.mjs'
@@ -272,17 +273,80 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
       ),
       tool(
         'leads_outcome',
-        `Record how a call to a business went, when Markus tells you ("Garcia said yes", "no answer at Ace", "they said don't call again"). business: its name or part of it. outcome: ${OUTCOMES.join(' | ')}. note: what they said, and where they agreed to receive the preview link. callback_at: for a callback, the agreed time as an ISO date-time with offset. "Don't call" is final: record do_not_call straight away.`,
-        { business: z.string(), outcome: z.enum(OUTCOMES), note: z.string().optional(), callback_at: z.string().optional() },
+        `Record how a call to a business went, when Markus tells you ("Garcia said yes", "no answer at Ace", "they said don't call again"). business: its name or part of it. outcome: ${OUTCOMES.join(' | ')} | meeting_booked (Miami outreach only: a meeting agreed, with its date in callback_at and the details in note). note: what they said, and where they agreed to receive the preview link. callback_at: for a callback or a meeting, the agreed time as an ISO date-time with offset. "Don't call" is final: record do_not_call straight away. A Miami outreach prospect's call is saved where the call desk saves it.`,
+        { business: z.string(), outcome: z.enum([...OUTCOMES, 'meeting_booked']), note: z.string().optional(), callback_at: z.string().optional() },
         async ({ business, outcome, note, callback_at }) => {
           const engine = leads.findLead(business) ? leads : realestate.findLead(business) ? realestate : null
           const l = engine?.findLead(business)
-          if (!l) return ok(`No business matches "${business}". leads_status lists the open batches.`)
+          if (!l) {
+            const m = await outreach.findLead(business).catch(() => null)
+            if (!m) return ok(`No business matches "${business}". leads_status lists the open batches; outreach_status lists the Miami prospects.`)
+            try {
+              const saved = await outreach.callOutcome(m, outcome, { note: note ?? '', callbackAt: callback_at ?? null })
+              return ok(`Recorded for ${m.business}: ${saved.toLowerCase()}.`)
+            } catch (e) {
+              return ok(`Couldn't record that: ${e.message}`)
+            }
+          }
+          if (outcome === 'meeting_booked') return ok('meeting_booked is for Miami outreach prospects; for this business use interested or callback.')
           try {
             const after = engine.outcome(l.id, outcome, { note: note ?? '', callbackAt: callback_at ?? null })
             return ok(`Recorded for ${after.name}: ${outcome.replace(/_/g, ' ')}${after.outcome && after.outcome !== outcome ? ` (now ${after.outcome})` : ''}.`)
           } catch (e) {
             return ok(`Couldn't record that: ${e.message}`)
+          }
+        },
+      ),
+      tool(
+        'outreach_status',
+        'Miami outreach (Markus\'s local pilot of Miami developers and exotic rental fleets): current stage counts and the all-time history (signals, drafts, sends, replies, meetings, proposals, wins), what changed since the last report, what is overdue, and one next action per active deal. Use for "how is the Miami outreach", "who replied", "what do I need to decide".',
+        {},
+        async () => ok(await outreach.summary()),
+      ),
+      tool(
+        'outreach_record',
+        'Record what happened with a Miami outreach prospect when Markus tells you (no mailbox is connected, so replies come from him): replied, meeting, proposal, won, closed (a bounce or a dead end, with why in note) or opted-out (they asked not to be contacted: record it at once; that address is never contacted again in any campaign). Also next_date: the agreed date of the next step (YYYY-MM-DD, New York). business: its name or part of it. Never use it to claim an email was sent.',
+        { business: z.string(), stage: z.enum(['replied', 'meeting', 'proposal', 'won', 'closed', 'opted-out']).optional(), note: z.string().optional(), next_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() },
+        async ({ business, stage, note, next_date }) => {
+          const m = await outreach.findLead(business).catch(() => null)
+          if (!m) return ok(`No Miami prospect matches "${business}".`)
+          try {
+            if (stage) await outreach.record(m, stage, note ?? '')
+            if (next_date) await outreach.setNext(m, next_date)
+            return ok(`${m.business}: ${[stage && `now ${stage}`, next_date && `next step on ${next_date}`].filter(Boolean).join(', ') || 'nothing to change'}.`)
+          } catch (e) {
+            return ok(`Couldn't record that: ${e.message}`)
+          }
+        },
+      ),
+      tool(
+        'outreach_scout',
+        'Start the Miami outreach prospect scout as a background job: it researches developer announcements, permits, construction updates, brokerage launches and rental fleet news around Miami, Brickell, Miami Beach and Sunny Isles, from public sources only, and JARVIS adds what is new as research leads (deduplicated). It contacts no one. focus: optional, e.g. "Sunny Isles new towers". Use when Markus asks to find more Miami prospects.',
+        { focus: z.string().optional() },
+        async ({ focus }) => {
+          if (!outreach.installed()) return ok('The Miami outreach pilot is not installed.')
+          try {
+            const { id } = runner.start({ ...outreach.scoutJob(focus ?? ''), project: 'automaton', onDone: () => void outreach.tick() })
+            return ok(`Started the scout (job ${id}). New prospects land as research once it finishes.`)
+          } catch (e) {
+            return ok(`Not started: ${e.message}`)
+          }
+        },
+      ),
+      tool(
+        'outreach_write',
+        'Start the Miami outreach writer as a background job: it verifies each research lead\'s detail on its source and writes a short first email (one verified detail, one concrete improvement, one low-pressure question, no unverified links). Drafts land on Needs for Markus to review; nothing is sent. ids: optional lead ids to redraft; default all research leads.',
+        { ids: z.array(z.number()).optional() },
+        async ({ ids }) => {
+          if (!outreach.installed()) return ok('The Miami outreach pilot is not installed.')
+          await outreach.tick()
+          const job = outreach.writerJob(ids ?? null)
+          if (!job) return ok('No Miami leads are waiting for a draft.')
+          try {
+            const { id } = runner.start({ ...job, project: 'automaton', onDone: () => void outreach.tick() })
+            return ok(`Started the writer (job ${id}). The drafts land on Needs for you to review.`)
+          } catch (e) {
+            return ok(`Not started: ${e.message}`)
           }
         },
       ),
