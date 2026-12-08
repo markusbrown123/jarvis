@@ -377,6 +377,10 @@ html.enter-bridge, html.enter-bridge body { background: #f5efe7; }
 html.enter-bridge #app { visibility: hidden; }
 html.enter-bridge body::after { content: ""; position: fixed; z-index: 100; left: 50%; top: 50%; width: calc(max(100vw, 100dvh * 16 / 9) * .9); aspect-ratio: 16 / 10; transform: translate(-50%, -50%); background: var(--enter-plate) center / 100% 100% no-repeat; --fx: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); --fy: linear-gradient(transparent, #000 16%, #000 84%, transparent); -webkit-mask-image: var(--fx), var(--fy); -webkit-mask-composite: source-in; mask-image: var(--fx), var(--fy); mask-composite: intersect; pointer-events: none; }
 
+/* arriving straight in a room (enter.room): the clip's last frame is the room's photograph, laid over the screen as .room-img is */
+html.enter-bridge.enter-room, html.enter-bridge.enter-room body { background: #0a1110; }
+html.enter-bridge.enter-room body::after { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; background: var(--enter-plate) center / cover no-repeat; -webkit-mask-image: none; mask-image: none; }
+
 /* a room shown by an illustrated stand-in until its photograph is approved */
 .view-room .rpending { display: inline-block; margin: 2px 0 10px; padding: 5px 10px; border: 1px solid rgba(244, 241, 234, .5); font: 500 12px/1.2 var(--ui, system-ui), sans-serif; letter-spacing: .04em; color: #f4f1ea; background: rgba(0, 0, 0, .28); backdrop-filter: blur(6px); }
 .view-room .rpending[hidden] { display: none; }

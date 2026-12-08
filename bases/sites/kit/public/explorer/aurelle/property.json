@@ -186,18 +186,13 @@
             28,
             24
           ],
-          "image": "img/window.jpg",
-          "bridge": {
-            "forward": "img/bridge/A-living.mp4",
-            "reverse": "img/bridge/A-living-rev.mp4",
-            "focus": [
-              0.38,
-              0.271
-            ],
-            "zoom": 2.4
-          },
-          "alt": "The great room at blue hour: a long sofa in front of floor-to-ceiling glass, the bay and the city lights beyond",
-          "blurb": "Twenty-eight feet of floor-to-ceiling glass, with room for a long sofa group at one end and a dining table at the other."
+          "image": "img/rooms/A-great.jpg",
+          "alt": "The great room of The Quay Residence at blue hour, seen from the loggia door: a long linen sofa, a walnut dining table, an oak kitchen with a travertine island and glass on two sides over the bay",
+          "blurb": "Twenty-eight feet of glass on two sides: a long sofa group, a table for ten and the kitchen island under one ceiling.",
+          "small": "img/rooms/A-great-1200.jpg",
+          "walks": {
+            "bath": "img/bridge/A-living-bath.mp4"
+          }
         },
         {
           "id": "kitchen",
@@ -237,9 +232,10 @@
             18,
             24
           ],
-          "image": "img/rooms/A-bath.svg",
-          "alt": "The primary bath of The Quay Residence in pale stone with a freestanding tub",
-          "blurb": "Honed stone, a freestanding tub at the window and a double vanity."
+          "image": "img/rooms/A-bath.jpg",
+          "alt": "The primary bath of The Quay Residence at blue hour: a freestanding tub on a travertine step under the windows, a glass shower in the corner, an oak vanity island and glass-fronted wardrobes",
+          "blurb": "Travertine and oak: a freestanding tub at the window, a glass shower in the corner and a long vanity island beside the wardrobes.",
+          "small": "img/rooms/A-bath-1200.jpg"
         },
         {
           "id": "bed2",
@@ -835,7 +831,12 @@
       "plan": "A",
       "status": "available",
       "price": 2990000,
-      "view": "East, over the bay and open water"
+      "view": "East, over the bay and open water",
+      "enter": {
+        "clip": "img/bridge/F12-enter.mp4",
+        "band": 0.5415,
+        "room": "living"
+      }
     },
     {
       "level": 13,

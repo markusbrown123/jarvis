@@ -727,6 +727,58 @@ async function boot() {
   const mbar = (primary) => `<div class="mbar"><button type="button" class="btn ghost" data-act="ask">${esc(c.askUs)}</button>${primary}</div>`
   const crumb = (u, extra = '') => `<span class="crumbs">${esc(P.name)} · ${esc(c.floor)} <b>${esc(u.level)}</b> · <b>${esc(u.name)}</b>${extra}</span>`
 
+  // ---------------------------------------------------------------- walks: a pre-rendered move from one room's view to another's
+  // A room may name clips to its neighbours (room.walks: { <room id>: clip }) whose first frame is this room's photograph and whose
+  // last frame is the other's, both laid over the screen as .room-img is (16:9, cover). The chrome steps away, the clip carries the
+  // camera through the residence's own doorway, the next photograph takes over under its last frame and the chrome comes back.
+  const walks = new Map()
+  function loadWalk(from, toId) {
+    const src = !reduced && from?.walks?.[toId]
+    if (!src) return null
+    if (!walks.has(src)) walks.set(src, blobVideo(src))
+    return walks.get(src)
+  }
+  const coverBox = () => {
+    const s = Math.max(innerWidth / BRIDGE.w, innerHeight / BRIDGE.h)
+    return `translate(${((innerWidth - BRIDGE.w * s) / 2).toFixed(2)}px, ${((innerHeight - BRIDGE.h * s) / 2).toFixed(2)}px) scale(${s.toFixed(5)})`
+  }
+  async function walkTo(v, render) {
+    try {
+      await Promise.race([v.ready, sleep(1500).then(() => Promise.reject(new Error('slow')))])
+    } catch {
+      return false
+    }
+    const token = ++bridgeToken
+    const away = [...roomChrome(), $('.shade2', roomEl)].filter(Boolean).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' }))
+    await sleep(240)
+    await placeBridge(v, coverBox())
+    const played = runBridge(v)
+    await render()
+    await played
+    await $('.room-img', roomEl)?.decode?.().catch(() => {})
+    if (token !== bridgeToken || !roomOpen()) return dropBridge(v), true
+    away.forEach((a) => a.cancel())
+    roomChromeIn()
+    requestAnimationFrame(() => requestAnimationFrame(() => dropBridge(v)))
+    return true
+  }
+  // arriving straight in a room from the tour (enter.room): the page first painted the clip's last frame, the room's photograph
+  // (index.html, explorer.css); the room view takes its place once its picture is decoded, holds a beat, then its chrome arrives
+  async function enterRoomFromTour(roomReady) {
+    const html = document.documentElement
+    sessionStorage.removeItem('explorer-enter')
+    roomEl.style.animation = 'none'
+    roomEl.getAnimations().forEach((a) => a.cancel())
+    const hold = [...roomChrome(), $('.shade2', roomEl)].filter(Boolean).map((el) => el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' }))
+    await roomReady
+    await $('.room-img', roomEl)?.decode?.().catch(() => {})
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    html.classList.remove('enter-bridge', 'enter-room')
+    await sleep(reduced ? 0 : 450)
+    hold.forEach((a) => a.cancel())
+    roomChromeIn()
+  }
+
   function pickOnLevel(level, fromUnit) {
     const us = ix.byLevel.get(level)?.resolved ?? []
     return us.find((x) => x.slot === fromUnit?.slot) ?? us.find((x) => x.status === 'available') ?? us[0]
@@ -792,7 +844,7 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
   }
 
   let roomToken = 0
-  async function renderRoom(u, room, first) {
+  async function renderRoom(u, room, first, instant = false) {
     const token = ++roomToken
     const tabs = u.rooms.filter((r) => r.image)
     const src = asset(room.image)
@@ -802,16 +854,16 @@ ${mbar(walkLink(u, null, 'btn') || `<button type="button" class="btn" data-act="
       roomEl.innerHTML = `
 <img class="room-img"${set ? ` srcset="${esc(set)}" sizes="100vw"` : ''} src="${esc(src)}" alt="${esc(room.alt ?? room.name)}" decoding="async">
 <div class="shade2"></div>
-<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(c.backToPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
+<div class="vbar"><button type="button" class="btn ghost small back" data-act="back-plan">${ICON.back}${esc(roomFromPlan ? c.backToPlan : c.viewPlan)}</button>${crumb(u, ` · ${esc(room.name)}`)}<button type="button" class="icon-btn" data-act="close" aria-label="${esc(c.close)}">${ICON.close}</button></div>
 ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</button>`)}
 <div class="room-meta"><div class="rcap"><p class="eyebrow" data-r="eyebrow"></p><h2 data-r="title"></h2><p class="rpending" data-r="pending" hidden>${esc(c.photoPending)}</p><p class="rblurb" data-r="blurb"></p><div class="size-row"><p class="size" data-r="size"></p>${unitToggle()}</div></div><div class="rside"><div class="room-tabs" role="group" aria-label="${esc(c.rooms)}" aria-keyshortcuts="ArrowLeft ArrowRight"></div><div class="room-cta"><button type="button" class="btn small" data-act="book-unit">${esc(c.book)}</button>${walkLink(u, room.id, 'btn ghost small')}</div></div><p class="room-imagery" data-r="imagery"></p></div>`
     } else {
       const img = $('.room-img', roomEl)
-      img.classList.add('swap')
+      if (!instant) img.classList.add('swap')
       const next = new Image()
       if (set) (next.sizes = '100vw'), (next.srcset = set)
       next.src = src
-      await Promise.all([next.decode().catch(() => {}), sleep(reduced ? 0 : 200)])
+      await Promise.all([next.decode().catch(() => {}), sleep(reduced || instant ? 0 : 200)])
       if (token !== roomToken) return
       img.sizes = '100vw'
       img.srcset = set
@@ -856,7 +908,8 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     exitClip(u)
     if (!was) {
       opener ??= document.activeElement
-      if (document.documentElement.classList.contains('enter-bridge')) enterFromTour()
+      if (document.documentElement.classList.contains('enter-room')) planEl.style.animation = 'none'
+      else if (document.documentElement.classList.contains('enter-bridge')) enterFromTour()
       else zoomIn(zoomFrom ?? (deepLinked ? null : floorRect(u.level)))
       requestAnimationFrame(() => $('.back', planEl)?.focus({ preventScroll: true }))
     }
@@ -881,12 +934,20 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
   }
   async function showRoom(u, room) {
     const first = !roomOpen()
+    const from = first ? null : u.rooms.find((r) => r.id === current.room)
     current.room = room.id
     planEl.inert = true
     roomHideToken++
     roomEl.hidden = false
+    for (const id of Object.keys(room.walks ?? {})) loadWalk(room, id)
+    const walk = loadWalk(from, room.id)
+    if (walk) {
+      let ready
+      if (await walkTo(walk, () => (ready = renderRoom(u, room, false, true)))) return void (await ready)
+    }
     const ready = renderRoom(u, room, first)
-    if (first && !(loadBridge(room) && (await bridgeToRoom(room, ready)))) zoomToRoom(room)
+    if (first && document.documentElement.classList.contains('enter-room')) enterRoomFromTour(ready)
+    else if (first && !(loadBridge(room) && (await bridgeToRoom(room, ready)))) zoomToRoom(room)
     await ready
     if (first) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
   }

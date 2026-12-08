@@ -62,6 +62,7 @@ export const DEFAULT_COPY = {
   photoPending: 'Room photograph to follow',
   askUs: 'Ask us',
   backToPlan: 'Back to floor plan',
+  viewPlan: 'View floor plan',
   close: 'Close',
   rooms: 'Rooms',
   roomSize: 'Room size',

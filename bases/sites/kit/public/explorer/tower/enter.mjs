@@ -20,7 +20,16 @@ export function mountEnter({ m, reduced, live }) {
   const floorOf = (id) => {
     const u = m.ix.units.get(id)
     const f = u && m.raw.floors?.find((x) => x.level === u.level)
-    return f?.enter?.clip ? { u, enter: f.enter } : null
+    if (!f?.enter?.clip) return null
+    // a floor may enter straight into one of its rooms (enter.room): the clip then ends on that room's photograph
+    const room = f.enter.room ? u.rooms?.find((r) => r.id === f.enter.room && r.image) : null
+    return { u, enter: f.enter, room, still: m.asset(room ? room.image : u.image) }
+  }
+  // where the click lands: the room's view when the floor enters a room, else the floor's plan
+  const target = (a, fl) => {
+    const url = new URL(a.href, location.href)
+    if (fl?.room && !url.hash.endsWith(`/${fl.room.id}`)) url.hash = `${url.hash}/${fl.room.id}`
+    return url
   }
   // the clip is fetched whole, so playing it never waits on the network
   function load(id) {
@@ -43,8 +52,8 @@ export function mountEnter({ m, reduced, live }) {
         }))
       v.ready.catch(() => {})
       clips.set(src, v)
-      // the explorer's first paint is the plate: have it in the cache
-      if (fl.u.image) new Image().src = m.asset(fl.u.image)
+      // the explorer's first paint is the clip's last frame (the room's photograph or the plate): have it in the cache
+      new Image().src = fl.still
     }
     return { ...fl, v: clips.get(src) }
   }
@@ -68,19 +77,25 @@ export function mountEnter({ m, reduced, live }) {
   // the clip's first framing; the scene's grade lifts too, as the clip is ungraded
   function framing(id, fl) {
     const res = document.querySelector('.t-res')
-    const frame = res?.querySelector('.t-stage .t-frame')
-    const b = res?.querySelector(`.t-fl[data-unit="${CSS.escape(id)}"]`)?.getBoundingClientRect()
-    if (!fl || !frame || !b || b.width <= 4 || b.bottom <= 0 || b.top >= innerHeight || !res.classList.contains('live')) return null
+    const band = res?.querySelector(`.t-fl[data-unit="${CSS.escape(id)}"]`)
+    const b = band?.getBoundingClientRect()
+    if (!fl || !b || b.width <= 4 || b.bottom <= 0 || b.top >= innerHeight) return null
+    // wide screens move the scene's frame; phones, where that frame is not shown, move the stacked façade the band sits on
+    const scene = res.querySelector('.t-stage .t-frame')
+    const wide = scene && scene.getBoundingClientRect().width > 0
+    const frame = wide ? scene : band.closest('.t-elev-wrap')
+    if (!frame) return null
     const s = (fl.enter.band * COVER_W()) / b.width
     const fr = frame.getBoundingClientRect()
     const ox = b.left + b.width / 2 - fr.left
     const oy = b.top + b.height / 2 - fr.top
-    const world = frame.querySelector('.t-world')
-    const sat = parseFloat(/saturate\(([\d.]+)\)/.exec(getComputedStyle(world).filter)?.[1] ?? '1') || 1
+    const world = wide ? frame.querySelector('.t-world') : null
+    const sat = (world && parseFloat(/saturate\(([\d.]+)\)/.exec(getComputedStyle(world).filter)?.[1] ?? '1')) || 1
+    const ui = wide ? res.querySelectorAll('.t-stage > :not(.t-frame)') : [...frame.parentElement.children, ...res.querySelectorAll('.t-stage > :not(.t-frame)')].filter((el) => el !== frame && !el.contains(frame))
     return {
       frame,
-      img: world?.querySelector('img'),
-      ui: [...res.querySelectorAll('.t-stage > :not(.t-frame)'), document.querySelector('#lp-top')].filter(Boolean),
+      img: (world ?? frame).querySelector('img'),
+      ui: [...ui, document.querySelector('#lp-top')].filter(Boolean),
       origin: `${ox}px ${oy}px`,
       pushed: { transform: `translate(${innerWidth / 2 - (fr.left + ox)}px, ${innerHeight / 2 - (fr.top + oy)}px) scale(${s.toFixed(4)})`, filter: `saturate(${(1 / sat).toFixed(3)})` },
       rest: { transform: 'none', filter: 'none' },
@@ -102,7 +117,7 @@ export function mountEnter({ m, reduced, live }) {
     try {
       await Promise.race([Promise.all([fl.v.ready, sleep(PUSH_MS)]), sleep(SLOW).then(() => Promise.reject(new Error('slow')))])
     } catch {
-      location.href = a.href
+      location.href = target(a, fl).href
       return true
     }
     if (!busy) return true
@@ -119,9 +134,9 @@ export function mountEnter({ m, reduced, live }) {
     })
     if (!busy) return true
     // the clip holds its last frame, which is the explorer's first paint
-    const url = new URL(a.href, location.href)
+    const url = target(a, fl)
     try {
-      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: m.asset(fl.u.image) }))
+      sessionStorage.setItem('explorer-enter', JSON.stringify({ t: Date.now(), hash: url.hash, plate: fl.still, room: !!fl.room }))
     } catch {}
     location.href = url.href
     return true
@@ -132,10 +147,11 @@ export function mountEnter({ m, reduced, live }) {
     const a = e.target.closest?.('#t-sel a[href*="from=tour"], .t-elev a.t-fl[href*="from=tour"]')
     if (!a || busy || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     const unit = unitOf(a)
-    if (!unit || !floorOf(unit)) return
+    const fl = unit && floorOf(unit)
+    if (!fl) return
     e.preventDefault()
     go(a, unit).then((handled) => {
-      if (!handled) location.href = a.href
+      if (!handled) location.href = target(a, fl).href
     })
   })
   // fetch the clip for whichever floor is chosen, before anyone asks for it
