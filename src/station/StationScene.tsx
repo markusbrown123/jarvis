@@ -203,10 +203,13 @@ function BlankGuard({ graphics }: { graphics: Graphics }) {
     const W = gl.drawingBufferWidth
     const H = gl.drawingBufferHeight
     const px = new Uint8Array(4)
+    // Blank means nothing drawn at all: a 5 x 5 grid over the whole frame, every point black. (Seven points
+    // under a brightness floor also caught honest night frames, a dark floor or desk, and stepped Ultra to High
+    // to Low within seconds of landing, saved, so every later visit opened on Low.)
     let lit = 0
-    for (const [x, y] of [[0.5, 0.42], [0.5, 0.3], [0.38, 0.35], [0.62, 0.35], [0.5, 0.15], [0.3, 0.12], [0.7, 0.12]]) {
-      gl.readPixels(Math.floor(W * x), Math.floor(H * y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
-      if (Math.max(px[0], px[1], px[2]) > 14) lit++
+    for (let i = 0; i < 25; i++) {
+      gl.readPixels(Math.floor(W * (0.1 + 0.2 * (i % 5))), Math.floor(H * (0.1 + 0.2 * Math.floor(i / 5))), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      if (Math.max(px[0], px[1], px[2]) > 3) lit++
     }
     if (lit === 0) stepDown(graphics, 'This Mac drew a blank frame at that setting')
   }, 2)

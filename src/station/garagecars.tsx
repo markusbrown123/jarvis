@@ -938,7 +938,7 @@ function useGranted(url: string, x: number, z: number, on: boolean) {
 
 export function Car({ entry, zone, glows, probe, detail }: { entry: CarEntry; zone: Zone; glows: Glows; probe: THREE.Texture; detail: Detail }) {
   const [x, z] = hallToWorld(entry.pos[0], entry.pos[1])
-  const placeholder = <PlaceholderCar kind={isGlb(entry.model) ? 'coupe' : (entry.model as (typeof BUILT_IN)[number])} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
+  const placeholder = <PlaceholderCar kind={(entry.stand || (isGlb(entry.model) ? 'coupe' : entry.model)) as (typeof BUILT_IN)[number]} colour={entry.colour} finish={entry.finish} rim={entry.rim} zone={zone} glows={glows} detail={detail} />
   const url = entry.file || (isGlb(entry.model) ? entry.model : '')
   const go = useGranted(url, x, z, detail > 0)
   return (

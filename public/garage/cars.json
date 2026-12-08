@@ -1,12 +1,12 @@
 {
   "motto": "Never stop building",
   "cars": [
-    { "model": "/garage/hf/porsche911.glb", "colour": "#0b0b0c", "finish": "matte", "pos": [8.3, 15.25], "rotation": -90, "label": "Porsche 911 Turbo S — matte black" },
-    { "model": "/garage/hf/cc850.glb", "colour": "#dfe3e8", "pos": [8.3, 19.75], "rotation": -90, "label": "Koenigsegg CC850" },
-    { "model": "/garage/hf/ferrari812.glb", "colour": "#0a0a0b", "finish": "matte", "pos": [8.3, 24.25], "rotation": -90, "label": "Ferrari 812 Superfast — matte black" },
-    { "model": "/garage/hf/m5cs.glb", "colour": "#6c7078", "pos": [-10, 15.25], "rotation": 90, "label": "BMW M5 CS — grey" },
-    { "model": "/garage/hf/rangerover.glb", "colour": "#0c0c0d", "finish": "matte", "pos": [-10, 19.75], "rotation": 90, "label": "Range Rover Sport — matte black" },
-    { "model": "/garage/hf/hennessey_trx.glb", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [-10, 24.25], "rotation": 90, "label": "Dodge Ram TRX — blue, black rims" },
+    { "model": "/garage/hf/porsche911.glb", "stand": "coupe", "colour": "#0b0b0c", "finish": "matte", "pos": [8.3, 15.25], "rotation": -90, "label": "Porsche 911 Turbo S — matte black" },
+    { "model": "/garage/hf/cc850.glb", "stand": "hyper", "colour": "#dfe3e8", "pos": [8.3, 19.75], "rotation": -90, "label": "Koenigsegg CC850" },
+    { "model": "/garage/hf/ferrari812.glb", "stand": "gt", "colour": "#0a0a0b", "finish": "matte", "pos": [8.3, 24.25], "rotation": -90, "label": "Ferrari 812 Superfast — matte black" },
+    { "model": "/garage/hf/m5cs.glb", "stand": "sedan", "colour": "#6c7078", "pos": [-10, 15.25], "rotation": 90, "label": "BMW M5 CS — grey" },
+    { "model": "/garage/hf/rangerover.glb", "stand": "suv", "colour": "#0c0c0d", "finish": "matte", "pos": [-10, 19.75], "rotation": 90, "label": "Range Rover Sport — matte black" },
+    { "model": "/garage/hf/hennessey_trx.glb", "stand": "pickup", "colour": "#1b4fa0", "rim": "#0a0a0a", "pos": [-10, 24.25], "rotation": 90, "label": "Dodge Ram TRX — blue, black rims" },
     { "model": "naked", "file": "/garage/hf/m1000r.glb", "colour": "#141416", "pos": [-9, 10.8], "rotation": 90, "label": "BMW M1000R — M colours, on its paddock stand" },
     { "model": "supermoto", "file": "/garage/hf/supermoto.glb", "colour": "#c8202a", "pos": [-13, 10.8], "rotation": 90, "label": "Honda 450 supermoto — holographic wrap" },
     { "model": "tumbler", "colour": "#121418", "pos": [11.5, 5], "rotation": -90, "label": "The Tumbler, on its turntable" }

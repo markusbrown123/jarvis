@@ -1638,9 +1638,16 @@
 }
 .st-walk-keys {
   position: absolute;
+  /* Just the "?" icon: not the tooltip box it borrows its look from (st-tip's top: 0 and 170 px width
+     stretched it into an empty glass slab down the whole left edge). */
+  top: auto;
   left: 24px;
   bottom: 22px;
   z-index: 20;
+  min-width: 0;
+  padding: 6px;
+  /* It is hovered for its key help (title). */
+  pointer-events: auto;
 }
 
 /* --------------------------------------------------- cinematic caption */
