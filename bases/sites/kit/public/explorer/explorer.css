@@ -78,9 +78,8 @@ a.btn { text-decoration: none; }
 .cue { position: absolute; left: var(--pad); bottom: 28px; display: flex; align-items: center; gap: 12px; opacity: var(--i1, 1); pointer-events: none; }
 .cue i { display: block; width: 1px; height: 38px; background: linear-gradient(var(--ink), transparent); transform-origin: top; animation: drip 2s var(--ease) infinite; }
 @keyframes drip { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
-.hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(8px); font-size: 11.5px; letter-spacing: var(--track); text-transform: var(--case); opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
-.hint::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: ping 1.6s infinite; }
-@keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--r-btn); background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(8px); font-size: 11.5px; letter-spacing: var(--track); text-transform: var(--case); opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+.hint::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .is-live .hint { opacity: var(--hint, 0); }
 /* the one concept disclosure: under the hero copy, on the same local scrim */
 .intro .imagery { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); max-width: 46ch; font-size: 12px; letter-spacing: .02em; line-height: 1.5; color: var(--muted); }
@@ -161,25 +160,24 @@ footer.foot b { color: var(--ink); font-weight: 600; }
 .hot, .pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; border: 0; padding: 0; background: none; color: inherit; }
 .hot::before, .pin::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
 .hot b { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 14px/1 var(--body); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 18px rgba(0, 0, 0, .45); transition: transform .2s var(--ease); }
-.hot b::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--accent); animation: ring 2.2s var(--ease) infinite; pointer-events: none; }
-@keyframes ring { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+.hot b::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--accent); opacity: .45; pointer-events: none; }
 .hot:hover b, .hot:focus-visible b { transform: scale(1.14); }
 .hot:hover span, .hot:focus-visible span { opacity: 1; }
 .hot:hover, .hot:focus-visible { z-index: 2; }
 .hot span { opacity: 0; transition: opacity .15s; position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); padding: 5px 9px; background: var(--bg); border: 1px solid var(--line); font-size: 10.5px; font-weight: 600; letter-spacing: var(--track); text-transform: var(--case); white-space: nowrap; pointer-events: none; border-radius: var(--r-btn); }
-.pin b { position: relative; display: grid; place-items: center; min-width: 46px; height: 34px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--ink); font: 600 13px/1 var(--body); letter-spacing: .06em; backdrop-filter: blur(6px); transition: background .2s, color .2s; }
+.pin b { position: relative; display: grid; place-items: center; min-width: 46px; height: 34px; padding: 0 12px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--ink); font: 600 13px/1 var(--body); letter-spacing: .06em; backdrop-filter: blur(6px); transition: background .2s, color .2s; }
 .pin:hover b, .pin:focus-visible b { background: var(--ink); color: var(--bg); }
 .pin.gone b { border-color: var(--muted); color: var(--muted); }
 .levels { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); max-height: calc(100% - 28px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 4px; z-index: 2; }
 .levels::-webkit-scrollbar { display: none; }
 .levels .cap { text-align: center; font-size: 10px; letter-spacing: var(--track); text-transform: var(--case); color: var(--muted); padding: 2px 0 4px; }
-.lv { position: relative; min-width: 48px; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(6px); font: 600 13px/1 var(--body); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.lv { position: relative; min-width: 48px; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-btn); background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(6px); font: 600 13px/1 var(--body); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .lv[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .lv.open::after { content: ""; position: absolute; top: 6px; right: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .lv:hover:not([aria-current="true"]) { border-color: var(--ink); }
 .panel { overflow-y: auto; padding: 8px 30px 100px; border-left: 1px solid var(--line); background: var(--bg); }
 .panel .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: var(--track); text-transform: var(--case); }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-btn); font-size: 10.5px; font-weight: 600; letter-spacing: var(--track); text-transform: var(--case); }
 .chip.ok { border-color: var(--accent); color: var(--accent); }
 .panel h2 { font: 400 clamp(2rem, 3.4vw, 2.8rem)/1.02 var(--display); letter-spacing: -.01em; margin: 6px 0 20px; }
 .unit-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
@@ -310,7 +308,8 @@ html.locked, html.locked body { overflow-x: clip; }
 .stage > :not(.world, .shade) { transition: opacity .3s var(--ease); }
 .stage.zoomed > :not(.world, .shade) { opacity: 0; pointer-events: none; }
 /* a light theme: the photo keeps its colour (no milky vignette), only the foot fades for the title, and the chosen floor glows warm */
-html[data-scheme="light"] .shade { background: linear-gradient(to top, color-mix(in srgb, var(--bg) 82%, transparent), transparent 34%), linear-gradient(var(--scrim), transparent 18%); }
+html[data-scheme="light"] .shade { background: linear-gradient(to top, color-mix(in srgb, var(--bg) 94%, transparent), color-mix(in srgb, var(--bg) 72%, transparent) 34%, transparent 60%), linear-gradient(var(--scrim), transparent 18%); }
+html[data-scheme="light"] .intro::before { display: none; }
 html[data-scheme="light"] .band { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 52%, transparent) 20%, color-mix(in srgb, var(--accent) 52%, transparent) 80%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 55%, transparent); mix-blend-mode: multiply; }
 
 /* the residence views: facts first with their units, one primary action, the drawing labelled as illustration */

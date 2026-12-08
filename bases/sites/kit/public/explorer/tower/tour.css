@@ -104,7 +104,7 @@ a.t-fl[aria-current="true"] + .t-fl-meta .lv { color: var(--accent); font-weight
 .t-fl-meta .tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 3px 9px; border-radius: var(--r-btn); background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 12.5px; white-space: nowrap; opacity: 0; transition: opacity .12s; }
 a.t-fl:hover + .t-fl-meta .tip, a.t-fl:focus-visible + .t-fl-meta .tip { opacity: 1; }
 .t-sel { display: grid; gap: 14px; align-content: start; }
-.t-sel .eyebrow { color: var(--accent); }
+.t-sel .eyebrow { color: var(--muted); }
 .t-sel-floor { font-size: 13px; letter-spacing: .04em; color: var(--muted); }
 .t-sel-name { font: 400 clamp(28px, 3vw, 42px)/1.05 var(--display); }
 .t-price { margin: 0; font-size: 15px; color: var(--muted); }

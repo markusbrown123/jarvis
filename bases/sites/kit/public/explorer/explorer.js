@@ -960,7 +960,7 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
       if (document.documentElement.classList.contains('enter-room')) planEl.style.animation = 'none'
       else if (document.documentElement.classList.contains('enter-bridge')) enterFromTour()
       else zoomIn(zoomFrom ?? (deepLinked ? null : floorRect(u.level)))
-      requestAnimationFrame(() => $('.back', planEl)?.focus({ preventScroll: true }))
+      if (navigator.userActivation?.hasBeenActive !== false) requestAnimationFrame(() => $('.back', planEl)?.focus({ preventScroll: true }))
     }
     zoomFrom = null
   }
@@ -998,7 +998,7 @@ ${mbar(`<button type="button" class="btn" data-act="book-unit">${esc(c.book)}</b
     if (first && document.documentElement.classList.contains('enter-room')) enterRoomFromTour(ready)
     else if (first && !(loadBridge(room) && (await bridgeToRoom(room, ready)))) zoomToRoom(room)
     await ready
-    if (first) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
+    if (first && navigator.userActivation?.hasBeenActive !== false) requestAnimationFrame(() => $('.back', roomEl)?.focus({ preventScroll: true }))
   }
   function hideRoom() {
     if (!roomOpen()) return

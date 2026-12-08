@@ -32,24 +32,18 @@
       "accentInk": "#fffaf3"
     },
     "fonts": {
-      "display": "\"Instrument Serif\", \"Cormorant Garamond\", Georgia, \"Times New Roman\", serif",
-      "body": "\"Geist\", \"Avenir Next\", \"Helvetica Neue\", Arial, sans-serif",
+      "display": "\"Bodoni Moda\", \"Didot\", Georgia, \"Times New Roman\", serif",
+      "body": "\"Hanken Grotesk\", \"Helvetica Neue\", Arial, sans-serif",
       "files": [
         {
-          "family": "Instrument Serif",
-          "src": "fonts/instrument-serif-latin.woff2",
-          "weight": "400",
+          "family": "Bodoni Moda",
+          "src": "fonts/bodoni-moda-latin.woff2",
+          "weight": "400 900",
           "style": "normal"
         },
         {
-          "family": "Instrument Serif",
-          "src": "fonts/instrument-serif-latin-italic.woff2",
-          "weight": "400",
-          "style": "italic"
-        },
-        {
-          "family": "Geist",
-          "src": "fonts/geist-latin-wght.woff2",
+          "family": "Hanken Grotesk",
+          "src": "fonts/hanken-grotesk-latin.woff2",
           "weight": "100 900",
           "style": "normal"
         }

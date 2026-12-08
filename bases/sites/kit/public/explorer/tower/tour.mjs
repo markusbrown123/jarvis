@@ -96,7 +96,7 @@ function frame(x, keys, { from, to, key = false, eager = false, decorative = tru
 }
 
 const cap = (from, to, eyebrow, text) => `<p class="t-cap" data-in="${from}" data-out="${to}" aria-hidden="true">${eyebrow ? `<span>${esc(eyebrow)}</span>` : ''}${esc(text)}</p>`
-const chHead = (n, eyebrow, title, id) => `<p class="eyebrow"><i>${esc(pad2(n))}</i><span>${esc(eyebrow)}</span></p><h2 id="${id}">${esc(title)}</h2>`
+const chHead = (n, eyebrow, title, id) => `<p class="eyebrow"><span>${esc(eyebrow)}</span></p><h2 id="${id}">${esc(title)}</h2>`
 const anchor = (id, at) => `<span class="t-anchor" id="${id}" data-at="${at}"></span>`
 
 // ------------------------------------------------------------------------------- 1. arrival
@@ -153,7 +153,7 @@ export function renderArchitectureTour(m, tm) {
   ${anchor('architecture', 0)}
   <div class="t-scene" data-len="280" data-len-m="170">
     <div class="t-stage">${body}<div class="t-shade" aria-hidden="true"></div>${caps}
-      <div class="t-ch-title" data-in="0" data-out="0.3"><p class="eyebrow"><i>02</i><span>${esc(a.eyebrow ?? c.navArchitecture)}</span></p></div>
+      <div class="t-ch-title" data-in="0" data-out="0.3"><p class="eyebrow"><span>${esc(a.eyebrow ?? c.navArchitecture)}</span></p></div>
     </div>
   </div>
   <div class="t-panel t-arch-panel">

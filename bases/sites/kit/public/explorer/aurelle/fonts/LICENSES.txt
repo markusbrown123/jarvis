@@ -1,3 +1,6 @@
 Instrument Serif: copyright the Instrument Serif Project Authors (Rodrigo Fuenzalida, Jordan Egstad); SIL Open Font License 1.1 (commercial use allowed, may be embedded and self-hosted). https://github.com/Instrument/instrument-serif
 Geist: copyright Vercel, in collaboration with Basement Studio; SIL Open Font License 1.1 (commercial use allowed). https://github.com/vercel/geist-font
 Both fetched from fonts.gstatic.com (Google Fonts), Latin subset, 2026-12-07.
+Bodoni Moda: copyright the Bodoni Moda Project Authors (Owen Earl, indestructible type*); SIL Open Font License 1.1. https://github.com/indestructible-type/Bodoni
+Hanken Grotesk: copyright the Hanken Grotesk Project Authors (Alfredo Marco Pradil, Hanken Design Co.); SIL Open Font License 1.1. https://github.com/marcologous/hanken-grotesk
+Both copied from the kit's sitegen/fx/fonts (Google Fonts Latin subsets), 2026-12-07. Bodoni Moda and Hanken Grotesk are the tour's fonts since the 2026-12-07 design pass; Instrument Serif and Geist are kept for other pages.
