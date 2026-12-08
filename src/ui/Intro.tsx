@@ -61,22 +61,26 @@ function useChecks(): { checks: Check[]; ready: boolean; bridgeUp: boolean } {
 
   useEffect(() => {
     let live = true
+    let down = false
     const probe = async () => {
       try {
         const r = await fetch(`${BRIDGE_HTTP_URL}/health`, { signal: AbortSignal.timeout(2500) })
+        down = !r.ok
         if (live) setHealth(r.ok ? ((await r.json()) as Health) : 'down')
       } catch {
+        down = true
         if (live) setHealth('down')
       }
     }
     void probe()
-    // Keep trying while it's down, so starting the bridge late just works.
-    const t = setInterval(() => live && health === 'down' && void probe(), 3000)
+    // Keep trying while it's down, so starting the bridge late just works. (Once, not per answer: depending on
+    // `health` re-ran this on every reply, a new object each time, so it asked the bridge back to back forever.)
+    const t = setInterval(() => live && down && void probe(), 3000)
     return () => {
       live = false
       clearInterval(t)
     }
-  }, [health])
+  }, [])
 
   useEffect(() => {
     void (async () => {
