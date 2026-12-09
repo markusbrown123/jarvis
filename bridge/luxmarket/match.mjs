@@ -53,10 +53,19 @@ function checkBudget(req, l) {
     const cost = l.price_usd * (wantH / unitH)
     return { req: 'budget', state: cost <= req.budget_usd ? 'met' : 'not met', why: `$${Math.round(l.price_usd).toLocaleString('en-US')} per ${l.rate_unit} → about $${Math.round(cost).toLocaleString('en-US')} for ${span(req.duration)}`, src: l.url }
   }
-  // a shorter booking than the published unit: the listing cannot answer it; a minimum-day check is all we can say
-  const perDay = l.price_usd / (unitH / 24)
-  if (perDay > req.budget_usd * 2) return { req: 'budget', state: 'not met', why: `only a ${l.rate_unit}ly rate is published ($${Math.round(l.price_usd).toLocaleString('en-US')}); even its daily share (~$${Math.round(perDay).toLocaleString('en-US')}) is over twice the budget (inference, not a quote)`, src: l.url }
-  return { req: 'budget', state: 'unknown', why: `only a ${l.rate_unit}ly rate is published; a ${req.duration.value}-${req.duration.unit} rate needs the operator`, src: l.url }
+  // a shorter booking than the published unit: the listing says nothing about its price, so budget fit stays unknown
+  return { req: 'budget', state: 'unknown', why: `${rateName(req.duration)} rate requires operator confirmation. Only a ${l.rate_unit}ly rate is published ($${Math.round(l.price_usd).toLocaleString('en-US')} per ${l.rate_unit}).`, src: l.url }
+}
+
+const WORD_OF = Object.fromEntries(Object.entries(WORDS).map(([w, v]) => [v, w]))
+const rateName = (d) => { const w = WORD_OF[d.value] ?? String(d.value); return `${w[0].toUpperCase()}${w.slice(1)}-${d.unit}` }
+
+/** Only an operator's own published minimum can rule a booking out; nothing is inferred from the rate unit. */
+function checkMinimum(req, l, d) {
+  const min = d.min_duration
+  if (!req.duration || !min?.value || !HOURS[min.unit]) return null
+  const ok = req.duration.value * (HOURS[req.duration.unit] ?? 1) >= min.value * HOURS[min.unit]
+  return { req: `booking of ${span(req.duration)}`, state: ok ? 'met' : 'not met', why: ok ? `operator's published minimum is ${span(min)}` : `the operator publishes a minimum booking of ${span(min)}${min.text ? ` ("${min.text}")` : ''}, which rules out ${span(req.duration)}`, src: min.src ?? l.url }
 }
 
 export function evaluate(req, l) {
@@ -80,6 +89,8 @@ export function evaluate(req, l) {
       ? { req: `${req.party} guests`, state: 'unknown', why: overnight ? 'sleeping capacity not documented on the listing' : 'day-cruising capacity not documented on the listing', src: l.url }
       : { req: `${req.party} guests`, state: cap >= req.party ? 'met' : 'not met', why: `listing states ${cap} guests ${overnight ? 'sleeping' : 'cruising'}`, src: d.source ?? l.url })
   }
+  const mn = checkMinimum(req, l, d)
+  if (mn) checks.push(mn)
   const b = checkBudget(req, l)
   if (b) checks.push(b)
   for (const f of req.features ?? []) {
@@ -112,9 +123,13 @@ export function match(listings, text) {
   }
   const reasons = {}
   if (!matches.length) for (const e of evals) for (const c of e.checks.filter((c) => c.state === 'not met')) reasons[c.req] = (reasons[c.req] ?? 0) + 1
+  // the nearest misses, each with the requirement it fails and the page that says so
+  const closest = matches.length ? [] : evals.filter((e) => e.checks.length).map((e) => ({ ...e, failed: e.checks.filter((c) => c.state === 'not met') }))
+    .sort((a, b) => a.failed.length - b.failed.length || b.met - a.met).slice(0, 3)
+    .map((e) => ({ title: e.title, url: e.url, fails: e.failed.map((c) => ({ req: c.req, why: c.why, src: c.src })) }))
   return {
-    req, checked: listings.length, matches,
-    zero: matches.length ? null : `No stored listing meets this brief (0 of ${listings.length} checked). Most common gaps: ${Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join(', ') || 'nothing comparable stored'}.`,
+    req, checked: listings.length, matches, closest,
+    zero: matches.length ? null : `No stored listing meets this brief (0 of ${listings.length} checked). Most common gaps: ${Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join(', ') || 'nothing comparable stored'}.${closest[0]?.fails[0] ? ` Closest: ${closest[0].title}, which fails “${closest[0].fails[0].req}”: ${closest[0].fails[0].why} (source: ${closest[0].fails[0].src}).` : ''}`,
   }
 }
 

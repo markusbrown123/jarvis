@@ -141,6 +141,39 @@ test('buyer brief: honest zero-match for a four-hour Miami cruise', () => {
   const m = match(listings(db, { limit: 1e6 }), 'Miami, eight guests, four hours on the water, shaded dining, budget $5,000')
   assert.equal(m.matches.length, 0)
   assert.match(m.zero, /^No stored listing meets this brief/)
+  assert.match(m.zero, /Closest: .+ \(source: https:\/\/market\.test\//, 'the zero-match names its nearest miss and the page that rules it out')
+  assert.ok(m.closest[0].fails.every((f) => f.src))
+})
+
+test('charter budget: a four-hour brief against a weekly-only rate stays a candidate with budget unknown', () => {
+  const db = seedPilots()
+  const m = match(listings(db, { limit: 1e6 }), 'Split, Croatia, ten guests, four hours on the water, budget $5,000')
+  const c = m.matches.find((x) => x.title === 'M/S TEST VESSEL')
+  assert.ok(c, 'kept as a candidate: location, charter and guests do not rule it out')
+  const b = c.checks.find((x) => x.req === 'budget')
+  assert.equal(b.state, 'unknown')
+  assert.match(b.why, /^Four-hour rate requires operator confirmation\./)
+  assert.equal(m.matches[0].question, 'What would 4 hours cost, all in, for 10 guests?')
+})
+
+test('charter budget: an operator-published minimum that rules out four hours is shown as the reason', async () => {
+  const db = seedPilots()
+  S.upsertListing(db, { source: 'jamesedition', listing_id: '900001', detail: { guests_sleeping: 12, home_port: 'Split, Croatia', min_duration: { value: 1, unit: 'week', text: 'minimum charter one week', src: 'https://market.test/test-vessel#terms' } } }, 'test')
+  const m = match(listings(db, { limit: 1e6 }), 'Split, Croatia, ten guests, four hours on the water, budget $5,000')
+  assert.ok(!m.matches.some((x) => x.title === 'M/S TEST VESSEL'))
+  const row = listings(db, { limit: 1e6 }).find((l) => l.listing_id === '900001')
+  const { evaluate, parseBrief } = await import('../luxmarket/match.mjs')
+  {
+    const e = evaluate(parseBrief('Split, Croatia, ten guests, four hours on the water, budget $5,000'), row)
+    const min = e.checks.find((x) => x.req === 'booking of 4 hours')
+    assert.equal(min.state, 'not met')
+    assert.match(min.why, /publishes a minimum booking of 1 week \("minimum charter one week"\), which rules out 4 hours/)
+    assert.equal(min.src, 'https://market.test/test-vessel#terms')
+    assert.equal(e.checks.find((x) => x.req === 'budget').state, 'unknown', 'budget fit is still not guessed')
+    // and a one-week brief passes the same minimum
+    const week = evaluate(parseBrief('Split, Croatia, ten guests, one week on the water, budget $200,000'), row)
+    assert.equal(week.checks.find((x) => x.req === 'booking of 1 week').state, 'met')
+  }
 })
 
 test('local test inquiry: held, not sent; routed by transaction; personal details only with consent', () => {
