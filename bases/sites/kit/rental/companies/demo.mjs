@@ -122,6 +122,9 @@ export default {
       lens: 62, shot: [0.58, 1.54],
       // its tyres, rim and outer radius in metres (275/50 R22), for the rubber's matte finish
       tyre: [0.29, 0.42],
+      // its round headlamps' LED rings, lit as in the photo: centre x (mirrored) and height, ring radius and the
+      // plane they sit in front of, in the model's metres (fitted to the scan's bright ring, 2026-12-08)
+      lamps: [0.679, 0.993, 0.104, 2.12],
       photos: ['/rental/photos/amg-g63.jpg'], photoBox: [0.155, 0.186, 0.864, 0.871], daily: 995, weekly: 5995, hp: 577, transmission: '9-speed automatic', seats: 5, mileagePerDay: 150, deposit: 5000, minAge: 25,
       description: 'The square one: a hand-built V8 and side pipes.' },
     { id: 'mercedes-s580', make: 'Mercedes-Benz', model: 'S 580 4MATIC', year: 2024, bay: 4, model3d: '/rental/models/mercedes-s580.glb', media: renders('mercedes-s580'), length: 5.29, color: 'Selenite Grey', colorHex: '#5f6366',

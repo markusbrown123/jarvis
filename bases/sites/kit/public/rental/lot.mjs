@@ -611,6 +611,19 @@ float tyreMask() {
   return m;
 }
 `
+// A car's round headlamps (a fleet entry's lamps: [x, y, r, z], in the model's own metres): the LED ring
+// round each lamp, mirrored across the car and in front of the plane z, lit as in the listing photo, where
+// the daytime running lights are on. The scan bakes the ring as grey chrome; the light is found by place.
+const LAMP_GLSL = `
+uniform vec4 uLamp;
+varying vec3 vLampPos;
+// a thin bright core and a soft falloff either side, so it reads as light rather than a painted band
+float lampRing() {
+  float off = abs(length(vec2(abs(vLampPos.x), vLampPos.y) - uLamp.xy) - uLamp.z);
+  float ring = (1.0 - smoothstep(0.002, 0.006, off)) + 0.3 * (1.0 - smoothstep(0.004, 0.015, off));
+  return ring * smoothstep(uLamp.w - 0.01, uLamp.w + 0.01, vLampPos.z);
+}
+`
 function tyreUniforms(radii) {
   return { uHub: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -99, 0)) }, uAxle: { value: new THREE.Vector3(1, 0, 0) }, uTyreR: { value: new THREE.Vector2(...radii) } }
 }
@@ -621,7 +634,7 @@ function placeTyres(c) {
   c.tyreU.uAxle.value.set(1, 0, 0).applyQuaternion(c.g.quaternion)
 }
 
-function fixPaint(m, studio = false, tyre = null) {
+function fixPaint(m, studio = false, tyre = null, lamp = null) {
   if (!m.isMeshStandardMaterial) return m
   // modelled glass (tools/glb_glass_panels.py): smooth and dark, so it reflects the room and reads as glass.
   // A studio car's glass keeps the garage in it (its rows of tubes across the windscreen, as in a listing
@@ -649,6 +662,12 @@ function fixPaint(m, studio = false, tyre = null) {
   // every highlight; at a third of its strength the panels read flat and the light runs along them
   if (studio && n.normalMap) n.normalScale.multiplyScalar(0.35)
   n.onBeforeCompile = (s) => {
+    if (lamp) {
+      s.uniforms.uLamp = lamp
+      s.vertexShader = 'varying vec3 vLampPos;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLampPos = transformed;')
+      s.fragmentShader = LAMP_GLSL + s.fragmentShader
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lampRing() * vec3(2.3, 2.35, 2.45);')
+    }
     if (tyre) {
       Object.assign(s.uniforms, tyre)
       s.vertexShader = 'varying vec3 vTyrePos;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTyrePos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
@@ -665,7 +684,7 @@ function fixPaint(m, studio = false, tyre = null) {
       // in white patches: cap what the environment reflects, like a polarising filter on a car shoot.
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance = min(radiance, vec3(0.85));\n#endif')
   }
-  n.customProgramCacheKey = () => (studio ? `carpaint-studio${tyre ? '-tyre' : ''}` : 'carpaint')
+  n.customProgramCacheKey = () => (studio ? `carpaint-studio${tyre ? '-tyre' : ''}` : 'carpaint') + (lamp ? '-lamp' : '')
   for (const t of [n.map, n.roughnessMap, n.metalnessMap, n.normalMap]) if (t) t.anisotropy = Math.min(8, maxAniso)
   return n
 }
@@ -714,7 +733,8 @@ function place(c, model) {
     if (!o.isMesh) return
     const st = Boolean(c.v.studio)
     c.tyreU ??= st && c.v.tyre ? tyreUniforms(c.v.tyre) : null
-    const fix = SIG?.car === c.v.id ? (x) => (x.name === 'glass' ? fixPaint(x, st) : addSignature(fixPaint(x, st, c.tyreU))) : (x) => fixPaint(x, st, x.name === 'glass' ? null : c.tyreU)
+    c.lampU ??= c.v.lamps ? { value: new THREE.Vector4(...c.v.lamps) } : null
+    const fix = SIG?.car === c.v.id ? (x) => (x.name === 'glass' ? fixPaint(x, st) : addSignature(fixPaint(x, st, c.tyreU, c.lampU))) : (x) => (x.name === 'glass' ? fixPaint(x, st) : fixPaint(x, st, c.tyreU, c.lampU))
     o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material)
     o.castShadow = true
     o.receiveShadow = false
