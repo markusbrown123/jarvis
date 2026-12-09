@@ -541,14 +541,27 @@ function startEngine(h: VoiceHandlers): Promise<Voice> | Voice {
   // the same Voice the app already holds.
   let inner: Voice | null = null
   let handedOver = false
-  const toBrowser = () => {
+  const toBrowser = (why: string) => {
     if (handedOver) return
     handedOver = true
     sttRefused()
     inner?.stop()
     diag.engine = 'browser'
-    h.onWarn?.('ElevenLabs refused transcription (out of credits or key revoked) — listening with the browser instead.')
-    inner = startBrowserVoice(h)
+    // Shown until the browser has heard something: a chip that says what
+    // failed, and that the last sentence did not arrive.
+    const notice = `Speech-to-text failed: ElevenLabs ${why}. Listening with the browser now — say that again.`
+    h.onWarn?.(notice)
+    inner = startBrowserVoice({
+      ...h,
+      onUtterance: (text) => {
+        h.onWarn?.(null)
+        h.onUtterance(text)
+      },
+      onWake: (text) => {
+        h.onWarn?.(null)
+        h.onWake(text)
+      },
+    })
   }
   return startElevenVoice(h, toBrowser).then((v) => {
     if (!handedOver) inner = v
@@ -624,7 +637,7 @@ function startWhenMicReturns(h: VoiceHandlers, first: unknown): Voice {
 }
 
 /** VAD + ElevenLabs Scribe. */
-async function startElevenVoice(h: VoiceHandlers, refused: () => void): Promise<Voice> {
+async function startElevenVoice(h: VoiceHandlers, refused: (why: string) => void): Promise<Voice> {
   let lastWake = 0
   let vad: Vad | null = null
   let ended = false
@@ -752,8 +765,9 @@ async function startElevenVoice(h: VoiceHandlers, refused: () => void): Promise<
         // 401 from Scribe is final for this key (no credits left, or revoked):
         // retrying sentence after sentence only loses every one of them.
         if (res.status === 401 || res.status === 402) {
+          const body = await res.text().catch(() => '')
           drop(`ElevenLabs refused transcription (${res.status})`)
-          refused()
+          refused(/quota/i.test(body) ? 'is out of credits' : 'refused the key')
           return
         }
         failed(`transcription failed (${res.status})`)

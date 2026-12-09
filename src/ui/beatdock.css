@@ -13,9 +13,9 @@
   padding: 16px 16px 14px 18px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 26px;
-  background: rgba(34, 38, 54, 0.66);
-  -webkit-backdrop-filter: blur(26px) saturate(1.7);
-  backdrop-filter: blur(26px) saturate(1.7);
+  background: rgba(18, 22, 34, 0.4);
+  -webkit-backdrop-filter: blur(3px) saturate(1.15);
+  backdrop-filter: blur(3px) saturate(1.15);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #f5f7fc;
   font: 400 13.5px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
@@ -117,9 +117,9 @@
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 22px;
-  background: rgba(34, 38, 54, 0.66);
-  -webkit-backdrop-filter: blur(26px) saturate(1.7);
-  backdrop-filter: blur(26px) saturate(1.7);
+  background: rgba(18, 22, 34, 0.4);
+  -webkit-backdrop-filter: blur(3px) saturate(1.15);
+  backdrop-filter: blur(3px) saturate(1.15);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #f5f7fc;
   font: 400 13.5px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;

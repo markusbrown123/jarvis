@@ -10,6 +10,7 @@ import { TerminalFeed, type TermFocus } from '../dash/Terminal'
 import { VoiceWave } from '../dash/VoiceWave'
 import { useTick } from '../dash/state'
 import { StationScene } from './StationScene'
+import { useIdleScrollTop } from './idlescroll'
 import { useStation, type Mode } from './stationStore'
 import { useStationModel } from './model'
 import { useLiveEvents } from './events'
@@ -529,6 +530,8 @@ function TalkPanel() {
   const stateText = word + (phase === 'tooling' && tool && !clean ? ` · ${tool.replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')}` : '')
   const live = (phase === 'listening' || phase === 'waking') && caption && caption !== '…'
   useEffect(() => {
+  const running = useHub((s) => Object.values(s.state?.jobs ?? {}).some((j) => j.state === 'running'))
+  useIdleScrollTop(body, !running && !live && asked === 0 && (phase === 'dormant' || phase === 'listening'))
     if (body.current) body.current.scrollTop = body.current.scrollHeight
     pinned.current = true
   }, [turns, live, caption, asked, needsOpen])

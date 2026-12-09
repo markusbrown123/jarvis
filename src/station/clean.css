@@ -203,8 +203,8 @@
   top: var(--st-below);
   right: 24px;
   max-height: calc(100vh - var(--st-below) - 24px);
-  background: rgba(10, 9, 16, 0.72);
-  backdrop-filter: blur(10px);
+  background: rgba(10, 9, 16, 0.4);
+  backdrop-filter: blur(3px);
 }
 
 /* The chat has the whole left edge: no dock under it any more. */

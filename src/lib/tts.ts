@@ -136,6 +136,31 @@ function setCloudDown(down: boolean) {
   for (const cb of cloudWatchers) cb(down)
 }
 
+/**
+ * ElevenLabs answered 401/402/403: credits used up or the key revoked. Retrying
+ * cannot help, and asking per sentence adds a round trip before every line, so
+ * for a while the cloud voice is not asked at all and the backup voice speaks
+ * straight away. It is tried again afterwards, so topping up the account needs
+ * no reload.
+ */
+const CLOUD_REFUSED_MS = 10 * 60_000
+let cloudRefusedUntil = 0
+let cloudRefusal = ''
+
+/** Why the cloud voice is not being used, for the HUD chip. Empty when it is not refused. */
+export function cloudVoiceRefusal(): string {
+  return Date.now() < cloudRefusedUntil ? cloudRefusal : ''
+}
+
+function refuseCloud(status: number) {
+  cloudRefusedUntil = Date.now() + CLOUD_REFUSED_MS
+  cloudRefusal =
+    status === 402
+      ? 'ElevenLabs voice is out of credits — speaking with the backup voice.'
+      : 'ElevenLabs voice refused the request (out of credits or key revoked) — speaking with the backup voice.'
+  console.warn(`[jarvis] ${cloudRefusal} (${status})`)
+}
+
 /** Waits between retries of the same ElevenLabs request. */
 const CLOUD_RETRY_MS = [350, 900]
 
@@ -280,6 +305,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
  *  always naming a speechSynthesis voice that a cloud or neural engine has
  *  quietly replaced. */
 export function currentVoiceName(): string {
+  if (cloudVoiceRefusal()) return TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable() ? KOKORO_VOICE.replace(/^bm_/, '') : (pickVoice()?.name ?? 'default')
   if (USE_ELEVENLABS || caps().tts) return cloudDown ? 'System voice (ElevenLabs unreachable)' : 'ElevenLabs'
   if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
     return KOKORO_VOICE.replace(/^bm_/, '')
@@ -429,14 +455,17 @@ export function createSpeaker(): Speaker {
     // premium path automatic with no flag to set. It falls back to the browser
     // voice on any failure, so a student without a key still hears him speak.
     // `nativeBroken` latches on once the system voice has proved unusable.
-    if (USE_ELEVENLABS || caps().tts || nativeBroken) {
+    const refused = Date.now() < cloudRefusedUntil
+    if ((USE_ELEVENLABS || caps().tts || nativeBroken) && !(refused && !nativeBroken)) {
       // Recorded at the moment the tier is chosen rather than only when the
       // native voice latches over. Without this the panel reported 'system'
       // for a session that had spoken every one of its sentences through
       // ElevenLabs, which makes the one field naming the engine useless
       // exactly when you are trying to work out which engine is at fault.
       diag.engine = cloudDown ? 'system' : 'elevenlabs'
-      return cloudAudio(text, () => cancelled)
+      return cloudAudio(text, () => cancelled).then((url) =>
+        url || !(TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) ? url : kokoro.speak(text).catch(() => null),
+      )
     }
     if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
       diag.engine = 'kokoro'
@@ -902,6 +931,7 @@ async function fetchCloudAudio(text: string): Promise<string | null> {
     try {
       const res = await fetch(
         `https://api.elevenlabs.io/v1/text-to-speech/${env.elevenVoiceId}/stream` +
+    if (cloudStatus === 401 || cloudStatus === 402 || cloudStatus === 403) refuseCloud(cloudStatus)
           `?output_format=mp3_22050_32&optimize_streaming_latency=3`,
         {
           method: 'POST',

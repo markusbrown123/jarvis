@@ -4,7 +4,7 @@ import { useHub, hubActions, markPresent, TOUCH, type View } from './hub/client'
 import { useStore } from './store'
 import { useStation } from './station/stationStore'
 import { startVoice, diag as voiceDiag, type Voice, type VoiceHandlers, type VoiceMode } from './lib/voice'
-import { createSpeaker, cycleVoice, currentVoiceName, diag as ttsDiag, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
+import { createSpeaker, cycleVoice, currentVoiceName, diag as ttsDiag, cloudVoiceRefusal, onCloudVoice, speakingNow, speakingSince } from './lib/tts'
 import { startAnnouncer } from './hub/announce'
 import { startProactive } from './hub/proactive'
 import { startAttention, attentionBusy, attentionPulse } from './hub/attention'
@@ -71,6 +71,9 @@ const AWAIT_SPEECH_MS = 28000
  *  drops back to standby. Long enough that you don't have to say the name
  *  again to continue a thought. */
 const FOLLOW_UP_MS = 35000
+/** Spoken when a turn fails, and the longest it is allowed to hold up listening again. */
+const FAILED_TURN_LINE = 'That one failed, sir. Say it again.'
+const FAILED_TURN_SPEAK_MS = 2500
 
 /** crypto.randomUUID needs a secure context, which a LAN address over plain
  *  http is not. Not worth failing a whole turn over an id. */
@@ -395,6 +398,14 @@ export default function App() {
       store
         .getState()
         .setError(err instanceof Error ? err.message : 'Something went wrong.')
+      // Say it, then fall through to listening: a failed turn that goes quiet
+      // for the whole follow-up window reads as a crash.
+      spk.cancel()
+      const apology = createSpeaker()
+      takeVoice(apology)
+      apology.say(FAILED_TURN_LINE)
+      await Promise.race([apology.end(), new Promise((r) => setTimeout(r, FAILED_TURN_SPEAK_MS))])
+      apology.cancel()
     } finally {
       asking.current--
       if (!stale()) {
@@ -780,7 +791,7 @@ export default function App() {
         const st = store.getState()
         st.setVoice(currentVoiceName())
         if (down) {
-          voiceWarning.current = 'ElevenLabs voice unreachable — speaking with the system voice until it is back.'
+          voiceWarning.current = cloudVoiceRefusal() || 'ElevenLabs voice unreachable — speaking with the system voice until it is back.'
           st.setError(voiceWarning.current)
         } else {
           onVoiceWarn(null)

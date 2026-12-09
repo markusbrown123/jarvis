@@ -20,9 +20,9 @@
   padding: 10px 12px 11px;
   border: 1px solid rgba(140, 220, 255, 0.26);
   border-radius: 8px;
-  background: linear-gradient(160deg, rgba(18, 24, 42, 0.86), rgba(8, 9, 18, 0.8));
+  background: linear-gradient(160deg, rgba(18, 24, 42, 0.5), rgba(8, 9, 18, 0.44));
   box-shadow: 0 0 30px rgba(110, 160, 255, 0.08);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(3px);
   color: #dff1ff;
   text-align: left;
   font: inherit;

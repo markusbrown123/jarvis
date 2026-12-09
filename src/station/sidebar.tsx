@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useIdleScrollTop } from './idlescroll'
 import { hubActions, useHub } from '../hub/client'
 import { useMedia, useTick } from '../dash/state'
 import { NextSteps } from './nextsteps'
@@ -139,6 +140,7 @@ function useTasksBox(ref: RefObject<HTMLElement | null>) {
 
 export function TaskSidebar() {
   const panel = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const tk = useTasksBox(panel)
   const jobs = useHub((s) => s.state?.jobs)
   const sessions = useHub((s) => s.code.sessions)
@@ -167,6 +169,7 @@ export function TaskSidebar() {
   }
   const now = Date.now()
   const { active, finished } = buildTasks(jobs, sessions, now)
+  useIdleScrollTop(body, open && active.length === 0)
   if (!open)
     return (
       <button type="button" className="tk-tab" onClick={toggle} aria-expanded={false} aria-label={`Show tasks${active.length ? `, ${active.length} running` : ''}${waiting ? `, ${waiting} next steps` : ''}`}>
@@ -192,7 +195,7 @@ export function TaskSidebar() {
           </svg>
         </button>
       </header>
-      <div className="tk-body">
+      <div className="tk-body" ref={body}>
         {stepsOpen && waiting > 0 && <NextSteps />}
         <div className="tk-filter">
           <button type="button" className="tk-only" aria-pressed={only} onClick={toggleOnly}>
@@ -230,19 +233,21 @@ export function TaskSidebar() {
  */
 export function FocusTasks() {
   const panel = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const tk = useTasksBox(panel)
   const jobs = useHub((s) => s.state?.jobs)
   const sessions = useHub((s) => s.code.sessions)
   useTick(1000)
   const now = Date.now()
   const { active } = buildTasks(jobs, sessions, now)
+  useIdleScrollTop(body, active.length === 0)
   return (
     <aside ref={panel} className={`tk tk-focus${tk.cls}`} style={tk.style} aria-label="Running now">
       <header className="tk-head tk-move" title="Drag to move (double-click to put back)" {...tk.head}>
         <h2>Running</h2>
         <span className="tk-count">{active.length ? `${active.length} now` : 'idle'}</span>
       </header>
-      <div className="tk-body">
+      <div className="tk-body" ref={body}>
         {active.length ? active.map((r) => <Card key={r.id} row={r} now={now} open={r.kind === 'desk'} />) : <p className="tk-empty">Nothing is running.</p>}
       </div>
       {tk.grips}

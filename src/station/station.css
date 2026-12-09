@@ -28,7 +28,7 @@
   align-items: center;
   gap: 16px;
   padding: 14px 20px;
-  background: linear-gradient(rgba(5, 4, 9, 0.85), rgba(5, 4, 9, 0));
+  background: linear-gradient(rgba(5, 4, 9, 0.5), rgba(5, 4, 9, 0));
   pointer-events: none;
 }
 .st-top > * {
@@ -626,8 +626,8 @@
   padding: 3px;
   border: 1px solid rgba(169, 216, 255, 0.16);
   border-radius: 8px;
-  background: rgba(8, 10, 18, 0.62);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 10, 18, 0.4);
+  backdrop-filter: blur(3px);
 }
 .st-viewbar button,
 .st-mode button {
@@ -659,8 +659,8 @@
   padding: 3px;
   border: 1px solid rgba(169, 216, 255, 0.16);
   border-radius: 8px;
-  background: rgba(8, 10, 18, 0.62);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 10, 18, 0.4);
+  backdrop-filter: blur(3px);
 }
 
 /* ------------------------------------------------- labels over the room */
@@ -684,8 +684,8 @@
   padding: 4px 9px 5px;
   border: 1px solid color-mix(in srgb, var(--zc) 38%, transparent);
   border-radius: 5px;
-  background: rgba(6, 8, 14, 0.66);
-  backdrop-filter: blur(4px);
+  background: rgba(6, 8, 14, 0.5);
+  backdrop-filter: blur(3px);
   color: #e6ecf7;
   text-align: center;
   white-space: nowrap;
@@ -948,9 +948,9 @@
   border-radius: 8px;
   background:
     linear-gradient(rgba(140, 220, 255, 0.03) 1px, transparent 1px) 0 0 / 100% 4px,
-    linear-gradient(160deg, rgba(18, 24, 42, 0.8), rgba(8, 9, 18, 0.74));
+    linear-gradient(160deg, rgba(18, 24, 42, 0.42), rgba(8, 9, 18, 0.36));
   box-shadow: 0 0 46px rgba(110, 160, 255, 0.1);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(3px);
 }
 .st-talk-head {
   display: flex;

@@ -519,7 +519,7 @@ function Card({
         y: expanded ? 0 : depth * -13,
         x: expanded ? 0 : depth * 15,
         scale: expanded ? 1 : 1 - depth * 0.035,
-        filter: depth === 0 || expanded ? 'blur(0px)' : `blur(${depth * 0.7}px)`,
+        filter: depth === 0 || expanded ? 'blur(0px)' : `blur(${depth * 0.25}px)`,
       }}
       exit={{ opacity: 0, y: 18, filter: 'blur(8px)', transition: { duration: 0.28 } }}
       transition={{ type: 'spring', stiffness: 260, damping: 30 }}
