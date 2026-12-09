@@ -17,6 +17,8 @@ globalThis.__kitMemory = {}
 
 if (process.env.KIT_FAKE_MODEL) {
   const { deps } = await import('./lib/bot.mjs')
+  const { offer, usd } = await import('./sites/automaton.mjs') // the canned price answer quotes the approved offer
+  const L = offer.launch
   process.env.ANTHROPIC_API_KEY ||= 'fake'
   deps.client = {
     beta: {
@@ -27,7 +29,7 @@ if (process.env.KIT_FAKE_MODEL) {
             ? { reply: 'Happy to set that up — pick a time for a 15-minute call and we’ll go through your site.', action: 'booking' }
             : /fast|long|live/.test(q)
               ? { reply: 'Most sites are ready to review within 12–24 hours of the short survey, and go live the same day you approve.', action: 'none' }
-              : { reply: 'A fully custom site for your trade and area — mobile-first, click-to-call, local SEO, hosting and SSL — for $299 one time, paid only once you approve it.', action: 'none' }
+              : { reply: `Launch is a custom site for your trade and area with a booking assistant, missed-call text-back and a quote page — ${usd(L.once)} one time plus ${usd(L.monthly)} a month, charged only once you approve the preview.`, action: 'none' }
           return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }] }
         },
       },

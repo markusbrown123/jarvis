@@ -97,6 +97,23 @@
     )
   }
 
+  // On a phone the kit's floating "Ask us" steps aside while the page shows its own way to ask (the hero's
+  // "Ask it something" and the assistant section), so it never sits over the hero paragraph.
+  // Only on a page that has its own ask section (not the walkthroughs page, which shares this script).
+  const own = document.querySelector('#ask') ? [document.querySelector('.hero'), document.querySelector('#ask')].filter(Boolean) : []
+  if (own.length && 'IntersectionObserver' in window) {
+    const phone = matchMedia('(max-width: 40em)')
+    const showing = new Set()
+    const apply = () => window.AutomatonKit?.launcher(!(phone.matches && showing.size))
+    const watch = new IntersectionObserver((entries) => {
+      for (const e of entries) e.isIntersecting ? showing.add(e.target) : showing.delete(e.target)
+      apply()
+    })
+    own.forEach((el) => watch.observe(el))
+    phone.addEventListener('change', apply)
+    addEventListener('load', apply) // the widget loads after this script
+  }
+
   // One move per room: the picked room plays its camera move.
   const stage = document.querySelector('[data-stage]')
   if (stage) {
