@@ -31,23 +31,34 @@ Eight effects, used deliberately. Pick from the client's actual material, photog
 - Where the device cannot sustain smooth movement (low graphics tier, Save-Data, frame pacing worse than with the effect off), use the lighter or static treatment.
 - Reusable rules belong here and in the starter. Client-specific decisions belong in the client's brief (see the record below).
 
-## Products: assembled, then taken apart by scroll (software variant proven on one route; parts and photo variants CANDIDATE)
+## Products: motion that explains the client's own product or service
 
-Markus, 2026-12-08:
+Markus, 2026-12-08 (this wording replaces the earlier candidate rule of the same day):
 
-> For tech products with documented parts, show the assembled product, keep its body, camera and lighting fixed, and let native scroll separate the parts along their mounting axes. Reverse scroll reassembles them. With photos alone, reveal one real detail. For software, show one actual interaction.
-> Reuse existing media and passing evidence. Check one suitable local page at 320, 390 and 1440 px. Reverse halfway, then reach the main action by keyboard, with reduced motion and with media blocked. Keep the rule a candidate until tested.
-> For 3D work, compare one small local proof against the best existing still before proposing paid generation. Return changed files, proof and any decision Markus needs to make.
+> Choose motion that helps the visitor understand the actual client's product or service. Use an exploded view when the client has documented parts, a close-up when they have detail photography, or a real interaction for software. Preserve native scrolling, readable phone layouts and reduced motion.
 
 What it asks of a build:
 
-- **Pick the variant from what the client actually has.** Documented parts (a parts list, exploded drawing or CAD from the maker or owner) get the separation. A product known only from photographs gets one real detail revealed on a real photo. Software gets one actual interaction with the working product, at true size. A fused or generated model has no documented parts: it gets the photo or software variant, not an invented teardown.
-- **Composition** (Markus's reference pair, 2026-12-08: a camera shown assembled, "start", then as a teardown, "frame"; screenshots `~/Downloads/IMG_3630.PNG` and `IMG_3631.PNG`, a generation-prompt reference only). A straight-on view from a perfectly level camera, a seamless matte light-grey studio, soft even light and one soft shadow directly beneath. The assembled product sits dead centre, small enough to leave generous space on every side for the parts. In the separated state the core body keeps the exact centre and size, and the casing and major components spread out evenly along one axis like a technical teardown. No text in the image, no hands, props or watermark; labels are page text. A generated teardown invents parts unless it is matched to the documented ones, so check every part against the client's documentation before it ships.
-- **The separation.** The body, camera and lights stay where they are; only the parts move, each along the axis it is mounted on. Scroll position drives it (native scroll, no hijack, no pinned scroll lock), so reversing reassembles exactly, and halfway back shows the half-assembled state. Labels stay attached to their parts.
-- **Reduced motion** shows the assembled product with its parts labelled, or the separated state as a still. Nothing moves. **Media blocked** still leaves the product name, the parts or detail in text, and the main action.
-- **Proof** on one local page at 320, 390 and 1440 px: scroll down, reverse halfway, then reach the main action by keyboard, in three runs (normal, `prefers-reduced-motion: reduce`, media blocked). Screenshots and a short capture per width go under `bases/sites/out/`, and the result goes in `website-library/LESSONS.md`.
-- **3D.** Before proposing any paid generation, build one small local proof from the assets already here and put it side by side with the best existing still. Quote the generation for Markus; don't run it.
-- Status (2026-12-08): the software variant passed on the Automaton Premium page (`kit/public/index.html`) at 320, 390 and 1440 px, normal, reduced motion and media blocked, after fixes 99b9b57 and 89221a2, with an independent review PASS WITH NOTES (`bases/sites/out/learning/product-proof/`). The documented-parts and photo variants stay CANDIDATE: no local page has a product with documented parts. Each stays a candidate until its own proof passes, recorded in `website-library/LESSONS.md`.
+- **Apply it when a relevant client site is already being built.** It is a design rule for that build, not a reason to start a demo. Record the choice in the kickoff checklist (`docs/client-quality/CLIENT_SITE_RULES.md`, section 1) with the material it rests on.
+- **Pick the treatment from what the client actually has.**
+  - Documented parts (a parts list, exploded drawing or CAD from the maker or owner) get the exploded view: the assembled product, then the parts separated along the axes they mount on.
+  - Detail photography gets a close-up of one real detail.
+  - Software gets one real interaction with the working product.
+  - A fused or generated model has no documented parts, so it gets the close-up or the interaction, not an invented teardown.
+- **Composition for an exploded view.** This follows Markus's reference pair, a generation-prompt reference only: `~/Downloads/IMG_3630.PNG` and `IMG_3631.PNG`.
+  - The camera is level and straight on.
+  - The studio is seamless, matte and light grey, with soft even light and one soft shadow beneath.
+  - The body keeps its place and size, and the parts spread evenly along one axis.
+  - Labels are page text.
+  - Check every part against the client's documentation before it ships.
+- **Native scrolling.** Scroll position drives the motion, with no hijack, so scrolling back reverses it.
+- **Readable phone layouts.** At phone width the product, its labels and the main action stay on screen and readable.
+- **Reduced motion** shows a still: the assembled product with labelled parts, the close-up, or the interaction's result. Nothing moves.
+- **Checks** are the site's normal review (`docs/web-design/REVIEW_CHECKLIST.md`) at phone and desktop width, with reduced motion. They are not a separate proof page.
+- **Only start a separate demo, render or proof when Markus explicitly asks for one.** No paid generation without his approval of a quote.
+- **Earlier work, kept for reference.**
+  - The software treatment passed on the Automaton Premium page (`bases/sites/out/learning/product-proof/`, commits 99b9b57, 89221a2, 7b27bfd).
+  - A drawn Framework Laptop 13 Input Cover exploded view (`bases/sites/out/learning/product-proof/framework/`) was stopped on Markus's word on 2026-12-08, unreviewed. It is not evidence for or against the rule.
 
 ## The record (one per client, in the client's brief)
 
