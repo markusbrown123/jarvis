@@ -1,3 +1,4 @@
+import { startGraphics } from '../lib/startquality'
 import { create } from 'zustand'
 import { BRIDGE_HTTP_URL } from '../config'
 import type { HubState, TermLine } from './types'
@@ -61,6 +62,7 @@ const DEFAULT_PREFS: Prefs = {
   chartSymbol: null,
   // A phone has a fraction of the Mac's GPU and memory, and Safari drops a
   // page that asks for too much: it starts light (switch up in the station).
+  // (A first visit picks by screen size in loadPrefs; a saved choice wins.)
   graphics: TOUCH ? 'low' : 'ultra',
   autoStart: true,
   announce: true,
@@ -78,6 +80,8 @@ function loadPrefs(): Prefs {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}')
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     const prefs = { ...DEFAULT_PREFS, reducedMotion: prefersReduced, ...saved, immersive: false }
+    // No saved choice yet: start by screen size (a laptop on High, a big display on Ultra, a touch screen on Low).
+    if (saved.graphics === undefined) prefs.graphics = startGraphics({ width: window.screen?.width, height: window.screen?.height, dpr: window.devicePixelRatio, touch: TOUCH })
     // The station arrived after people had a saved view; open there once.
     // Not on a phone: there he's mostly for talking, and the overview is quick.
     if ((saved.layoutVersion ?? 1) < 2) Object.assign(prefs, { view: TOUCH ? 'overview' : 'station', layoutVersion: 2 })
