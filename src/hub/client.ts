@@ -38,6 +38,8 @@ type Prefs = {
   chimeVolume: number
   /** The living backdrop behind the dashboard pages (backdrop/Backdrop.tsx). */
   backdrop: boolean
+  /** Set once the chime has been turned down to silent at Markus's request (loadPrefs), so the slider still works after. */
+  chimeSilenced?: boolean
   /** What the voice view shows: the burst (scene/BurstView.tsx) or the crystal core. */
   voiceVisual: 'burst' | 'core'
   /** Roblox is paused: its page, tasks and zone stay hidden (and the bridge leaves them out) until this is on. */
@@ -84,6 +86,8 @@ function loadPrefs(): Prefs {
     // On the Mac every launch opens with the station's flight in (unless
     // auto-start is off, which brings back the start screen and the last view).
     if (!TOUCH && prefs.autoStart) prefs.view = 'station'
+    // Markus asked for the attention chime to be silent (2026-12-08). Its volume goes to 0 once; the reactor pulse stays.
+    if (!saved.chimeSilenced) Object.assign(prefs, { chimeVolume: 0, chimeSilenced: true })
     if (!prefs.showRoblox && prefs.view === 'roblox') prefs.view = 'overview'
     return prefs
   } catch {
