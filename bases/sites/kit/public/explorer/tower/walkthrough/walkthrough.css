@@ -113,3 +113,9 @@ html.w-handoff::after { content: ""; position: fixed; z-index: 20; left: var(--w
   .w-note { font-size: 11px; }
   .w-dlg { max-width: 100vw; max-height: 100svh; height: 100svh; margin: 0; }
 }
+
+/* Stills (?shot=): the 3D view alone, full window, with the illustrative label kept. */
+html.w-shot .w-top, html.w-shot .w-panel, html.w-shot .w-pause { display: none; }
+html.w-shot .w-main { display: block; min-height: 0; }
+html.w-shot .w-stage { position: fixed; inset: 0; height: 100vh; min-height: 0; background: #d9cdbf; }
+html.w-shot .w-badge { left: 1.4vw; top: auto; bottom: 1.4vw; font-size: clamp(12px, .62vw, 24px); padding: .35em .8em; }
