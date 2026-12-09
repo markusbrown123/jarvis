@@ -4,7 +4,7 @@ Markus, 2026-12-08. Choose only the sources that help the customer complete this
 
 | Order | Source | Use it for | Where |
 |---|---|---|---|
-| 1 | Origin Kit | Reference for keeping brand choices consistent (one palette, type pairing and radius carried through every page) | Exact URL not yet confirmed: a web search (2026-12-08) found several unrelated "Origin" design systems. Confirm with Markus before citing. |
+| 1 | Origin Kit | Reference for keeping brand choices consistent (one palette, type pairing and radius carried through every page) | https://originkit.com/ (Markus, 2026-12-08) |
 | 2 | Supahero | Hero composition and phone crops | https://supahero.io (curated hero-section library) |
 | 3 | Fontshare | Typography | https://www.fontshare.com (check each face's licence for client use) |
 | 4 | 21st.dev | Only when a specific control is missing | https://21st.dev (also the 21st MCP: `search`, then `get_component`) |
