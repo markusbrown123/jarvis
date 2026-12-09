@@ -65,6 +65,15 @@ test('the same submission twice makes one record', () => {
   assert.equal(st.requests.length, 1); assert.equal(a.body.token, b.body.token); assert.equal(b.status, 200)
 })
 
+test('optional insurance claim is checked when given, and shows to the customer and staff', () => {
+  const st = fresh()
+  assert.equal(createRequest(st, 'tallpine', { ...tp, claim: 'maybe-later' }, NOW).status, 400)
+  const ok = createRequest(st, 'tallpine', { ...tp, claim: 'filed' }, NOW)
+  assert.equal(ok.body.claim, 'Claim already filed')
+  assert.deepEqual(queue(st, 'tallpine')[0].rows.find(([k]) => k === 'Insurance claim'), ['Insurance claim', 'Claim already filed'])
+  assert.equal(createRequest(st, 'tallpine', { ...tp, nonce: 'other' }, NOW).body.claim, '')
+})
+
 test('optional preference is checked when given, and shows on the record', () => {
   const st = fresh()
   assert.equal(createRequest(st, 'tallpine', { ...tp, preference: 'midnight' }, NOW).status, 400)

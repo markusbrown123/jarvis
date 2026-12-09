@@ -11,7 +11,16 @@
   const picked = () => form.querySelector('input[name=slot]:checked')
   const concern = () => { const c = form.querySelector('input[name=concern]:checked'); return c ? c.value : '' }
 
+  // Hail or wind: say whether a claim is open (the FAQ's adjuster answer, where the request is made).
+  // Hidden and disabled for any other concern, so the answer is never sent with it.
+  function claim() {
+    const off = concern() !== 'Hail or wind damage', fs = $('tp-claim')
+    fs.hidden = off; fs.disabled = off
+    if (off) form.querySelectorAll('input[name=claim]').forEach((r) => { r.checked = false })
+  }
+
   function update() {
+    claim()
     if (!form.svc.live) return
     const slotMode = mode() === 'slot'
     form.querySelector('.tp-slots').hidden = !slotMode

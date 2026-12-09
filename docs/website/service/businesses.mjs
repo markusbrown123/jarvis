@@ -34,6 +34,7 @@ export const BUSINESSES = {
       address: { label: 'Property', min: 3, max: 160 },
       concern: { label: 'Concern', options: { 'Hail or wind damage': 'Hail or wind damage', 'A leak': 'A leak', 'A repair': 'A repair', 'A replacement quote': 'A replacement quote', 'Something else': 'Something else' } },
       preference: { label: 'Preferred time', optional: true, options: { any: 'Any time', mornings: 'Weekday mornings', afternoons: 'Weekday afternoons', saturday: 'Saturday' } },
+      claim: { label: 'Insurance claim', optional: true, options: { filed: 'Claim already filed', 'not-yet': 'Not filed yet', unsure: 'Not sure yet' } },
     },
   },
 }

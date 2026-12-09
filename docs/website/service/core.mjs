@@ -127,7 +127,7 @@ export function customerView(r) {
   return {
     biz: b.id, business: b.name, phone: b.phone, tel: b.tel, page: b.page, visit: b.visit, hours: b.hours,
     ref: `${b.ref}-${r.id.toUpperCase()}`, name: r.name, contact: r.contact,
-    place: r.fields.zip || r.fields.address || '', preference: opt('preference'), details: r.fields.details,
+    place: r.fields.zip || r.fields.address || '', preference: opt('preference'), claim: opt('claim'), details: r.fields.details,
     urgent: !!b.urgent && r.fields.issue === b.urgent,
     history: r.history.map((h) => { const p = h.slot && parts(h.slot, b.tz); return { at: h.at, status: h.status, text: STATUS_TEXT[h.status], slot: p ? `${p.dayShort}, ${p.time}` : '' } }),
     status: r.status, statusText: STATUS_TEXT[r.status],

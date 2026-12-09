@@ -101,3 +101,9 @@
   .rc-rows, .rc-head, .rc-histbox, .rc-acts { padding-left: 16px; padding-right: 16px; }
   .rc-rows > div { grid-template-columns: 1fr; gap: 3px; }
 }
+/* Hail or wind only: is an insurance claim open? */
+.tp-claim { border: 0; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; min-width: 0; }
+.tp-claim[hidden] { display: none; }
+.tp-claim > legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.tp-claim .optional { font-weight: 400; color: var(--muted); }
+.tp-claim-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }

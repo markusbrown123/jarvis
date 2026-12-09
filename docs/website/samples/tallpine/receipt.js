@@ -21,6 +21,7 @@
     const row = (k, val, cls) => { if (!val) return; const d = h('div', cls); d.append(h('dt', null, k)); const dd = h('dd'); typeof val === 'string' ? (dd.textContent = val) : dd.append(val); d.append(dd); dl.append(d) }
     row('Property', v.place)
     row('Concern', v.what)
+    row('Insurance claim', v.claim)
     const st = h('span', 'rc-status', v.status === 'booked' ? 'Booked' : v.statusText); st.dataset.s = v.status
     row('Status', st, 'rc-st')
     row('Inspection', booked ? `${v.slot.day}, ${v.slot.time}` : v.status === 'received' ? `To be arranged${v.preference ? ` · ${v.preference.toLowerCase()}` : ''}` : '', booked ? 'rc-time' : '')

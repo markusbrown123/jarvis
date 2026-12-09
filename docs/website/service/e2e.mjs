@@ -104,6 +104,7 @@ try {
     await p.locator('#services a[data-concern="A repair"]').scrollIntoViewIfNeeded(); await p.tap('#services a[data-concern="A repair"]'); await p.waitForTimeout(700)
     t(await p.isChecked('input[name=concern][value="A repair"]') && await p.evaluate(() => document.activeElement.name) === 'address', 'repair link carries the concern; focus on the property')
     await p.fill('.req-form [name=address]', '1450 Elm St, Lakewood 80214')
+    t(await p.isHidden('#tp-claim') && await p.$eval('#tp-claim', (f) => f.disabled), 'repair request: no insurance question')
     t(await p.locator('.tp-day:not([hidden])').count() === 3 && await p.isVisible('.tp-more'), 'three days of times first, the rest behind Show more')
     await p.tap('.tp-mode label:nth-child(2)'); await p.tap('.tp-p:has-text("Weekday mornings")')
     await p.fill('.req-form [name=name]', 'Riley Example'); await p.fill('.req-form [name=contact]', 'x')
@@ -134,10 +135,13 @@ try {
     const ctx2 = await phone(); const q = await ctx2.newPage(); watch(q, errors)
     await q.goto(`${base}/samples/tallpine/?concern=hail#request`); await q.waitForSelector('.tp-t input')
     t(await q.isChecked('input[name=concern][value="Hail or wind damage"]'), '?concern=hail preselects the concern')
+    t(await q.isVisible('#tp-claim') && /meet your adjuster on the roof/.test(await q.textContent('#tp-claim')), 'hail request asks about an insurance claim, with the adjuster answer')
+    await q.tap('.tp-claim .tp-p:has-text("Already filed")')
     await q.fill('.req-form [name=address]', '80204'); await q.tap('.tp-t >> nth=2')
     await q.fill('.req-form [name=name]', 'Sam Example'); await q.fill('.req-form [name=contact]', '303 555 0111')
     await q.tap('.req-form button[type=submit]'); await q.waitForSelector('#tp-done:not([hidden]) .rc-sheet')
     t(/Booked/.test(await q.textContent('#tp-done .rc-status')) && await q.isVisible('#tp-done .rc-time'), 'slot booking: receipt says Booked with the reserved time')
+    t(/Insurance claim\s*Claim already filed/.test(await q.textContent('#tp-done')), 'receipt carries the insurance claim answer')
     await shot(q, 'tp-booked'); await ctx2.close()
   }
 
