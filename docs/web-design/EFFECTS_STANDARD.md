@@ -31,7 +31,7 @@ Eight effects, used deliberately. Pick from the client's actual material, photog
 - Where the device cannot sustain smooth movement (low graphics tier, Save-Data, frame pacing worse than with the effect off), use the lighter or static treatment.
 - Reusable rules belong here and in the starter. Client-specific decisions belong in the client's brief (see the record below).
 
-## Products: assembled, then taken apart by scroll (CANDIDATE)
+## Products: assembled, then taken apart by scroll (software variant proven on one route; parts and photo variants CANDIDATE)
 
 Markus, 2026-12-08:
 
@@ -47,7 +47,7 @@ What it asks of a build:
 - **Reduced motion** shows the assembled product with its parts labelled, or the separated state as a still. Nothing moves. **Media blocked** still leaves the product name, the parts or detail in text, and the main action.
 - **Proof** on one local page at 320, 390 and 1440 px: scroll down, reverse halfway, then reach the main action by keyboard, in three runs (normal, `prefers-reduced-motion: reduce`, media blocked). Screenshots and a short capture per width go under `bases/sites/out/`, and the result goes in `website-library/LESSONS.md`.
 - **3D.** Before proposing any paid generation, build one small local proof from the assets already here and put it side by side with the best existing still. Quote the generation for Markus; don't run it.
-- The rule stays CANDIDATE in this file until a proof passes. The ledger row says which variant has been proven and where.
+- Status (2026-12-08): the software variant passed on the Automaton Premium page (`kit/public/index.html`) at 320, 390 and 1440 px, normal, reduced motion and media blocked, after fixes 99b9b57 and 89221a2, with an independent review PASS WITH NOTES (`bases/sites/out/learning/product-proof/`). The documented-parts and photo variants stay CANDIDATE: no local page has a product with documented parts. Each stays a candidate until its own proof passes, recorded in `website-library/LESSONS.md`.
 
 ## The record (one per client, in the client's brief)
 
