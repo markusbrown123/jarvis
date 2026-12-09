@@ -19,7 +19,15 @@ button, select { font: inherit; color: inherit; }
 .w-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 500; }
 .w-back:hover { color: var(--accent); }
 .w-brand { margin-left: auto; font-family: var(--display); font-size: 20px; letter-spacing: .12em; text-transform: uppercase; }
-.w-demo { font-size: 12px; color: var(--muted); }
+.w-demo { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.w-back-long { white-space: nowrap; }
+.w-back-short { display: none; }
+/* the narrowest phones: "← Tower" (still named "Back to tower"), so the header keeps one line and "Concept demo" stays whole */
+@media (max-width: 374px) {
+  .w-back { min-width: 44px; }
+  .w-back-long { display: none; }
+  .w-back-short { display: inline; }
+}
 
 .w-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); min-height: calc(100svh - var(--top)); }
 .w-stage { position: relative; background: #d9cdbf url("media/facade.jpg") center / cover no-repeat; min-height: 420px; overflow: hidden; }
