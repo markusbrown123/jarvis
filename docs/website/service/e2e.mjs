@@ -10,7 +10,11 @@ const require = createRequire(join(homedir(), 'premium-client-redesigns/package.
 const { chromium, devices } = require('playwright')
 
 const here = dirname(fileURLToPath(import.meta.url))
-const out = join(here, 'out'); rmSync(out, { recursive: true, force: true }); mkdirSync(out)
+// Screenshots are rewritten each run; recordings never are. Each run writes <site>-phone-r<N>.mp4 with
+// the next free revision, so a review copy (including the original <site>-phone.mp4) is never overwritten.
+const out = join(here, 'out'); mkdirSync(out, { recursive: true })
+for (const f of readdirSync(out)) if (f.endsWith('.png')) rmSync(join(out, f))
+const nextRev = (site) => { const re = new RegExp(`^${site}-phone-r(\\d+)\\.mp4$`); return `${site}-phone-r${1 + Math.max(0, ...readdirSync(out).map((f) => Number((f.match(re) || [])[1] || 0)))}.mp4` }
 const tmp = mkdtempSync(join(tmpdir(), 'svc-'))
 const fails = []; const t = (ok, m) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${m}`); if (!ok) fails.push(m) }
 
@@ -28,7 +32,7 @@ const b = await chromium.launch()
 let n = 0; const shot = (p, name) => p.screenshot({ path: join(out, `${String(++n).padStart(2, '0')}-${name}.png`) })
 const phone = (video) => b.newContext({ ...devices['iPhone 13'], ...(video ? { recordVideo: { dir: join(tmp, video), size: { width: 390, height: 844 } } } : {}) })
 const watch = (p, errors) => { p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text())) }
-const saveVideo = async (ctx, dir, name) => { await ctx.close(); const f = readdirSync(join(tmp, dir)).find((x) => x.endsWith('.webm')); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(tmp, dir, f), '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, name)]) }
+const saveVideo = async (ctx, dir, name) => { await ctx.close(); const f = readdirSync(join(tmp, dir)).find((x) => x.endsWith('.webm')); execFileSync('ffmpeg', ['-v', 'error', '-n', '-i', join(tmp, dir, f), '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, name)]) }
 const errors = []
 
 try {
@@ -93,7 +97,7 @@ try {
     await shot(p, 'bw-callback')
     const q = await queue('brightwater')
     t(q.length === 2 && q.filter((r) => r.status === 'booked').length === 1 && q.find((r) => r.name === 'Lee Example').status === 'received', 'Brightwater queue: one booked, one callback, nothing else')
-    await saveVideo(ctx, 'bw', 'brightwater-phone.mp4')
+    await saveVideo(ctx, 'bw', nextRev('brightwater'))
   }
 
   /* ---------- Tallpine: concern → property → callback with preference → receipt ---------- */
@@ -165,7 +169,7 @@ try {
     const time = await tpStatus.textContent('.rc-time dd')
     t(pickText.startsWith(time.split(',')[0].slice(0, 3)) && await tpStatus.locator('.rc-hist li').count() === 2, `customer receipt turned Booked on its own, with a two-step history (${time})`)
     await shot(tpStatus, 'tp-status-booked')
-    await saveVideo(tpStatusCtx, 'tp', 'tallpine-phone.mp4')
+    await saveVideo(tpStatusCtx, 'tp', nextRev('tallpine'))
     await desk.close()
   }
 

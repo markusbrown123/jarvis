@@ -75,3 +75,12 @@ h2, h3 { letter-spacing: -.025em; }
 .band.fx-grain { --band-shade: radial-gradient(circle at 85% 30%, rgba(31, 104, 201, .4), transparent 60%); }
 /* Focus on the navy surfaces: the blue accent ring is under 3:1 there, so it turns white (about 14:1 on #0f2a4a). */
 .band :focus-visible, .book-info :focus-visible, .bk-urgent :focus-visible { outline-color: #fff; }
+/* Readability, measured against the rendered photo (2026-12-08): the hero's intro text and the glass
+   card's small text sat at 3.3–4.2:1 on the sky; collapsed desktop service titles at 2.2:1 on bright photo areas. */
+.hero.sky .lede { color: #2f3d50; }
+.hero.sky .glass { background: rgba(255,255,255,.8); }
+.hero.sky .glass small { color: #3d4a5c; }
+.about-ph figcaption { color: #475467; }
+@media (min-width: 961px) and (hover: hover) {
+  .js .acc .icard .ph::after { background: linear-gradient(180deg, rgba(6,16,32,.1) 0%, rgba(6,16,32,.55) 42%, rgba(6,16,32,.9) 100%); }
+}

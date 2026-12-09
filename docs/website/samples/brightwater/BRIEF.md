@@ -17,7 +17,7 @@ Brightwater Climate is a fictional HVAC company in Rochester, NY, and every phot
 
 ## Supporting effect
 
-**Image accordion** on the services row (`effects/accordion.css`, `.js`), desktop with a mouse only. Phones keep the stacked cards, keyboard focus opens a panel, and with reduced motion the panels change instantly.
+**Image accordion** on the services row (`effects/accordion.css`, `.js`), desktop with a mouse only. 2026-12-08: Brightwater darkens the panels' photo scrim (`site.css`) because the collapsed titles measured 2.2:1 over the bright pipes and van; with it they pass 3:1 at 1440. Phones keep the stacked cards, keyboard focus opens a panel, and with reduced motion the panels change instantly.
 
 ## Not used, and why
 
