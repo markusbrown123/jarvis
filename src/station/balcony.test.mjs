@@ -3,17 +3,19 @@ import assert from 'node:assert/strict'
 import test, { after, before, beforeEach } from 'node:test'
 import { createServer } from 'vite'
 
-let vite, b, l, w, t
+let vite, b, l, w, t, h
 before(async () => {
   vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' })
   b = await vite.ssrLoadModule('/src/station/balconystate.ts')
   l = await vite.ssrLoadModule('/src/station/layout.ts')
   w = await vite.ssrLoadModule('/src/station/itemwheel.ts')
   t = await vite.ssrLoadModule('/src/station/timescale.ts')
+  h = await vite.ssrLoadModule('/src/station/high.ts')
 })
 after(() => vite.close())
 beforeEach(() => {
   b.handReset()
+  h.highReset()
   w.closeWheel()
 })
 
@@ -362,4 +364,121 @@ test('a cigarette or cigar is taken up unlit, and stays unlit (no burn, no ash) 
     assert.equal(b.HAND.lit, false, `${id} taken up again is unlit`)
     assert.equal(b.HAND.len, 1)
   }
+})
+
+/** A lit bong drawn for `secs` past the raise, run through the hold and the breath out, with what was heard and the head's tilt along the way. */
+const bongHit = (secs, p = HERE) => {
+  b.equip('bong')
+  b.HAND.lit = true
+  const heard = []
+  const off = b.onBeat((x, v) => heard.push([x, v]))
+  b.activate()
+  const k = b.SMOKES.bong
+  for (let i = 0; i < Math.ceil((k.up + secs) / 0.05); i++) b.handStep(0.05, ...p)
+  b.releaseUse()
+  const phases = []
+  let tiltMax = 0
+  let breathOutT = 0
+  for (let i = 0; i < 400 && b.HAND.act !== 'none'; i++) {
+    b.handStep(0.05, ...p)
+    if (phases.at(-1) !== b.HAND.phase) phases.push(b.HAND.phase)
+    tiltMax = Math.max(tiltMax, b.dragView().tilt)
+    if (b.HAND.phase === 'down') breathOutT += 0.05
+  }
+  off()
+  b.unequip()
+  return { heard, phases, tiltMax, breathOutT }
+}
+
+test('the bong hit is bubbles that quicken as it is drawn, a held breath, then a long soft breath out with the head tipped back', () => {
+  const { heard, phases, tiltMax, breathOutT } = bongHit(2.2)
+  const names = heard.map(([x]) => x)
+  assert.deepEqual(phases.filter((x) => x === 'hold' || x === 'down'), ['hold', 'down'])
+  assert.ok(names.filter((x) => x === 'pull').length >= 3)
+  assert.equal(names.includes('inhale'), false)
+  assert.equal(names.includes('exhale'), false)
+  const pulls = heard.filter(([x]) => x === 'pull').map(([, v]) => v)
+  assert.deepEqual(pulls, [...pulls].sort((a, c) => a - c))
+  assert.ok(names.indexOf('hold') > names.lastIndexOf('pull'))
+  assert.ok(names.indexOf('breathOut') > names.indexOf('hold'))
+  assert.ok(breathOutT > 3.5, `the breath out is slow (${breathOutT}s)`)
+  assert.ok(tiltMax > 0.95 && tiltMax <= 1)
+  assert.equal(b.dragView().tilt, 0)
+})
+
+test('held to the limit the bong is coughed out as before, with no soft breath over it and no tipped head', () => {
+  const { heard, phases, tiltMax } = bongHit(9)
+  const names = heard.map(([x]) => x)
+  assert.ok(names.includes('cough'))
+  assert.equal(names.includes('breathOut'), false)
+  assert.equal(phases.includes('hold'), false)
+  assert.equal(tiltMax, 0)
+})
+
+test('the high: two hits do nothing, the third brings it on, more hits make it stronger up to a cap, and it fades by itself in 30 to 60 s', () => {
+  const T = 1000
+  h.registerHit(T)
+  h.registerHit(T + 10)
+  assert.equal(h.highLevel(T + 20), 0)
+  h.registerHit(T + 20)
+  assert.ok(h.highLevel(T + 22) > 0.1)
+  const first = h.highLevel(T + 30)
+  assert.ok(first > 0.3 && first <= 1)
+  assert.ok(h.highLevel(T + 20 + 25) < first, 'fading')
+  assert.ok(h.highLevel(T + 20 + 29) > 0)
+  assert.equal(h.highLevel(T + 20 + 31), 0)
+  // Each further hit lifts it, and it never passes 1 however many are taken.
+  h.registerHit(T + 40)
+  const second = h.highLevel(T + 46)
+  assert.ok(second > first)
+  for (let i = 0; i < 20; i++) h.registerHit(T + 45 + i)
+  let peak = 0
+  for (let t = T + 45; t < T + 200; t += 0.5) peak = Math.max(peak, h.highLevel(t))
+  assert.ok(peak <= 1 && peak > 0.9)
+  assert.equal(h.highLevel(T + 400), 0)
+})
+
+test('hits older than the window do not count, and the setting turns the high off', () => {
+  h.registerHit(0)
+  h.registerHit(100)
+  h.registerHit(h.HIGH_WINDOW + 50)
+  assert.equal(h.highLevel(h.HIGH_WINDOW + 60), 0)
+  h.highReset()
+  h.setHighEnabled(false)
+  for (let i = 0; i < 5; i++) h.registerHit(500 + i)
+  assert.equal(h.highLevel(520), 0)
+  h.setHighEnabled(true)
+  for (let i = 0; i < 3; i++) h.registerHit(600 + i)
+  assert.ok(h.highLevel(610) > 0)
+})
+
+test('only a real pull on the bong counts as a hit; a tap and the other smokes do not', () => {
+  for (let i = 0; i < 4; i++) bongHit(0.1)
+  assert.equal(h.highLevel(), 0)
+  b.handReset()
+  b.equip('vape')
+  for (let i = 0; i < 4; i++) {
+    b.activate()
+    hold(2)
+  }
+  assert.equal(h.highLevel(), 0)
+  b.handReset()
+  for (let i = 0; i < 3; i++) bongHit(1.5)
+  assert.ok(h.highLevel() > 0)
+})
+
+test('the high sways the view and echoes a turn, and nothing at all with Reduced motion or at zero', () => {
+  h.highViewReset()
+  h.highView(0.016, 1, 0, 0, 1.1, 1.6, false)
+  assert.equal(h.HIGH_VIEW.roll, 0)
+  for (let i = 0; i < 3; i++) h.registerHit(performance.now() / 1000)
+  let max = 0
+  for (let i = 0; i < 400; i++) {
+    h.highView(0.016, 2 + i * 0.016, -i * 0.01, 0, 1.1, 1.6, false)
+    max = Math.max(max, Math.abs(h.HIGH_VIEW.roll))
+  }
+  assert.ok(max > 0 && max < 0.02, `roll stays small (${max})`)
+  assert.ok(h.HIGH_VIEW.echoX > 0 && h.HIGH_VIEW.echoX <= 0.031)
+  h.highView(0.016, 9, 0, 0, 1.1, 1.6, true)
+  assert.equal(h.HIGH_VIEW.roll + h.HIGH_VIEW.yaw + h.HIGH_VIEW.pitch + h.HIGH_VIEW.zoom, 0)
 })

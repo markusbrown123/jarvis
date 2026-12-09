@@ -23,6 +23,8 @@ type Prefs = {
   needsCollapsed: boolean
   immersive: boolean
   reducedMotion: boolean
+  /** A few bong hits in a few minutes bring on a gentle high in the station for half a minute (station/high.ts); off here turns all of it off. */
+  highEffect: boolean
   lowPower: boolean
   selectedGame: string | null
   selectedSite: string | null
@@ -56,6 +58,7 @@ const DEFAULT_PREFS: Prefs = {
   needsCollapsed: false,
   immersive: false,
   reducedMotion: false,
+  highEffect: true,
   lowPower: false,
   selectedGame: null,
   selectedSite: null,

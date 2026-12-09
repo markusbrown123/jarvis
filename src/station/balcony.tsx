@@ -16,6 +16,7 @@ import {
   onBeat,
   SIP_COST,
   SIP_S,
+  SMOKES,
 } from "./balconystate";
 import { sfx } from "./balconysound";
 import { glowDot } from "./coastland";
@@ -1572,7 +1573,14 @@ function HeldHands() {
       parts.lastTip.copy(tipPos);
     }
     parts.hadTip = !!tipPos;
-    if (dragging && dv.out > 0 && HAND.phase === "down" && !still) {
+    if (dragging && dv.out > 0 && HAND.phase === "down" && !still && smoke === "bong" && HAND.drawn < SMOKES.bong.cap) {
+      // The bong's breath is a slow plume: out of the mouth, forward and up with the head tipped back, thinning over seconds.
+      parts.mouth.set(0, -0.065, -0.11).applyMatrix4(camera.matrixWorld);
+      camera.getWorldDirection(dir);
+      tmp.setFromMatrixColumn(camera.matrixWorld, 1);
+      dir.addScaledVector(tmp, 0.3).normalize();
+      fx.plume(parts.mouth, dir, 34 * dv.out, dt);
+    } else if (dragging && dv.out > 0 && HAND.phase === "down" && !still) {
       const env = dv.out * smooth(0, 0.12, HAND.t);
       const thick = (smoke === "bong" ? 1 : smoke === "vape" ? 0.7 : smoke === "cigar" ? 0.45 : 0.25) * (0.5 + 0.5 * dv.amount);
       // From the mouth, forward and a little down, then it slows and rises.

@@ -24,6 +24,7 @@ import { setSkyTime, SKY, SKY_STATE, updateSky, WEATHER } from './sky'
 import { easeWeather, startWeather, tryWeather } from './weather'
 import { Rain } from './rain'
 import { BarTable, HandProps } from './balcony'
+import { HighFx } from './highfx'
 import { BongSpot } from './bongspot'
 import { Terrace } from './terrace'
 import { HouseDress } from './housedress'
@@ -337,6 +338,8 @@ function Post({ q, dof, inside }: { q: (typeof QUALITY)[Graphics]; dof: boolean;
       {/* Film grain, faint: it scales with brightness, and any stronger
           fizzes on white surfaces (the roof from the air was all sparkle). */}
       <>{q.lens && inside && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.1} />}</>
+      {/* The bong's high (high.ts): nothing, and no cost beyond one compare, until a few hits have been taken. */}
+      <HighFx />
       <ToneMapping mode={ToneMappingMode.AGX} />
       {/* SMAA's high preset over its default: cleaner steps on the ceiling's rings, the rail and the glass frames while you turn
           (4× MSAA on High measured 15-20% more GPU time in the gallery and the garage for little more). */}

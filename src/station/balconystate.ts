@@ -1,4 +1,5 @@
 import { TABLE } from './layout'
+import { HIGH_MIN_DRAW, registerHit } from './high'
 
 /**
  * The small pleasures on foot, one item at a time like a game's weapon wheel:
@@ -28,6 +29,9 @@ export type Beat =
   | 'lit'
   | 'inhale'
   | 'exhale'
+  | 'pull'
+  | 'hold'
+  | 'breathOut'
   | 'cough'
   | 'ashfall'
   | 'flick'
@@ -58,8 +62,8 @@ export const HAND = {
   from: 1,
   /** The use button (Mouse 1, or the hand's Q/E) is held down. */
   hold: false,
-  /** A draw's stage: raising it to the lips, drawing while held, lowering it and breathing out. */
-  phase: 'up' as 'up' | 'draw' | 'down',
+  /** A draw's stage: raising it to the lips, drawing while held, (the bong: holding the breath), lowering it and breathing out. */
+  phase: 'up' as 'up' | 'draw' | 'hold' | 'down',
   /** Seconds drawn in this draw (the breath out is sized by it). */
   drawn: 0,
 }
@@ -84,7 +88,12 @@ export const SMOKES: Record<Smoke, Spec> = {
 }
 /** The shortest draw a tap gives, and the breath out: its length for a draw of `drawn` s. */
 const MIN_DRAW = 0.3
-const downSeconds = (drawn: number) => 0.7 + 0.55 * drawn
+const downSeconds = (drawn: number, s: Smoke | null = null) => (s === 'bong' && drawn < SMOKES.bong.cap ? bongOutSeconds(drawn) : 0.7 + 0.55 * drawn)
+/** The bong's hit is its own moment: a breath held (the bong comes down and the head starts to tilt back), then a long, slow breath out; held to the limit it is coughed out as before. */
+const holdSeconds = (drawn: number) => 0.7 + 0.22 * Math.min(drawn, 4)
+const bongOutSeconds = (drawn: number) => 2.6 + 0.7 * Math.min(drawn, 4)
+/** Seconds the bong takes to come down from the lips in the hold. */
+const LOWER_S = 0.5
 /** Seconds between the inhale sounds while a draw is held. */
 const INHALE_EVERY = 0.7
 /** The cart and the bong never burn down. */
@@ -103,10 +112,11 @@ export const actSeconds = (a: Act, s: Smoke | null): number => {
 /**
  * Where a draw is, for drawing it (balcony.tsx): `lift` 0 at rest .. 1 at the lips; `pull` 1 while drawing
  * (the ember, the bubbles); `fill` the bong's chamber, 0..1 filling as you hold, 1..1.45 clearing as you
- * breathe out; `out` how hard the breath out is right now, 0..1; `amount` the draw's size, 0..1 of the cap.
+ * breathe out; `out` how hard the breath out is right now, 0..1; `amount` the draw's size, 0..1 of the cap;
+ * `tilt` 0..1 how far the head is tipped back (only the bong's hit: it starts in the hold, peaks as the breath goes out).
  */
 export function dragView() {
-  const v = { lift: 0, pull: 0, fill: 0, out: 0, amount: 0 }
+  const v = { lift: 0, pull: 0, fill: 0, out: 0, amount: 0, tilt: 0 }
   if (HAND.act !== 'drag') return v
   const k = SMOKES[HAND.smoke ?? 'cigarette']
   v.amount = Math.min(1, HAND.drawn / k.cap)
@@ -115,8 +125,20 @@ export function dragView() {
     v.lift = 1
     v.pull = 1
     v.fill = v.amount
+  } else if (HAND.phase === 'hold') {
+    // The chamber stays full while the bong comes down and the head starts to go back.
+    v.lift = 1 - ease(clamp01(HAND.t / LOWER_S))
+    v.fill = 1
+    v.tilt = 0.45 * ease(clamp01(HAND.t / holdSeconds(HAND.drawn)))
+  } else if (HAND.smoke === 'bong' && HAND.drawn < k.cap) {
+    // A long, slow breath: it swells softly, thins over most of its length, and the head settles back at the end.
+    const u = clamp01(HAND.t / downSeconds(HAND.drawn, 'bong'))
+    v.fill = 1 + 0.45 * u
+    v.out = (0.4 + 0.6 * v.amount) * ease(clamp01(u / 0.15)) * (1 - ease(clamp01((u - 0.3) / 0.65)))
+    v.tilt = 0.45 + 0.55 * ease(clamp01(u / 0.25))
+    v.tilt *= 1 - ease(clamp01((u - 0.6) / 0.4))
   } else {
-    const u = clamp01(HAND.t / downSeconds(HAND.drawn))
+    const u = clamp01(HAND.t / downSeconds(HAND.drawn, HAND.smoke))
     v.lift = 1 - ease(clamp01(u / 0.35))
     v.fill = 1 + 0.45 * u
     v.out = u < 0.85 ? (0.35 + 0.65 * v.amount) * (1 - u / 0.85) : 0
@@ -259,14 +281,19 @@ function drawStep(dt: number) {
     if (HAND.t >= k.up) {
       HAND.phase = 'draw'
       HAND.t = 0
-      beat('inhale', INHALE_EVERY)
+      if (s === 'bong') beat('pull', 0)
+      else beat('inhale', INHALE_EVERY)
     }
     return
   }
   if (HAND.phase === 'draw') {
     const before = HAND.drawn
     HAND.drawn += dt
-    if (Math.floor(HAND.drawn / INHALE_EVERY) > Math.floor(before / INHALE_EVERY)) beat('inhale', INHALE_EVERY)
+    if (Math.floor(HAND.drawn / INHALE_EVERY) > Math.floor(before / INHALE_EVERY)) {
+      // The bong's pull is water bubbling faster and louder the longer it goes; the rest breathe in.
+      if (s === 'bong') beat('pull', HAND.drawn)
+      else beat('inhale', INHALE_EVERY)
+    }
     // It burns as you draw on it: length and ash go by the time drawn, not by the click.
     if (!gadget(s) && HAND.len > k.butt) {
       const b = Math.min(k.cost * dt, HAND.len - k.butt)
@@ -275,14 +302,30 @@ function drawStep(dt: number) {
     }
     const capped = HAND.drawn >= k.cap
     if (capped || (!HAND.hold && HAND.drawn >= MIN_DRAW) || (!gadget(s) && HAND.len <= k.butt)) {
-      HAND.phase = 'down'
       HAND.t = 0
+      if (s === 'bong' && HAND.drawn >= HIGH_MIN_DRAW) registerHit()
+      if (s === 'bong' && !capped) {
+        HAND.phase = 'hold'
+        beat('hold', holdSeconds(HAND.drawn))
+        return
+      }
+      HAND.phase = 'down'
       if (capped) beat('cough', Math.min(1, HAND.drawn / k.cap))
-      beat('exhale', 0.6 + 0.7 * HAND.drawn)
+      // Held to the limit, the bong is coughed out: no soft breath over the barks.
+      if (s !== 'bong') beat('exhale', 0.6 + 0.7 * HAND.drawn)
     }
     return
   }
-  if (HAND.t >= downSeconds(HAND.drawn)) {
+  if (HAND.phase === 'hold') {
+    // A breath held: nothing is breathed out until it is let go.
+    if (HAND.t >= holdSeconds(HAND.drawn)) {
+      HAND.phase = 'down'
+      HAND.t = 0
+      beat('breathOut', downSeconds(HAND.drawn, 'bong'))
+    }
+    return
+  }
+  if (HAND.t >= downSeconds(HAND.drawn, s)) {
     if (HAND.ash >= ASH_FALL) dropAsh()
     HAND.act = 'none'
     HAND.t = 0

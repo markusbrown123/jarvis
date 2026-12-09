@@ -421,6 +421,10 @@ export function Settings() {
             Reduced motion
           </label>
           <label className="check">
+            <input type="checkbox" checked={prefs.highEffect} onChange={(e) => setPrefs({ highEffect: e.target.checked })} />
+            Station high — a few hits off the bong in a few minutes bring on a gentle, fading high in the Station's walk view (warmer colour, soft glow, a slow sway, slower and duller room sound); off turns all of it off
+          </label>
+          <label className="check">
             <input type="checkbox" checked={prefs.lowPower} onChange={(e) => setPrefs({ lowPower: e.target.checked })} />
             Low power (no glow effects, fewer particles, lower resolution)
           </label>

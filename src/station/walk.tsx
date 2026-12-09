@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useHub } from '../hub/client'
-import { activate, barTable, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
+import { activate, barTable, dragView, equip, HAND, handOf, itemE, itemQ, releaseUse } from './balconystate'
+import { HIGH_VIEW, highView, highViewReset, setHighEnabled } from './high'
 import { BONG_REACH } from './bongspot'
 import { aimWheel, closeWheel, commitWheel, wheelKey, wheelOpen } from './itemwheel'
 import { ARCADE, CAR_SPOTS, COLLECTION, DOOR, DOOR_TRY, LIGHTS, SWITCHES, toggleLights } from './garage'
@@ -40,6 +41,8 @@ import { SCREENS, useStation } from './stationStore'
 const EYE = 1.65
 /** The view's field of view on foot (the scene's own is a narrow 38, and what is in your hands would sit below the frame). */
 const WALK_FOV = 66
+/** How far the head tips back (rad) at the top of the bong's breath out. */
+const EXHALE_TILT = 0.14
 const WALK = 2.6
 const RUN = 5.2
 const TURN = 0.0022
@@ -76,6 +79,10 @@ export function leaveCabinet() {
 
 /** Within this distance (m) of the terrace bar table, facing it, E uses it (balconystate.ts barTable). */
 const BAR_REACH = 1.6
+
+// One setting turns the bong's high off (Settings, prefs.highEffect): no count, no picture, sound or sway.
+setHighEnabled(useHub.getState().prefs.highEffect !== false)
+useHub.subscribe((st) => setHighEnabled(st.prefs.highEffect !== false))
 
 export function WalkControls() {
   const camera = useThree((s) => s.camera)
@@ -125,6 +132,7 @@ export function WalkControls() {
     return () => {
       cam.fov = was
       cam.updateProjectionMatrix()
+      highViewReset()
     }
   }, [camera])
 
@@ -342,7 +350,16 @@ export function WalkControls() {
     const sway = len > 0 && !still ? Math.sin(bob.current) * 0.022 : 0
     const e = sitEase(seat.current.k)
     camera.position.set(pos.x + (seatAt.x - pos.x) * e, ground.current + EYE + sway + (SEAT_EYE - ground.current - EYE - sway) * e, pos.z + (seatAt.z - pos.z) * e)
-    camera.rotation.set(look.current.pitch, yaw, 0, 'YXZ')
+    // The bong's hit tips the head back as the breath goes out, and the high (high.ts) sways the view and pulses the zoom a little.
+    const cam = camera as THREE.PerspectiveCamera
+    highView(d, clock.elapsedTime, yaw, look.current.pitch, (cam.fov * Math.PI) / 180, cam.aspect, still)
+    const tilt = still ? 0 : EXHALE_TILT * dragView().tilt
+    camera.rotation.set(look.current.pitch + tilt + HIGH_VIEW.pitch, yaw + HIGH_VIEW.yaw, HIGH_VIEW.roll, 'YXZ')
+    const fov = WALK_FOV * (1 + HIGH_VIEW.zoom)
+    if (cam.fov !== fov) {
+      cam.fov = fov
+      cam.updateProjectionMatrix()
+    }
 
     // What E does from here: whatever's in the middle of the view — one of
     // the desk's monitors, or the desk — or, near it and facing it, sit;

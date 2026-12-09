@@ -11,6 +11,9 @@ import * as THREE from 'three'
  * breath out clouds over the fingers; the rest is drawn with the room and tested against its depth, so a
  * wall in front of it hides it and the hands cover it. Everything fades out within its life: nothing
  * lingers. With Reduced motion on there is none.
+ *
+ * The bong's breath out is a plume instead: bigger, softer, slower sprites that carry forward and drift up,
+ * thinning out over five seconds or more (see `plume`).
  */
 
 const POOL = 288
@@ -162,6 +165,8 @@ export type Smoke = {
   wisp: (from: THREE.Vector3, to: THREE.Vector3, rate: number, dt: number) => void
   /** A breath out: from the mouth (world), along `dir`, `rate` per second; `thick` 0..1 (a cart or a bong's hit is thicker). */
   breath: (mouth: THREE.Vector3, dir: THREE.Vector3, rate: number, dt: number, thick: number) => void
+  /** A long, airy release (the bong's): from the mouth along `dir`, `rate` per second; larger, slower and longer-lived than a breath, drifting forward and up. */
+  plume: (mouth: THREE.Vector3, dir: THREE.Vector3, rate: number, dt: number) => void
   /**
    * Moves it on and packs both draws. `nearCut`: the view depth of the front of the hands and what they hold
    * (0 with nothing in hand). `still`: Reduced motion; none is made, and what there is goes at once.
@@ -214,6 +219,7 @@ export function buildSmoke(): Smoke {
     spin: new Float32Array(POOL),
     cell: new Float32Array(POOL),
     tint: new Float32Array(POOL),
+    /** 0 a wisp off an ember, 1 a breath, 2 a plume. */
     puff: new Uint8Array(POOL),
   }
   const alive = (i: number) => P.age[i] < P.life[i]
@@ -237,7 +243,7 @@ export function buildSmoke(): Smoke {
     cursor = (best + 1) % POOL
     return best
   }
-  const spawn = (x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, s0: number, a0: number, puff: boolean, tint: number) => {
+  const spawn = (x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, s0: number, a0: number, kind: 0 | 1 | 2, tint: number) => {
     const i = slot()
     P.pos[i * 3] = x
     P.pos[i * 3 + 1] = y
@@ -251,11 +257,11 @@ export function buildSmoke(): Smoke {
     P.a0[i] = a0
     P.rot[i] = Math.random() * Math.PI * 2
     P.spin[i] = (Math.random() - 0.5) * 0.6
-    P.cell[i] = puff ? Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 2)
+    P.cell[i] = kind ? Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 2)
     P.tint[i] = tint
-    P.puff[i] = puff ? 1 : 0
+    P.puff[i] = kind
   }
-  const carry = { wisp: 0, breath: 0 }
+  const carry = { wisp: 0, breath: 0, plume: 0 }
   const tmp = new THREE.Vector3()
 
   // Curl of a smooth, slowly changing vector potential: a divergence-free swirl, so the smoke curls without bunching.
@@ -314,7 +320,7 @@ export function buildSmoke(): Smoke {
           2.4 + Math.random() * 1.2,
           0.0055 + Math.random() * 0.002,
           0.3,
-          false,
+          0,
           0,
         )
       }
@@ -335,7 +341,28 @@ export function buildSmoke(): Smoke {
           2.8 + Math.random() * 1.8 + thick,
           (0.02 + Math.random() * 0.016) * (1 + 0.5 * thick),
           0.34 + 0.16 * thick + 0.5 * Math.max(0, thick - 0.5),
-          true,
+          1,
+          1,
+        )
+      }
+    },
+    plume(mouth, dir, rate, dt) {
+      carry.plume += rate * dt
+      const n = Math.floor(carry.plume)
+      carry.plume -= n
+      for (let k = 0; k < n; k++) {
+        const sp = 0.3 + 0.3 * Math.random()
+        spawn(
+          mouth.x + (Math.random() - 0.5) * 0.03,
+          mouth.y + (Math.random() - 0.5) * 0.02,
+          mouth.z + (Math.random() - 0.5) * 0.03,
+          dir.x * sp + (Math.random() - 0.5) * 0.14,
+          dir.y * sp + 0.05 + (Math.random() - 0.5) * 0.1,
+          dir.z * sp + (Math.random() - 0.5) * 0.14,
+          4.5 + Math.random() * 3,
+          0.032 + Math.random() * 0.022,
+          0.17 + Math.random() * 0.12,
+          2,
           1,
         )
       }
@@ -344,7 +371,7 @@ export function buildSmoke(): Smoke {
       if (still) {
         P.age.fill(1)
         P.life.fill(1)
-        carry.wisp = carry.breath = 0
+        carry.wisp = carry.breath = carry.plume = 0
         order.length = 0
         for (const L of [far, near]) {
           L.g.instanceCount = 0
@@ -374,15 +401,16 @@ export function buildSmoke(): Smoke {
         const y = P.pos[o + 1]
         const z = P.pos[o + 2]
         curlAt(x, y, z, time)
-        const puff = P.puff[i] === 1
-        // A wisp rises smooth for its first moments, then the swirl takes it; a breath is churned from the start.
-        const turb = puff ? 0.2 + 0.25 * u : 0.015 + 0.3 * Math.min(1, Math.max(0, (u - 0.06) / 0.45))
-        const rise = puff ? 0.05 + 0.06 * u : 0.2 * (1 - 0.55 * u)
+        const puff = P.puff[i] !== 0
+        const plume = P.puff[i] === 2
+        // A wisp rises smooth for its first moments, then the swirl takes it; a breath is churned from the start; a plume curls gently and climbs.
+        const turb = plume ? 0.1 + 0.2 * u : puff ? 0.2 + 0.25 * u : 0.015 + 0.3 * Math.min(1, Math.max(0, (u - 0.06) / 0.45))
+        const rise = plume ? 0.08 + 0.12 * Math.min(1, u * 1.5) : puff ? 0.05 + 0.06 * u : 0.2 * (1 - 0.55 * u)
         const tx = curl[0] * turb + wx * Math.min(1, u * 3)
         const ty = curl[1] * turb + rise
         const tz = curl[2] * turb + wz * Math.min(1, u * 3)
         // A breath carries forward as a jet for its first moments before the air takes it.
-        const k = 1 - Math.exp(-(puff ? 0.7 + 2.2 * Math.min(1, u * 4) : 3) * dt)
+        const k = 1 - Math.exp(-(plume ? 0.4 + 0.9 * Math.min(1, u * 3) : puff ? 0.7 + 2.2 * Math.min(1, u * 4) : 3) * dt)
         P.vel[o] += (tx - P.vel[o]) * k
         P.vel[o + 1] += (ty - P.vel[o + 1]) * k
         P.vel[o + 2] += (tz - P.vel[o + 2]) * k
@@ -399,11 +427,12 @@ export function buildSmoke(): Smoke {
       let nn = 0
       for (const i of order) {
         const u = P.age[i] / P.life[i]
-        const puff = P.puff[i] === 1
-        const fadeIn = Math.min(1, u / (puff ? 0.05 : 0.04))
-        const fadeOut = Math.pow(1 - u, puff ? 1.6 : 1.4)
+        const puff = P.puff[i] !== 0
+        const plume = P.puff[i] === 2
+        const fadeIn = Math.min(1, u / (plume ? 0.1 : puff ? 0.05 : 0.04))
+        const fadeOut = Math.pow(1 - u, plume ? 1.2 : puff ? 1.6 : 1.4)
         const a = P.a0[i] * fadeIn * fadeOut
-        const size = P.s0[i] * (puff ? 1 + 5 * Math.pow(u, 0.6) : 1 + 9 * u)
+        const size = P.s0[i] * (plume ? 1 + 7 * Math.pow(u, 0.55) : puff ? 1 + 5 * Math.pow(u, 0.6) : 1 + 9 * u)
         // A young wisp is a thread drawn out along its way up the screen; it loosens as it spreads.
         let rot = P.rot[i]
         let stretch = 1

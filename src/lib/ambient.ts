@@ -4,6 +4,7 @@ import { ambientBus, setAmbientBus } from './ambientbus'
 import { loopNoise } from './noisebuf'
 import { EARS } from '../station/layout'
 import { SKY, WEATHER } from '../station/sky'
+import { highLevel } from '../station/high'
 import { useStore } from '../store'
 import { useMusicSync } from './musicsync'
 import { masterMuted, onVoiceVolume } from './voicevolume'
@@ -131,6 +132,9 @@ type Rig = {
   drops?: DropVoice[]
   /** Drops let fall so far: __jarvisSources() shows it, so a click can be matched to the rain. */
   dropCount: number
+  /** The bed's top filter and every noise voice, which the bong's high slows and dulls a little (see haze). */
+  top: BiquadFilterNode
+  voices: AudioBufferSourceNode[]
 }
 
 /** One long-lived voice for drops on the glass: noise that never stops, behind a gain that is opened for each drop. */
@@ -155,6 +159,7 @@ function noise(r: Rig, buffer: AudioBuffer): AudioBufferSourceNode {
   src.buffer = buffer
   src.loop = true
   src.start(0, Math.random() * buffer.duration)
+  r.voices.push(src)
   return src
 }
 
@@ -191,10 +196,11 @@ function build(ctx: AudioContext): Rig {
   const master = ambientBus(ctx, MASTER_TRIM, BED_CAP)
   const duck = gain(ctx, 1)
   const room = gain(ctx, EARS.air)
-  duck.connect(room).connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(filter(ctx, 'lowpass', BED_LOWPASS)).connect(master)
+  const top = filter(ctx, 'lowpass', BED_LOWPASS)
+  duck.connect(room).connect(filter(ctx, 'highpass', BED_HIGHPASS)).connect(top).connect(master)
   const pink = loopNoise(ctx, 'pink', 6)
   const white = loopNoise(ctx, 'white', 4, 0.3)
-  const r = { ctx, master, duck, room, pink, white, dropCount: 0 } as Rig
+  const r = { ctx, master, duck, room, pink, white, dropCount: 0, top, voices: [] as AudioBufferSourceNode[] } as Rig
 
   // Thin mountain air: a wide, soft hush that breathes slowly.
   r.airGain = gain(ctx, 0.0001)
@@ -311,10 +317,26 @@ function listen() {
   if (r && r.ctx.state === 'running') r.room.gain.setTargetAtTime(EARS.air, r.ctx.currentTime, ROOM_TAU)
 }
 
+/** The bong's high (station/high.ts) as the bed last had it. */
+let hazed = 0
+
+/** While he is high the bed plays a little slower and duller: the top filter comes down and the noise voices slow by up to 13%. It eases back by itself as the high fades. */
+function haze() {
+  const r = rig
+  if (!r || r.ctx.state !== 'running') return
+  const k = highLevel()
+  if (Math.abs(k - hazed) < 0.01 && (k > 0 || hazed === 0)) return
+  hazed = k
+  const t = r.ctx.currentTime
+  r.top.frequency.setTargetAtTime(BED_LOWPASS - 4300 * k, t, 0.6)
+  for (const v of r.voices) v.playbackRate.setTargetAtTime(1 - 0.13 * k, t, 0.6)
+}
+
 let beat = 0
 /** A quarter-second pulse: the room follows the listener at once, the weather and gusts once a second. */
 function step() {
   listen()
+  haze()
   if (beat++ % 4 === 0) tick()
 }
 
@@ -345,6 +367,7 @@ function open() {
   try {
     const ctx = new AudioContext({ latencyHint: 'playback' })
     rig = build(ctx)
+    hazed = 0
     void ctx.resume().catch(() => {})
     apply()
     tickTimer = setInterval(step, 250)

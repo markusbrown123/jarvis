@@ -3,13 +3,17 @@ import { ambientBus } from '../lib/ambientbus'
 import { audioProbe } from '../lib/audiolog'
 import { loopNoise } from '../lib/noisebuf'
 import type { Beat } from './balconystate'
+import { highLevel } from './high'
 
 /**
  * The terrace's small sounds, all made here in Web Audio, nothing to download
  * and nothing to pay for: a soft sip and swallow, glass clink, ice, a pour
  * that climbs in pitch as the glass fills, the lighter, a cigar cutter, a
  * drag's crackle and the breath out, an ash tap, a flicked butt, and the
- * item wheel's ticks. Its own AudioContext, like the ambient bed (which it
+ * item wheel's ticks. The bong has its own: a lighter's flick and the flame
+ * crackling, water bubbling faster and louder the longer the pull, a held
+ * breath with a faint rasp, and a long soft breath out. While the high is
+ * on (high.ts) they sound a little slower and duller. Its own AudioContext, like the ambient bed (which it
  * follows for mute and for music: silent while music plays): never the
  * microphone or the voice. Everything goes through a 40 Hz high-pass and an
  * 8 kHz low-pass.
@@ -17,6 +21,9 @@ import type { Beat } from './balconystate'
 
 let ctx: AudioContext | null = null
 let out: GainNode | null = null
+let lp: BiquadFilterNode | null = null
+/** How high he is as this sound starts, 0..1: it plays a little slower and duller. */
+let haze = 0
 let hiss: AudioBuffer | null = null
 /** Until when (context time) a sound already scheduled is still playing. */
 let busyUntil = 0
@@ -42,13 +49,15 @@ function ac(): { c: AudioContext; o: GainNode; n: AudioBuffer } | null {
     const hp = ctx.createBiquadFilter()
     hp.type = 'highpass'
     hp.frequency.value = 40
-    const lp = ctx.createBiquadFilter()
+    lp = ctx.createBiquadFilter()
     lp.type = 'lowpass'
     lp.frequency.value = 8000
     out.connect(soft).connect(hp).connect(lp).connect(ambientBus(ctx, BUS_TRIM, BUS_CAP))
     hiss = loopNoise(ctx, 'white', 2)
   }
   if (ctx.state === 'suspended') void ctx.resume()
+  haze = highLevel()
+  lp?.frequency.setTargetAtTime(8000 - 5200 * haze, ctx.currentTime, 0.2)
   return out && hiss ? { c: ctx, o: out, n: hiss } : null
 }
 
@@ -67,7 +76,7 @@ function noise(r: Rig, at: number, dur: number, type: BiquadFilterType, f0: numb
   const src = r.c.createBufferSource()
   src.buffer = r.n
   src.loop = true
-  src.playbackRate.value = 0.8 + Math.random() * 0.4
+  src.playbackRate.value = (0.8 + Math.random() * 0.4) * (1 - 0.14 * haze)
   const f = r.c.createBiquadFilter()
   f.type = type
   f.Q.value = q
@@ -97,8 +106,9 @@ function noise(r: Rig, at: number, dur: number, type: BiquadFilterType, f0: numb
 function tone(r: Rig, at: number, f0: number, f1: number, dur: number, peak: number, type: OscillatorType = 'sine') {
   const o = r.c.createOscillator()
   o.type = type
-  o.frequency.setValueAtTime(f0, at)
-  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, at + dur)
+  const slow = 1 - 0.12 * haze
+  o.frequency.setValueAtTime(f0 * slow, at)
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1 * slow, at + dur)
   const g = r.c.createGain()
   g.gain.setValueAtTime(0.0001, at)
   g.gain.exponentialRampToValueAtTime(peak, at + 0.004)
@@ -110,6 +120,13 @@ function tone(r: Rig, at: number, f0: number, f1: number, dur: number, peak: num
 }
 
 const jitter = (v: number, k = 0.02) => v * (1 + (Math.random() - 0.5) * 2 * k)
+
+/** One bubble of water: a short tone that rises in pitch as it pops, a big one lower and longer than a small one, with a tick of noise. */
+function bubble(r: Rig, at: number, size: number, loud: number) {
+  const f = 1700 - 1400 * size
+  tone(r, at, f * 0.7, f * 1.9, 0.02 + 0.05 * size, 0.05 * loud * (0.5 + 0.5 * size))
+  noise(r, at, 0.01, 'bandpass', f * 1.5, f * 1.5, 1.5, 0.015 * loud, 0.001, 0.007)
+}
 
 function clink(r: Rig, at: number, gain: number) {
   for (const [f, d, g] of [
@@ -185,12 +202,16 @@ export function sfx(beat: Beat, v?: number): void {
       tone(r, t, 1900, 1500, 0.08, 0.05, 'triangle')
       noise(r, t + 0.07, 0.03, 'highpass', 5000, 5000, 0.8, 0.04, 0.001, 0.02)
       break
-    case 'lighter':
-      // Flint scrape, then the flame's soft hiss.
-      noise(r, t, 0.09, 'highpass', 2600, 4200, 0.9, 0.08, 0.005, 0.05)
-      noise(r, t + 0.1, 0.012, 'bandpass', 2400, 2400, 2, 0.14, 0.001, 0.008)
-      noise(r, t + 0.12, 0.7, 'highpass', 3800, 5200, 0.6, 0.04, 0.05, 0.4)
+    case 'lighter': {
+      // The hood's click and the flint's scrape, the flame catching, then its soft hiss and a low flutter, with small crackles.
+      tone(r, t, 3300, 2500, 0.04, 0.03, 'triangle')
+      noise(r, t + 0.05, 0.09, 'highpass', 2600, 4200, 0.9, 0.08, 0.005, 0.05)
+      noise(r, t + 0.15, 0.012, 'bandpass', 2400, 2400, 2, 0.14, 0.001, 0.008)
+      noise(r, t + 0.17, 0.7, 'highpass', 3800, 5200, 0.6, 0.04, 0.05, 0.4)
+      noise(r, t + 0.17, 0.6, 'bandpass', 360, 520, 0.6, 0.02, 0.06, 0.3, 14)
+      for (let i = 0; i < 7; i++) noise(r, t + 0.22 + Math.random() * 0.5, 0.006 + Math.random() * 0.01, 'highpass', 2800 + Math.random() * 3200, 4000, 0.8, 0.02 + Math.random() * 0.035, 0.001, 0.005)
       break
+    }
     case 'lit':
       noise(r, t, 0.25, 'bandpass', 900, 1800, 1.4, 0.04, 0.03, 0.15, 24)
       break
@@ -204,6 +225,32 @@ export function sfx(beat: Beat, v?: number): void {
       noise(r, t, v ?? 1.1, 'highpass', 700, 500, 0.6, 0.065, 0.1, 0.7)
       noise(r, t, v ?? 1.1, 'lowpass', 1500, 600, 0.6, 0.04, 0.12, 0.7)
       break
+    case 'pull': {
+      // Water bubbling as the bong is drawn: pops that come faster, bigger and louder the longer it goes, over a low gurgle, a thin rush of air and a few crackles from the herb.
+      const k = Math.min(1, (v ?? 0) / 3.5)
+      const len = 0.8
+      const loud = 0.5 + 0.9 * k
+      const n = Math.round((7 + 20 * k) * 0.7)
+      for (let i = 0; i < n; i++) bubble(r, t + ((i + Math.random()) / n) * 0.7, Math.random() ** 1.5 * (0.5 + 0.5 * k), loud)
+      noise(r, t, len, 'bandpass', 170 + 60 * k, 250 + 120 * k, 1.6, 0.06 * loud, 0.12, 0.2, 5 + 6 * k)
+      noise(r, t, len, 'lowpass', 380, 320, 0.7, 0.04 * loud, 0.12, 0.2)
+      noise(r, t, len, 'bandpass', 900 + 700 * k, 1500 + 900 * k, 0.9, 0.012 + 0.03 * k, 0.15, 0.25)
+      for (let i = 0; i < 1 + Math.floor(k * 3); i++) noise(r, t + Math.random() * 0.7, 0.008, 'highpass', 3500, 4500, 0.8, 0.02 + 0.02 * k, 0.001, 0.006)
+      break
+    }
+    case 'hold': {
+      // The breath held: the last faint rasp of air at the throat, then nothing.
+      noise(r, t, 0.5, 'bandpass', 1500, 2200, 1.4, 0.03, 0.1, 0.25, 62)
+      break
+    }
+    case 'breathOut': {
+      // A long, slow, airy release: broad and low, swelling softly and falling away over seconds, nothing like the inhale's narrow rising hiss.
+      const d = Math.max(1.5, v ?? 3)
+      noise(r, t, d, 'highpass', 900, 450, 0.5, 0.048, d * 0.16, d * 0.55, 3)
+      noise(r, t, d, 'lowpass', 1500, 500, 0.5, 0.034, d * 0.2, d * 0.55)
+      noise(r, t + d * 0.05, d * 0.9, 'bandpass', 2600, 1800, 0.5, 0.012, d * 0.2, d * 0.5, 5)
+      break
+    }
     case 'cough': {
       // Held past the limit: three hard barks, the last weakest.
       const k = 0.6 + 0.4 * (v ?? 1)
