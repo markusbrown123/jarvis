@@ -26,6 +26,12 @@
     const [head, steps] = PLANS[issue.value] || PLANS.other
     $('bk-plan-h').textContent = head
     $('bk-plan').querySelector('ol').replaceChildren(...steps.map((s) => { const li = document.createElement('li'); li.textContent = s; return li }))
+    // The FAQ's visit fee, where an online booker sees it. The sizing visit is free (hero card);
+    // the page states nothing about a tune-up's price, so nothing is shown for it.
+    const fee = $('bk-fee'); fee.hidden = issue.value === 'maintenance'
+    if (!fee.dataset.paid) fee.dataset.paid = fee.innerHTML
+    if (issue.value === 'replace') fee.textContent = 'The sizing visit is free.'
+    else fee.innerHTML = fee.dataset.paid
   }
 
   function update() {
