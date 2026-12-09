@@ -369,7 +369,7 @@ function camPose(){return{p:camera.position.clone(),q:camera.quaternion.clone()}
 const shift=(arr,f)=>v3(arr).add(V(0,fy(f),0));
 // the two view cameras look at the same landmark: seated level from the sofa, and from the terrace tipped down enough to keep the
 // rail and the balcony's return in the frame
-function roomPose(name,f=selected){const [a,b]=viewpoints[name],p=shift(a,f);if(b)return pose(p,shift(b,f));
+function roomPose(name,f=selected){const [a,b]=name==='Great Room'&&phone.matches?greatPhone:viewpoints[name],p=shift(a,f);if(b)return pose(p,shift(b,f));
  const t=LANDMARK.clone().setY(p.y+(name==='Terrace view'?-.2*p.distanceTo(LANDMARK):-.02*p.distanceTo(LANDMARK)));return pose(p,t)}
 function overview(){const asp=stage.clientWidth/stage.clientHeight;return pose(V(36,44,asp<1.2?117:110),V(0,46,0))}
 function approach(f){let y=fy(f);return [
@@ -440,6 +440,9 @@ const viewpoints={
  'Terrace view':[[.9,1.62,6.4],null],
  // the penthouse's reading wall seen whole, across the room (the package stood at arm's length from it)
  Library:[[-5.0,1.55,1.3],[-9.4,1.4,.8]]};
+// a phone opens the Great Room from behind the sofa: its arm and the table in front, the glass wall and the bay beyond, the dining
+// table out of the sightline, and the camera tipped a little down so the ceiling takes less of a tall frame
+const greatPhone=[[.55,1.45,.15],[-2.2,.8,6.3]];
 const routePoints={hall:[.65,3.70],door:[5.68,3.57],pass:[6.06,-1.83],lounge:[.72,.34],kitchen:[-3.55,.26],bed:[5.68,2.54],bath:[6.35,-3.65],view:[.32,6.86],lib:[-7.9,.66],sofa:[-.55,1.9]};
 const paths={hall:['door','lounge','view','sofa'],door:['hall','bed'],bed:['door','pass'],pass:['bed','bath'],bath:['pass'],view:['hall'],kitchen:['lounge','lib'],lounge:['hall','kitchen','sofa'],lib:['kitchen'],sofa:['hall','lounge']};
 const routeEnd={'Great Room':'hall',Kitchen:'kitchen',Bedroom:'bed',Bath:'bath','Sofa view':'sofa','Terrace view':'view',Library:'lib'};
