@@ -31,6 +31,23 @@ Eight effects, used deliberately. Pick from the client's actual material, photog
 - Where the device cannot sustain smooth movement (low graphics tier, Save-Data, frame pacing worse than with the effect off), use the lighter or static treatment.
 - Reusable rules belong here and in the starter. Client-specific decisions belong in the client's brief (see the record below).
 
+## Products: assembled, then taken apart by scroll (CANDIDATE)
+
+Markus, 2026-12-08:
+
+> For tech products with documented parts, show the assembled product, keep its body, camera and lighting fixed, and let native scroll separate the parts along their mounting axes. Reverse scroll reassembles them. With photos alone, reveal one real detail. For software, show one actual interaction.
+> Reuse existing media and passing evidence. Check one suitable local page at 320, 390 and 1440 px. Reverse halfway, then reach the main action by keyboard, with reduced motion and with media blocked. Keep the rule a candidate until tested.
+> For 3D work, compare one small local proof against the best existing still before proposing paid generation. Return changed files, proof and any decision Markus needs to make.
+
+What it asks of a build:
+
+- **Pick the variant from what the client actually has.** Documented parts (a parts list, exploded drawing or CAD from the maker or owner) get the separation. A product known only from photographs gets one real detail revealed on a real photo. Software gets one actual interaction with the working product, at true size. A fused or generated model has no documented parts: it gets the photo or software variant, not an invented teardown.
+- **The separation.** The body, camera and lights stay where they are; only the parts move, each along the axis it is mounted on. Scroll position drives it (native scroll, no hijack, no pinned scroll lock), so reversing reassembles exactly, and halfway back shows the half-assembled state. Labels stay attached to their parts.
+- **Reduced motion** shows the assembled product with its parts labelled, or the separated state as a still. Nothing moves. **Media blocked** still leaves the product name, the parts or detail in text, and the main action.
+- **Proof** on one local page at 320, 390 and 1440 px: scroll down, reverse halfway, then reach the main action by keyboard, in three runs (normal, `prefers-reduced-motion: reduce`, media blocked). Screenshots and a short capture per width go under `bases/sites/out/`, and the result goes in `website-library/LESSONS.md`.
+- **3D.** Before proposing any paid generation, build one small local proof from the assets already here and put it side by side with the best existing still. Quote the generation for Markus; don't run it.
+- The rule stays CANDIDATE in this file until a proof passes. The ledger row says which variant has been proven and where.
+
 ## The record (one per client, in the client's brief)
 
 Write it before building, update it after review:
