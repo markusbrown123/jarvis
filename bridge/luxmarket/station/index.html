@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Luxury market station · local</title>
+<link rel="stylesheet" href="/station.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" aria-hidden="true"></span> Luxury market station <span class="local">local · 127.0.0.1</span></div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#coverage">Coverage</a><a href="#search">Search</a><a href="#queues">Queues</a><a href="#calls">Call desk</a><a href="#buyer">Buyer desk</a><a href="#briefs">Pilot briefs</a><a href="#offer">Offer</a>
+  </nav>
+</header>
+
+<main>
+  <section id="status" class="status" aria-live="polite"></section>
+
+  <section id="coverage">
+    <h2>Coverage by category</h2>
+    <p class="note">Counts come from pages actually read and stored. Region totals are shown beside global totals. A "+" total is a lower bound from a page heading. The Miami research workbook is counted separately below.</p>
+    <div class="scroll"><table id="covtable"><thead><tr>
+      <th scope="col">Category</th><th scope="col">Published (global)</th><th scope="col">Region totals</th><th scope="col">Unique listings stored</th><th scope="col">Pages read</th><th scope="col">Sellers</th><th scope="col">Last successful page</th><th scope="col">Still unknown</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div id="miami" class="card"></div>
+    <div id="flags" class="card"></div>
+  </section>
+
+  <section id="search">
+    <h2>Search the store</h2>
+    <form id="searchform" class="row">
+      <label>View <select name="view" id="view"></select></label>
+      <label>Category <select name="cat"><option value="">All</option><option>Real Estate</option><option>Vacation rental</option><option>Car</option><option>Motorcycle</option><option>Yacht</option><option>Jet</option><option>Helicopter</option><option>Watch</option><option>Jewelry</option><option>Extraordinaire</option></select></label>
+      <label>Transaction <select name="txn"><option value="">All</option><option value="sale">For sale</option><option value="rent">For rent</option><option value="charter">Charter service</option><option value="wanted">Wanted ad</option></select></label>
+      <label class="grow">Text <input name="q" type="search" placeholder="brand, model, city, seller…"></label>
+      <button type="submit">Search</button>
+    </form>
+    <p id="count" class="note"></p>
+    <div class="scroll"><table id="results"><thead><tr>
+      <th scope="col">Listing</th><th scope="col">Type</th><th scope="col">Original price</th><th scope="col">Seller</th><th scope="col">Location</th><th scope="col">Media</th><th scope="col">Rights</th><th scope="col">Checked</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="queues">
+    <h2>Sales queues, grouped by seller</h2>
+    <p class="note" id="qmethod"></p>
+    <div id="qlist"></div>
+    <h3>Watchlist (not ranked yet)</h3>
+    <ul id="watch" class="plain"></ul>
+    <div id="campaign" class="card"></div>
+  </section>
+
+  <section id="calls">
+    <h2>Seller call desk</h2>
+    <p class="note">The business's own published sales channel, never JamesEdition's phone-reveal or inquiry form. Calls and messages wait for Markus.</p>
+    <div id="calllist"></div>
+    <h3>Outreach drafts (private, not sent)</h3>
+    <div id="drafts"></div>
+  </section>
+
+  <section id="buyer">
+    <h2>Buyer desk</h2>
+    <form id="matchform" class="stack">
+      <label for="brief">Buyer brief, in plain words</label>
+      <textarea id="brief" rows="2">Miami, eight guests, four hours on the water, shaded dining, budget $5,000</textarea>
+      <div class="row"><button type="submit">Find sourced matches</button>
+      <button type="button" class="ghost" data-brief="Split, Croatia, ten guests, one week on the water, shaded dining, budget $200,000">Try: Split, ten guests, one week</button></div>
+    </form>
+    <div id="matchout" aria-live="polite"></div>
+
+    <h3>Local test inquiry</h3>
+    <form id="inqform" class="grid2">
+      <label>Kind <select name="kind"><option value="charter">Charter</option><option value="purchase">Purchase</option><option value="showing">Showing</option><option value="stay">Stay</option></select></label>
+      <label>Listing ID <input name="listing_id" placeholder="listing ID from Search" required></label>
+      <label>Dates <input name="dates" placeholder="e.g. 12–19 July 2027"></label>
+      <label>Duration <input name="duration" placeholder="7 nights"></label>
+      <label>Party size <input name="party" type="number" min="1" value="10"></label>
+      <label>Name (test) <input name="name" value="Test Buyer"></label>
+      <label class="span2"><input type="checkbox" name="consent"> The buyer agrees to share their name with this seller</label>
+      <button type="submit" class="span2">Save test inquiry (stays on this Mac)</button>
+    </form>
+    <div id="inqout" aria-live="polite"></div>
+  </section>
+
+  <section id="briefs">
+    <h2>Pilot briefs</h2>
+    <div id="brieflist"></div>
+  </section>
+
+  <section id="offer">
+    <h2>Offer and introductions</h2>
+    <div id="offerbox"></div>
+  </section>
+</main>
+<footer class="foot">Local research tool. Listing images stay with their owners; none is shown here. Nothing on this page sends, calls, posts or pays.</footer>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
