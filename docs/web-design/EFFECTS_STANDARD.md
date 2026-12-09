@@ -56,9 +56,11 @@ What it asks of a build:
 - **Reduced motion** shows a still: the assembled product with labelled parts, the close-up, or the interaction's result. Nothing moves.
 - **Checks** are the site's normal review (`docs/web-design/REVIEW_CHECKLIST.md`) at phone and desktop width, with reduced motion. They are not a separate proof page.
 - **Only start a separate demo, render or proof when Markus explicitly asks for one.** No paid generation without his approval of a quote.
-- **Earlier work, kept for reference.**
-  - The software treatment passed on the Automaton Premium page (`bases/sites/out/learning/product-proof/`, commits 99b9b57, 89221a2, 7b27bfd).
-  - A drawn Framework Laptop 13 Input Cover exploded view (`bases/sites/out/learning/product-proof/framework/`) was stopped on Markus's word on 2026-12-08, unreviewed. It is not evidence for or against the rule.
+- **Status.**
+  - The software version was tested on one page, the Automaton Premium page (`bases/sites/out/learning/product-proof/`, commits 99b9b57, 89221a2, 7b27bfd).
+  - The hardware version (exploded view) is applied when an actual client project has suitable assets.
+  - The hardware and photo versions stay candidates until then.
+  - A Framework Laptop 13 Input Cover proof was cancelled on Markus's instruction on 2026-12-08, with its files kept (`bases/sites/out/learning/product-proof/framework/CLOSED.md`). It is not evidence either way.
 
 ## The record (one per client, in the client's brief)
 
