@@ -78,6 +78,12 @@
         actions.innerHTML = '<a class="button" href="#close-title">Have us call you</a>'
       }
       actions.hidden = !actions.innerHTML
+      // A tapped example sits below the answer, so on a phone the reply can land above the screen:
+      // bring the answer, its note and its next step into view (instantly for reduced motion).
+      const box = answer.closest('.ask-answer').getBoundingClientRect()
+      const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      if (box.top < 0) scrollBy({ top: box.top - 16, behavior })
+      else if (box.bottom > innerHeight) scrollBy({ top: Math.min(box.top - 16, box.bottom - innerHeight + 16), behavior })
     }
     form.addEventListener('submit', (e) => {
       e.preventDefault()

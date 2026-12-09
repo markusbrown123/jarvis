@@ -350,6 +350,11 @@ p {
 .slot-a {
   opacity: 1;
 } /* without motion, the answer shows */
+@media (prefers-reduced-motion: reduce) {
+  .slot-chat > .slot-a {
+    opacity: 1; /* outranks `.slot-chat > span`, which otherwise left the chip empty */
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .slot-a {
     opacity: 0;
