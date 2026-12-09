@@ -192,6 +192,12 @@ project's folder, behind the same read-only/write gate. Talking over him,
 "stop" and "cancel reply" never touch them; "cancel that task" or the job's
 cancel shows *cancellation requested* until the session has really stopped.
 
+`show_file` reveals a review file on his Mac (`open -R` in Finder, or QuickTime Player for
+`.mp4`/`.mov`). It only takes paths under `renders/review/` or `docs/review/` of this repo,
+resolved through symlinks, so `..` and links out are refused; it reports the size and warns
+over 32 MiB, and `dry_run: true` returns the exact command without running it
+(`hub/showfile.mjs`, tested in `bridge/test/showfile.test.mjs`).
+
 ## The desk: Claude Code and ideas
 
 Sat at the desk in the station (Talk), two tabs sit beside the conversation

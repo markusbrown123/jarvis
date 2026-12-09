@@ -23,6 +23,7 @@ import * as review from './review.mjs'
 import * as autopilot from './autopilot.mjs'
 import * as leads from './leadengine.mjs'
 import * as closing from './closing.mjs'
+import { describe as describeOpen, planShowFile } from './showfile.mjs'
 import { OUTCOMES } from '../../bases/sites/engine/lib/batch.mjs'
 import { TRADES } from '../../bases/sites/engine/lib/score.mjs'
 import { loadConfig, saveConfig } from './config.mjs'
@@ -184,6 +185,24 @@ export function hubServer({ emit, runner, phone, voice, sources, code }) {
           }
           emit('dash', { view, game: gameId, immersive: Boolean(immersive) })
           return ok(`Showing ${view}${gameId ? ` (${gameId})` : ''}.`)
+        },
+      ),
+      tool(
+        'show_file',
+        'Reveal a review file on Markus\'s Mac: Finder for most files, QuickTime Player for .mp4 and .mov. Only files under renders/review/ or docs/review/ of this repo; anything else is refused. Use when he asks to see or open a render or review file. dry_run: true returns the exact command without running it.',
+        { path: z.string(), dry_run: z.boolean().optional() },
+        async ({ path, dry_run }) => {
+          const plan = planShowFile(path, SELF)
+          if (!plan.ok) return ok(plan.error)
+          const line = describeOpen(plan)
+          const note = plan.warning ? ` ${plan.warning}` : ''
+          if (dry_run) return ok(`Would run: ${line} (${(plan.bytes / 1048576).toFixed(1)} MiB).${note}`)
+          try {
+            execFileSync(plan.cmd, plan.args, { timeout: 10000, stdio: 'ignore' })
+          } catch (err) {
+            return ok(`Could not open it (${err.code ?? err.message}). It is at ${plan.path}.`)
+          }
+          return ok(`Opened ${path}.${note}`)
         },
       ),
       tool(
