@@ -12,6 +12,7 @@ Record these choices in the project brief before editing a page. Answer from the
 | What can the client prove? | Approved job photos, documented outcomes, service areas, credentials, hours, guarantees, and real review sources. Record which inputs are still missing. |
 | What gives this business a distinct look? | One photo direction, a type hierarchy, a palette driven by the brand or imagery, and one layout idea tied to the work. |
 | Which interaction earns its place? | One useful customer action, such as choosing a service or inspecting a project detail. Describe the result and what the visitor can do next. |
+| Which live site in the same trade does one thing better? (Markus 2026-12-08, every build) | One strong live site in the client's trade, the route studied on it (source URL and date), and the single improvement taken from it that helps a real customer finish their task. Implement it on our site and test that route on phone and desktop before calling the build done. |
 | Does motion explain the product or service? (Markus 2026-12-08, `docs/web-design/EFFECTS_STANDARD.md`) | Which treatment the client's own material supports: an exploded view for documented parts, a close-up for detail photography, a real interaction for software, or none. Name the material it rests on. Native scrolling, a readable phone layout and reduced motion are kept. No separate demo, render or proof unless Markus asks for one. |
 
 ## 2. Reuse the functionality and design the page for this client
