@@ -472,6 +472,15 @@ The closing condition ("the exterior runs out of detail before the glass lines u
   journey 45/45, explorer check passed. Evidence: `out/walk3d/states-*`, `out/walk3d/compare/`. Still waiting on owner material:
   a dimensioned Plan A and finish schedule (room sizes, stone and timber), view photography from Floor 12 (the skyline is massing),
   and the penthouse lift lobby (the ascent still enters through a bay).
+- **Motion reference for the tower route (2026-12-08, Markus).** The buyer points at the floor they chose and follows it all the way
+  inside: the highlight stays anchored to the selected balcony, the camera carries through that bay and lands on the approved Great
+  Room view; Back returns to the same floor with its selection intact. Keep the approved phone framing (db68a01) and the direct
+  reduced-motion entry. If rendered clips are ever joined, the exact last frame of one is the first frame of the next, and camera
+  direction, speed, horizon and light match across the join; watch a window mullion or the balcony rail through the transition,
+  which must pass naturally without jumping or bending. Checked against the current route (no new render): the chosen floor's
+  bay opens and glows while the camera crosses into it, the entry lands on the approved view at 390×844 and 1440×900, Back from
+  mid-crossing returns to `?sel=12`, reduced motion enters directly, no script errors. The route joins no rendered clips today
+  (the Floor 12 façade clips stay archived), so the clip-join rule applies only if clips come back.
 
 ## What is not done, or not verified
 
