@@ -194,24 +194,34 @@ const linenClay=linenM.clone();linenClay.color.set(0xd59c7b);
 const rugM=new T.MeshStandardMaterial({map:boucle.map,normalMap:boucle.normal,normalScale:new T.Vector2(1,1),roughness:1});
 const travM=new T.MeshStandardMaterial({map:trav.map,normalMap:trav.normal,normalScale:new T.Vector2(.55,.55),roughness:.6});
 const shadeM=new T.MeshStandardMaterial({color:0xf1e4cc,emissive:0xffd6a0,emissiveIntensity:.7,roughness:.9,side:T.DoubleSide});
+// wood: grain runs along each face's long side at one real scale (a 512 px tile is about 0.8 m of walnut), never stretched over a box
+const WOOD=new Set(),WOOD_TILE=.8;
+function faceUV(a,b2,sa,sb,tex,wood){return wood&&sa>sb?[b2/tex,a/tex]:[a/tex,b2/tex]}
 // an upholstered or stone form with real rounded edges (not a scaled unit box), world-scaled texture, and an optional crown that
 // falls away at its edges, so two cushions side by side meet in a soft valley
-function soft(par,m,x,y,z,w,h,d,{r=.05,crown=0,ry=0,rx=0,tex=.3}={}){const g=new RoundedBoxGeometry(w,h,d,4,Math.min(r,w/2-.002,h/2-.002,d/2-.002));
+function soft(par,m,x,y,z,w,h,d,{r=.05,crown=0,ry=0,rx=0,tex=.3,sag=0,bulge=0}={}){if(typeof m==='string')m=mat[m];const wood=WOOD.has(m);if(wood)tex=WOOD_TILE;const g=new RoundedBoxGeometry(w,h,d,4,Math.min(r,w/2-.002,h/2-.002,d/2-.002));
  const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n0=N.array.slice(),top=[];
  for(let i=0;i<P.count;i++){const px=P.getX(i),py=P.getY(i),pz=P.getZ(i),ax=Math.abs(n0[i*3]),ay=Math.abs(n0[i*3+1]),az=Math.abs(n0[i*3+2]);
-  U.setXY(i,...(ax>=ay&&ax>=az?[pz/tex,py/tex]:ay>=az?[px/tex,pz/tex]:[px/tex,py/tex]));
-  if(crown&&py>0){P.setY(i,py+crown*Math.max(0,1-(2*px/w)**2)*Math.max(0,1-(2*pz/d)**2)*(py/(h/2)));if(n0[i*3+1]>.5)top.push(i)}}
- if(crown){g.computeVertexNormals();const keep=new Set(top);for(let i=0;i<P.count;i++)if(!keep.has(i))N.setXYZ(i,n0[i*3],n0[i*3+1],n0[i*3+2])}
+  U.setXY(i,...faceUV(...(ax>=ay&&ax>=az?[pz,py,d,h]:ay>=az?[px,pz,w,d]:[px,py,w,h]),tex,wood));
+  if((crown||sag)&&py>0){P.setY(i,py+(crown*Math.max(0,1-(2*px/w)**2)*Math.max(0,1-(2*pz/d)**2)-sag*Math.exp(-((px/(w*.32))**2+((pz-d*.08)/(d*.34))**2)))*(py/(h/2)));if(n0[i*3+1]>.5)top.push(i)}
+  if(bulge&&pz>0){P.setZ(i,pz+bulge*Math.max(0,1-(2*px/w)**2)*Math.max(0,1-(2*py/h)**2)*(pz/(d/2)));if(n0[i*3+2]>.5)top.push(i)}}
+ if(crown||sag||bulge){g.computeVertexNormals();const keep=new Set(top);for(let i=0;i<P.count;i++)if(!keep.has(i))N.setXYZ(i,n0[i*3],n0[i*3+1],n0[i*3+2])}
  const mesh=new T.Mesh(g,typeof m==='string'?mat[m]:m);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,0);mesh.castShadow=mesh.receiveShadow=true;par.add(mesh);return mesh}
 for(const [k,c] of Object.entries({ivory:0xf2e8d5,plaster:0xe2d1b7,slab:0xc9bba3,trim:0x8c7154,metal:0x343b36,brass:0xb29461,ink:0x172a2c,clay:0xae7054,rug:0xaa9b80,darkwood:0x584032,leaf:0x647654,stem:0x5b5038,glass:0x748b8d,book:0xcaa27d,soil:0x9e9584,cushion:0xa57e62,water:0x7a9ba5}))material(k,{color:c,roughness:k==='brass'?.35:.76,metalness:k==='brass'?.25:0});
+WOOD.add(oak).add(mat.darkwood);
 {const t=grain('stone');t.wrapS=t.wrapT=T.RepeatWrapping;mat.slab.map=t;mat.slab.roughness=.62} // the balcony deck in the same honed stone as the floor inside
 mat.lamp=new T.MeshBasicMaterial({color:0xffe5ad});mat.rail=new T.MeshBasicMaterial({color:0xc3dbd8,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide});
 geo.round=new RoundedBoxGeometry(1,1,1,3,.13);geo.box=new T.BoxGeometry();geo.ball=new T.SphereGeometry(.5,18,12);geo.cylinder=new T.CylinderGeometry(.5,.5,1,28);geo.leaf=new T.SphereGeometry(.5,8,5);
-function part(parent,form,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){if(typeof m==='string')m=mat[m];if(form==='box'&&[mat.fabric,mat.cushion].includes(m))form='round';let k=parent.uuid+form+m.uuid;if(!batch.has(k))batch.set(k,{parent,geometry:geo[form],material:m,items:[]});let q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz));batch.get(k).items.push(new T.Matrix4().compose(V(x,y,z),q,V(w,h,d)))}
+function part(parent,form,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){if(typeof m==='string')m=mat[m];if(form==='box'&&[mat.fabric,mat.cushion].includes(m))form='round';if(form==='box'&&WOOD.has(m)){woodBox(parent,m,x,y,z,w,h,d,rx,ry,rz);return}let k=parent.uuid+form+m.uuid;if(!batch.has(k))batch.set(k,{parent,geometry:geo[form],material:m,items:[]});let q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz));batch.get(k).items.push(new T.Matrix4().compose(V(x,y,z),q,V(w,h,d)))}
+function woodBox(par,m,x,y,z,w,h,d,rx,ry,rz){const g=new T.BoxGeometry(w,h,d),P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+ for(let i=0;i<P.count;i++){const ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),px=P.getX(i),py=P.getY(i),pz=P.getZ(i);U.setXY(i,...faceUV(...(ax>.5?[pz,py,d,h]:ay>.5?[px,pz,w,d]:[px,py,w,h]),WOOD_TILE,true))}
+ const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.receiveShadow=par===room||par===interiorPent||!!par.userData.lit;mesh.castShadow=mesh.receiveShadow;par.add(mesh)}
 const b=(par,m,x,y,z,w,h,d,...r)=>part(par,'box',m,x,y,z,w,h,d,...r);
 const cyl=(par,m,x,y,z,w,h,d,...r)=>part(par,'cylinder',m,x,y,z,w,h,d,...r);
 const ell=(par,m,x,y,z,w,h,d,...r)=>part(par,'ball',m,x,y,z,w,h,d,...r);
 function flush(){for(const {parent,geometry,material,items} of batch.values()){let m=new T.InstancedMesh(geometry,material,items.length);items.forEach((t,i)=>m.setMatrixAt(i,t));m.computeBoundingSphere();m.receiveShadow=parent===room||parent===interiorPent||!!parent.userData.lit;m.castShadow=m.receiveShadow&&material!==mat.ceiling&&material!==stone&&material!==mat.glassPane;parent.add(m)}batch.clear()}
+let contactTex;function contact(par,x,y,z,w,d,o=.5,ry=0){if(!contactTex){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.filter='blur(14px)';g.fillStyle='#000';g.fillRect(26,26,76,76);contactTex=new T.CanvasTexture(c)}
+ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:contactTex,transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false}));m.rotation.set(-Math.PI/2,0,ry);m.position.set(x,y,z);m.renderOrder=1;par.add(m)}
 function line(par,a,bb,r,m){const v=bb.clone().sub(a);const mesh=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),8),mat[m]);mesh.position.copy(a).lerp(bb,.5);mesh.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());par.add(mesh)}
 const fy=f=>(f-1)*floorPitch+1.2;
 function slabGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/N,c=Math.cos(t),s=Math.sin(t),x=11.3*Math.sign(c)*Math.pow(Math.abs(c),.54),z=7.65*Math.sign(s)*Math.pow(Math.abs(s),.52);z+=.75*Math.sin(x*.33+.8)*Math.abs(s)**2;pts.push([x,z,.18*Math.sin(x*.39+.2)*s*s])}
@@ -300,10 +310,10 @@ function furnish(){
  for(let i=0;i<8;i++){let z=-4.4+i*1.22;b(room,'trim',-9.79,1.6,z,.04,3.08,.027)}
  function sofa(x,z){soft(room,'darkwood',x,.105,z+.02,3.16,.1,.92,{r:.012,tex:.6});soft(room,linenM,x,.25,z,3.3,.2,1.04,{r:.05});
   for(const s of [-1,1])soft(room,linenM,x+s*1.54,.41,z,.22,.56,1.04,{r:.09});soft(room,linenM,x,.52,z-.43,2.86,.6,.18,{r:.07});
-  for(const i of [-1,0,1]){soft(room,linenM,x+i*.953,.42,z+.07,.953,.15,.84,{r:.06,crown:.035});soft(room,linenM,x+i*.953,.73,z-.29,.945,.5,.2,{r:.085,rx:-.13});
+  for(const i of [-1,0,1]){soft(room,linenM,x+i*.953,.43,z+.07,.953,.17,.84,{r:.065,crown:.04,sag:.024,bulge:.018});soft(room,linenM,x+i*.953,.72,z-.3,.945,.5,.2,{r:.085,rx:-.17,bulge:.035});
    line(room,V(x+i*.953-.43,.493,z+.485),V(x+i*.953+.43,.493,z+.485),.005,'seam')}
   for(const s of [-1,1])soft(room,linenClay,x+s*1.08,.66,z-.12,.46,.42,.13,{r:.06,ry:-s*.22,rx:-.22})}
- soft(room,rugM,-2.2,.066,3.4,4.4,.022,3.0,{r:.008,tex:.5});sofa(-2.6,2.30);
+ soft(room,rugM,-2.2,.066,3.4,4.4,.022,3.0,{r:.008,tex:.5});sofa(-2.6,2.30);contact(room,-2.6,.079,2.32,4.5,2.0,.95);contact(room,-2.4,.079,3.92,1.6,1.05,.5);contact(room,-5.3,.058,4.5,1.25,1.2,.38,1.77);
  soft(room,travM,-2.4,.225,3.92,1.3,.34,.75,{r:.02,tex:.6});
  soft(room,'ink',-2.78,.412,3.82,.33,.035,.25,{r:.004,ry:.12});soft(room,'ivory',-2.77,.444,3.82,.28,.03,.21,{r:.004,ry:-.06});
  ell(room,'clay',-2.12,.43,4.02,.3,.09,.3);cyl(room,'ivory',-1.98,.51,3.74,.11,.24,.11);
@@ -553,7 +563,7 @@ function bayGeometry(){const pts=[],N=96;for(let i=0;i<N;i++){let t=i*2*Math.PI/
 // Stills (?shot=<name>): one settled camera of this same scene, full window, the controls hidden and the illustrative label kept.
 // Cameras stand level (straight verticals); a lens shift frames more floor than ceiling. p and t are floor-relative; fov is the
 // visible frame's vertical angle in degrees; shift moves the frame down by that share of its height. cam=x,y,z,tx,tz tries one.
-const SHOTS={great:{p:[-7.4,1.15,1.0],t:[1.5,6.5],fov:38,shift:.16},phone:{p:[-4.6,1.2,.6],t:[.6,6.2],fov:62,shift:.1}};
+const SHOTS={great:{p:[-7.4,1.15,1.0],t:[1.5,6.5],fov:38,shift:.16},phone:{p:[-6.9,1.2,1.4],t:[-.4,6.4],fov:60,shift:.12}};
 const shotName=params.get('shot');
 function shotSpec(){const c=params.get('cam')?.split(',').map(Number);const s={...(SHOTS[shotName]??SHOTS.great)};
  if(c?.length===5&&c.every(Number.isFinite)){s.p=c.slice(0,3);s.t=c.slice(3)}for(const k of ['fov','shift']){const v=Number(params.get(k));if(params.has(k)&&Number.isFinite(v))s[k]=v}return s}
@@ -580,8 +590,12 @@ async function init(){
  const src=await new T.TextureLoader().loadAsync('media/facade.jpg');const c=document.createElement('canvas');c.width=760;c.height=180;c.getContext('2d').drawImage(src.image,610,413,650,69,0,0,760,180);facTex=new T.CanvasTexture(c);facTex.colorSpace=T.SRGBColorSpace;src.dispose();
  const loadTex=async u=>{const t=await new T.TextureLoader().loadAsync(u);t.colorSpace=T.SRGBColorSpace;return t};
  const [woodMap,stoneMap,envMap]=await Promise.all([loadTex('media/wood_table_001-web.jpg'),loadTex('media/marble_01-web.jpg'),loadTex('media/scene-env-web.jpg')]);
- oak.map=woodMap;oak.color.set(0xd6b393);woodMap.center.set(.5,.5);woodMap.rotation=Math.PI/2;stone.map=stoneMap;stone.color.set(0xe7d9c5);stone.roughness=.24;mat.brass.metalness=.85;mat.brass.roughness=.28;mat.metal.metalness=.6;mat.metal.roughness=.35;envMap.mapping=T.EquirectangularReflectionMapping;scene.environment=envMap;gallery.environment=envMap;
- const light=new T.HemisphereLight(0xfff7ee,0xa6afb3,.75);scene.add(light);const sun=new T.DirectionalLight(0xffe4c4,3.2);sunLight=sun;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:60});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun,sun.target);
+ oak.map=woodMap;oak.color.set(0xd6b393);woodMap.wrapS=woodMap.wrapT=T.RepeatWrapping;woodMap.anisotropy=8;
+ {const c=document.createElement('canvas'),im=woodMap.image;c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.filter='saturate(.62) brightness(1.18)';g.drawImage(im,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;mat.darkwood.map=t;mat.darkwood.color.set(0xf0e6dc);mat.darkwood.roughness=.55} // walnut: the same figure, cooler and less red
+ stone.map=stoneMap;stone.color.set(0xe7d9c5);stone.roughness=.24;mat.brass.metalness=.85;mat.brass.roughness=.28;mat.metal.metalness=.6;mat.metal.roughness=.35;envMap.mapping=T.EquirectangularReflectionMapping;scene.environment=envMap;gallery.environment=envMap;
+ const light=new T.HemisphereLight(0xfff7ee,0xa6afb3,.5);scene.add(light);const sun=new T.DirectionalLight(0xffe2be,4.4);scene.environmentIntensity=.72;
+ // the glass wall as a broad soft source: faces turned to the bay read brighter than faces turned away, so forms model from the side
+ const windowFill=new T.DirectionalLight(0xeef1f2,1.6);windowFill.position.set(.4,.35,1);room.add(windowFill,windowFill.target);sunLight=sun;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:60});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun,sun.target);
  const task=new T.SpotLight(0xffd6a8,15,9,.62,.9,2);task.position.set(-5.75,3.2,-2.6);task.target.position.set(-5.75,0,-2.3);room.add(task,task.target);const back=new T.SpotLight(0xffd6a8,6,7,.8,.95,2);back.position.set(-6,3.2,-5.2);back.target.position.set(-6,0,-5.6);room.add(back,back.target);const read=new T.PointLight(0xffd39a,5,4.5,2);read.position.set(-8.95,1.5,2.75);interiorPent.add(read);const warm=new T.PointLight(0xffdda7,7,5,2);warm.position.set(-4.75,1.55,5.15);room.add(warm);
  material('seam',{color:0x9c8a72,roughness:1});material('glassPane',{color:0x9fb6b8,roughness:.08,metalness:.1,transparent:true,opacity:.22,depthWrite:false});
  city();tower();furnish();flush();
