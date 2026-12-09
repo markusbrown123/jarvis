@@ -44,6 +44,8 @@ try {
     await p.tap('#help-result a[href="#book"]'); await p.waitForTimeout(700)
     t(await p.inputValue('#issue') === 'no-cooling' && await p.evaluate(() => document.activeElement.id) === 'issue', 'selector hands No cooling to the booking summary, with focus')
     await p.waitForSelector('.bk-win input')
+    const plan = await p.$eval('#bk-plan', (e) => ({ h: e.querySelector('.bk-plan-h').textContent, steps: [...e.querySelectorAll('li')].map((li) => li.textContent), before: !!(e.compareDocumentPosition(document.querySelector('.bk-when')) & Node.DOCUMENT_POSITION_FOLLOWING) }))
+    t(plan.h === 'On a cooling repair visit' && plan.steps.length === 3 && /AC or heat pump/.test(plan.steps[0]) && /price before any work/.test(plan.steps[1]) && plan.before && await p.isVisible('#bk-plan'), 'No cooling: what happens on the visit shows above the arrival windows')
     await p.tap('.bk-day:nth-child(2)'); await p.tap('.bk-win:not([hidden]) >> nth=1')
     const review = await p.textContent('#bk-review')
     t(/^No cooling · \w{3}, \w{3} \d+, .+ arrival$/.test(review), `review line names service and window (“${review}”)`)

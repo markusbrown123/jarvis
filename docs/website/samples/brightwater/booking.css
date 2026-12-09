@@ -93,3 +93,9 @@
 @media (max-width: 360px) { .bk-wins { grid-template-columns: 1fr; } }
 /* Text fields show the same visible ring as every other control: 2px accent, about 5.3:1 on white, not only a border tint. */
 .book-form :is(input:not([type=radio]):not([type=checkbox]), textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* What happens on the visit: follows the chosen service, sits above the arrival windows */
+.bk-plan { padding: 2px 2px 0; }
+.bk-plan-h { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
+.bk-plan ol { margin: 0; padding: 0; list-style: none; counter-reset: bkp; display: grid; gap: 8px; }
+.bk-plan li { counter-increment: bkp; display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.45; color: #0f2a4a; }
+.bk-plan li::before { content: counter(bkp); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); margin-top: 1px; }

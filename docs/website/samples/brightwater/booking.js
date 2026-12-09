@@ -12,7 +12,24 @@
   const mode = () => (form.elements.mode ? form.elements.mode.value : 'callback')
   const picked = () => form.querySelector('input[name=slot]:checked')
 
+  // What happens on the visit, shown before the arrival window is chosen. Every line
+  // restates a service detail the page already gives (services cards, "What happens when we come out").
+  const REPAIR = ['You get the price before any work starts.', 'We test it with you, then send photos and the invoice.']
+  const PLANS = {
+    'no-heat': ['On a repair visit', ['The technician checks the furnace, boiler or heat pump and shows you what failed.', ...REPAIR]],
+    'no-cooling': ['On a cooling repair visit', ['The technician checks the AC or heat pump and shows you what failed. Common parts are on the van.', ...REPAIR]],
+    replace: ['On a sizing visit', ['We measure the house first, so the new system is sized to it, not to the old unit.', 'You get furnace, AC or heat pump options in writing, with running costs side by side.', 'If you go ahead, the old equipment is hauled away.']],
+    maintenance: ['On a tune-up visit', ['The system is checked, cleaned and tested.', 'Small faults show up before the season does.', 'You get a written checklist after the visit.']],
+    other: ['On a repair visit', ['The technician finds the fault and shows you what failed.', ...REPAIR]],
+  }
+  function plan() {
+    const [head, steps] = PLANS[issue.value] || PLANS.other
+    $('bk-plan-h').textContent = head
+    $('bk-plan').querySelector('ol').replaceChildren(...steps.map((s) => { const li = document.createElement('li'); li.textContent = s; return li }))
+  }
+
   function update() {
+    plan()
     $('bk-ic').innerHTML = V.icon(issueText())
     $('bk-urgent').hidden = issue.value !== 'no-heat'
     if (!form.svc.live) return
