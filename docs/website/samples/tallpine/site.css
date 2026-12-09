@@ -100,3 +100,6 @@ body { --band-bg: #142019; --band-shade: linear-gradient(90deg, rgba(20,32,25,.9
   .f-panel { min-height: 0; }
   .report .btn { width: 100%; justify-content: center; }
 }
+/* Readability (measured 2026-12-08 against the rendered photo): the hero chip's white text sat at 3.2:1
+   on the bright sky behind the frosted pill at 1440; a darker pill keeps the glass and passes. */
+.hero .chip { background: rgba(10, 22, 16, .45); border-color: rgba(255, 255, 255, .28); }
