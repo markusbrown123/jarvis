@@ -119,6 +119,8 @@ export function quote(company, req, now = Date.now()) {
   const handover = (company.delivery ?? []).find((d) => d.id === (req.delivery || 'pickup'))
   if (!handover) throw new Error('Choose pickup or a delivery option.')
   if (handover.needsAddress && !req.estimate && !String(req.address ?? '').trim()) throw new Error(`Add the ${handover.addressLabel ?? 'delivery address'}.`)
+  // a handover the team prices on request (beyond the service area): no amount here, and the quote says so
+  if (handover.quote) lines.push({ id: 'delivery', label: `${handover.label}: priced by the team`, amount: 0, quoted: true })
   if (handover.fee) lines.push({ id: 'delivery', label: handover.label, amount: handover.fee })
   if (handover.returnFee) lines.push({ id: 'collection', label: `${handover.label}: collection`, amount: handover.returnFee })
 
@@ -152,6 +154,7 @@ export function quote(company, req, now = Date.now()) {
     car: car.id, days, from: new Date(from).toISOString(), to: new Date(to).toISOString(), lines, subtotal, tax,
     taxRate: company.taxRate ?? 0, total, securityDeposit: deposit, dueNow, currency: company.currency ?? 'USD',
     mileage: included, minAge: car.minAge ?? company.policies?.minAge,
+    toQuote: handover.quote ? { label: handover.label, note: handover.quoteNote ?? null } : null,
   }
 }
 

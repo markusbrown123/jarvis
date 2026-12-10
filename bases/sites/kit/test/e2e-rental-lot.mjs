@@ -4,7 +4,7 @@
 // car. Also: reduced motion cuts to the car, and with 3D slow or missing the cars stay bookable.
 //
 //   node test/e2e-rental-lot.mjs [base=http://localhost:8920] [out dir]
-//   SIZES=1440x900,390x844,320x568 CASES=main,reduced,slow,no3d to choose
+//   SIZES=1440x900,390x844,320x568 CASES=main,reduced,slow,no3d,edge,delivery to choose
 // Needs the dev server (KIT_FAKE_MODEL=1 node dev.mjs). Uses the QA checkout's Playwright.
 import { chromium } from '/Users/markus/automaton-premium/qa/node_modules/playwright/index.mjs'
 import { mkdirSync } from 'node:fs'
@@ -13,13 +13,13 @@ const BASE = process.argv[2] ?? 'http://localhost:8920'
 const OUT = process.argv[3] ?? new URL('../../out/learning/meridian/miami-lot/e2e', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 const SIZES = (process.env.SIZES ?? '1440x900,390x844,320x568').split(',').map((s) => s.split('x').map(Number))
-const CASES = (process.env.CASES ?? 'main,reduced,slow,no3d').split(',')
+const CASES = (process.env.CASES ?? 'main,reduced,slow,no3d,edge,delivery').split(',')
 const CAR = process.env.CAR ?? 'amg-g63'
 const results = []
 const check = (name, ok, detail = '') => { results.push({ name, ok: Boolean(ok), detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`) }
 
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
-async function page(W, H, { reduced = false, noWebGL = false, slow = false } = {}) {
+async function page(W, H, { reduced = false, noWebGL = false, slow = false, failModel = null, manifest = null } = {}) {
   const phone = W < 861
   const ctx = await b.newContext({ viewport: { width: W, height: H }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, reducedMotion: reduced ? 'reduce' : 'no-preference' })
   const p = await ctx.newPage()
@@ -27,6 +27,9 @@ async function page(W, H, { reduced = false, noWebGL = false, slow = false } = {
   p.on('pageerror', (e) => p.errors.push(e.message))
   if (noWebGL) await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a) } })
   if (slow) await p.route(/three\.module/, async (r) => { await new Promise((ok) => setTimeout(ok, 12000)); r.continue() })
+  // a car whose model fails to load; Blender's manifest marking a car orbit: false
+  if (failModel) await p.route(new RegExp(`/rental/models/${failModel}\\.glb`), (r) => r.fulfill({ status: 404, body: 'not found' }))
+  if (manifest) await p.route(/\/rental\/lot\/manifest\.json/, (r) => r.fulfill({ json: manifest }))
   // the reserve request is never sent from these runs (the live check is separate): answered here
   await p.route(/\/api\/rental$/, async (r) => {
     const body = r.request().postDataJSON?.() ?? {}
@@ -51,6 +54,15 @@ const quote = (p, car, d) => p.evaluate(async ([car, d]) => {
   const r = await fetch('/api/rental', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ c: 'demo', action: 'quote', car, ...d, delivery: 'pickup', protection: 'standard', extras: [] }) })
   return (await r.json()).total
 }, [car, d])
+// Request reservation is on screen and nothing covers its middle
+const reachable = (p) => p.evaluate(() => {
+  const b = document.querySelector('#btn-reserve')
+  const r = b.getBoundingClientRect()
+  if (!r.width || r.bottom > innerHeight || r.top < 0) return false
+  const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+  return e === b || b.contains(e)
+})
+const current = (p) => p.evaluate(() => ({ mode: __rental.view.mode, id: __rental.cars[__rental.view.index].v.id, model: document.querySelector('#p-model').textContent, photo: !document.querySelector('#handoff').hidden, note: document.querySelector('#handoff-note').textContent }))
 const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n)
 
 for (const [W, H] of SIZES) {
@@ -174,6 +186,94 @@ for (const [W, H] of SIZES) {
     const s = await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok({ walking: __rental.walking, mode: __rental.view.mode, off: Math.abs(__rental.view.az - __rental.view.azT) })))))
     check(`${tag} reduced motion cuts straight to the car`, s.mode === 'car' && !s.walking && s.off < 0.01, JSON.stringify(s))
     await p.screenshot({ path: `${OUT}/${tag}-reduced.jpg`, type: 'jpeg', quality: 78 })
+    await p.context().close()
+  }
+  if (CASES.includes('edge')) {
+    const FAIL = 'mercedes-s580'
+    const DEFECT = 'rolls-cullinan'
+    const p = await page(W, H, { failModel: FAIL, manifest: { cars: { [DEFECT]: { orbit: false } } } })
+    await p.goto(`${BASE}/rental/`)
+    await ready(p, CAR)
+    await p.waitForFunction((id) => __rental.cars.find((c) => c.v.id === id)?.state === 'failed', FAIL, { timeout: 60000 })
+    if (p.phone) { await p.evaluate(() => { __rental.view.trackT = 2 }); await p.waitForTimeout(900) }
+    // rapid taps: three on the G 63's spot while the camera starts to walk
+    const [x, y] = await screenOf(p, CAR)
+    for (let k = 0; k < 3; k++) { if (p.phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(140) }
+    await settled(p)
+    let c = await current(p)
+    check(`${tag} rapid taps on the G 63 land on the G 63`, c.mode === 'car' && c.id === CAR && c.model === 'G 63' && !c.photo, JSON.stringify(c))
+    // Back during an approach: the lot, at the same car, its button focused
+    await tap(p, '#btn-fleet')
+    await settled(p)
+    const [x2, y2] = await screenOf(p, CAR)
+    if (p.phone) await p.touchscreen.tap(x2, y2); else await p.mouse.click(x2, y2)
+    await p.waitForTimeout(450)
+    const mid = await p.evaluate(() => __rental.walking)
+    await tap(p, '#btn-fleet')
+    await settled(p)
+    const back = await p.evaluate(() => ({ mode: __rental.view.mode, focus: document.activeElement?.dataset?.car, track: Math.round(__rental.view.track), car: document.body.classList.contains('car-mode') }))
+    check(`${tag} Back during the approach returns to the lot at the G 63`, mid && back.mode === 'lot' && !back.car && back.focus === CAR && (!p.phone || back.track === 2), JSON.stringify({ mid, ...back }))
+    // a model that failed to load: its photo, its booking
+    await tap(p, `#lotbar [data-car="${FAIL}"]`)
+    await settled(p)
+    await p.waitForTimeout(300)
+    c = await current(p)
+    check(`${tag} a failed model shows that car's photo with its booking`, c.mode === 'car' && c.id === FAIL && /S 580/.test(c.model) && c.photo && /isn’t available/.test(c.note) && await reachable(p), JSON.stringify(c))
+    await p.screenshot({ path: `${OUT}/${tag}-edge-failed.jpg`, type: 'jpeg', quality: 78 })
+    await tap(p, '#btn-reserve')
+    await p.waitForSelector('#dlg-reserve[open]', { timeout: 5000 })
+    check(`${tag} Reserve opens on the failed-model car`, await p.$eval('#dlg-reserve', (d) => /S 580/.test(d.querySelector('select[name=car], #r-car')?.selectedOptions?.[0]?.textContent ?? d.textContent)))
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(300)
+    // to the G 63 in 3D (the photo goes), then the car marked orbit: false (its photo, booking live)
+    await tap(p, '#prev')
+    await settled(p)
+    c = await current(p)
+    check(`${tag} moving on to a car in 3D lets the photo go`, c.id === CAR && !c.photo, JSON.stringify(c))
+    await tap(p, '#prev')
+    await settled(p)
+    await p.waitForTimeout(300)
+    c = await current(p)
+    check(`${tag} a car marked orbit: false opens on its photo with booking`, c.id === DEFECT && c.photo && /being reworked/.test(c.note) && /Cullinan/.test(c.model) && await reachable(p), JSON.stringify(c))
+    await p.screenshot({ path: `${OUT}/${tag}-edge-photo.jpg`, type: 'jpeg', quality: 78 })
+    await tap(p, '#btn-fleet')
+    await settled(p)
+    c = await current(p)
+    check(`${tag} Back from a photo returns to the lot with the photo gone`, c.mode === 'lot' && !c.photo, JSON.stringify(c))
+    check(`${tag} edge cases: no script errors`, !p.errors.length, p.errors.slice(0, 3).join(' | '))
+    await p.context().close()
+  }
+  if (CASES.includes('delivery')) {
+    const p = await page(W, H, { reduced: true })
+    await p.goto(`${BASE}/rental/`)
+    await ready(p, CAR)
+    await tap(p, `#lotbar [data-car="${CAR}"]`)
+    await settled(p)
+    if (p.phone) { await tap(p, '#p-when'); await p.waitForTimeout(500) }
+    const t0 = await total(p)
+    const tot = async (v) => { await p.selectOption('#p-del', v); await p.waitForTimeout(250); return [await total(p), await p.$eval('#p-del-note', (n) => (n.hidden ? '' : n.textContent))] }
+    const [th] = await tot('hotel')
+    const [tf, warn] = await tot('further')
+    const num = (m) => Number(m.replace(/[$,]/g, ''))
+    check(`${tag} panel: hotel delivery adds its fee both ways, taxed`, Math.abs(num(th) - num(t0) - 214) < 0.01, `${t0} → ${th}`)
+    check(`${tag} panel: delivery outside the area is priced on request, said before Reserve`, tf === t0 && /not in this total/.test(warn), `${tf}: ${warn}`)
+    await tap(p, '#btn-reserve')
+    await p.waitForSelector('#dlg-reserve[open]')
+    await p.click('#dlg-reserve [data-next]')
+    await p.waitForFunction(() => /Step 2 of 4/.test(document.querySelector('#dlg-reserve').textContent), null, { timeout: 8000 })
+    const s2 = await p.$eval('#dlg-reserve', (d) => [d.querySelector('[name=delivery]:checked')?.value, d.querySelector('.p-warn')?.textContent ?? ''])
+    check(`${tag} Reserve keeps the panel's delivery and says it is priced on request`, s2[0] === 'further' && /not in the estimated total/.test(s2[1]), JSON.stringify(s2))
+    await p.fill('#r-address', 'TEST: Naples, FL')
+    await p.click('#dlg-reserve [data-next]')
+    await p.waitForSelector('#r-name')
+    for (const [k, v] of Object.entries({ name: 'TEST Delivery Check', age: '30', email: 'test@example.com', phone: '305 555 0199' })) await p.fill(`#r-${k}`, v)
+    await p.check('#dlg-reserve input[name=agree]')
+    await p.click('#dlg-reserve [data-next]')
+    await p.waitForFunction(() => /Step 4 of 4/.test(document.querySelector('#dlg-reserve').textContent), null, { timeout: 8000 })
+    const rv = await p.$eval('#dlg-reserve', (d) => d.innerText)
+    check(`${tag} the review says delivery is not in the total before Send`, /Delivery is not in this total/.test(rv) && /To be quoted/.test(rv) && rv.includes(tf), tf)
+    await p.screenshot({ path: `${OUT}/${tag}-delivery-review.jpg`, type: 'jpeg', quality: 78 })
+    check(`${tag} delivery: no script errors`, !p.errors.length, p.errors.slice(0, 3).join(' | '))
     await p.context().close()
   }
   for (const kind of ['slow', 'no3d']) {

@@ -380,7 +380,10 @@ let garageEnv = pmrem.fromEquirectangular(skyTex).texture    // (named for the g
 scene.environment = garageEnv
 floorMat.envMap = garageEnv
 // Blender's own sky, when it has delivered one (public/rental/lot/manifest.json): the same place, rendered
+// Its per-car orbit flags (cars: { <id>: { orbit: false } }) send a car with visible model defects to its photo.
+const lotFlags = {}
 fetch('/rental/lot/manifest.json').then((r) => (r.ok ? r.json() : null)).then((m) => {
+  for (const [id, f] of Object.entries(m?.cars ?? {})) if (f && typeof f.orbit === 'boolean') lotFlags[id] = f.orbit
   if (!m?.env) return
   new THREE.TextureLoader().load(`/rental/lot/${m.env}`, (t) => {
     t.mapping = THREE.EquirectangularReflectionMapping
@@ -1124,6 +1127,13 @@ function note(text) {
   clearTimeout(noteTimer)
   noteTimer = setTimeout(() => (n.hidden = true), 4200)
 }
+/**
+ * A car shown by its cleared photo instead of its 3D model: its model failed to load, or it is marked
+ * orbit: false (fleet entry, or Blender's manifest) for visible defects. It stays in the lot; booking stays live.
+ */
+function photoOnly(c) {
+  return c.state === 'failed' || (lotFlags[c.v.id] ?? c.v.orbit) === false
+}
 function enterCar(i, viewName = view.side === 'interior' ? 'interior' : lastExterior) {
   tag.hidden = true
   hovered = null
@@ -1132,6 +1142,9 @@ function enterCar(i, viewName = view.side === 'interior' ? 'interior' : lastExte
   view.mode = 'car'
   view.index = (i + N) % N
   const c = cars[view.index]
+  // the photo for a photo-only car; leaving one for a car in 3D lets its photo go
+  if (photoOnly(c)) UI.hold(c.v)
+  else if (UI.holding() && !UI.holding(c.v.id)) UI.unhold()
   // start the orbit from wherever the camera is now, so the move into the car view is one continuous turn
   const rel = tmpA.subVectors(camPos, c.g.position)
   view.az = Math.atan2(rel.x, rel.z) - c.yaw
@@ -1157,6 +1170,7 @@ function leaveCar() {
   lastExterior = 'front34'
   beginWalk()
   document.body.classList.remove('car-mode')
+  UI.unhold()
   UI.cabin(null)
   UI.showCar(null)
   // the focus goes back to that car's button on the lot (shown now, not at the next frame, so it can take it)
@@ -1237,7 +1251,7 @@ function screenBox(c) {
 function handoff() {
   const c = view.mode === 'car' ? cars[view.index] : null
   if (!c || !UI.holding(c.v.id)) return
-  if (c.state === 'failed') return UI.holdFailed()
+  if (photoOnly(c)) return UI.holdFailed(c.v, c.state === 'failed' ? 'failed' : 'defects')
   if (c.state !== 'in') return
   if (!held.placed) {
     // the model arrived after the photo went up: slide the photo onto it (ui CSS), then let go
@@ -1259,7 +1273,7 @@ function nudge(ds, settle = true) {
 function walkTo(i) {
   if (view.mode === 'car' && view.index === i) return
   enterCar(i, 'front34')
-  note(touch ? 'Drag to turn the car, pinch to look closer.' : 'Drag to turn the car, scroll to look closer. Arrow keys turn it, + and − zoom.')
+  if (!photoOnly(cars[view.index])) note(touch ? 'Drag to turn the car, pinch to look closer.' : 'Drag to turn the car, scroll to look closer. Arrow keys turn it, + and − zoom.')
 }
 const inCabin = () => view.mode === 'car' && view.angle === '360' && Boolean(cars[view.index].v.interior360)
 // orbiting or zooming by hand leaves a named angle: back outside, off the wheel close-up
@@ -1372,6 +1386,8 @@ const endDrag = (e) => {
   drag = null
   if (moved < 8 && quick) {
     const c = pick(e.clientX, e.clientY)
+    // a second tap while the camera is still walking lands on whatever car has moved under it: ignored
+    if (walk.t >= 0) return
     if (c && view.mode === 'lot') walkTo(c.i)
     else if (c && c.i !== view.index) enterCar(c.i)
   } else if (view.mode !== 'car') {
@@ -1748,7 +1764,7 @@ function frame() {
   lotbar.hidden = Boolean(SHOT) || view.mode === 'car'
   for (const b of lotbar.querySelectorAll('[data-car]')) b.toggleAttribute('data-here', portrait() && focusCar()?.v.id === b.dataset.car)
   handoff()
-  const photoOnly = view.mode === 'car' && UI.holding(cars[view.index].v.id) && cars[view.index].state === 'failed'
+  const onPhoto = view.mode === 'car' && UI.holding(cars[view.index].v.id) && photoOnly(cars[view.index])
   const f = focusCar()
   if (f !== shown && view.mode === 'car') {
     shown = f
@@ -1757,11 +1773,12 @@ function frame() {
   }
   // while the photo holds, the controls keep their place (so the frame does not move when they come) but stay unseen
   if (view.mode !== 'car') shown = null
-  viewbar.hidden = Boolean(SHOT) || view.mode !== 'car'
+  viewbar.hidden = Boolean(SHOT) || view.mode !== 'car' || onPhoto   // a photo has no 3D views, and is no 3D model
   viewbar.classList.toggle('no-car', !f)
-  viewbar.classList.toggle('held', UI.holding())
-  carnav.hidden = viewbar.hidden || !f
-  carnav.classList.toggle('held', UI.holding() && !photoOnly)
+  viewbar.classList.toggle('held', UI.holding() && !onPhoto)
+  carnav.hidden = Boolean(SHOT) || view.mode !== 'car' || !f
+  viewbar.classList.toggle('photo-only', onPhoto)
+  carnav.classList.toggle('held', UI.holding() && !onPhoto)
   placeTag()
   renderer.render(scene, camera)
   if (SHOT && toLoad.every((c) => c.state === 'in' || c.state === 'failed') && view.mode === 'car' && Math.abs(view.az - view.azT) < 0.002) window.__shot = true

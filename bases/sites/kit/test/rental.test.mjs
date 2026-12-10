@@ -261,3 +261,15 @@ test('vehicle media: named views only, renters see approved items, and the owner
   assert.ok(missing.includes('driver'))           // not approved yet
   assert.ok(!missingShots({ ...car, media: [...car.media, { view: 'cargo', src: '/c.jpg', approved: true }] }).some((s) => s.view === 'rear'))
 })
+
+test('delivery beyond the service area: priced by the team, no amount, and the quote says so before submission', () => {
+  const at = (d) => new Date(NOW + d * DAY).toISOString()
+  const base = quote(demo, { car: 'amg-g63', from: at(2), to: at(5), delivery: 'pickup' }, NOW)
+  const far = quote(demo, { car: 'amg-g63', from: at(2), to: at(5), delivery: 'further', address: 'Naples, FL' }, NOW)
+  assert.equal(far.total, base.total)
+  assert.ok(far.toQuote && /before anything is confirmed/.test(far.toQuote.note))
+  assert.deepEqual(far.lines.filter((l) => l.quoted).map((l) => l.amount), [0])
+  assert.equal(base.toQuote, null)
+  assert.throws(() => quote(demo, { car: 'amg-g63', from: at(2), to: at(5), delivery: 'further' }, NOW), /delivery address/)
+  assert.equal(quote(demo, { car: 'amg-g63', from: at(2), to: at(5), delivery: 'further', estimate: true }, NOW).toQuote.label, 'Delivery outside Miami-Dade and Broward')
+})

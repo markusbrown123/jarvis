@@ -8,7 +8,7 @@ import { HOUR, rentalDays, addDays, typedDates, meetMinimum, overlaps } from './
 export const $ = (s, el = document) => el.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-export const S = { company: null, cid: 'demo', car: null, dates: null, onSelect: () => {} }
+export const S = { company: null, cid: 'demo', car: null, dates: null, delivery: null, onSelect: () => {} }
 
 export const api = {
   async get(action, params = {}) {
@@ -119,6 +119,11 @@ function bookingTimes() {
  */
 let totalSeq = 0
 let totalTimer = 0
+/** The pickup or delivery the renter chose in the panel (pickup until they choose). */
+function handover() {
+  const list = S.company.delivery ?? []
+  return list.find((x) => x.id === S.delivery) ?? list.find((x) => !x.fee && !x.quote) ?? list[0]
+}
 function paintTotal(car, d) {
   const amt = $('#p-total-amt')
   const note = $('#p-total-note')
@@ -127,15 +132,19 @@ function paintTotal(car, d) {
   amt.classList.add('pending')
   clearTimeout(totalTimer)
   totalTimer = setTimeout(async () => {
-    const pickup = (S.company.delivery ?? []).find((x) => !x.fee) ?? S.company.delivery?.[0]
+    const hand = handover()
+    const warn = $('#p-del-note')
     try {
+      // estimate: the address is asked for in Reserve, so a delivery choice is priced without one here
       const q = await api.post({
-        action: 'quote', car: car.id, from: zonedISO(d.from, d.fromT, tz()), to: zonedISO(d.to, d.toT, tz()),
-        delivery: pickup?.id ?? 'pickup', protection: S.company.protection?.[0]?.id ?? null, extras: [],
+        action: 'quote', estimate: true, car: car.id, from: zonedISO(d.from, d.fromT, tz()), to: zonedISO(d.to, d.toT, tz()),
+        delivery: hand?.id ?? 'pickup', protection: S.company.protection?.[0]?.id ?? null, extras: [],
       })
       if (seq !== totalSeq || S.car !== car) return
       amt.textContent = money(q.total)
-      note.textContent = `${q.days} day${q.days === 1 ? '' : 's'} · ${q.tax ? 'tax and fees included' : 'fees included'}${pickup ? ` · ${pickup.label.replace(/^Pick up/, 'pickup')}` : ''}`
+      const where = hand?.quote ? 'delivery not included' : hand?.fee ? `${hand.label.toLowerCase()} included` : hand ? hand.label.replace(/^Pick up/, 'pickup') : ''
+      note.textContent = `${q.days} day${q.days === 1 ? '' : 's'} · ${q.tax ? 'tax and fees included' : 'fees included'}${where ? ` · ${where}` : ''}`
+      if (warn) { warn.hidden = !q.toQuote; warn.textContent = q.toQuote ? `${q.toQuote.note ?? `${q.toQuote.label} is priced by the team before anything is confirmed.`} It is not in this total.` : '' }
     } catch (e) {
       if (seq !== totalSeq || S.car !== car) return
       amt.textContent = '—'
@@ -255,6 +264,9 @@ export function showCar(car) {
   $('#p-specs').innerHTML = spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
   $('#p-desc').textContent = car.description ?? ''
   for (const el of [$('#p-fromT'), $('#p-toT')]) if (el && !el.options.length) el.innerHTML = bookingTimes().map((t) => `<option value="${t}">${fmtTime(t)}</option>`).join('')
+  const del = $('#p-del')
+  if (del && !del.options.length) del.innerHTML = (S.company.delivery ?? []).map((x) => `<option value="${esc(x.id)}">${esc(x.label)}${x.quote ? ' (priced on request)' : x.fee ? ` (${money(x.fee + (x.returnFee ?? 0))})` : ''}</option>`).join('')
+  if (del) del.value = handover()?.id ?? ''
   paintDates(car)
 }
 
@@ -375,7 +387,7 @@ export function hold(car) {
   const h = holdEl()
   const img = $('#handoff-img')
   h.dataset.car = car.id
-  h.classList.remove('out')
+  h.classList.remove('out', 'photo-view')
   h.hidden = false
   document.body.classList.add('holding')
   $('#handoff-note').textContent = ''
@@ -406,6 +418,11 @@ export function placeHold(box) {
   const b = car?.photoBox
   if (!img.naturalWidth) return
   hold.placed = true
+  if (holdEl().classList.contains('photo-view')) {     // the photo is the view: the whole car, in the free space
+    img.className = 'fit'
+    img.style.cssText = ''
+    return
+  }
   if (!b) {
     img.className = 'cover'
     img.style.cssText = ''
@@ -443,9 +460,15 @@ export function release() {
   else setTimeout(gone, 600)
 }
 /** The 3D didn't come: the photo is the view, and says so. */
-export function holdFailed() {
+export function holdFailed(car = null, why = 'failed') {
   clearTimeout(hold.slow)
-  $('#handoff-note').textContent = `${S.company.demo ? 'Sample photo. ' : ''}The 3D view isn’t available here.`
+  const text = `${S.company.demo ? 'Sample photo. ' : ''}${why === 'defects' && car ? `The ${car.model}’s 3D view is being reworked; book it from here.` : 'The 3D view isn’t available here.'}`
+  const n = $('#handoff-note')
+  if (n.textContent !== text) n.textContent = text
+  if (!holdEl().classList.contains('photo-view')) {
+    holdEl().classList.add('photo-view')
+    placeHold(null)
+  }
 }
 export function unhold() {
   clearTimeout(hold.slow)
@@ -572,7 +595,7 @@ export function tripCost(car = S.car ?? S.company.fleet[0]) {
       const extra = q.lines.find((l) => l.id === 'miles')
       out.innerHTML = `<div class="est-top"><div><span class="note">Estimated total, tax included</span><b>${money(q.total)}</b></div>
         <div><span class="note">Works out at</span><b class="per">${money(Math.round(q.total / q.days))}<small> / day</small></b></div></div>
-        <table class="lines">${q.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${money(l.amount)}</td></tr>`).join('')}<tr><td>Tax (${q.taxRate}%)</td><td>${money(q.tax)}</td></tr></table>
+        <table class="lines">${q.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${l.quoted ? 'To be quoted' : money(l.amount)}</td></tr>`).join('')}<tr><td>Tax (${q.taxRate}%)</td><td>${money(q.tax)}</td></tr></table>
         <p class="note">${q.days} days from ${fmtDay(q.from)}. ${q.mileage ? `${q.mileage.toLocaleString('en-US')} miles included${extra ? '' : trip.miles ? ', enough for your trip' : ''}.` : ''}
         Security deposit ${money(q.securityDeposit)}, held on your card and released after the return.${q.days !== trip.days ? ` This car rents for at least ${q.days} days.` : ''}</p>`
     } catch (e) {
@@ -654,7 +677,7 @@ export function info(section) {
     <div class="info-grid">${(c.services ?? []).map((s) => `<div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join('')}</div>
     <h2 class="sec">Delivery and service area</h2>
     <p>${esc(c.serviceArea ?? '')}</p>
-    <table class="lines">${(c.delivery ?? []).map((x) => `<tr><td>${esc(x.label)}</td><td>${x.fee ? `${money(x.fee)}${x.returnFee ? ` + ${money(x.returnFee)} collection` : ''}` : 'Free'}</td></tr>`).join('')}</table>
+    <table class="lines">${(c.delivery ?? []).map((x) => `<tr><td>${esc(x.label)}</td><td>${x.quote ? 'Priced on request' : x.fee ? `${money(x.fee)}${x.returnFee ? ` + ${money(x.returnFee)} collection` : ''}` : 'Free'}</td></tr>`).join('')}</table>
     <h2 class="sec" id="sec-reviews">Reviews</h2>
     <div class="info-grid">${(c.reviews ?? []).map((r) => `<div><p class="stars" aria-label="${r.stars} of 5">${stars(r.stars)}</p><p>${esc(r.text)}</p><p class="note">${esc(r.name)}</p></div>`).join('')}</div>
     <h2 class="sec" id="sec-faq">Questions</h2>
@@ -708,7 +731,7 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
   const dates = datesFor(car)
   const st = {
     step: 0, car: car.id, fromD: dates.from, fromT: dates.fromT, toD: dates.to, toT: dates.toT,
-    delivery: 'pickup', address: '', protection: c.protection?.[0]?.id ?? null, extras: [], quote: null, error: '',
+    delivery: handover()?.id ?? 'pickup', address: '', protection: c.protection?.[0]?.id ?? null, extras: [], quote: null, error: '',
   }
   if (pre) {                                         // from the trip-cost estimate: same length, handover and protection
     st.toD = addDays(st.fromD, Math.max(pre.days, car.minDays ?? 1))
@@ -729,13 +752,13 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
     qTimer = setTimeout(async () => {
       const seq = ++qSeq
       const dl = c.delivery.find((x) => x.id === st.delivery)
-      if (dl?.needsAddress && !st.address.trim()) {        // say it here rather than ask the server
+      if (dl?.needsAddress && !st.address.trim() && st.step > 0) {        // say it here rather than ask the server (the dates step comes before the address is asked)
         st.quote = null
         st.error = `Add the ${dl.addressLabel ?? 'delivery address'}.`
         return paintFoot()
       }
       try {
-        const q = await api.post({ action: 'quote', ...body() })
+        const q = await api.post({ action: 'quote', ...body(), estimate: st.step === 0 && !st.address.trim() })
         if (seq !== qSeq) return
         st.quote = q
         st.error = ''
@@ -771,7 +794,8 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
     if (st.step === 1) {
       const dl = c.delivery.find((x) => x.id === st.delivery)
       return `<fieldset style="border:0;padding:0;margin:0"><legend class="f" style="margin-top:0">Pickup or delivery</legend>
-        ${c.delivery.map((x) => `<label class="opt"><input type="radio" name="delivery" value="${esc(x.id)}" ${x.id === st.delivery ? 'checked' : ''}><span><b>${esc(x.label)}</b></span><span class="amt">${x.fee ? `${money(x.fee + (x.returnFee ?? 0))}` : 'Free'}</span></label>`).join('')}</fieldset>
+        ${c.delivery.map((x) => `<label class="opt"><input type="radio" name="delivery" value="${esc(x.id)}" ${x.id === st.delivery ? 'checked' : ''}><span><b>${esc(x.label)}</b></span><span class="amt">${x.quote ? 'Priced on request' : x.fee ? `${money(x.fee + (x.returnFee ?? 0))}` : 'Free'}</span></label>`).join('')}</fieldset>
+        ${dl?.quote ? `<p class="p-warn" role="note">${esc(dl.quoteNote ?? `${dl.label} is priced by the team before anything is confirmed.`)} It is not in the estimated total.</p>` : ''}
         ${dl?.needsAddress ? `<label class="f" for="r-address">${esc(dl.addressLabel ?? 'Address')}</label><input id="r-address" name="address" value="${esc(st.address)}" autocomplete="street-address">` : ''}
         <fieldset style="border:0;padding:0;margin:0"><legend class="f">Protection</legend>
         ${(c.protection ?? []).map((x) => `<label class="opt"><input type="radio" name="protection" value="${esc(x.id)}" ${x.id === st.protection ? 'checked' : ''}><span><b>${esc(x.label)}</b><small>${esc(x.note ?? '')}</small></span><span class="amt">${x.perDay ? `${money(x.perDay)}/day` : 'Included'}</span></label>`).join('')}</fieldset>
@@ -790,8 +814,9 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
     }
     const q = st.quote
     return q ? `<p class="note" style="margin-top:0">${esc(carName(v))} · ${fmtWhen(q.from)} to ${fmtWhen(q.to)}</p>
-      <table class="lines">${q.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${money(l.amount)}</td></tr>`).join('')}
+      <table class="lines">${q.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${l.quoted ? 'To be quoted' : money(l.amount)}</td></tr>`).join('')}
       <tr><td>Tax (${q.taxRate}%)</td><td>${money(q.tax)}</td></tr><tr class="total"><td>Estimated total</td><td>${money(q.total)}</td></tr></table>
+      ${q.toQuote ? `<p class="p-warn" role="note"><b>Delivery is not in this total.</b> ${esc(q.toQuote.note ?? `${q.toQuote.label} is priced by the team before anything is confirmed.`)}</p>` : ''}
       <p class="note">Security deposit: ${money(q.securityDeposit)}, held on your card at handover and released after the return. ${q.mileage ? `${q.mileage} miles included.` : ''}</p>
       <p class="r-nocharge"><b>Nothing is charged now.</b> This sends a reservation <em>request</em>. The car is held for you while the team checks your documents; it is confirmed only when they call or email you.</p>`
       : `<p class="err">${esc(st.error || 'Working out the price…')}</p>`
@@ -925,7 +950,7 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
   const requoteNow = async () => {
     clearTimeout(qTimer)
     try {
-      st.quote = await api.post({ action: 'quote', ...body() })
+      st.quote = await api.post({ action: 'quote', ...body(), estimate: st.step === 0 && !st.address.trim() })
       st.error = ''
     } catch (e) {
       st.quote = null
@@ -938,7 +963,7 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
     const v = c.fleet.find((x) => x.id === st.car)
     d.innerHTML = `${head('Request received', 'r-title')}<div class="sh-body">
       <div class="r-receipt"><p class="r-ref"><span class="note">Your reference</span><b>${esc(r.ref)}</b></p>
-      <p>${esc(carName(v))} · ${fmtWhen(r.quote.from)} to ${fmtWhen(r.quote.to)} · ${money(r.quote.total)} estimated</p></div>
+      <p>${esc(carName(v))} · ${fmtWhen(r.quote.from)} to ${fmtWhen(r.quote.to)} · ${money(r.quote.total)} estimated${r.quote.toQuote ? ', delivery to be quoted by the team' : ''}</p></div>
       <h3 class="r-step">What happens next</h3>
       <p>Not confirmed yet: the team checks the car, your licence and insurance, then calls or emails you to confirm. Until then the car is held for you${c.booking?.requestHoldHours ? ` for up to ${c.booking.requestHoldHours} hours` : ''}.</p>
       <p class="note">Keep your reference to check where it stands (Info → Check a reservation).</p>
@@ -1049,6 +1074,7 @@ export function wire({ select }) {
     }
     paintDates(S.car)
   }
+  $('#p-del').onchange = (e) => { S.delivery = e.target.value; if (S.car) paintTotal(S.car, datesFor(S.car)) }
   for (const el of [$('#p-fromT'), $('#p-toT')]) {
     el.onchange = () => {
       if (!S.car) return

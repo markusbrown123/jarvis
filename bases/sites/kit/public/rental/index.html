@@ -60,7 +60,9 @@
     <label>Pick up<input type="date" id="p-from"></label><label class="p-time">Time<select id="p-fromT"></select></label>
     <label>Return<input type="date" id="p-to"></label><label class="p-time">Time<select id="p-toT"></select></label>
     <span id="p-days"></span>
+    <label class="p-del">Pickup or delivery<select id="p-del"></select></label>
   </div>
+  <p class="p-warn" id="p-del-note" hidden></p>
   <p class="p-err" id="p-date-err" role="alert" hidden></p>
   <div class="p-total" id="p-total" aria-live="polite"><p class="p-total-sum"><span>Estimated total</span><b id="p-total-amt">…</b></p><p class="p-total-note" id="p-total-note"></p></div>
   <div class="p-actions"><button type="button" class="solid" id="btn-reserve">Request reservation</button></div>

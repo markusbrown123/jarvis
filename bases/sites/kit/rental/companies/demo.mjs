@@ -59,6 +59,8 @@ export default {
     { id: 'airport', label: 'Airport delivery (MIA or FLL)', fee: 150, returnFee: 150, needsAddress: true, addressLabel: 'airport, airline and flight number' },
     { id: 'hotel', label: 'Hotel delivery', fee: 100, returnFee: 100, needsAddress: true, addressLabel: 'hotel name and address' },
     { id: 'address', label: 'Delivery to an address', fee: 175, returnFee: 175, needsAddress: true, addressLabel: 'delivery address' },
+    { id: 'further', label: 'Delivery outside Miami-Dade and Broward', quote: true, needsAddress: true, addressLabel: 'delivery address',
+      quoteNote: 'The team prices delivery outside Miami-Dade and Broward and tells you the amount before anything is confirmed.' },
   ],
   protection: [
     { id: 'standard', label: 'Standard protection', perDay: 0, note: 'Your own insurance is primary; we check your policy before the handover.' },
