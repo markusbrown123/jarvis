@@ -464,3 +464,64 @@ body.lite-mode.hero-art .hero-photo { height: max(240px, calc(100svh - 340px)); 
 body.lite-mode.hero-art .demo-badge { margin-top: 16px; }
 body.lite-mode.hero-art .hero { margin-top: 20px; max-width: none; }
 body.lite-mode.hero-art .hero h1 { font-size: clamp(1.9rem, 3.4vw, 3rem); }
+
+/* ------------------------------------------------------------------ the lot (2026-12-10): the page opens on the deck */
+/* the title sits small, top left, over the sky; the row of cars is the page */
+.hero.lot-head { top: calc(max(18px, env(safe-area-inset-top)) + 66px); bottom: auto; max-width: min(440px, 36vw); }
+.hero.lot-head .eyebrow { margin-bottom: .55rem; }
+.hero.lot-head h1 { font-size: clamp(1.7rem, 2.4vw, 2.5rem); line-height: 1.04; }
+.hero.lot-head .hero-sub { font-size: clamp(.98rem, 1.1vw, 1.1rem); margin-top: .6rem; }
+.hero.lot-head .hero-loc { margin: .55rem 0 0; }
+body:not(.lite-mode) .loader { top: calc(max(18px, env(safe-area-inset-top)) + 70px); bottom: auto; }
+/* a button per car under the row, on one smoked bar; Tab and Enter reach every car */
+.lotbar { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); max-width: calc(100vw - 32px); display: grid; gap: .35rem; justify-items: center; }
+.lot-hint { margin: 0; font-size: 13px; letter-spacing: .08em; color: #c9cfd8; text-shadow: 0 1px 12px #000c; }
+.lot-hint .hint-touch { display: none; }
+@media (hover: none) { .lot-hint .hint-desk { display: none; } .lot-hint .hint-touch { display: inline; } }
+.lot-cars { display: flex; gap: 4px; padding: 5px; background: var(--smoke); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--smoke-edge); border-radius: 8px; box-shadow: inset 0 1px rgba(255,255,255,.07), 0 10px 28px rgba(0,0,0,.3); overflow-x: auto; scrollbar-width: none; }
+.lot-car { display: grid; grid-template-columns: auto; justify-items: start; gap: 0; min-width: 132px; padding: .45rem .8rem .5rem; border-color: transparent; border-radius: 5px; text-align: left; line-height: 1.25; }
+.lot-car:hover, .lot-car[data-here] { background: rgba(242,239,233,.1); border-color: transparent; }
+.lot-car .lc-make { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.lot-car .lc-model { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.lot-car .lc-rate { font-size: 13px; color: #d9d4ca; }
+.lot-car .lc-rate small { font-size: 12px; color: var(--muted); }
+/* the booking panel beside the car: smoked glass with a thin silver edge, dark enough to read over white paint */
+.panel { background: rgba(15,17,21,.86); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); border: 1px solid rgba(206,213,222,.34); border-radius: 10px; box-shadow: inset 0 1px rgba(255,255,255,.09), 0 24px 60px rgba(0,0,0,.45); }
+@media (prefers-reduced-transparency: reduce) { .panel { background: var(--graphite); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.p-dates { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.p-dates select { font: 500 16px/1.3 var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--field); border-radius: var(--r); padding: .4rem .5rem; min-height: 46px; color-scheme: dark; min-width: 0; }
+.p-total { border-top: 1px solid var(--line); padding: .7rem 0 .8rem; }
+.p-total p { margin: 0; }
+.p-total-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 15px; color: var(--muted); }
+.p-total-sum b { font: 600 24px/1.15 var(--body); color: var(--ink); transition: opacity .2s; }
+.p-total-sum b.pending { opacity: .55; }
+.p-total-note { font-size: 13px; color: var(--muted); margin-top: .15rem !important; }
+.panel .p-terms { margin-top: 1rem; }
+.p-when { display: none; }
+@media (max-width: 860px) {
+  .hero.lot-head { left: 16px; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 54px); max-width: none; }
+  .hero.lot-head .eyebrow { display: none; }
+  .hero.lot-head h1 { font-size: clamp(1.4rem, 6.4vw, 1.9rem); }
+  .hero.lot-head .hero-sub { display: none; }
+  .lotbar { left: 0; right: 0; transform: none; max-width: none; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); padding: 0 16px; }
+  .lot-cars { max-width: 100%; scroll-snap-type: x mandatory; }
+  .lot-car { min-width: 118px; scroll-snap-align: center; padding: .35rem .6rem .4rem; }
+  .panel { border-radius: 12px 12px 0 0; border-bottom: 0; }
+  /* the collapsed sheet: the car and its rate, availability, the dates in one line, the total and Request
+     reservation; the date and time fields, the terms and the details come with the sheet pulled up */
+  .panel:not(.open) .p-dates, .panel:not(.open) .p-terms, .panel:not(.open) .p-demo, .panel:not(.open) .p-date-err { display: none; }
+  .panel:not(.open) .p-when { display: flex; justify-content: space-between; align-items: center; gap: .6rem; width: 100%; min-height: 44px; margin: 0 0 .2rem; padding: .35rem .7rem; text-align: left; font-size: 14px; border-color: var(--field); }
+  .panel:not(.open) .p-when span { min-width: 0; }
+  .p-when b { font-weight: 600; color: var(--accent); flex: none; }
+  .panel:not(.open) .p-total { padding: .45rem 0 .55rem; }
+  .p-total-sum b { font-size: 21px; }
+}
+@media (max-width: 359px) {
+  .p-dates { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .panel:not(.open) .p-dates label { grid-template-columns: none; }
+  .lot-car { min-width: 108px; }
+}
+@media (min-width: 861px) { body.car-mode .view-note { bottom: calc(max(54px, env(safe-area-inset-bottom) + 44px) + 104px); } }
+@media (min-width: 861px) { .hero.lot-head::before { content: ""; position: absolute; inset: -60px -90px -50px -80px; z-index: -1; background: radial-gradient(closest-side, rgba(6,10,20,.55), rgba(6,10,20,0)); pointer-events: none; } }
+.view-note { pointer-events: none; }   /* a status line: a drag or pinch that starts on it still turns the car */
+@media (max-width: 860px) { .panel.open { max-height: 62vh; max-height: 62svh; } }   /* expanded to edit, the car stays in view above it */

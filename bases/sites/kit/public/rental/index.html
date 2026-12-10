@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Exotic car rental</title>
-<meta name="description" content="Explore the fleet in 3D, check availability and request a reservation.">
+<meta name="description" content="Six luxury cars on an open deck in Brickell: walk up to one in 3D, check availability and request a reservation.">
 <link rel="stylesheet" href="/rental/rental.css">
 <link rel="modulepreload" href="/rental/vendor/three.module.min.js">
 <script type="importmap">{ "imports": { "three": "/rental/vendor/three.module.min.js" } }</script>
@@ -30,13 +30,17 @@
 
 <p class="demo-badge" id="demo-badge" hidden>Demonstration site: sample fleet, prices and reviews</p>
 
-<section class="hero" id="hero" aria-labelledby="hero-title">
+<section class="hero lot-head" id="hero" aria-labelledby="hero-title">
   <p class="eyebrow" id="hero-eyebrow"></p>
   <h1 id="hero-title"></h1>
   <p class="hero-loc" id="hero-loc" hidden></p>
   <p class="hero-sub" id="hero-sub"></p>
-  <button type="button" class="hero-cta" data-open="fleet-list">Browse the fleet</button>
 </section>
+
+<nav class="lotbar" id="lotbar" aria-label="Cars on the deck" hidden>
+  <p class="lot-hint"><span class="hint-desk">Choose a car to walk up to it</span><span class="hint-touch">Swipe along the row, tap a car</span></p>
+  <div class="lot-cars" id="lot-cars"></div>
+</nav>
 
 <div class="loader" id="loader" role="status" aria-live="polite"><span class="bar"><i id="loader-bar"></i></span><span id="loader-text">Preparing the lot</span></div>
 
@@ -51,10 +55,16 @@
   <p class="p-meta" id="p-meta"></p>
   <div class="p-price"><p class="p-rate"><b id="p-daily"></b><span> / day</span></p><p class="p-week" id="p-weekly"></p></div>
   <p class="p-avail" id="p-avail"></p>
-  <div class="p-dates"><label>Pick up<input type="date" id="p-from"></label><label>Return<input type="date" id="p-to"></label><span id="p-days"></span></div>
+  <button type="button" class="p-when" id="p-when" aria-controls="panel"></button>
+  <div class="p-dates">
+    <label>Pick up<input type="date" id="p-from"></label><label class="p-time">Time<select id="p-fromT"></select></label>
+    <label>Return<input type="date" id="p-to"></label><label class="p-time">Time<select id="p-toT"></select></label>
+    <span id="p-days"></span>
+  </div>
   <p class="p-err" id="p-date-err" role="alert" hidden></p>
-  <dl class="p-terms" id="p-terms"></dl>
+  <div class="p-total" id="p-total" aria-live="polite"><p class="p-total-sum"><span>Estimated total</span><b id="p-total-amt">…</b></p><p class="p-total-note" id="p-total-note"></p></div>
   <div class="p-actions"><button type="button" class="solid" id="btn-reserve">Request reservation</button></div>
+  <dl class="p-terms" id="p-terms"></dl>
   <details class="p-details" id="p-details">
     <summary>Vehicle details</summary>
     <dl class="p-specs" id="p-specs"></dl>
@@ -66,7 +76,7 @@
 </aside>
 
 <nav class="carnav" id="carnav" aria-label="Fleet" hidden>
-  <button type="button" id="btn-fleet" class="pill">← Back to fleet</button>
+  <button type="button" id="btn-fleet" class="pill">← Back to the lot</button>
   <div class="step" role="group" aria-label="Car"><button type="button" id="prev" aria-label="Previous car">‹</button><span id="count" aria-live="polite"></span><button type="button" id="next" aria-label="Next car">›</button></div>
 </nav>
 
@@ -79,8 +89,9 @@
   <details class="vopts" id="vopts">
     <summary><span class="vo-long">View options</span><span class="vo-views">Views</span><span class="vo-short" aria-hidden="true">•••</span></summary>
     <div class="vopts-menu">
+      <div class="zoom" role="group" aria-label="Turn"><button type="button" id="turn-l">Turn left</button><button type="button" id="turn-r">Turn right</button></div>
       <div class="zoom" role="group" aria-label="Zoom"><button type="button" id="zoom-in">Zoom in</button><button type="button" id="zoom-out">Zoom out</button></div>
-      <button type="button" id="btn-light" aria-pressed="false">After hours</button>
+      <button type="button" id="btn-light" aria-pressed="false">Later in the evening</button>
     </div>
   </details>
   <p class="vb-note" id="vb-note"><span>Illustrative 3D model, not this exact car</span></p>

@@ -71,6 +71,7 @@ function datesFor(car) {
 }
 /** A date and time on the company's clock, as epoch ms (what Reserve sends and the bill counts). */
 const instant = (date, time) => Date.parse(zonedISO(date, time, tz()))
+const showDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
 const showDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })
 // The sheet's date field being typed in. Not document.activeElement: Chrome fires a date field's change
 // while it moves between the month, day and year parts, and reads <body> as focused at that moment.
@@ -93,9 +94,55 @@ function paintDates(car) {
   set(t, 'value', to)
   // counted as the bill counts them: pickup and return times included
   const n = rentalDays(instant(from, fromT), instant(to, toT))
-  const at = fromT === '10:00' && toT === '10:00' ? '' : ` · ${fmtTime(fromT)} to ${fmtTime(toT)}`
-  $('#p-days').textContent = `${n} day${n === 1 ? '' : 's'}${at}${stretched ? ` (the ${car.model} rents for at least ${min})` : ''}`
+  for (const [el, v] of [[$('#p-fromT'), fromT], [$('#p-toT'), toT]]) if (el && el.value !== v) el.value = v
+  $('#p-days').textContent = `Trip: ${n} day${n === 1 ? '' : 's'}${stretched ? ` (the ${car.model} rents for at least ${min})` : ''}`
+  // a phone's collapsed sheet says the dates in one line; a tap opens the sheet to change them
+  const when = $('#p-when')
+  const hr = (t) => fmtTime(t).replace(':00', '')
+  if (when) when.innerHTML = `<span>${showDay(from).replace(/^\w+, /, '')}, ${hr(fromT)} – ${showDay(to).replace(/^\w+, /, '')}, ${hr(toT)} · ${n} day${n === 1 ? '' : 's'}</span><b>Change</b>`
   paintAvail(car, { from, to, fromT, toT })
+  paintTotal(car, { from, to, fromT, toT })
+}
+/** The pickup and return times the company offers (its opening hours, in steps), as 'HH:MM'. */
+function bookingTimes() {
+  const t = S.company.booking?.times ?? {}
+  const [oh, om] = (t.open ?? '08:00').split(':').map(Number)
+  const [ch, cm] = (t.close ?? '21:00').split(':').map(Number)
+  const out = []
+  for (let m = oh * 60 + om; m <= ch * 60 + cm; m += t.stepMinutes ?? 30) out.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  return out
+}
+/**
+ * The estimated total for the car on the renter's dates and times, priced by the server as a booking is
+ * (action=quote): pickup at the showroom and the first protection package, taxes and fees in. It changes
+ * in place as the dates do; the camera and the rest of the panel stay as they are.
+ */
+let totalSeq = 0
+let totalTimer = 0
+function paintTotal(car, d) {
+  const amt = $('#p-total-amt')
+  const note = $('#p-total-note')
+  if (!amt) return
+  const seq = ++totalSeq
+  amt.classList.add('pending')
+  clearTimeout(totalTimer)
+  totalTimer = setTimeout(async () => {
+    const pickup = (S.company.delivery ?? []).find((x) => !x.fee) ?? S.company.delivery?.[0]
+    try {
+      const q = await api.post({
+        action: 'quote', car: car.id, from: zonedISO(d.from, d.fromT, tz()), to: zonedISO(d.to, d.toT, tz()),
+        delivery: pickup?.id ?? 'pickup', protection: S.company.protection?.[0]?.id ?? null, extras: [],
+      })
+      if (seq !== totalSeq || S.car !== car) return
+      amt.textContent = money(q.total)
+      note.textContent = `${q.days} day${q.days === 1 ? '' : 's'} · ${q.tax ? 'tax and fees included' : 'fees included'}${pickup ? ` · ${pickup.label.replace(/^Pick up/, 'pickup')}` : ''}`
+    } catch (e) {
+      if (seq !== totalSeq || S.car !== car) return
+      amt.textContent = '—'
+      note.textContent = e.message
+    }
+    amt.classList.remove('pending')
+  }, 180)
 }
 /** Whether the car is free on the renter's dates (the booking engine checks again at the first step). */
 function paintAvail(car, d) {
@@ -168,6 +215,13 @@ async function busy(car) {
   return busyCache.get(car.id)
 }
 
+/** Delivery in a phrase for the panel: the cheapest option that brings the car to the renter, each way. */
+function deliveryFrom() {
+  const paid = (S.company.delivery ?? []).filter((x) => x.fee)
+  if (!paid.length) return null
+  return `From ${money(Math.min(...paid.map((x) => x.fee)))} each way`
+}
+
 export function showCar(car) {
   const panel = $('#panel')
   const changed = S.car?.id !== car?.id
@@ -193,12 +247,14 @@ export function showCar(car) {
     ['Security deposit', `${money(car.deposit ?? pol.deposit ?? 0)} card hold`],
     ['Included mileage', car.mileagePerDay ? `${car.mileagePerDay} mi / day` : 'Ask us'],
     ['Minimum age', car.minAge ?? pol.minAge], ['Minimum rental', car.minDays ? `${car.minDays} days` : '1 day'],
+    ['Delivery', deliveryFrom()],
   ].filter(([, v]) => v != null && v !== '')
   $('#p-terms').innerHTML = terms.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
   const spec = [['Power', car.hp ? `${car.hp} hp` : null], ['Transmission', car.transmission], ['Seats', car.seats], ['Colour', car.color]]
     .filter(([, v]) => v != null && v !== '')
   $('#p-specs').innerHTML = spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
   $('#p-desc').textContent = car.description ?? ''
+  for (const el of [$('#p-fromT'), $('#p-toT')]) if (el && !el.options.length) el.innerHTML = bookingTimes().map((t) => `<option value="${t}">${fmtTime(t)}</option>`).join('')
   paintDates(car)
 }
 
@@ -647,10 +703,7 @@ const STEPS = ['When', 'Handover and extras', 'Driver', 'Review']
 export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = null) {
   const c = S.company
   const bk = c.booking ?? {}
-  const times = []
-  const [oh, om] = (bk.times?.open ?? '08:00').split(':').map(Number)
-  const [ch, cm] = (bk.times?.close ?? '21:00').split(':').map(Number)
-  for (let m = oh * 60 + om; m <= ch * 60 + cm; m += bk.times?.stepMinutes ?? 30) times.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  const times = bookingTimes()
   const label = fmtTime
   const dates = datesFor(car)
   const st = {
@@ -904,10 +957,20 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
   if (!d.open) d.showModal()
 }
 
+/* ------------------------------------------------------------------ the lot's row of cars */
+
+/** A button per car on the deck, in the row's order: Tab and Enter reach every car, and it works before the 3D has loaded. */
+export function lotBar() {
+  $('#lot-cars').innerHTML = S.company.fleet.map((v) => `<button type="button" class="lot-car" data-car="${esc(v.id)}">
+    <span class="lc-make">${esc(v.make)}</span><span class="lc-model">${esc(v.model)}</span><span class="lc-rate">${money(v.daily)}<small> / day</small></span></button>`).join('')
+  $('#lotbar').hidden = false
+}
+
 /* ------------------------------------------------------------------ photo mode */
 
 export function lite(reason) {
   document.body.classList.add('lite-mode')
+  $('#lotbar').hidden = true
   $('#stage').hidden = true
   $('#loader').classList.add('done')
   const track = $('#lite-track')
@@ -954,6 +1017,11 @@ export function wire({ select }) {
   $('#btn-trip').onclick = () => tripCost(S.car)
   $('#btn-compare').onclick = () => compare(S.car?.id)
   $('#sheet-grip').onclick = (e) => e.currentTarget.setAttribute('aria-expanded', String($('#panel').classList.toggle('open')))
+  $('#p-when').onclick = () => {
+    $('#panel').classList.add('open')
+    $('#sheet-grip').setAttribute('aria-expanded', 'true')
+    $('#p-from').focus({ preventScroll: true })
+  }
   // the phone's view controls sit on top of the booking sheet, whatever its height
   new ResizeObserver(() => {
     const p = $('#panel')
@@ -980,6 +1048,14 @@ export function wire({ select }) {
         : whole ? `The return has to be after the pickup. Your return is still ${was}.` : `That return date isn’t complete. Your return is still ${was}.`)
     }
     paintDates(S.car)
+  }
+  for (const el of [$('#p-fromT'), $('#p-toT')]) {
+    el.onchange = () => {
+      if (!S.car) return
+      S.dates = { ...S.dates, [el.id === 'p-fromT' ? 'fromT' : 'toT']: el.value }
+      dateError('')
+      paintDates(S.car)
+    }
   }
   for (const el of [$('#p-from'), $('#p-to')]) {
     el.onkeydown = (e) => {

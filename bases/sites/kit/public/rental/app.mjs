@@ -1,8 +1,8 @@
 /**
- * The fleet in 3D: a parking lot seen from the air, a scroll that brings the camera down onto the
- * cars and then along them one by one, and a car view you can turn, zoom and look at from the
- * front, side, rear or through the driver's window. Phones without the power for it, Save-Data
- * and ?lite=1 get the photo mode in ui.mjs instead.
+ * The fleet in 3D: the page opens on an open-air parking deck in Brickell at blue hour with the six cars
+ * in a row. A tap on a car walks the camera up to it; the car can then be turned and looked at closely,
+ * with its booking panel beside it. Phones without the power for it, Save-Data and ?lite=1 get the photo
+ * mode in ui.mjs instead.
  *
  *   ?c=<company>   which company's fleet (default demo)
  *   ?lite=1        photo mode            ?night=1   start at dusk
@@ -42,7 +42,7 @@ function wantsLite() {
 }
 const liteReason = SHOT ? null : wantsLite()
 const showPhotos = (id) => UI.details(company.fleet.find((v) => v.id === id))
-// wired before the 3D starts loading: the opening's Browse the fleet, the fleet list, Reserve and the
+// wired before the 3D starts loading: the lot's row of car buttons, the fleet list, Reserve and the
 // dialogs work while it loads. A car chosen to "see in 3D" meanwhile is shown at once by its photo, with
 // its booking panel, and the garage takes over from the photo once it has loaded. A quiet choice (the car
 // changed inside Reserve) opens nothing and leaves the focus where it is: a photo already holding follows it.
@@ -54,14 +54,15 @@ UI.wire({ select: (id, { quiet } = {}) => {
   UI.showCar(car)
   UI.hold(car)
 } })
-// Escape while the photo waits for the 3D: the choice is dropped, the opening comes back with the focus on
-// Browse the fleet, and the 3D opens nothing when it arrives (once it has, lot.mjs's Escape leaves the car)
+// Escape while the photo waits for the 3D: the choice is dropped, the focus goes back to that car's button
+// on the lot, and the 3D opens nothing when it arrives (once it has, lot.mjs's Escape leaves the car)
 const dropWaiting = (e) => {
   if (e.key !== 'Escape' || !waiting || !UI.holding(waiting) || document.querySelector('dialog[open]')) return
+  const id = waiting
   waiting = null
   UI.unhold()
   UI.showCar(null)
-  document.querySelector('.hero-cta')?.focus({ preventScroll: true })
+  document.querySelector(`#lotbar [data-car="${id}"]`)?.focus({ preventScroll: true })
 }
 addEventListener('keydown', dropWaiting)
 if (liteReason) {
@@ -69,6 +70,10 @@ if (liteReason) {
   UI.lite(liteReason)
 } else {
   if (SHOT) document.body.classList.add('shot')
+  else UI.lotBar()
+  // the page opens on the lot itself: the garage hero photo and its split layout belong to photo mode only
+  document.body.classList.remove('hero-art')
+  $('#hero-photo').hidden = true
   try {
     await import('/rental/lot.mjs')
     removeEventListener('keydown', dropWaiting)
@@ -79,6 +84,7 @@ if (liteReason) {
     console.error('3D garage failed, showing the photo mode', e)
     removeEventListener('keydown', dropWaiting)
     document.body.classList.remove('car-mode', 'has-panel', 'shot')
+    UI.applyBrand(company)                 // photo mode keeps the hero picture the lot set aside
     UI.S.onSelect = showPhotos
     UI.lite('3d-failed')
     const held = waiting && UI.holding(waiting)

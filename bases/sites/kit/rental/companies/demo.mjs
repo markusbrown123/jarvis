@@ -26,8 +26,8 @@ export default {
     name: 'Meridian Exotics',
     mark: 'MERIDIAN',
     tagline: 'Exotic & luxury car rental',
-    headline: 'Pick a car. Take the keys.',
-    sub: 'Six luxury cars in our garage under Brickell. Scroll down the ramp and walk round each one.',
+    headline: 'Six cars on the deck in Brickell',
+    sub: 'Walk up to any of them, turn it round, and set your dates beside it.',
     // the opening: the G 63 in the garage under Brickell at headlamp height (the fleet card's sample photo),
     // the same garage the 3D view shows. One file, framed twice in rental.css: on phones the car in its own
     // frame with the copy below it; on desktops the car across the right two-thirds, the copy beside it.
