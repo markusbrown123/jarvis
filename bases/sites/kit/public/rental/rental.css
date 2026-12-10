@@ -475,7 +475,7 @@ body.lite-mode.hero-art .hero h1 { font-size: clamp(1.9rem, 3.4vw, 3rem); }
 body:not(.lite-mode) .loader { top: calc(max(18px, env(safe-area-inset-top)) + 70px); bottom: auto; }
 /* a button per car under the row, on one smoked bar; Tab and Enter reach every car */
 .lotbar { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); max-width: calc(100vw - 32px); display: grid; gap: .35rem; justify-items: center; }
-.lot-hint { margin: 0; font-size: 13px; letter-spacing: .08em; color: #c9cfd8; text-shadow: 0 1px 12px #000c; }
+.lot-hint { margin: 0; font-size: 13px; letter-spacing: .02em; color: #c9cfd8; text-shadow: 0 1px 12px #000c; }
 .lot-hint .hint-touch { display: none; }
 @media (hover: none) { .lot-hint .hint-desk { display: none; } .lot-hint .hint-touch { display: inline; } }
 .lot-cars { display: flex; gap: 4px; padding: 5px; background: var(--smoke); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--smoke-edge); border-radius: 8px; box-shadow: inset 0 1px rgba(255,255,255,.07), 0 10px 28px rgba(0,0,0,.3); overflow-x: auto; scrollbar-width: none; }
