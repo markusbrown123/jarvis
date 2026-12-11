@@ -321,16 +321,18 @@ for (const [W, H] of SIZES) {
     await shot(p, `film-${tag}-fail-landed`)
     await p.ctx.close()
   }
-  if (CASES.includes('cover')) {
-    // a car with a published operator walkthrough (the pipeline's record, injected here as a TEST record):
-    // the approach still plays, then the car lands on the walkthrough's cover; no walk, no 3D note
+  // a car with a published operator walkthrough (the pipeline's record, injected here as a TEST record): the
+  // approach still plays, then the car lands on its still A where the record has one, else on its cover
+  for (const variant of CASES.includes('cover') ? ['cover', 'still A'] : []) {
     const p = await page(W, H)
     await p.route(/\/api\/rental\?action=company/, async (r) => {
       const res = await r.fetch()
       const j = await res.json()
       const v = (j.fleet ?? j.company?.fleet ?? []).find((q) => q.id === CAR)
       const img = `/rental/posters/${CAR}.jpg`
-      if (v) v.walkthrough = { vehicleId: CAR, revision: 'qa-r1', orientation: 'landscape', test: true, label: 'TEST walkthrough (QA)', cover: { t: 2, width: 1600, height: 900, jpg: img, webp: img, avif: img, small: { width: 800, height: 450, jpg: img, webp: img, avif: img }, alt: 'The G 63 from the operator walkthrough' } }
+      const still = (src, alt) => ({ t: 2, width: 1600, height: 900, jpg: src, webp: src, avif: src, small: { width: 800, height: 450, jpg: src, webp: src, avif: src }, alt })
+      const a = `/rental/film/demo/${CAR}/land-desktop.jpg`   // a picture other than the cover
+      if (v) v.walkthrough = { vehicleId: CAR, revision: 'qa-r1', orientation: 'landscape', test: true, label: 'TEST walkthrough (QA)', cover: still(img, 'The G 63 from the operator walkthrough'), stills: variant === 'still A' ? { a: still(a, 'The G 63, still A of the walkthrough'), b: null } : { a: null, b: null }, transition: null }
       return r.fulfill({ response: res, json: j })
     })
     await p.goto(`${BASE}/rental/`)
@@ -341,9 +343,10 @@ for (const [W, H] of SIZES) {
     await until(p, 'landed', 15000)
     await p.waitForTimeout(700)
     const o = await p.evaluate(() => ({ clip: window.__film.log.some((e) => e.what === 'clip-first-frame'), src: document.querySelector('.film-still').currentSrc, alt: document.querySelector('.film-still').alt, walk: !document.querySelector('.film-walk').hidden, tabs: !document.querySelector('#viewbar .sides').hidden, note: document.querySelector('#vb-note').hidden ? '' : document.querySelector('#vb-note').textContent, settled: window.__settled ?? null, panel: !document.querySelector('#panel').hidden }))
-    check(`${tag} walkthrough cover: the clip plays, then the car lands on its cover with booking`, o.clip && /posters\/amg-g63\.jpg/.test(o.src) && /walkthrough/.test(o.alt) && o.panel, JSON.stringify(o))
-    check(`${tag} walkthrough cover: no walk or tabs, its TEST label shown, vehicleId handed over`, !o.walk && !o.tabs && o.note === 'TEST walkthrough (QA)' && o.settled?.vehicleId === CAR && o.settled?.walkthroughRevision === 'qa-r1', JSON.stringify(o))
-    await shot(p, `film-${tag}-cover-landed`)
+    const want = variant === 'still A' ? /demo\/amg-g63\/land-desktop\.jpg/ : /posters\/amg-g63\.jpg/
+    check(`${tag} walkthrough ${variant}: the clip plays, then the car lands on its ${variant} with booking`, o.clip && want.test(o.src) && (variant === 'still A' ? /still A/ : /operator walkthrough/).test(o.alt) && o.panel, JSON.stringify(o))
+    check(`${tag} walkthrough ${variant}: no walk or tabs, its TEST label shown, vehicleId handed over`, !o.walk && !o.tabs && o.note === 'TEST walkthrough (QA)' && o.settled?.vehicleId === CAR && o.settled?.walkthroughRevision === 'qa-r1', JSON.stringify(o))
+    await shot(p, `film-${tag}-${variant === 'still A' ? 'stilla' : 'cover'}-landed`)
     await p.ctx.close()
   }
 }

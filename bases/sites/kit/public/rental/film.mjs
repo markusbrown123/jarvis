@@ -49,9 +49,10 @@ const status = root.querySelector('.film-status')
 const vbNote = $('#vb-note span')
 const MODEL_NOTE = vbNote.textContent
 // a car without film lands on its fleet photo: the demo's photos are samples; a real company's are its own
-// a car with a published operator walkthrough (fleet[i].walkthrough, the pipeline's record) lands on its cover,
-// the real car, instead of the scan: no walk, no 3D note; a test record shows its TEST label
-const cover = (car) => car?.walkthrough?.cover ?? null
+// a car with a published operator walkthrough (fleet[i].walkthrough, the pipeline's record) lands on its still A
+// (the front three-quarter that opens the door-to-cabin move), else its cover: the real car instead of the scan;
+// no walk, no 3D note; a test record shows its TEST label
+const cover = (car) => car?.walkthrough?.stills?.a ?? car?.walkthrough?.cover ?? null
 const baseNote = (car) => cover(car) ? (car.walkthrough.test ? (car.walkthrough.label ?? 'TEST') : '') : (media(car.id)?.land ? MODEL_NOTE : company.demo ? 'Sample photo, made for the demonstration' : '')
 document.body.classList.add('film-mode')
 if (company.brand?.filmSub) $('#hero-sub').textContent = company.brand.filmSub
