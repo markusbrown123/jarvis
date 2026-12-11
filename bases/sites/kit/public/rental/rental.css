@@ -550,3 +550,39 @@ body:not(.lite-mode) .loader { top: calc(max(18px, env(safe-area-inset-top)) + 7
 .handoff.photo-view img.fit { left: calc(var(--free-l, 0px) + 12px); top: calc(var(--free-t, 64px) + 56px); width: calc(100% - var(--free-l, 0px) - var(--free-r, 0px) - 24px); height: calc(100% - var(--free-t, 64px) - var(--free-b, 0px) - 96px); object-fit: contain; -webkit-mask: none; mask: none; border-radius: 6px; }
 .handoff.photo-view .handoff-note { top: auto; left: calc(var(--free-l, 0px) + 16px); bottom: calc(var(--free-b, 0px) + 12px); max-width: calc(100% - var(--free-l, 0px) - var(--free-r, 0px) - 32px); color: #d9dee6; }
 @media (max-width: 860px) { .handoff.photo-view img.fit { top: calc(var(--free-t, 64px) + 8px); height: calc(100% - var(--free-t, 64px) - var(--free-b, 0px) - 44px); } }
+
+/* ------------------------------------------------------------------ the garage film (film.mjs) */
+/* the approved overhead picture, covering the screen; each car a button where it stands in it; the approach clip,
+   the landing still and the walk's frames in the same frame, so every hand-off lands on the same pixels */
+.film { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #050607; }
+.film-frame, .film-cars { position: absolute; }
+.film-frame > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.film-frame > img, .film-frame > video { object-fit: cover; }
+.film-still.photo { object-position: 34% 50%; }
+.film-cars { pointer-events: none; }
+.film-car { position: absolute; pointer-events: auto; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 14px; cursor: pointer; transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease); }
+.film-car:hover, .film-car:focus-visible { border-color: rgba(214,226,240,.55); background: rgba(214,226,240,.04); box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 40px rgba(150,190,255,.12); }
+.film-car:focus-visible { outline: 3px solid #a9deff; outline-offset: 2px; }
+.film-tag { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); display: grid; gap: .1rem; white-space: nowrap; padding: .45rem .7rem; font-size: 14px; line-height: 1.25; text-align: center; color: var(--ink); background: rgba(12,14,18,.82); border: 1px solid rgba(206,213,222,.3); border-radius: 8px; opacity: 0; transition: opacity .18s linear, transform .25s var(--ease); pointer-events: none; }
+.film-tag b { font-weight: 600; }
+.film-tag span { color: var(--muted); }
+/* a car near the top: its tag goes below it, into the aisle (above it are the wall and the header) */
+.film-car.below .film-tag { bottom: auto; top: calc(100% + 8px); transform: translate(-50%, -4px); }
+.film-car:hover .film-tag, .film-car:focus-visible .film-tag { opacity: 1; transform: translate(-50%, 0); }
+body.film-car .film-cars { display: none; }
+.film-status { position: fixed; z-index: 3; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px); transform: translateX(-50%); margin: 0; font-size: 14px; color: var(--muted); text-shadow: 0 1px 8px #000; pointer-events: none; }
+.film-status:empty { display: none; }
+.viewbar.film-vb .angle-pick, .viewbar.film-vb .vopts { display: none !important; }
+body.film-mode .lotbar { display: none !important; }
+/* the headline sits in the aisle between the two rows (the picture is centred, so the aisle is mid-screen) */
+@media (min-width: 861px) {
+  body.film-mode .hero.lot-head { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); max-width: min(620px, 46vw); text-align: center; }
+  body.film-mode .hero.lot-head.gone { transform: translate(-50%, calc(-50% - 24px)); }
+  body.film-mode .hero.lot-head h1 { font-size: clamp(1.5rem, 2.1vw, 2.2rem); }
+}
+/* the phone: the headline over the garage's dark end wall, the cars below it */
+@media (max-width: 860px) {
+  body.film-mode .hero.lot-head::after { content: ""; position: fixed; inset: 0 0 auto; height: calc(max(10px, env(safe-area-inset-top)) + 150px); z-index: -1; background: linear-gradient(#050607e6 55%, #05060700); pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .film-car, .film-tag { transition: none; } }
+.viewbar.film-vb .vb-note { contain: none; }   /* with the walk's two buttons or none, the footnote sets its own width */

@@ -1,12 +1,13 @@
 /**
- * The fleet in 3D: the page opens on an open-air parking deck in Brickell at blue hour with the six cars
- * in a row. A tap on a car walks the camera up to it; the car can then be turned and looked at closely,
+ * The fleet in 3D: the page opens in a covered garage in Brickell after dark, the six cars in two rows
+ * facing across one aisle. A tap on a car walks the camera up to it; the car can then be turned and looked at closely,
  * with its booking panel beside it. Phones without the power for it, Save-Data and ?lite=1 get the photo
  * mode in ui.mjs instead.
  *
  *   ?c=<company>   which company's fleet (default demo)
  *   ?lite=1        photo mode            ?night=1   start at dusk
  *   ?shot=<car>    a clean car view for posters and clips (no UI, sets window.__shot when ready)
+ *   ?live=1        the live 3D garage even where the company has a garage film (film.mjs)
  */
 import * as UI from '/rental/ui.mjs'
 
@@ -74,7 +75,22 @@ if (liteReason) {
   // the page opens on the lot itself: the garage hero photo and its split layout belong to photo mode only
   document.body.classList.remove('hero-art')
   $('#hero-photo').hidden = true
-  try {
+  // the garage film (rendered approach and walk, film.mjs) where the company has one; ?live=1 the live 3D garage
+  let film = false
+  if (!SHOT && params.get('live') !== '1') {
+    try {
+      await import('/rental/film.mjs')
+      film = true
+      removeEventListener('keydown', dropWaiting)
+      if (waiting && UI.holding(waiting)) {
+        UI.unhold()
+        UI.S.onSelect(waiting)
+      }
+    } catch (e) {
+      console.warn('No garage film here, opening the live garage', e)
+    }
+  }
+  if (!film) try {
     await import('/rental/lot.mjs')
     removeEventListener('keydown', dropWaiting)
     if (waiting && UI.holding(waiting)) UI.S.onSelect(waiting)   // only while its photo still holds
