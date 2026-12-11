@@ -59,6 +59,7 @@ For each one, record four things:
   - the coordinator session (not archived or stopped)
   - the worker sessions
   - the Mac awake and online (the `request_keep_awake` host tool can hold it awake)
+  - the Mac on AC power with the lid open. On battery, `caffeinate -s` does not hold. On 2026-12-11 the Mac slept from 03:00 to 11:47 and the night's work paused. Before leaving, check that `pmset -g batt` says "AC Power".
 
   Nothing runs with the app closed or the Mac asleep. The app's own scheduled tasks start fresh sessions with no memory of the coordinator, so they are not used for this.
 - **Test result.** See the Meridian entry in `bases/sites/out/learning/meridian/DECISIONS.md` ("Away Mode test").
