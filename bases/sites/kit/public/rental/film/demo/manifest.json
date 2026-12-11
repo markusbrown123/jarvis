@@ -1,0 +1,135 @@
+{
+ "version": 1,
+ "note": "Illustrative 3D model, not this exact car",
+ "poster": {
+  "desktop": {
+   "src": "poster-desktop.jpg",
+   "small": "poster-desktop-1280.jpg",
+   "smallWidth": 1280,
+   "width": 1920,
+   "height": 1080,
+   "boxes": {
+    "lamborghini-urus": [
+     0.165,
+     0.0706,
+     0.2589,
+     0.386
+    ],
+    "rolls-cullinan": [
+     0.4633,
+     0.0605,
+     0.5367,
+     0.3922
+    ],
+    "amg-g63": [
+     0.741,
+     0.0726,
+     0.8394,
+     0.379
+    ],
+    "mercedes-s580": [
+     0.1704,
+     0.6092,
+     0.2567,
+     0.9305
+    ],
+    "range-rover-sport": [
+     0.4628,
+     0.6187,
+     0.5372,
+     0.9264
+    ],
+    "cadillac-escalade": [
+     0.7407,
+     0.6067,
+     0.8386,
+     0.9413
+    ]
+   }
+  },
+  "portrait": {
+   "src": "poster-portrait.jpg",
+   "small": "poster-portrait-720.jpg",
+   "smallWidth": 720,
+   "width": 1080,
+   "height": 2340,
+   "boxes": {
+    "lamborghini-urus": [
+     0.0041,
+     0.788,
+     0.3684,
+     0.8813
+    ],
+    "rolls-cullinan": [
+     -0.0074,
+     0.5274,
+     0.3755,
+     0.5992
+    ],
+    "amg-g63": [
+     0.0065,
+     0.2432,
+     0.3603,
+     0.3312
+    ],
+    "mercedes-s580": [
+     0.6261,
+     0.79,
+     0.9971,
+     0.8756
+    ],
+    "range-rover-sport": [
+     0.6371,
+     0.5269,
+     0.9923,
+     0.5995
+    ],
+    "cadillac-escalade": [
+     0.6232,
+     0.2438,
+     1.0096,
+     0.3315
+    ]
+   }
+  }
+ },
+ "cars": {
+  "amg-g63": {
+   "desktop": {
+    "approach": {
+     "src": "amg-g63/approach-desktop.mp4",
+     "frames": 60,
+     "fps": 30,
+     "bytes": 1216759
+    },
+    "land": "amg-g63/land-desktop.jpg",
+    "walk": {
+     "dir": "amg-g63/walk-desktop/",
+     "count": 90,
+     "cabinFrom": 72,
+     "width": 1280,
+     "height": 720
+    }
+   },
+   "portrait": {
+    "approach": {
+     "src": "amg-g63/approach-portrait.mp4",
+     "frames": 60,
+     "fps": 30,
+     "bytes": 762188
+    },
+    "land": "amg-g63/land-portrait.jpg",
+    "walk": {
+     "dir": "amg-g63/walk-portrait/",
+     "count": 90,
+     "cabinFrom": 72,
+     "width": 720,
+     "height": 1560
+    }
+   },
+   "cabin": {
+    "label": "Illustrative cabin, not this exact car"
+   }
+  }
+ }
+}
