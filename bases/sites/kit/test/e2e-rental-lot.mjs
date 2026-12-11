@@ -43,11 +43,22 @@ const tap = (p, sel) => (p.phone ? p.tap(sel) : p.click(sel))
 const ready = (p, id) => p.waitForFunction((id) => window.__rental?.cars.find((c) => c.v.id === id)?.state === 'in', id, { timeout: 180000 })
 const settled = (p) => p.waitForFunction(() => !__rental.walking && Math.abs(__rental.view.az - __rental.view.azT) < 0.003 && Math.abs(__rental.view.dist - __rental.view.distT) < 0.003 && __rental.gap < 0.005, null, { timeout: 15000 })
 const camAt = (p) => p.evaluate(() => __rental.camera.position.toArray())
+// where the car shows on screen: in the garage's opening the near row stands in front of the far one, so the
+// point is the one nearest the middle of the car's outline that picks this car
 const screenOf = (p, id) => p.evaluate((id) => {
   const c = __rental.cars.find((x) => x.v.id === id)
-  const v = c.g.position.clone(); v.y = c.size.y * 0.5
-  v.project(__rental.camera)
-  return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]
+  const [l, t, r, b] = __rental.screenBox(c)
+  const m = [(l + r) / 2, (t + b) / 2]
+  let best = null
+  let bd = Infinity
+  for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) {
+    const x = l + (r - l) * i / 12
+    const y = t + (b - t) * j / 12
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight || __rental.pick(x, y) !== c) continue
+    const d = Math.hypot(x - m[0], y - m[1])
+    if (d < bd) [best, bd] = [[x, y], d]
+  }
+  return best ?? m
 }, id)
 const total = (p) => p.waitForFunction(() => { const a = document.querySelector('#p-total-amt'); return a && !a.classList.contains('pending') && /\$/.test(a.textContent) && a.textContent }, null, { timeout: 10000 }).then((h) => h.jsonValue())
 const quote = (p, car, d) => p.evaluate(async ([car, d]) => {
@@ -69,20 +80,40 @@ for (const [W, H] of SIZES) {
   const tag = `${W}`
   if (CASES.includes('main')) {
     const p = await page(W, H)
-    await p.goto(`${BASE}/rental/`)
+    await p.goto(`${BASE}/rental/?live=1`)
     await p.waitForSelector('#lotbar:not([hidden])')
     check(`${tag} opens on the lot: no opening screen, the six cars' buttons`, await p.evaluate(() => !document.querySelector('.hero-cta') && document.querySelectorAll('#lotbar [data-car]').length === 6 && !document.body.classList.contains('car-mode')))
-    if (p.phone) {
-      // the phone's swipe along the row: from the first car to the G 63
-      await ready(p, 'lamborghini-urus')
-      for (let k = 0; k < 2; k++) {
-        await p.evaluate(() => __rental.nudge(1))
-        await p.waitForTimeout(700)
-      }
-      check(`${tag} swiping along the row reaches the G 63`, await p.evaluate(() => Math.round(__rental.view.track) === 2))
-    }
     await ready(p, CAR)
-    await p.waitForTimeout(800)
+    await p.waitForFunction(() => __rental.cars.every((c) => c.state === 'in' || c.state === 'failed'), null, { timeout: 240000 })
+    await p.waitForTimeout(1500)
+    // the garage's opening: all six cars in the frame at once, three facing three across the aisle, each one
+    // large enough to tap, and a tap where each shows picks that car
+    const six = await p.evaluate(() => {
+      const top = document.querySelector('#hero').getBoundingClientRect().bottom
+      const bar = document.querySelector('#lotbar').getBoundingClientRect().top
+      return __rental.cars.map((c) => {
+        const [l, t, r, b] = __rental.screenBox(c)
+        return { id: c.v.id, row: c.row, w: Math.round(r - l), h: Math.round(b - t), inFrame: l >= -2 && r <= innerWidth + 2 && t >= top - 4 && b <= bar + 4 }
+      })
+    })
+    check(`${tag} the opening shows all six cars between the headline and the car buttons`, six.every((c) => c.inFrame), JSON.stringify(six.filter((c) => !c.inFrame)))
+    check(`${tag} three cars in each row, facing across the aisle`, await p.evaluate(() => [0, 1].every((r) => __rental.cars.filter((c) => c.row === r).length === 3) && __rental.cars.every((c) => Math.abs(c.g.rotation.y - (c.row ? Math.PI : 0)) < 1e-6)))
+    // the tap area is the car's outline grown by a thumb's margin (lot.mjs pick): at least 44 px each way, and
+    // a tap 12 px outside the outline, beside the car's middle, still takes that car
+    const margin = await p.evaluate(() => Math.max(22, Math.min(innerWidth, innerHeight) * 0.05))
+    check(`${tag} every car's tap area is at least 44 px each way`, six.every((c) => c.w + 2 * margin >= 44 && c.h + 2 * margin >= 44), JSON.stringify(six.map((c) => [c.id, c.w, c.h, margin])))
+    const beside = await p.evaluate(() => __rental.cars.map((c) => {
+      const [l, t, r, b] = __rental.screenBox(c)
+      const y = (t + b) / 2
+      return [c.v.id, __rental.pick(l - 12, y)?.v.id, __rental.pick(r + 12, y)?.v.id]
+    }))
+    check(`${tag} a tap just beside a car takes that car`, beside.every(([id, a, b]) => a === id || b === id), JSON.stringify(beside))
+    const picks = []
+    for (const c of six) {
+      const [px, py] = await screenOf(p, c.id)
+      picks.push([c.id, await p.evaluate(([x, y]) => __rental.pick(x, y)?.v.id, [px, py])])
+    }
+    check(`${tag} a tap where each car shows picks that car`, picks.every(([a, b]) => a === b), JSON.stringify(picks))
     await p.screenshot({ path: `${OUT}/${tag}-1-lot.jpg`, type: 'jpeg', quality: 78 })
     // one tap on the car itself
     const [x, y] = await screenOf(p, CAR)
@@ -167,8 +198,8 @@ for (const [W, H] of SIZES) {
     await tap(p, '#btn-fleet')
     await p.waitForTimeout(300)
     await p.waitForFunction(() => !__rental.walking, null, { timeout: 8000 })
-    const back = await p.evaluate(() => ({ mode: __rental.view.mode, track: Math.round(__rental.view.track), focus: document.activeElement?.dataset?.car }))
-    check(`${tag} Back to the lot returns to the same car`, back.mode === 'lot' && back.focus === CAR && (!p.phone || back.track === 2), JSON.stringify(back))
+    const back = await p.evaluate(() => ({ mode: __rental.view.mode, focus: document.activeElement?.dataset?.car }))
+    check(`${tag} Back to the lot returns to the same car`, back.mode === 'lot' && back.focus === CAR, JSON.stringify(back))
     await p.screenshot({ path: `${OUT}/${tag}-5-back.jpg`, type: 'jpeg', quality: 78 })
     // the next car keeps the dates
     await tap(p, '#lotbar [data-car="cadillac-escalade"]')
@@ -180,7 +211,7 @@ for (const [W, H] of SIZES) {
   }
   if (CASES.includes('reduced')) {
     const p = await page(W, H, { reduced: true })
-    await p.goto(`${BASE}/rental/`)
+    await p.goto(`${BASE}/rental/?live=1`)
     await ready(p, CAR)
     await tap(p, `#lotbar [data-car="${CAR}"]`)
     const s = await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok({ walking: __rental.walking, mode: __rental.view.mode, off: Math.abs(__rental.view.az - __rental.view.azT) })))))
@@ -192,16 +223,17 @@ for (const [W, H] of SIZES) {
     const FAIL = 'mercedes-s580'
     const DEFECT = 'rolls-cullinan'
     const p = await page(W, H, { failModel: FAIL, manifest: { cars: { [DEFECT]: { orbit: false } } } })
-    await p.goto(`${BASE}/rental/`)
+    await p.goto(`${BASE}/rental/?live=1`)
     await ready(p, CAR)
     await p.waitForFunction((id) => __rental.cars.find((c) => c.v.id === id)?.state === 'failed', FAIL, { timeout: 60000 })
-    if (p.phone) { await p.evaluate(() => { __rental.view.trackT = 2 }); await p.waitForTimeout(900) }
     // rapid taps: three on the G 63's spot while the camera starts to walk
     const [x, y] = await screenOf(p, CAR)
     for (let k = 0; k < 3; k++) { if (p.phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(140) }
     await settled(p)
     let c = await current(p)
     check(`${tag} rapid taps on the G 63 land on the G 63`, c.mode === 'car' && c.id === CAR && c.model === 'G 63' && !c.photo, JSON.stringify(c))
+    // (on a phone the later taps can land on the booking sheet and open it; the bar comes back as it closes)
+    if (p.phone && await p.evaluate(() => document.querySelector('#panel').classList.contains('open'))) await tap(p, '#sheet-grip')
     // Back during an approach: the lot, at the same car, its button focused
     await tap(p, '#btn-fleet')
     await settled(p)
@@ -211,8 +243,8 @@ for (const [W, H] of SIZES) {
     const mid = await p.evaluate(() => __rental.walking)
     await tap(p, '#btn-fleet')
     await settled(p)
-    const back = await p.evaluate(() => ({ mode: __rental.view.mode, focus: document.activeElement?.dataset?.car, track: Math.round(__rental.view.track), car: document.body.classList.contains('car-mode') }))
-    check(`${tag} Back during the approach returns to the lot at the G 63`, mid && back.mode === 'lot' && !back.car && back.focus === CAR && (!p.phone || back.track === 2), JSON.stringify({ mid, ...back }))
+    const back = await p.evaluate(() => ({ mode: __rental.view.mode, focus: document.activeElement?.dataset?.car, car: document.body.classList.contains('car-mode') }))
+    check(`${tag} Back during the approach returns to the lot at the G 63`, mid && back.mode === 'lot' && !back.car && back.focus === CAR, JSON.stringify({ mid, ...back }))
     // a model that failed to load: its photo, its booking
     await tap(p, `#lotbar [data-car="${FAIL}"]`)
     await settled(p)
@@ -245,7 +277,7 @@ for (const [W, H] of SIZES) {
   }
   if (CASES.includes('delivery')) {
     const p = await page(W, H, { reduced: true })
-    await p.goto(`${BASE}/rental/`)
+    await p.goto(`${BASE}/rental/?live=1`)
     await ready(p, CAR)
     await tap(p, `#lotbar [data-car="${CAR}"]`)
     await settled(p)
@@ -279,7 +311,7 @@ for (const [W, H] of SIZES) {
   for (const kind of ['slow', 'no3d']) {
     if (!CASES.includes(kind)) continue
     const p = await page(W, H, kind === 'slow' ? { slow: true } : { noWebGL: true })
-    await p.goto(`${BASE}/rental/`)
+    await p.goto(`${BASE}/rental/?live=1`)
     await p.waitForTimeout(1500)
     // slow: the lot's buttons are there before the 3D; no 3D: photo mode's cards
     const sel = kind === 'slow' ? `#lotbar [data-car="${CAR}"]` : `.lite-card [data-reserve="${CAR}"]`

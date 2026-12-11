@@ -1,846 +1,918 @@
 {
- "generated": "2026-12-10T21:44:06.205Z",
- "from": "public/rental/lot.mjs lotLayout() in the running page (localhost:8920)",
- "note": "Cameras: position and target in three.js metres (y up); fovV is the vertical field of view in degrees for the given aspect. The desktop car views leave room for the booking panel on the right, as the live page frames them. Blender = (x, -z, y). carLocal: the same camera relative to the car (origin on the ground at the footprint centre, +z nose, y up; every car has yaw 0, so this is a plain subtraction). No setViewOffset or lens shift is used: the off-centre target is what leaves room for the panel.",
- "cameras": {
-  "lot-desktop": {
-   "mode": "lot",
-   "car": null,
-   "position": [
-    20.6888,
-    4.5826,
-    37.8706
-   ],
-   "target": [
-    4.0107,
-    1.2595,
-    -2.3435
-   ],
-   "fovV": 34,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ]
+  "revision": "37a620e39e82",
+  "revisionMethod": "sha1 of this JSON without revision/revisionMethod, keys sorted, no spaces, first 12 hex",
+  "generated": "2026-12-10T22:22:54.092Z",
+  "from": "public/rental/lot.mjs lotLayout() in the running page (localhost:8920)",
+  "note": "Cameras: position and target in three.js metres (y up); fovV is the vertical field of view in degrees for the given aspect. The desktop car views leave room for the booking panel on the right, as the live page frames them. Blender = (x, -z, y). carLocal: the same camera relative to the car (origin on the ground at the footprint centre, +z nose, y up): world minus the car position, turned by -yaw about y (the near row has yaw pi). lot-sales: the opening framed for a clean 16:9 frame with no page UI, for the 4K sales still and film. No setViewOffset or lens shift is used: the off-centre target is what leaves room for the panel.",
+  "cameras": {
+    "lot-sales": {
+      "mode": "lot",
+      "car": null,
+      "position": [
+        2.8494,
+        3.5,
+        23.631
+      ],
+      "target": [
+        -0.607,
+        -0.0752,
+        0.1692
+      ],
+      "fovV": 42,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ]
+    },
+    "lot-desktop": {
+      "mode": "lot",
+      "car": null,
+      "position": [
+        2.8494,
+        3.5,
+        23.631
+      ],
+      "target": [
+        -0.6244,
+        1.1768,
+        0.0256
+      ],
+      "fovV": 42,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ]
+    },
+    "lamborghini-urus-front34-desktop": {
+      "mode": "car",
+      "car": "lamborghini-urus",
+      "position": [
+        -4.446,
+        1.5514,
+        -1.0216
+      ],
+      "target": [
+        -7.8949,
+        0.6227,
+        -6.5704
+      ],
+      "fovV": 38,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "carLocal": {
+        "position": [
+          3.804,
+          1.5514,
+          5.3284
+        ],
+        "target": [
+          0.3551,
+          0.6227,
+          -0.2204
+        ]
+      }
+    },
+    "rolls-cullinan-front34-desktop": {
+      "mode": "car",
+      "car": "rolls-cullinan",
+      "position": [
+        4.0742,
+        1.6925,
+        -0.6431
+      ],
+      "target": [
+        0.4194,
+        0.4048,
+        -6.5775
+      ],
+      "fovV": 38,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "carLocal": {
+        "position": [
+          4.0742,
+          1.6925,
+          5.7069
+        ],
+        "target": [
+          0.4194,
+          0.4048,
+          -0.2275
+        ]
+      }
+    },
+    "amg-g63-front34-desktop": {
+      "mode": "car",
+      "car": "amg-g63",
+      "position": [
+        11.1382,
+        1.2056,
+        -1.9417
+      ],
+      "target": [
+        8.8397,
+        0.7048,
+        -6.7239
+      ],
+      "fovV": 62,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "carLocal": {
+        "position": [
+          2.8882,
+          1.2056,
+          4.4083
+        ],
+        "target": [
+          0.5897,
+          0.7048,
+          -0.3739
+        ]
+      }
+    },
+    "mercedes-s580-front34-desktop": {
+      "mode": "car",
+      "car": "mercedes-s580",
+      "position": [
+        -12.064,
+        1.4403,
+        1.0076
+      ],
+      "target": [
+        -8.5738,
+        0.4947,
+        6.5462
+      ],
+      "fovV": 38,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "carLocal": {
+        "position": [
+          3.814,
+          1.4403,
+          5.3424
+        ],
+        "target": [
+          0.3238,
+          0.4947,
+          -0.1962
+        ]
+      }
+    },
+    "range-rover-sport-front34-desktop": {
+      "mode": "car",
+      "car": "range-rover-sport",
+      "position": [
+        -3.8995,
+        1.6264,
+        0.8878
+      ],
+      "target": [
+        -0.4338,
+        0.4016,
+        6.5918
+      ],
+      "fovV": 38,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "carLocal": {
+        "position": [
+          3.8995,
+          1.6264,
+          5.4622
+        ],
+        "target": [
+          0.4338,
+          0.4016,
+          -0.2418
+        ]
+      }
+    },
+    "cadillac-escalade-front34-desktop": {
+      "mode": "car",
+      "car": "cadillac-escalade",
+      "position": [
+        4.0993,
+        1.7244,
+        0.536
+      ],
+      "target": [
+        7.8096,
+        0.4126,
+        6.5911
+      ],
+      "fovV": 38,
+      "aspect": 1.7778,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "carLocal": {
+        "position": [
+          4.1507,
+          1.7244,
+          5.814
+        ],
+        "target": [
+          0.4404,
+          0.4126,
+          -0.2411
+        ]
+      }
+    },
+    "lot-laptop": {
+      "mode": "lot",
+      "car": null,
+      "position": [
+        3.0489,
+        3.5,
+        25.2855
+      ],
+      "target": [
+        -0.7022,
+        0.9003,
+        0.0683
+      ],
+      "fovV": 42,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    "lamborghini-urus-front34-laptop": {
+      "mode": "car",
+      "car": "lamborghini-urus",
+      "position": [
+        -3.6115,
+        1.6967,
+        0.1473
+      ],
+      "target": [
+        -7.4457,
+        0.7406,
+        -6.9057
+      ],
+      "fovV": 38,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ],
+      "carLocal": {
+        "position": [
+          4.6385,
+          1.6967,
+          6.4973
+        ],
+        "target": [
+          0.8043,
+          0.7406,
+          -0.5557
+        ]
+      }
+    },
+    "rolls-cullinan-front34-laptop": {
+      "mode": "car",
+      "car": "rolls-cullinan",
+      "position": [
+        4.7107,
+        1.8033,
+        0.2485
+      ],
+      "target": [
+        0.8187,
+        0.3735,
+        -6.8587
+      ],
+      "fovV": 38,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ],
+      "carLocal": {
+        "position": [
+          4.7107,
+          1.8033,
+          6.5985
+        ],
+        "target": [
+          0.8187,
+          0.3735,
+          -0.5087
+        ]
+      }
+    },
+    "amg-g63-front34-laptop": {
+      "mode": "car",
+      "car": "amg-g63",
+      "position": [
+        11.2193,
+        1.2101,
+        -1.8179
+      ],
+      "target": [
+        9.1224,
+        0.6606,
+        -6.9075
+      ],
+      "fovV": 62,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ],
+      "carLocal": {
+        "position": [
+          2.9693,
+          1.2101,
+          4.5321
+        ],
+        "target": [
+          0.8724,
+          0.6606,
+          -0.5575
+        ]
+      }
+    },
+    "mercedes-s580-front34-laptop": {
+      "mode": "car",
+      "car": "mercedes-s580",
+      "position": [
+        -12.8912,
+        1.5842,
+        -0.151
+      ],
+      "target": [
+        -9.0273,
+        0.6288,
+        6.8866
+      ],
+      "fovV": 38,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ],
+      "carLocal": {
+        "position": [
+          4.6412,
+          1.5842,
+          6.501
+        ],
+        "target": [
+          0.7773,
+          0.6288,
+          -0.5366
+        ]
+      }
+    },
+    "range-rover-sport-front34-laptop": {
+      "mode": "car",
+      "car": "range-rover-sport",
+      "position": [
+        -4.4971,
+        1.7304,
+        0.0507
+      ],
+      "target": [
+        -0.8066,
+        0.3707,
+        6.8542
+      ],
+      "fovV": 38,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ],
+      "carLocal": {
+        "position": [
+          4.4971,
+          1.7304,
+          6.2993
+        ],
+        "target": [
+          0.8066,
+          0.3707,
+          -0.5042
+        ]
+      }
+    },
+    "cadillac-escalade-front34-laptop": {
+      "mode": "car",
+      "car": "cadillac-escalade",
+      "position": [
+        3.4319,
+        1.8406,
+        -0.3989
+      ],
+      "target": [
+        7.3986,
+        0.3805,
+        6.8806
+      ],
+      "fovV": 38,
+      "aspect": 1.6,
+      "viewport": [
+        1440,
+        900
+      ],
+      "carLocal": {
+        "position": [
+          4.8181,
+          1.8406,
+          6.7489
+        ],
+        "target": [
+          0.8514,
+          0.3805,
+          -0.5306
+        ]
+      }
+    },
+    "lot-phone": {
+      "mode": "lot",
+      "car": null,
+      "position": [
+        38.4767,
+        46.7152,
+        8.2331
+      ],
+      "target": [
+        0.561,
+        -0.3485,
+        -0.6441
+      ],
+      "fovV": 44,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ]
+    },
+    "lamborghini-urus-front34-phone": {
+      "mode": "car",
+      "car": "lamborghini-urus",
+      "position": [
+        -1.5305,
+        2.0589,
+        3.0623
+      ],
+      "target": [
+        -8.3965,
+        -0.817,
+        -6.0334
+      ],
+      "fovV": 52,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ],
+      "carLocal": {
+        "position": [
+          6.7195,
+          2.0589,
+          9.4123
+        ],
+        "target": [
+          -0.1465,
+          -0.817,
+          0.3166
+        ]
+      }
+    },
+    "rolls-cullinan-front34-phone": {
+      "mode": "car",
+      "car": "rolls-cullinan",
+      "position": [
+        6.7893,
+        2.1651,
+        3.16
+      ],
+      "target": [
+        -0.1496,
+        -1.0321,
+        -5.9927
+      ],
+      "fovV": 52.115,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ],
+      "carLocal": {
+        "position": [
+          6.7893,
+          2.1651,
+          9.51
+        ],
+        "target": [
+          -0.1496,
+          -1.0321,
+          0.3573
+        ]
+      }
+    },
+    "amg-g63-front34-phone": {
+      "mode": "car",
+      "car": "amg-g63",
+      "position": [
+        13.1786,
+        1.3203,
+        1.1726
+      ],
+      "target": [
+        7.9651,
+        -0.4547,
+        -6.1082
+      ],
+      "fovV": 62,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ],
+      "carLocal": {
+        "position": [
+          4.9286,
+          1.3203,
+          7.5226
+        ],
+        "target": [
+          -0.2849,
+          -0.4547,
+          0.2418
+        ]
+      }
+    },
+    "mercedes-s580-front34-phone": {
+      "mode": "car",
+      "car": "mercedes-s580",
+      "position": [
+        -14.9586,
+        1.9441,
+        -3.047
+      ],
+      "target": [
+        -8.0987,
+        -1.1664,
+        6.0005
+      ],
+      "fovV": 52,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ],
+      "carLocal": {
+        "position": [
+          6.7086,
+          1.9441,
+          9.397
+        ],
+        "target": [
+          -0.1513,
+          -1.1664,
+          0.3495
+        ]
+      }
+    },
+    "range-rover-sport-front34-phone": {
+      "mode": "car",
+      "car": "range-rover-sport",
+      "position": [
+        -6.5133,
+        2.0814,
+        -2.7735
+      ],
+      "target": [
+        0.1136,
+        -1.1719,
+        6.0055
+      ],
+      "fovV": 52,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ],
+      "carLocal": {
+        "position": [
+          6.5133,
+          2.0814,
+          9.1235
+        ],
+        "target": [
+          -0.1136,
+          -1.1719,
+          0.3445
+        ]
+      }
+    },
+    "cadillac-escalade-front34-phone": {
+      "mode": "car",
+      "car": "cadillac-escalade",
+      "position": [
+        1.4464,
+        2.1862,
+        -3.18
+      ],
+      "target": [
+        8.4138,
+        -0.8181,
+        6.0069
+      ],
+      "fovV": 53.149,
+      "aspect": 0.4621,
+      "viewport": [
+        390,
+        844
+      ],
+      "carLocal": {
+        "position": [
+          6.8036,
+          2.1862,
+          9.53
+        ],
+        "target": [
+          -0.1638,
+          -0.8181,
+          0.3431
+        ]
+      }
+    }
   },
-  "lamborghini-urus-front34-desktop": {
-   "mode": "car",
-   "car": "lamborghini-urus",
-   "position": [
-    -17.946,
-    1.5514,
-    5.3284
-   ],
-   "target": [
-    -21.3768,
-    0.3138,
-    -0.1949
-   ],
-   "fovV": 38,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ],
-   "carLocal": {
-    "position": [
-     3.804,
-     1.5514,
-     5.3284
+  "layout": {
+    "units": "metres, three.js world: y up, +z toward the aisle and the camera; Blender = (x, -z, y)",
+    "bay": {
+      "width": 2.75,
+      "depth": 5.5,
+      "perRow": 11,
+      "centreX": [
+        -13.75,
+        -11,
+        -8.25,
+        -5.5,
+        -2.75,
+        0,
+        2.75,
+        5.5,
+        8.25,
+        11,
+        13.75
+      ],
+      "carBays": [
+        2,
+        5,
+        8
+      ],
+      "rows": {
+        "far": {
+          "mouthZ": -3.6,
+          "headZ": -9.1,
+          "carZ": -6.35,
+          "yaw": 0
+        },
+        "near": {
+          "mouthZ": 3.6,
+          "headZ": 9.1,
+          "carZ": 6.35,
+          "yaw": 3.141592653589793
+        }
+      },
+      "wheelStopInset": 0.5
+    },
+    "aisle": {
+      "width": 7.2,
+      "centreZ": 0
+    },
+    "room": {
+      "ceiling": 4.2,
+      "beamDepth": 0.42,
+      "beamsX": [
+        -12.375,
+        -4.125,
+        4.125,
+        12.375
+      ],
+      "fittingsY": 3.7,
+      "wallZ": [
+        -10.2,
+        24.1
+      ],
+      "endX": [
+        -26,
+        26
+      ]
+    },
+    "columns": [
+      [
+        -12.375,
+        -9.549999999999999
+      ],
+      [
+        -4.125,
+        -9.549999999999999
+      ],
+      [
+        4.125,
+        -9.549999999999999
+      ],
+      [
+        12.375,
+        -9.549999999999999
+      ],
+      [
+        -12.375,
+        9.549999999999999
+      ],
+      [
+        12.375,
+        9.549999999999999
+      ]
     ],
-    "target": [
-     0.3732,
-     0.3138,
-     -0.1949
+    "lights": {
+      "carFittings": "two 1.5 m linear fittings each side over every car, x = car \u00b1 0.95, z = car \u00b1 1.3, at fittingsY",
+      "downlight": "a cool spot over each car front, 1.6 m in from its centre toward the aisle",
+      "aisle": "linear fittings along x at z = 0 every 4.1 m"
+    },
+    "cars": [
+      {
+        "id": "lamborghini-urus",
+        "bay": 2,
+        "glb": "/rental/models/lamborghini-urus.glb",
+        "length": 5.12,
+        "position": [
+          -8.25,
+          0,
+          -6.35
+        ],
+        "yaw": 0,
+        "model": {
+          "offset": [
+            -0.00081,
+            0.0004,
+            -0.00032
+          ],
+          "scale": 0.999871,
+          "yaw": 0,
+          "size": [
+            2.2585,
+            1.7786,
+            5.12
+          ]
+        }
+      },
+      {
+        "id": "rolls-cullinan",
+        "bay": 5,
+        "glb": "/rental/models/rolls-cullinan.glb",
+        "length": 5.34,
+        "position": [
+          0,
+          0,
+          -6.35
+        ],
+        "yaw": 0,
+        "model": {
+          "offset": [
+            -3e-05,
+            0.00022,
+            -5e-05
+          ],
+          "scale": 0.999414,
+          "yaw": 0,
+          "size": [
+            2.1598,
+            1.9667,
+            5.34
+          ]
+        }
+      },
+      {
+        "id": "amg-g63",
+        "bay": 8,
+        "glb": "/rental/models/amg-g63.glb",
+        "length": 4.87,
+        "position": [
+          8.25,
+          0,
+          -6.35
+        ],
+        "yaw": 0,
+        "model": {
+          "offset": [
+            -0.00018,
+            0.00013,
+            -0.00128
+          ],
+          "scale": 0.999347,
+          "yaw": 0,
+          "size": [
+            2.2646,
+            2.0864,
+            4.87
+          ]
+        }
+      },
+      {
+        "id": "mercedes-s580",
+        "bay": 2,
+        "glb": "/rental/models/mercedes-s580.glb",
+        "length": 5.29,
+        "position": [
+          -8.25,
+          0,
+          6.35
+        ],
+        "yaw": 3.141592653589793,
+        "model": {
+          "offset": [
+            -0.00021,
+            0.00019,
+            -0.0004
+          ],
+          "scale": 0.999606,
+          "yaw": 0,
+          "size": [
+            2.1186,
+            1.5527,
+            5.29
+          ]
+        }
+      },
+      {
+        "id": "range-rover-sport",
+        "bay": 5,
+        "glb": "/rental/models/range-rover-sport.glb",
+        "length": 4.95,
+        "position": [
+          0,
+          0,
+          6.35
+        ],
+        "yaw": 3.141592653589793,
+        "model": {
+          "offset": [
+            -0.00043,
+            -8e-05,
+            -0.00098
+          ],
+          "scale": 0.999298,
+          "yaw": 0,
+          "size": [
+            2.1947,
+            1.8953,
+            4.95
+          ]
+        }
+      },
+      {
+        "id": "cadillac-escalade",
+        "bay": 8,
+        "glb": "/rental/models/cadillac-escalade.glb",
+        "length": 5.38,
+        "position": [
+          8.25,
+          0,
+          6.35
+        ],
+        "yaw": 3.141592653589793,
+        "model": {
+          "offset": [
+            -0.00015,
+            0.00036,
+            -0.00056
+          ],
+          "scale": 0.998969,
+          "yaw": 0,
+          "size": [
+            2.2835,
+            2.0038,
+            5.38
+          ]
+        }
+      }
     ]
-   }
-  },
-  "rolls-cullinan-front34-desktop": {
-   "mode": "car",
-   "car": "rolls-cullinan",
-   "position": [
-    -9.1777,
-    1.6574,
-    5.424
-   ],
-   "target": [
-    -12.7189,
-    0.7151,
-    -0.203
-   ],
-   "fovV": 38,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ],
-   "carLocal": {
-    "position": [
-     3.8723,
-     1.6574,
-     5.424
-    ],
-    "target": [
-     0.3311,
-     0.7151,
-     -0.203
-    ]
-   }
-  },
-  "amg-g63-front34-desktop": {
-   "mode": "car",
-   "car": "amg-g63",
-   "position": [
-    -1.4618,
-    1.2056,
-    4.4083
-   ],
-   "target": [
-    -3.7603,
-    0.7048,
-    -0.3739
-   ],
-   "fovV": 62,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ],
-   "carLocal": {
-    "position": [
-     2.8882,
-     1.2056,
-     4.4083
-    ],
-    "target": [
-     0.5897,
-     0.7048,
-     -0.3739
-    ]
-   }
-  },
-  "mercedes-s580-front34-desktop": {
-   "mode": "car",
-   "car": "mercedes-s580",
-   "position": [
-    8.164,
-    1.4403,
-    5.3424
-   ],
-   "target": [
-    4.692,
-    0.185,
-    -0.1707
-   ],
-   "fovV": 38,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ],
-   "carLocal": {
-    "position": [
-     3.814,
-     1.4403,
-     5.3424
-    ],
-    "target": [
-     0.342,
-     0.185,
-     -0.1707
-    ]
-   }
-  },
-  "range-rover-sport-front34-desktop": {
-   "mode": "car",
-   "car": "range-rover-sport",
-   "position": [
-    16.9495,
-    1.6264,
-    5.4622
-   ],
-   "target": [
-    13.4838,
-    0.4016,
-    -0.2418
-   ],
-   "fovV": 38,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ],
-   "carLocal": {
-    "position": [
-     3.8995,
-     1.6264,
-     5.4622
-    ],
-    "target": [
-     0.4338,
-     0.4016,
-     -0.2418
-    ]
-   }
-  },
-  "cadillac-escalade-front34-desktop": {
-   "mode": "car",
-   "car": "cadillac-escalade",
-   "position": [
-    25.9007,
-    1.7244,
-    5.814
-   ],
-   "target": [
-    22.1904,
-    0.4126,
-    -0.2411
-   ],
-   "fovV": 38,
-   "aspect": 1.7778,
-   "viewport": [
-    1920,
-    1080
-   ],
-   "carLocal": {
-    "position": [
-     4.1507,
-     1.7244,
-     5.814
-    ],
-    "target": [
-     0.4404,
-     0.4126,
-     -0.2411
-    ]
-   }
-  },
-  "lot-laptop": {
-   "mode": "lot",
-   "car": null,
-   "position": [
-    22.6081,
-    5.0077,
-    41.3839
-   ],
-   "target": [
-    3.472,
-    1.1773,
-    -2.0392
-   ],
-   "fovV": 34,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ]
-  },
-  "lamborghini-urus-front34-laptop": {
-   "mode": "car",
-   "car": "lamborghini-urus",
-   "position": [
-    -17.1115,
-    1.6967,
-    6.4973
-   ],
-   "target": [
-    -20.9192,
-    0.2886,
-    -0.5185
-   ],
-   "fovV": 38,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ],
-   "carLocal": {
-    "position": [
-     4.6385,
-     1.6967,
-     6.4973
-    ],
-    "target": [
-     0.8308,
-     0.2886,
-     -0.5185
-    ]
-   }
-  },
-  "rolls-cullinan-front34-laptop": {
-   "mode": "car",
-   "car": "rolls-cullinan",
-   "position": [
-    -8.3393,
-    1.8033,
-    6.5985
-   ],
-   "target": [
-    -12.2582,
-    0.8326,
-    -0.5465
-   ],
-   "fovV": 38,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ],
-   "carLocal": {
-    "position": [
-     4.7107,
-     1.8033,
-     6.5985
-    ],
-    "target": [
-     0.7918,
-     0.8326,
-     -0.5465
-    ]
-   }
-  },
-  "amg-g63-front34-laptop": {
-   "mode": "car",
-   "car": "amg-g63",
-   "position": [
-    -1.3807,
-    1.2101,
-    4.5321
-   ],
-   "target": [
-    -3.4776,
-    0.6606,
-    -0.5575
-   ],
-   "fovV": 62,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ],
-   "carLocal": {
-    "position": [
-     2.9693,
-     1.2101,
-     4.5321
-    ],
-    "target": [
-     0.8724,
-     0.6606,
-     -0.5575
-    ]
-   }
-  },
-  "mercedes-s580-front34-laptop": {
-   "mode": "car",
-   "car": "mercedes-s580",
-   "position": [
-    8.9912,
-    1.5842,
-    6.501
-   ],
-   "target": [
-    5.1538,
-    0.1765,
-    -0.4993
-   ],
-   "fovV": 38,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ],
-   "carLocal": {
-    "position": [
-     4.6412,
-     1.5842,
-     6.501
-    ],
-    "target": [
-     0.8038,
-     0.1765,
-     -0.4993
-    ]
-   }
-  },
-  "range-rover-sport-front34-laptop": {
-   "mode": "car",
-   "car": "range-rover-sport",
-   "position": [
-    17.5471,
-    1.7304,
-    6.2993
-   ],
-   "target": [
-    13.8309,
-    0.809,
-    -0.5402
-   ],
-   "fovV": 38,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ],
-   "carLocal": {
-    "position": [
-     4.4971,
-     1.7304,
-     6.2993
-    ],
-    "target": [
-     0.7809,
-     0.809,
-     -0.5402
-    ]
-   }
-  },
-  "cadillac-escalade-front34-laptop": {
-   "mode": "car",
-   "car": "cadillac-escalade",
-   "position": [
-    26.5681,
-    1.8406,
-    6.7489
-   ],
-   "target": [
-    22.6014,
-    0.3805,
-    -0.5306
-   ],
-   "fovV": 38,
-   "aspect": 1.6,
-   "viewport": [
-    1440,
-    900
-   ],
-   "carLocal": {
-    "position": [
-     4.8181,
-     1.8406,
-     6.7489
-    ],
-    "target": [
-     0.8514,
-     0.3805,
-     -0.5306
-    ]
-   }
-  },
-  "lot-phone": {
-   "mode": "lot",
-   "car": null,
-   "position": [
-    -15.2029,
-    2.6376,
-    11.9844
-   ],
-   "target": [
-    -21.7925,
-    0.4592,
-    -0.0778
-   ],
-   "fovV": 50,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ]
-  },
-  "lamborghini-urus-front34-phone": {
-   "mode": "car",
-   "car": "lamborghini-urus",
-   "position": [
-    -15.0305,
-    2.0589,
-    9.4123
-   ],
-   "target": [
-    -21.8969,
-    -0.8103,
-    0.3161
-   ],
-   "fovV": 52,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ],
-   "carLocal": {
-    "position": [
-     6.7195,
-     2.0589,
-     9.4123
-    ],
-    "target": [
-     -0.1469,
-     -0.8103,
-     0.3161
-    ]
-   }
-  },
-  "rolls-cullinan-front34-phone": {
-   "mode": "car",
-   "car": "rolls-cullinan",
-   "position": [
-    -6.2441,
-    2.168,
-    9.5333
-   ],
-   "target": [
-    -13.2137,
-    -0.7807,
-    0.3361
-   ],
-   "fovV": 52,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ],
-   "carLocal": {
-    "position": [
-     6.8059,
-     2.168,
-     9.5333
-    ],
-    "target": [
-     -0.1637,
-     -0.7807,
-     0.3361
-    ]
-   }
-  },
-  "amg-g63-front34-phone": {
-   "mode": "car",
-   "car": "amg-g63",
-   "position": [
-    0.5786,
-    1.3203,
-    7.5226
-   ],
-   "target": [
-    -4.6311,
-    -0.6788,
-    0.2476
-   ],
-   "fovV": 62,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ],
-   "carLocal": {
-    "position": [
-     4.9286,
-     1.3203,
-     7.5226
-    ],
-    "target": [
-     -0.2811,
-     -0.6788,
-     0.2476
-    ]
-   }
-  },
-  "mercedes-s580-front34-phone": {
-   "mode": "car",
-   "car": "mercedes-s580",
-   "position": [
-    11.0586,
-    1.9441,
-    9.397
-   ],
-   "target": [
-    4.1842,
-    -0.9195,
-    0.3291
-   ],
-   "fovV": 52,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ],
-   "carLocal": {
-    "position": [
-     6.7086,
-     1.9441,
-     9.397
-    ],
-    "target": [
-     -0.1658,
-     -0.9195,
-     0.3291
-    ]
-   }
-  },
-  "range-rover-sport-front34-phone": {
-   "mode": "car",
-   "car": "range-rover-sport",
-   "position": [
-    19.5633,
-    2.0814,
-    9.1235
-   ],
-   "target": [
-    12.936,
-    -1.1654,
-    0.344
-   ],
-   "fovV": 52,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ],
-   "carLocal": {
-    "position": [
-     6.5133,
-     2.0814,
-     9.1235
-    ],
-    "target": [
-     -0.114,
-     -1.1654,
-     0.344
-    ]
-   }
-  },
-  "cadillac-escalade-front34-phone": {
-   "mode": "car",
-   "car": "cadillac-escalade",
-   "position": [
-    28.7203,
-    2.2152,
-    9.7636
-   ],
-   "target": [
-    21.592,
-    -0.8013,
-    0.3369
-   ],
-   "fovV": 52,
-   "aspect": 0.4621,
-   "viewport": [
-    390,
-    844
-   ],
-   "carLocal": {
-    "position": [
-     6.9703,
-     2.2152,
-     9.7636
-    ],
-    "target": [
-     -0.158,
-     -0.8013,
-     0.3369
-    ]
-   }
   }
- },
- "layout": {
-  "units": "metres, three.js world: y up, +z toward the aisle and the camera; Blender = (x, -z, y)",
-  "bay": {
-   "width": 2.9,
-   "depth": 5.8,
-   "count": 18,
-   "centreX": [
-    -24.65,
-    -21.75,
-    -18.85,
-    -15.95,
-    -13.05,
-    -10.15,
-    -7.25,
-    -4.35,
-    -1.45,
-    1.45,
-    4.35,
-    7.25,
-    10.15,
-    13.05,
-    15.95,
-    18.85,
-    21.75,
-    24.65
-   ],
-   "headZ": -3.15,
-   "mouthZ": 2.65,
-   "wheelStopZ": -2.6
-  },
-  "parapet": {
-   "z": -7.2,
-   "height": 1.05,
-   "rail": 1.32,
-   "ends": [
-    -60,
-    60
-   ]
-  },
-  "aisleCentreZ": 6.05,
-  "poles": {
-   "height": 7.4,
-   "note": "one per car, behind it in the next bay to the left, a cantilever arm to a head over the car front"
-  },
-  "cars": [
-   {
-    "id": "lamborghini-urus",
-    "bay": 1,
-    "glb": "/rental/models/lamborghini-urus.glb",
-    "length": 5.12,
-    "position": [
-     -21.75,
-     0,
-     0
-    ],
-    "yaw": 0,
-    "model": {
-     "offset": [
-      -0.00081,
-      0.0004,
-      -0.00032
-     ],
-     "scale": 0.999871,
-     "yaw": 0,
-     "size": [
-      2.2585,
-      1.7786,
-      5.12
-     ]
-    }
-   },
-   {
-    "id": "rolls-cullinan",
-    "bay": 4,
-    "glb": "/rental/models/rolls-cullinan.glb",
-    "length": 5.34,
-    "position": [
-     -13.05,
-     0,
-     0
-    ],
-    "yaw": 0,
-    "model": {
-     "offset": [
-      -0.00003,
-      0.00022,
-      -0.00005
-     ],
-     "scale": 0.999414,
-     "yaw": 0,
-     "size": [
-      2.1598,
-      1.9667,
-      5.34
-     ]
-    }
-   },
-   {
-    "id": "amg-g63",
-    "bay": 7,
-    "glb": "/rental/models/amg-g63.glb",
-    "length": 4.87,
-    "position": [
-     -4.35,
-     0,
-     0
-    ],
-    "yaw": 0,
-    "model": {
-     "offset": [
-      -0.00018,
-      0.00013,
-      -0.00128
-     ],
-     "scale": 0.999347,
-     "yaw": 0,
-     "size": [
-      2.2646,
-      2.0864,
-      4.87
-     ]
-    }
-   },
-   {
-    "id": "mercedes-s580",
-    "bay": 10,
-    "glb": "/rental/models/mercedes-s580.glb",
-    "length": 5.29,
-    "position": [
-     4.35,
-     0,
-     0
-    ],
-    "yaw": 0,
-    "model": {
-     "offset": [
-      -0.00021,
-      0.00019,
-      -0.0004
-     ],
-     "scale": 0.999606,
-     "yaw": 0,
-     "size": [
-      2.1186,
-      1.5527,
-      5.29
-     ]
-    }
-   },
-   {
-    "id": "range-rover-sport",
-    "bay": 13,
-    "glb": "/rental/models/range-rover-sport.glb",
-    "length": 4.95,
-    "position": [
-     13.05,
-     0,
-     0
-    ],
-    "yaw": 0,
-    "model": {
-     "offset": [
-      -0.00043,
-      -0.00008,
-      -0.00098
-     ],
-     "scale": 0.999298,
-     "yaw": 0,
-     "size": [
-      2.1947,
-      1.8953,
-      4.95
-     ]
-    }
-   },
-   {
-    "id": "cadillac-escalade",
-    "bay": 16,
-    "glb": "/rental/models/cadillac-escalade.glb",
-    "length": 5.38,
-    "position": [
-     21.75,
-     0,
-     0
-    ],
-    "yaw": 0,
-    "model": {
-     "offset": [
-      -0.00015,
-      0.00036,
-      -0.00056
-     ],
-     "scale": 0.998969,
-     "yaw": 0,
-     "size": [
-      2.2835,
-      2.0038,
-      5.38
-     ]
-    }
-   }
-  ]
- }
 }

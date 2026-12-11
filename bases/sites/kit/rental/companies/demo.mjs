@@ -26,8 +26,10 @@ export default {
     name: 'Meridian Exotics',
     mark: 'MERIDIAN',
     tagline: 'Exotic & luxury car rental',
-    headline: 'Six cars on the deck in Brickell',
-    sub: 'Walk up to any of them, turn it round, and set your dates beside it.',
+    headline: 'Six cars in the garage in Brickell',
+    sub: 'Tap one to walk up to it, turn it round, and set your dates beside it.',
+    // the garage film (public/rental/film.mjs) walks to the driver's door rather than turning the car
+    filmSub: 'Tap one to walk up to it. Scroll on to the driver’s door and inside; your dates sit beside it.',
     // the opening: the G 63 in the garage under Brickell at headlamp height (the fleet card's sample photo),
     // the same garage the 3D view shows. One file, framed twice in rental.css: on phones the car in its own
     // frame with the copy below it; on desktops the car across the right two-thirds, the copy beside it.
@@ -54,6 +56,9 @@ export default {
   serviceArea: 'Miami-Dade and Broward. Delivery to MIA and FLL airports, hotels and private addresses; further on request.',
   booking: { minLeadHours: 12, maxDays: 30, minDays: 1, turnaroundHours: 4, requestHoldHours: 48, times: { open: '08:00', close: '21:00', stepMinutes: 30 } },
   payments: { mode: 'request', reservationFee: 500, holdHours: 1, approval: 'manual' },
+  // the garage: two rows across one aisle, each car facing the one opposite (far row first, left to right
+  // as the opening view sees them)
+  lot: { rows: [['lamborghini-urus', 'rolls-cullinan', 'amg-g63'], ['mercedes-s580', 'range-rover-sport', 'cadillac-escalade']] },
   delivery: [
     { id: 'pickup', label: 'Pick up at the Brickell showroom', fee: 0 },
     { id: 'airport', label: 'Airport delivery (MIA or FLL)', fee: 150, returnFee: 150, needsAddress: true, addressLabel: 'airport, airline and flight number' },

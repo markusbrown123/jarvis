@@ -984,7 +984,7 @@ export function reserve(car = S.car ?? S.picked ?? S.company.fleet[0], pre = nul
 
 /* ------------------------------------------------------------------ the lot's row of cars */
 
-/** A button per car on the deck, in the row's order: Tab and Enter reach every car, and it works before the 3D has loaded. */
+/** A button per car in the garage, in the lot's order: Tab and Enter reach every car, and it works before the 3D has loaded. */
 export function lotBar() {
   $('#lot-cars').innerHTML = S.company.fleet.map((v) => `<button type="button" class="lot-car" data-car="${esc(v.id)}">
     <span class="lc-make">${esc(v.make)}</span><span class="lc-model">${esc(v.model)}</span><span class="lc-rate">${money(v.daily)}<small> / day</small></span></button>`).join('')
