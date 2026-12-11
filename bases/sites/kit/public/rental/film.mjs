@@ -49,7 +49,10 @@ const status = root.querySelector('.film-status')
 const vbNote = $('#vb-note span')
 const MODEL_NOTE = vbNote.textContent
 // a car without film lands on its fleet photo: the demo's photos are samples; a real company's are its own
-const baseNote = (car) => (media(car.id)?.land ? MODEL_NOTE : company.demo ? 'Sample photo, made for the demonstration' : '')
+// a car with a published operator walkthrough (fleet[i].walkthrough, the pipeline's record) lands on its cover,
+// the real car, instead of the scan: no walk, no 3D note; a test record shows its TEST label
+const cover = (car) => car?.walkthrough?.cover ?? null
+const baseNote = (car) => cover(car) ? (car.walkthrough.test ? (car.walkthrough.label ?? 'TEST') : '') : (media(car.id)?.land ? MODEL_NOTE : company.demo ? 'Sample photo, made for the demonstration' : '')
 document.body.classList.add('film-mode')
 if (company.brand?.filmSub) $('#hero-sub').textContent = company.brand.filmSub
 $('#lotbar').hidden = true
@@ -225,7 +228,7 @@ function approach(car, m, my) {
     waitFrom = 0
     if (stalled >= STALL && my === token && phase === 'approach') fail('stall')
   }
-  video.onended = () => { if (my === token) land(car, my, { fromClip: true }) }
+  video.onended = () => { if (my === token) land(car, my, { fromClip: true }) }   // (a cover fades in over the last frame)
   let revealed = false
   const tick = () => {
     if (my !== token) return
@@ -254,15 +257,18 @@ const preload = (src) => { const i = new Image(); i.src = src; return i }
 
 // The landing: the still (the clip's last frame) holds, booking beside it; the walk is ready behind it.
 // Without film media, or when the clip failed, the car's photo stands in its place, with booking, at once.
-function land(car, my, { cut, failed, keepFrame, fadeIn } = {}) {
+function land(car, my, { cut, failed, keepFrame, fadeIn, fromClip } = {}) {
   if (my !== token) return
   clearTimeout(approach.slow)
   clearTimeout(approach.give)
   clearTimeout(approach.stall)
   phase = 'land'
   const m = media(car.id)
-  const src = m?.land ? BASE + m.land : (car.photos?.[0] ?? `/rental/posters/${car.id}.jpg`)
-  still.classList.toggle('photo', !m?.land)
+  const cv = cover(car)
+  const src = cv ? cv.jpg : m?.land ? BASE + m.land : (car.photos?.[0] ?? `/rental/posters/${car.id}.jpg`)
+  const srcset = cv ? [cv.webp && `${cv.webp} ${cv.width}w`, cv.small?.webp && `${cv.small.webp} ${cv.small.width}w`].filter(Boolean).join(', ') : ''
+  still.classList.toggle('photo', !m?.land || !!cv)
+  if (cv) fadeIn = fadeIn || fromClip || !cut
   const show = () => {
     if (my !== token) return
     still.hidden = false
@@ -272,13 +278,17 @@ function land(car, my, { cut, failed, keepFrame, fadeIn } = {}) {
       still.classList.add('enter')
     }
     if (!video.hidden) {
-      video.hidden = true
+      // the clip's last frame stays under a cover while it fades in
+      if (fadeIn) setTimeout(() => { if (my === token) video.hidden = true }, 320)
+      else video.hidden = true
       note('clip-to-still')
     }
     video.pause()
     status.textContent = failed && !m?.land ? 'Sample photo.' : ''
     panelIn(car)
     note('landed', { car: car.id, failed: failed ?? null, src })
+    // the car has settled: the vehicle page (detail session) takes the id from here
+    dispatchEvent(new CustomEvent('rental:settled', { detail: { vehicleId: car.walkthrough?.vehicleId ?? car.id, walkthroughRevision: car.walkthrough?.revision ?? null } }))
     setupWalk(car, keepFrame)
     viewbar(car)
   }
@@ -293,8 +303,11 @@ function land(car, my, { cut, failed, keepFrame, fadeIn } = {}) {
     panelIn(car)
     note('panel-in', { failed })
   }
+  if (srcset) still.setAttribute('srcset', srcset)
+  else still.removeAttribute('srcset')
+  still.sizes = '100vw'
   still.dataset.src = still.src = src
-  still.alt = ''
+  still.alt = cv?.alt ?? ''
   still.decode().then(show, () => {
     // even the still didn't come: the poster stays behind the panel, and booking works
     if (my !== token) return
@@ -376,7 +389,7 @@ $('#next').onclick = () => step(1)
 function setupWalk(car, keepFrame) {
   const m = media(car.id)
   stopWalk()
-  if (!m?.walk) { canvas.hidden = true; return }
+  if (!m?.walk || cover(car)) { canvas.hidden = true; return }
   Object.assign(walkState, { car: car.id, n: m.walk.count, dir: BASE + m.walk.dir, cabinFrom: m.walk.cabinFrom, w: m.walk.width, h: m.walk.height })
   const at = keepFrame >= 0 ? Math.min(keepFrame, walkState.n - 1) : 0
   walkState.everMoved = at > 0
@@ -519,7 +532,7 @@ function viewbar(car) {
   vb.hidden = false
   vb.classList.add('film-vb')
   const sides = vb.querySelector('.sides')
-  sides.hidden = !m?.walk
+  sides.hidden = !m?.walk || !!cover(car)
   const [ext, cab] = sides.querySelectorAll('[data-side]')
   ext.textContent = 'Exterior'
   cab.textContent = m?.walk?.cabinFrom != null ? 'Cabin' : 'Driver’s door'

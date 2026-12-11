@@ -5,7 +5,7 @@
 // Also: a slow line, rapid reselection, reduced motion, and a clip that fails.
 //
 //   node test/e2e-rental-film.mjs [base=http://localhost:8920] [out dir]
-//   SIZES=1440x900,390x844  CASES=main,slow,rapid,reduced,keys,fail (keys: desktop only)
+//   SIZES=1440x900,390x844  CASES=main,slow,rapid,reduced,keys,fail,cover (keys: desktop only)
 // Needs the dev server (KIT_FAKE_MODEL=1 node dev.mjs). Uses the QA checkout's Playwright. The main case
 // records one uninterrupted video per size (out dir, film-main-<size>.webm) and stills of both hand-offs.
 import { chromium } from '/Users/markus/automaton-premium/qa/node_modules/playwright/index.mjs'
@@ -15,7 +15,7 @@ const BASE = process.argv[2] ?? 'http://localhost:8920'
 const OUT = process.argv[3] ?? new URL('../../out/learning/meridian/film/e2e', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 const SIZES = (process.env.SIZES ?? '1440x900,390x844').split(',').map((s) => s.split('x').map(Number))
-const CASES = (process.env.CASES ?? 'main,slow,rapid,reduced,keys,fail').split(',')
+const CASES = (process.env.CASES ?? 'main,slow,rapid,reduced,keys,fail,cover').split(',')
 const p_isPhone = (W) => W < 861
 const CAR = 'amg-g63'
 // PACE=1: the main case holds each state as a visitor would (for a recording to watch), same checks
@@ -319,6 +319,31 @@ for (const [W, H] of SIZES) {
     await p.waitForFunction(() => !document.querySelector('#p-total-amt')?.classList.contains('pending'), null, { timeout: 10000 }).catch(() => {})
     await p.waitForTimeout(900)
     await shot(p, `film-${tag}-fail-landed`)
+    await p.ctx.close()
+  }
+  if (CASES.includes('cover')) {
+    // a car with a published operator walkthrough (the pipeline's record, injected here as a TEST record):
+    // the approach still plays, then the car lands on the walkthrough's cover; no walk, no 3D note
+    const p = await page(W, H)
+    await p.route(/\/api\/rental\?action=company/, async (r) => {
+      const res = await r.fetch()
+      const j = await res.json()
+      const v = (j.fleet ?? j.company?.fleet ?? []).find((q) => q.id === CAR)
+      const img = `/rental/posters/${CAR}.jpg`
+      if (v) v.walkthrough = { vehicleId: CAR, revision: 'qa-r1', orientation: 'landscape', test: true, label: 'TEST walkthrough (QA)', cover: { t: 2, width: 1600, height: 900, jpg: img, webp: img, avif: img, small: { width: 800, height: 450, jpg: img, webp: img, avif: img }, alt: 'The G 63 from the operator walkthrough' } }
+      return r.fulfill({ response: res, json: j })
+    })
+    await p.goto(`${BASE}/rental/`)
+    await until(p, 'poster-shown')
+    await p.evaluate(() => addEventListener('rental:settled', (e) => (window.__settled = e.detail)))
+    await p.waitForTimeout(300)
+    await pick(p, CAR)
+    await until(p, 'landed', 15000)
+    await p.waitForTimeout(700)
+    const o = await p.evaluate(() => ({ clip: window.__film.log.some((e) => e.what === 'clip-first-frame'), src: document.querySelector('.film-still').currentSrc, alt: document.querySelector('.film-still').alt, walk: !document.querySelector('.film-walk').hidden, tabs: !document.querySelector('#viewbar .sides').hidden, note: document.querySelector('#vb-note').hidden ? '' : document.querySelector('#vb-note').textContent, settled: window.__settled ?? null, panel: !document.querySelector('#panel').hidden }))
+    check(`${tag} walkthrough cover: the clip plays, then the car lands on its cover with booking`, o.clip && /posters\/amg-g63\.jpg/.test(o.src) && /walkthrough/.test(o.alt) && o.panel, JSON.stringify(o))
+    check(`${tag} walkthrough cover: no walk or tabs, its TEST label shown, vehicleId handed over`, !o.walk && !o.tabs && o.note === 'TEST walkthrough (QA)' && o.settled?.vehicleId === CAR && o.settled?.walkthroughRevision === 'qa-r1', JSON.stringify(o))
+    await shot(p, `film-${tag}-cover-landed`)
     await p.ctx.close()
   }
 }
