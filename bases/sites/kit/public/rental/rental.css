@@ -561,7 +561,7 @@ body:not(.lite-mode) .loader { top: calc(max(18px, env(safe-area-inset-top)) + 7
 .film-still.photo { object-position: 34% 50%; }
 .film-cars { pointer-events: none; }
 .film-car { position: absolute; pointer-events: auto; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 14px; cursor: pointer; transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease); }
-.film-car:hover, .film-car:focus-visible { border-color: rgba(214,226,240,.55); background: rgba(214,226,240,.04); box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 40px rgba(150,190,255,.12); }
+.film-car:hover, .film-car:focus-visible { border-color: rgba(214,226,240,.55); background: rgba(214,226,240,.04); box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
 .film-car:focus-visible { outline: 3px solid #a9deff; outline-offset: 2px; }
 .film-tag { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); display: grid; gap: .1rem; white-space: nowrap; padding: .45rem .7rem; font-size: 14px; line-height: 1.25; text-align: center; color: var(--ink); background: rgba(12,14,18,.82); border: 1px solid rgba(206,213,222,.3); border-radius: 8px; opacity: 0; transition: opacity .18s linear, transform .25s var(--ease); pointer-events: none; }
 .film-tag b { font-weight: 600; }
