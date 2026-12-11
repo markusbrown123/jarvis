@@ -62,6 +62,8 @@ Premium client websites that come with the selling built in: a bot that answers 
 - JARVIS's runs work in this folder and only read the Automaton repos. A change meant for one of them is made in a separate worktree on a local branch (`jarvis/<what>`), never in Markus's own checkout and never pushed — a push can start paid Netlify builds — and goes on his Needs list to review and merge. The repo's `AI_TASK_BOARD.md` is read first: files another active task claims are left alone.
 - Leads' and clients' details stay out of git.
 
+2026-12-11: Owner email still waits on Markus: no `RESEND_API_KEY` in the Keychain or on Netlify. Owner-route check and setup tool re-run, kit tests 193/193 pass; `owner-mail-setup.mjs` dry run asks for `--from`. Nothing sent, deployed or spent.
+
 2026-12-07: Sample HVAC site and its test lead kept (Markus decided), so that milestone is closed; nothing deleted. Furman St Kling run, owner email key and Telegram bot still wait on Markus.
 
 2026-12-07: Aurelle tower site finished as an architectural editorial with a working inquiry form, and the premium client template built (studio, sample Hollis Ward); both checked headless at desktop and phone, local only, not deployed.
