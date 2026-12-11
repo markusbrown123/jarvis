@@ -21,3 +21,4 @@ Streams that have no repo of their own yet, and the client sites JARVIS builds o
 - No secrets in any file here, or in git: keys and logins live in the Keychain or the environment. Add one with `bin/jarvis-secret set NAME` (typing is hidden), read it with `bin/jarvis-secret get NAME`.
 - Figures are only real ones, with where they came from. Nothing is made up.
 - A brief's *Status* is edited by whoever moves the work along (JARVIS, or Claude Code at the desk), with the date.
+- Away Mode: when Markus says he is going away, the coordinating Claude Code session follows [`AWAY_MODE.md`](AWAY_MODE.md) — workers report to it, it makes reversible local decisions, and purchases and external actions wait in a decision list for him.
