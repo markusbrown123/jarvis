@@ -152,6 +152,7 @@ function select(id, { quiet, cut } = {}) {
   const car = FLEET.find((v) => v.id === id)
   if (!car) return
   if (quiet && !cur) return
+  endFade()
   const my = ++token
   cur = car
   note('select', { car: id })
@@ -171,7 +172,8 @@ function select(id, { quiet, cut } = {}) {
   stopWalk()
   const m = media(id)
   // from a landing (the next car, Back and forward) it cuts; from the garage, or mid-approach, it walks up
-  if (!m?.approach || reduce.matches || cut || phase === 'land') return land(car, my, { cut: true })
+  // (a car without film, or reduced motion, from the garage picture: its still fades in rather than cutting)
+  if (!m?.approach || reduce.matches || cut || phase === 'land') return land(car, my, { cut: true, fadeIn: phase !== 'land' && !cut })
   approach(car, m, my)
 }
 const qs = (id) => {
@@ -252,7 +254,7 @@ const preload = (src) => { const i = new Image(); i.src = src; return i }
 
 // The landing: the still (the clip's last frame) holds, booking beside it; the walk is ready behind it.
 // Without film media, or when the clip failed, the car's photo stands in its place, with booking, at once.
-function land(car, my, { cut, failed, keepFrame } = {}) {
+function land(car, my, { cut, failed, keepFrame, fadeIn } = {}) {
   if (my !== token) return
   clearTimeout(approach.slow)
   clearTimeout(approach.give)
@@ -264,6 +266,11 @@ function land(car, my, { cut, failed, keepFrame } = {}) {
   const show = () => {
     if (my !== token) return
     still.hidden = false
+    still.classList.remove('enter')
+    if (fadeIn) {
+      void still.offsetWidth
+      still.classList.add('enter')
+    }
     if (!video.hidden) {
       video.hidden = true
       note('clip-to-still')
@@ -302,6 +309,19 @@ function land(car, my, { cut, failed, keepFrame } = {}) {
   }
 }
 
+let fadeOut = null
+function endFade() {
+  if (!fadeOut) return
+  clearTimeout(fadeOut.timer)
+  for (const el of fadeOut.shown) {
+    el.classList.remove('fading')
+    el.hidden = true
+  }
+  fadeOut = null
+  video.removeAttribute('src')
+  video.load()
+}
+
 function back() {
   token++
   focusPanel = false
@@ -312,13 +332,12 @@ function back() {
   clearTimeout(approach.slow)
   clearTimeout(approach.give)
   clearTimeout(approach.stall)
+  // the car's picture cross-fades out over the garage picture; a tap before it ends finishes it at once
   video.pause()
-  video.removeAttribute('src')
-  video.load()
-  video.hidden = true
-  still.hidden = true
+  const shown = [video, still, canvas].filter((el) => !el.hidden)
+  for (const el of shown) el.classList.add('fading')
+  fadeOut = { shown, timer: setTimeout(endFade, reduce.matches ? 0 : 300) }
   stopWalk()
-  canvas.hidden = true
   vbNote.textContent = MODEL_NOTE
   status.textContent = ''
   UI.showCar(null)

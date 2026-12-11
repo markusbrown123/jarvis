@@ -21,6 +21,7 @@ const CAR = 'amg-g63'
 // PACE=1: the main case holds each state as a visitor would (for a recording to watch), same checks
 const rest = (p, ms) => (process.env.PACE ? p.waitForTimeout(ms) : null)
 const OTHER = 'mercedes-s580'          // the opposite corner on the desktop picture
+let dates = ['2030-02-04', '2030-02-08']   // set by the dates step to the first open Monday-to-Friday week
 const results = []
 const check = (name, ok, detail = '') => { results.push({ name, ok: Boolean(ok), detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`) }
 
@@ -157,13 +158,21 @@ for (const [W, H] of SIZES) {
     check(`${tag} the frame cache stays small (max ${maxCache})`, maxCache <= (p.phone ? 10 : 20), `of ${n} frames`)
     // the dates
     if (p.phone) { await p.tap('#p-when'); await p.waitForTimeout(400) }
-    for (const [sel2, v] of [['#p-from', '2030-02-04'], ['#p-to', '2030-02-07']]) {
-      await p.fill(sel2, v)
-      await p.$eval(sel2, (e) => e.blur())
+    // an open four-day trip (Monday to Friday): earlier test requests hold some weeks, so step a week at a time
+    const was = await p.evaluate(() => document.querySelector('#p-total-amt').textContent)
+    let tot = null
+    for (let w = 0; w < 26 && !/Available/.test(tot?.avail ?? ''); w++) {
+      const d = new Date(Date.UTC(2030, 1, 4 + 7 * w)), iso = (x) => x.toISOString().slice(0, 10)
+      dates = [iso(d), iso(new Date(+d + 4 * 864e5))]
+      for (const [sel2, v] of [['#p-from', dates[0]], ['#p-to', dates[1]]]) {
+        await p.fill(sel2, v)
+        await p.$eval(sel2, (e) => e.blur())
+      }
+      await p.waitForFunction(() => !document.querySelector('#p-total-amt').classList.contains('pending') && /\S/.test(document.querySelector('#p-avail').textContent), null, { timeout: 10000 })
+      await p.waitForTimeout(300)
+      tot = await p.evaluate(() => ({ avail: document.querySelector('#p-avail').textContent, total: document.querySelector('#p-total-amt').textContent, days: document.querySelector('#p-days').textContent }))
     }
-    await p.waitForFunction(() => !document.querySelector('#p-total-amt').classList.contains('pending') && /\$/.test(document.querySelector('#p-total-amt').textContent), null, { timeout: 10000 })
-    const tot = await p.evaluate(() => ({ total: document.querySelector('#p-total-amt').textContent, days: document.querySelector('#p-days').textContent }))
-    check(`${tag} the dates price the trip`, /3 days/.test(tot.days), JSON.stringify(tot))
+    check(`${tag} open dates price the trip, the total changes`, /Available/.test(tot.avail) && /4 days/.test(tot.days) && /\$/.test(tot.total) && tot.total !== was, JSON.stringify({ was, ...tot, dates }))
     await shot(p, `film-${tag}-6-dates`)
     await rest(p, 2000)
     if (p.phone && await p.evaluate(() => document.querySelector('#panel').classList.contains('open'))) { await p.tap('#sheet-grip'); await p.waitForTimeout(400) }
@@ -179,7 +188,7 @@ for (const [W, H] of SIZES) {
     await p.waitForFunction((id) => window.__film.log.some((e) => e.what === 'landed' && e.car === id), OTHER, { timeout: 15000 })
     await p.waitForTimeout(600)
     const o = await p.evaluate(() => ({ model: document.querySelector('#p-model').textContent, from: document.querySelector('#p-from').value, to: document.querySelector('#p-to').value }))
-    check(`${tag} the S 580 opens beside its panel, the dates kept`, /S 580/.test(o.model) && o.from === '2030-02-04' && o.to === '2030-02-07', JSON.stringify(o))
+    check(`${tag} the S 580 opens beside its panel, the dates kept`, /S 580/.test(o.model) && o.from === dates[0] && o.to === dates[1], JSON.stringify(o))
     await shot(p, `film-${tag}-8-s580`)
     await rest(p, 2500)
     check(`${tag} no page errors`, p.errors.length === 0, p.errors.join(' | ').slice(0, 300))
@@ -205,6 +214,9 @@ for (const [W, H] of SIZES) {
     const booked = L.find((e) => e.what === 'panel-in') ?? landed
     const how = fl ? `cut to the still (${fl.why}${ff ? `, first frame at ${ff.t - sel.t} ms` : ''})` : `played the clip (first frame at ${ff.t - sel.t} ms)`
     check(`${tag} slow line: tapped, ${how}, booking ready ${booked.t - sel.t} ms after the tap, still ${landed.t - sel.t} ms`, booked.t - sel.t < 8000 && !(await p.evaluate(() => document.querySelector('#panel').hidden)))
+    // the picture of the end state, once the total is in and the panel has finished arriving
+    await p.waitForFunction(() => !document.querySelector('#p-total-amt')?.classList.contains('pending'), null, { timeout: 10000 }).catch(() => {})
+    await p.waitForTimeout(900)
     await shot(p, `film-${tag}-slow-landed`)
     check(`${tag} slow line: no page errors`, p.errors.length === 0, p.errors.join(' | ').slice(0, 300))
     await p.ctx.close()
@@ -256,6 +268,9 @@ for (const [W, H] of SIZES) {
     const n = (await state(p)).n
     await p.click('#viewbar [data-side="interior"]')
     let s = await settledFrame(p)
+    // the picture of the end state, once the total is in and the panel has finished arriving
+    await p.waitForFunction(() => !document.querySelector('#p-total-amt')?.classList.contains('pending'), null, { timeout: 10000 }).catch(() => {})
+    await p.waitForTimeout(900)
     await shot(p, `film-${tag}-reduced-cabin`)
     check(`${tag} reduced motion: Cabin cuts to the last frame`, s.frame === n - 1, JSON.stringify(s))
     await p.click('#viewbar [data-side="exterior"]')
@@ -300,6 +315,9 @@ for (const [W, H] of SIZES) {
     const sel = L.find((e) => e.what === 'select')
     const landed = L.find((e) => e.what === 'landed')
     check(`${tag} failed clip: the still and booking, ${landed.t - sel.t} ms after the tap`, L.some((e) => e.what === 'approach-failed') && landed.t - sel.t < 2500 && !(await p.evaluate(() => document.querySelector('#panel').hidden)))
+    // the picture of the end state, once the total is in and the panel has finished arriving
+    await p.waitForFunction(() => !document.querySelector('#p-total-amt')?.classList.contains('pending'), null, { timeout: 10000 }).catch(() => {})
+    await p.waitForTimeout(900)
     await shot(p, `film-${tag}-fail-landed`)
     await p.ctx.close()
   }

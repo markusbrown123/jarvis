@@ -586,3 +586,15 @@ body.film-mode .lotbar { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .film-car, .film-tag { transition: none; } }
 .viewbar.film-vb .vb-note { contain: none; }   /* with the walk's two buttons or none, the footnote sets its own width */
+/* film hand-offs (motion review 2026-12-10): the garage title clears before the car's controls arrive; the
+   viewer bar fades in with the panel instead of popping; Back cross-fades to the garage picture */
+body.film-mode.film-car .hero.gone { transition: opacity .2s linear, transform .2s var(--ease), visibility 0s .2s; }
+body.film-car .carnav:not([hidden]) { animation: filmFade .3s .18s var(--ease) both; }
+body.film-car .viewbar.film-vb:not([hidden]) { animation: filmFade .35s var(--ease) both; }
+.film-frame > .fading { opacity: 0; transition: opacity .28s linear; }
+@keyframes filmFade { from { opacity: 0; } }
+/* a car without film on a phone: its whole photo above the booking sheet, not a cover crop of the door */
+@media (max-width: 860px) and (orientation: portrait) { .film-frame > .film-still.photo { object-fit: contain; object-position: 50% 26%; background: #050607; } }
+@media (prefers-reduced-motion: reduce) { body.film-car .carnav:not([hidden]), body.film-car .viewbar.film-vb:not([hidden]) { animation: none; } .film-frame > .fading { transition: none; } }
+.film-frame > .film-still.enter { animation: filmFade .3s linear both; }
+@media (prefers-reduced-motion: reduce) { .film-frame > .film-still.enter { animation-duration: .2s; } }

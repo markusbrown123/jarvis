@@ -1,5 +1,5 @@
 // One marked test reservation from the Miami lot to a LOCAL server, nothing intercepted: open the lot, tap the
-// G 63, set 4-7 Feb 2030 in the panel, Request reservation, the four steps, Send; then match the receipt's
+// G 63, set the first open Monday-to-Thursday from 4 Feb 2030 in the panel (earlier runs hold some weeks), Request reservation, the four steps, Send; then match the receipt's
 // reference, car, dates and amount against the server's record (admin overview) and the public status endpoint.
 //
 //   ADMIN_KEY_FILE=<file holding the local KIT_ADMIN_KEY> node test/live-rental-lot.mjs [base] [out dir]
@@ -63,17 +63,23 @@ if (FILM) {
   check('one tap on the G 63 walks up to it', await p.evaluate((id) => __rental.cars[__rental.view.index].v.id === id, CAR))
 }
 // the dates in the panel
-for (const [sel, v] of [['#p-from', '2030-02-04'], ['#p-to', '2030-02-07']]) {
-  await p.fill(sel, v)
-  await p.$eval(sel, (e) => e.blur())
+let dates, panel = null
+for (let w = 0; w < 26 && !/Available/.test(panel?.avail ?? ''); w++) {
+  const d = new Date(Date.UTC(2030, 1, 4 + 7 * w)), iso = (x) => x.toISOString().slice(0, 10)
+  dates = [iso(d), iso(new Date(+d + 3 * 864e5))]
+  for (const [sel, v] of [['#p-from', dates[0]], ['#p-to', dates[1]]]) {
+    await p.fill(sel, v)
+    await p.$eval(sel, (e) => e.blur())
+  }
+  await p.waitForFunction(() => /\S/.test(document.querySelector('#p-avail').textContent) && !document.querySelector('#p-total-amt').classList.contains('pending'), null, { timeout: 10000 })
+  await p.waitForTimeout(300)
+  panel = await p.evaluate(() => ({ avail: document.querySelector('#p-avail').textContent, total: document.querySelector('#p-total-amt').textContent, days: document.querySelector('#p-days').textContent }))
 }
-await p.waitForFunction(() => /Available/.test(document.querySelector('#p-avail').textContent) && !document.querySelector('#p-total-amt').classList.contains('pending'), null, { timeout: 10000 })
-const panel = await p.evaluate(() => ({ avail: document.querySelector('#p-avail').textContent, total: document.querySelector('#p-total-amt').textContent, days: document.querySelector('#p-days').textContent }))
-check('the panel prices 4–7 Feb 2030', panel.total === '$3,034.25' && /3 days/.test(panel.days), JSON.stringify(panel))
+check(`the panel prices ${dates[0]} to ${dates[1]} (Mon-Thu, open)`, /Available/.test(panel.avail) && panel.total === '$3,034.25' && /3 days/.test(panel.days), JSON.stringify(panel))
 await p.screenshot({ path: `${OUT}/${TAG}-live-1440-1-dates.jpg`, type: 'jpeg', quality: 78 })
 await p.click('#btn-reserve')
 await p.waitForSelector('#dlg-reserve[open]')
-check('Reserve opens with the panel\'s dates', await p.evaluate(() => document.querySelector('#r-fromD').value === '2030-02-04' && document.querySelector('#r-toD').value === '2030-02-07'))
+check('Reserve opens with the panel\'s dates', await p.evaluate(([a, b]) => document.querySelector('#r-fromD').value === a && document.querySelector('#r-toD').value === b, dates))
 const step = () => p.$eval('#dlg-reserve', (d) => (d.textContent.match(/Step (\d) of 4/) ?? [])[1])
 for (let i = 0; i < 2; i++) { await p.click('#dlg-reserve [data-next]'); await p.waitForTimeout(500) }
 check('steps 1 and 2 pass with pickup and standard protection', (await step()) === '3')
@@ -96,7 +102,7 @@ const rec = (ov.reservations ?? []).find((r) => r.ref === ref)
 const status = await (await fetch(`${BASE}/api/rental?action=status&c=demo&ref=${encodeURIComponent(ref)}&email=${encodeURIComponent(RENTER.email)}`)).json()
 check('the server holds one more reservation', (ov.reservations?.length ?? 0) === before + 1, `${before} → ${ov.reservations?.length}`)
 check('server record: same reference and car', rec?.ref === ref && rec?.car === CAR, `${rec?.ref} ${rec?.car}`)
-check('server record: 4 Feb 10:00 to 7 Feb 10:00 Eastern', rec?.from === '2030-02-04T15:00:00.000Z' && rec?.to === '2030-02-07T15:00:00.000Z', `${rec?.from} → ${rec?.to}`)
+check('server record: the panel\'s dates, 10:00 to 10:00 Eastern', rec?.from === `${dates[0]}T15:00:00.000Z` && rec?.to === `${dates[1]}T15:00:00.000Z`, `${rec?.from} → ${rec?.to}`)
 const amount = rec?.quote?.total ?? rec?.total
 check('server record: total 3034.25, as the panel and receipt said', amount === 3034.25 && /3,034\.25/.test(receipt), String(amount))
 check('server record: requested, marked as a test', rec?.status === 'requested' && /TEST RESERVATION/.test(JSON.stringify(rec)), rec?.status)
