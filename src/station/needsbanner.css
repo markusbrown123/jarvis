@@ -1,0 +1,82 @@
+/* The "Needs you" banner: upper middle of the screen, above the chat input (which sits at the bottom). */
+.nb-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: clamp(72px, 18vh, 190px);
+  pointer-events: none;
+}
+.nb-card {
+  pointer-events: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: 40vh;
+  overflow: auto;
+  padding: 22px 26px 20px;
+  border-radius: 16px;
+  color: #f4f1ea;
+  background: linear-gradient(180deg, rgba(24, 18, 12, 0.92), rgba(12, 9, 6, 0.94));
+  border: 1px solid rgba(255, 190, 90, 0.55);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 190, 90, 0.12) inset;
+  backdrop-filter: blur(10px);
+  animation: nb-in 0.25s ease-out;
+}
+.nb-chip {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffbe5a;
+}
+.nb-title {
+  margin: 6px 0 4px;
+  font-size: clamp(20px, 3.2vw, 28px);
+  line-height: 1.2;
+}
+.nb-line {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgba(244, 241, 234, 0.75);
+}
+.nb-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nb-btn {
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 16px;
+  min-height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: #1a1208;
+  background: #ffbe5a;
+  border: 1px solid #ffbe5a;
+}
+.nb-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.nb-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.nb-ghost {
+  color: #f4f1ea;
+  background: transparent;
+  border-color: rgba(244, 241, 234, 0.35);
+}
+@keyframes nb-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-card {
+    animation: none;
+  }
+}

@@ -24,6 +24,7 @@ import { FocusTasks, TaskSidebar } from './sidebar'
 import { useFeed } from './usefeed'
 import { Mission } from './missioncontrol'
 import { MoneyRail } from './moneyrail'
+import { NeedsBanner } from './needsbanner'
 import { WisprFlow } from './wispr'
 import './station.css'
 import './clean.css'
@@ -678,6 +679,7 @@ export function Station() {
       <TopHud />
       <ViewBar />
       {!focus && !clean && <Dock captionOnly={mode === 'talk' || mode === 'walk'} />}
+      <NeedsBanner />
       <IntroOverlay />
       {/* Out of a screen: its page powers off like a monitor, then the camera pulls back. */}
       {screen === 'out' && <div className="screen-off" aria-hidden />}
