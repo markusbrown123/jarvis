@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useHub } from '../hub/client'
 import { isCardText } from '../lib/sendguard'
 import { useStore } from '../store'
@@ -17,7 +17,8 @@ import { useStation } from './stationStore'
  *
  * The clipboard itself is never read: not on focus, not on toggle, not on a
  * timer. Whatever is sitting there (a job or error card he copied) is not a
- * message, and text the page copied or a card shows is ignored even if pasted.
+ * message. Text the page copied or a card shows is not sent on its own, but it is never dropped
+ * silently: it is held with a visible "Send anyway" / "Discard" prompt.
  */
 
 const COMPOSER = '.tc-composer textarea'
@@ -31,6 +32,8 @@ const editable = (el: EventTarget | null): boolean => {
 export function WisprFlow() {
   const on = useStore((s) => s.wispr)
   const micArmed = useStore((s) => s.micArmed)
+  /** A paste that matches copied or card text: held for his say, never sent or dropped on its own. */
+  const [held, setHeld] = useState<string | null>(null)
 
   useEffect(() => {
     if (!on) return
@@ -43,7 +46,10 @@ export function WisprFlow() {
       e.preventDefault()
       const st = useStore.getState()
       if (st.phase === 'offline') return
-      if (isCardText(text, useHub.getState().state?.jobs, st.error)) return
+      if (isCardText(text, useHub.getState().state?.jobs, st.error)) {
+        setHeld(text)
+        return
+      }
       st.controls.sendNow(text)
     }
 
@@ -90,6 +96,25 @@ export function WisprFlow() {
         <i />
         {on ? 'Wispr mode' : micArmed ? 'Mic live' : 'Mic off'}
       </span>
+      {held && (
+        <span className="st-wispr-held" role="alert">
+          <span className="st-wispr-held-text" title={held}>
+            Held, looks like text from a card: “{held.length > 90 ? `${held.slice(0, 89)}…` : held}”
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              useStore.getState().controls.sendNow(held)
+              setHeld(null)
+            }}
+          >
+            Send anyway
+          </button>
+          <button type="button" onClick={() => setHeld(null)}>
+            Discard
+          </button>
+        </span>
+      )}
       {on && (
         <span className="st-wispr-live" role="status" title="A fresh paste is sent at once; the clipboard is never read">
           <i />

@@ -2254,3 +2254,43 @@
     top: 118px;
   }
 }
+
+/* A Wispr paste that looks like copied card text: held with a visible choice, never silently dropped. */
+.st-wispr-held {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 47;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(720px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #f4f1ea;
+  background: rgba(24, 18, 12, 0.88);
+  border: 1px solid rgba(255, 190, 90, 0.6);
+  backdrop-filter: blur(10px);
+}
+.st-wispr-held-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-wispr-held button {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #1a1208;
+  background: #ffbe5a;
+  border: 1px solid #ffbe5a;
+}
+.st-wispr-held button:last-child {
+  color: #f4f1ea;
+  background: transparent;
+  border-color: rgba(244, 241, 234, 0.35);
+}

@@ -39,7 +39,6 @@ import { startAnalyser, micLevel, releaseMic } from './lib/audio'
 import { recordTurn, type TurnTiming } from './lib/metrics'
 import { createRemoteTurns, isTalking } from './lib/remote'
 import { planSendNow } from './lib/sendnow'
-import { isRepeat } from './lib/sendguard'
 import { probeCapabilities } from './lib/capabilities'
 import { watchOption } from './lib/optionmute'
 import { hasStarted, keepAwake } from './lib/keepalive'
@@ -177,7 +176,6 @@ export default function App() {
   const finishing = useRef(false)
   /** Something typed while he was still talking. He finishes first. */
   const typedNext = useRef<string | null>(null)
-  const lastSendNow = useRef<{ text: string; at: number } | null>(null)
 
   // -- helpers --------------------------------------------------------------
 
@@ -698,9 +696,6 @@ export default function App() {
     const open = inflight.current ? !inflight.current.answered : talking()
     const plan = planSendNow(text, typedNext.current, open)
     if (!plan) return
-    const now = Date.now()
-    if (isRepeat(text, lastSendNow.current, now)) return
-    lastSendNow.current = { text, at: now }
     carry.current = null
     silence()
     if (!plan.now) {

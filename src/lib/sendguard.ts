@@ -7,7 +7,6 @@ import type { Job } from '../hub/types'
  * message, and the same message twice in a row is one message.
  */
 
-export const REPEAT_MS = 8000
 const COPIED_MS = 10 * 60 * 1000
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
@@ -50,9 +49,4 @@ export function cardTexts(jobs: Record<string, Job> | undefined, error: string |
 
 export function isCardText(text: string, jobs: Record<string, Job> | undefined, error: string | null, now = Date.now()): boolean {
   return wasCopiedHere(text, now) || cardTexts(jobs, error).has(norm(text))
-}
-
-/** The same message again within a few seconds is the same message. */
-export function isRepeat(text: string, last: { text: string; at: number } | null, now = Date.now()): boolean {
-  return Boolean(last) && norm(text) === norm(last!.text) && now - last!.at < REPEAT_MS
 }

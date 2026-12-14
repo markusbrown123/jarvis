@@ -1,4 +1,4 @@
-// node --test src/lib/sendguard.test.mjs — text the page copied or a job card shows is never sent as Markus's message; the same message twice in a row is one.
+// node --test src/lib/sendguard.test.mjs — text the page copied or a job card shows is never sent as Markus's message; a repeated message is never dropped (it is not the guard's job).
 import assert from 'node:assert/strict'
 import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
@@ -25,10 +25,9 @@ test('a job card or the error banner is not his message', () => {
   assert.equal(g.isCardText('what is on my calendar', jobs, 'mic is blocked'), false)
 })
 
-test('the same message within the window is a repeat; a different one or a later one is not', () => {
-  const last = { text: 'open the finance page', at: 1000 }
-  assert.equal(g.isRepeat('open the  finance page', last, 5000), true)
-  assert.equal(g.isRepeat('open the finance page', last, 1000 + g.REPEAT_MS), false)
-  assert.equal(g.isRepeat('something else', last, 2000), false)
-  assert.equal(g.isRepeat('open the finance page', null, 2000), false)
+test('a repeated message is not a card text: sending the same thing twice sends twice', () => {
+  assert.equal(g.isRepeat, undefined)
+  assert.equal(g.REPEAT_MS, undefined)
+  assert.equal(g.isCardText('open the finance page', {}, null), false)
+  assert.equal(g.isCardText('open the finance page', {}, null), false)
 })
